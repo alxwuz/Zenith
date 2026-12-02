@@ -384,12 +384,12 @@ fun ActiveShieldCard(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.LocalFireDepartment,
-                                    contentDescription = "Streak",
+                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.streak),
                                     modifier = Modifier.size(10.dp),
                                     tint = MaterialTheme.colorScheme.onTertiary
                                 )
                                 Text(
-                                    text = "${shield.currentStreak}",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.currentStreak, shield.currentStreak),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 8.sp,
                                     fontWeight = FontWeight.Bold,
@@ -491,7 +491,7 @@ fun ActiveShieldCard(
                             if (shield.isStrictModeEnabled) "Strict" else "Normal"
                         }
                         Text(
-                            text = "$limitText$periodText • $statusText",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.limittextPeriodtextStatustext),
                             style = MaterialTheme.typography.bodySmall,
                             color = secondaryColor
                         )
@@ -548,7 +548,7 @@ fun ActiveShieldCard(
                         if (!isSelectionMode) {
                             if (onEdit != null) {
                                 IconButton(onClick = onEdit) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = "Edit", tint = if (isSelected) contentColor else MaterialTheme.colorScheme.primary)
+                                    Icon(Icons.Outlined.Edit, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.edit), tint = if (isSelected) contentColor else MaterialTheme.colorScheme.primary)
                                 }
                             }
                         } else {
@@ -705,7 +705,7 @@ fun ActiveScheduleCard(
                     }
                     Column {
                         Text(
-                            text = "${schedule.startTime} - ${schedule.endTime} • $modeText • $statusText • ${schedule.packageNames.size} apps",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleStarttimeScheduleEndtime),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isEnforcingNow) {
                                 if (isSelected) contentColor else MaterialTheme.colorScheme.primary
@@ -720,7 +720,7 @@ fun ActiveScheduleCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "${schedule.emergencyUseCount}/${schedule.maxEmergencyUses} emergency uses left",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleEmergencyusecountScheduleMaxemer),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = secondaryColor
                             )
@@ -761,11 +761,11 @@ fun ActiveScheduleCard(
                     if (!isHomeScreen && !isSelectionMode) {
                         Row {
                             IconButton(onClick = onEdit) {
-                                Icon(Icons.Outlined.Edit, contentDescription = "Edit", tint = if (isSelected) contentColor else MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Outlined.Edit, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.edit), tint = if (isSelected) contentColor else MaterialTheme.colorScheme.primary)
                             }
                             if (onDelete != null) {
                                 IconButton(onClick = onDelete) {
-                                    Icon(Icons.Outlined.Delete, contentDescription = "Delete", tint = if (isSelected) contentColor else MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Outlined.Delete, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.delete), tint = if (isSelected) contentColor else MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -998,7 +998,7 @@ fun LazyListScope.activeScheduleSection(
 
     item(key = "${key}_header") {
         Text(
-            text = "Active Schedules",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.activeSchedules),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
@@ -1013,7 +1013,7 @@ fun LazyListScope.activeScheduleSection(
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
-                EmptyFocusMessage(message = "No active schedules yet")
+                EmptyFocusMessage(message = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.noActiveSchedulesYet))
             }
         }
     } else {

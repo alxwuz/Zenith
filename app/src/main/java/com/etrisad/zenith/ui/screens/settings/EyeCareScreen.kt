@@ -208,7 +208,7 @@ fun EyeCareScreen(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "The 20-20-20 rule: every ${preferences.eyeCareWorkMinutes} minutes of screen time, look away for ${preferences.eyeCareRestSeconds} seconds to reduce eye strain. The break overlay is unskippable for your eye health.",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.EyeCare.the202020Rule, preferences.eyeCareWorkMinutes, preferences.eyeCareRestSeconds),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -259,7 +259,7 @@ fun EyeCareToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Eye Care (20-20-20)",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.EyeCare.eyeCare202020),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

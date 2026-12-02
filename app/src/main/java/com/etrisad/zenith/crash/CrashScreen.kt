@@ -95,7 +95,7 @@ fun CrashScreen(
 
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "Zenith stopped unexpectedly",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.zenithStoppedUnexpectedly),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
@@ -118,8 +118,7 @@ fun CrashScreen(
         if (record == null) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "No crash details were saved, but the app can be restarted or " +
-                        "booted in Safe Mode from here.",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.noCrashDetailsSaved),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(16.dp)
                 )
@@ -152,13 +151,13 @@ fun CrashScreen(
 
             Spacer(Modifier.height(4.dp))
             TextButton(onClick = { showDetails = !showDetails }) {
-                Text(if (showDetails) "Hide technical details" else "Show technical details")
+                Text(if (showDetails) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hideTechnicalDetails) else com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.showTechnicalDetails))
             }
 
             if (showDetails) {
-                DetailBlock(title = "Stack trace", content = record.stackTrace)
+                DetailBlock(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.stackTrace), content = record.stackTrace)
                 Spacer(Modifier.height(12.dp))
-                DetailBlock(title = "App device: ${record.device}", content = record.logTail)
+                DetailBlock(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appDevice, record.device), content = record.logTail)
             }
         }
 
@@ -172,7 +171,7 @@ fun CrashScreen(
         ) {
             Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Retry")
+            Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.retry))
         }
 
         Spacer(Modifier.height(10.dp))
@@ -185,12 +184,11 @@ fun CrashScreen(
         ) {
             Icon(Icons.Outlined.Security, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Enter Safe Mode")
+            Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.enterSafeMode))
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Starts Zenith without loading your data. Recommended when the " +
-                "crash keeps coming back; your saved data is not modified.",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.startsZenithWithoutLoadingData),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -208,7 +206,7 @@ fun CrashScreen(
             if (exporting) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("Preparing report...")
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.preparingReport))
             } else {
                 Icon(
                     Icons.Outlined.FileDownload,
@@ -216,7 +214,7 @@ fun CrashScreen(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(8.dp))
-                Text("Export diagnostic report (ZIP)")
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.exportDiagnosticReport))
             }
         }
 
@@ -234,7 +232,7 @@ fun CrashScreen(
                             putExtra(Intent.EXTRA_SUBJECT, "Zenith crash report")
                             putExtra(Intent.EXTRA_TEXT, shareText)
                         }
-                        context.startActivity(Intent.createChooser(intent, "Share crash report"))
+                        context.startActivity(Intent.createChooser(intent, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.shareCrashReport)))
                     }
                 },
                 enabled = shareText.isNotBlank(),
@@ -242,7 +240,7 @@ fun CrashScreen(
             ) {
                 Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Share log", style = MaterialTheme.typography.labelLarge)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.shareLog), style = MaterialTheme.typography.labelLarge)
             }
             OutlinedButton(
                 onClick = {
@@ -259,7 +257,7 @@ fun CrashScreen(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(6.dp))
-                Text("Copy log", style = MaterialTheme.typography.labelLarge)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.copyLog), style = MaterialTheme.typography.labelLarge)
             }
         }
 
@@ -273,13 +271,12 @@ fun CrashScreen(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.width(8.dp))
-            Text("Exit Zenith", color = MaterialTheme.colorScheme.error)
+            Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.exitZenith), color = MaterialTheme.colorScheme.error)
         }
 
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Nothing is sent automatically. Reports are only shared when you tap " +
-                "Export or Share above.",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.nothingSentAutomatically),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -308,7 +305,7 @@ private fun DetailBlock(title: String, content: String) {
         ) {
             SelectionContainer {
                 Text(
-                    text = content.ifBlank { "(empty)" },
+                    text = content.ifBlank { com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.empty) },
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = FontFamily.Monospace,
                     modifier = Modifier.verticalScroll(rememberScrollState())

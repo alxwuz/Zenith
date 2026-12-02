@@ -178,12 +178,12 @@ fun PausePointNfcManagerContent(
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
-                    text = "Add tag manually",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.addTagManually),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Paste a tag ID (e.g. 04A13B8C5D80) if you already know it.",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.pasteTagId),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -209,7 +209,7 @@ fun PausePointNfcManagerContent(
                 Spacer(modifier = Modifier.height(12.dp))
                 ZenithButton(
                     onClick = addManual,
-                    text = "Add Tag",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.addTag),
                     icon = Icons.Outlined.TouchApp,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
@@ -240,7 +240,7 @@ fun PausePointNfcManagerContent(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Tag saved!",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.tagSaved),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -252,7 +252,7 @@ fun PausePointNfcManagerContent(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        PreferenceCategory(title = "Saved Tags (${tags.size})")
+        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.savedTags, tags.size))
 
         if (tags.isEmpty()) {
             EmptyNfcCard()
@@ -343,12 +343,12 @@ private fun NfcStatusCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Scan to register",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.scanToRegister),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Listen for NFC tags on this screen",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.listenForNfcTags),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -402,7 +402,7 @@ private fun NfcStatusCard(
             if (lastScanned != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Last read: $lastScanned",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.lastRead, lastScanned),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -458,7 +458,7 @@ private fun NfcTagRow(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "${index + 1}",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.indexPlusOne, index + 1),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -479,14 +479,14 @@ private fun NfcTagRow(
             }) {
                 Icon(
                     imageVector = Icons.Outlined.ContentCopy,
-                    contentDescription = "Copy",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.copy),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(onClick = onRemove) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.delete),
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -517,14 +517,14 @@ private fun EmptyNfcCard() {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "No tags saved yet",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.noTagsSaved),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Hold a tag near your phone or add its ID manually.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.holdTagNearPhone),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center

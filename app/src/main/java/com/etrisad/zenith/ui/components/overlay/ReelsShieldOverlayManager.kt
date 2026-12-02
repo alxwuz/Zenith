@@ -329,7 +329,7 @@ private fun ReelsShieldPill(
     val alpha = animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-        label = "ReelsPillAlpha"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.reelspillalpha)
     )
     val scale = animateFloatAsState(
         targetValue = if (visible) 1f else 0.88f,
@@ -337,7 +337,7 @@ private fun ReelsShieldPill(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = "ReelsPillScale"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.reelspillscale)
     )
     val pulse = remember { Animatable(1f) }
     LaunchedEffect(pool, session) {

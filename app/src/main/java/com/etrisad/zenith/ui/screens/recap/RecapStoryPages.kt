@@ -314,7 +314,7 @@ private fun HeyPage(s: StoryState, data: RecapStoryData) {
     val av = geo.avatar(P_HEY)
     val colors = LocalRecapColors.current
     Text(
-        text = "Hey, ${data.name}!",
+        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyHey, data.name),
         style = MaterialTheme.typography.displaySmall.copy(
             fontWeight = FontWeight.Bold,
             color = colors.text
@@ -463,7 +463,7 @@ private fun JourneyPage(s: StoryState, data: RecapStoryData) {
                 }
         ) {
             Text(
-                text = "${data.name}, since day one,",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.sinceDayOne, data.name),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Medium,
                     color = colors.dim
@@ -472,7 +472,7 @@ private fun JourneyPage(s: StoryState, data: RecapStoryData) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "The Lifetime Story",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyLifetimeTitle),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Black,
                     letterSpacing = (-0.5).sp,
@@ -505,7 +505,7 @@ private fun JourneyPage(s: StoryState, data: RecapStoryData) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "total lifetime hours across all screens",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyLifetimeSubtitle),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold,
                     color = colors.text
@@ -514,7 +514,7 @@ private fun JourneyPage(s: StoryState, data: RecapStoryData) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Every focused minute accumulated since your very first session.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyLifetimeDesc),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.Normal,
                     color = colors.dim
@@ -559,7 +559,7 @@ private fun PeriodPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
                 }
         ) {
             Text(
-                text = "For this chapter,",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyForThisChapter),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Medium,
                     color = colors.dim
@@ -623,7 +623,7 @@ private fun PeriodPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
                 }
             ) {
                 OdometerText(
-                    text = "${data.periodProgress}%",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.periodProgress, data.periodProgress),
                     style = MaterialTheme.typography.displayLarge.copy(
                         fontSize = 64.sp,
                         lineHeight = 66.sp,
@@ -635,7 +635,7 @@ private fun PeriodPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "Period passed",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyPeriodPassed),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = colors.dim
@@ -665,7 +665,7 @@ private fun PeriodPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Screen time logged so far",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyScreenTimeLogged),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.SemiBold,
                     color = colors.dim
@@ -682,7 +682,7 @@ private fun PeriodPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = "${daysLabel(data.stats.daysActive)} active · ${appsLabel(data.stats.appCount)} used",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.activeUsed, daysLabel(data.stats.daysActive), appsLabel(data.stats.appCount)),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = highContrastText
@@ -823,7 +823,7 @@ private fun WeekdayPage(s: StoryState, data: RecapStoryData) {
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = "Peak Day",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyPeakDay),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
                         color = highContrastText.copy(alpha = 0.85f)
@@ -842,7 +842,7 @@ private fun WeekdayPage(s: StoryState, data: RecapStoryData) {
                 }
         ) {
             Text(
-                text = "And this is the day you give it the most,",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyPeakDayDesc),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Medium,
                     color = colors.dim
@@ -859,7 +859,7 @@ private fun WeekdayPage(s: StoryState, data: RecapStoryData) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Every week, without fail.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyEveryWeek),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold,
                     color = colors.text
@@ -899,7 +899,7 @@ private fun WeekdayPage(s: StoryState, data: RecapStoryData) {
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                 ) {
                     Text(
-                        text = "+$more% more than 2nd place",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.moreThanSecondPlace, more),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = highContrastText
@@ -1623,7 +1623,7 @@ private fun TopFiveSequence(s: StoryState, data: RecapStoryData, time: RecapTime
                 .graphicsLayer { translationX = drag() }
         ) {
             Text(
-                text = "Here is your",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyHereIsYour),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Medium,
                     color = colors.text
@@ -1636,7 +1636,7 @@ private fun TopFiveSequence(s: StoryState, data: RecapStoryData, time: RecapTime
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "TOP 5",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyTop5),
                 style = MaterialTheme.typography.displayMedium.copy(
                     fontWeight = FontWeight.Black,
                     fontSize = lerpF(54f, 44f, morphT).sp,
@@ -1651,7 +1651,7 @@ private fun TopFiveSequence(s: StoryState, data: RecapStoryData, time: RecapTime
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "In ${data.periodName}",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyInPeriod, data.periodName),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Medium,
                     color = colors.text.copy(alpha = 0.85f)
@@ -1739,7 +1739,7 @@ private fun TopFiveSequence(s: StoryState, data: RecapStoryData, time: RecapTime
                         }
                 ) {
                     Text(
-                        text = "$rank",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.rankValue, rank),
                         style = TextStyle(
                             fontSize = rankCfg.rankFontSizeSp.sp,
                             fontWeight = FontWeight.Black,
@@ -2069,7 +2069,7 @@ private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = "${formatShort(hero.totalMs)} with it this period",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.formatShortWithIt, formatShort(hero.totalMs)),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = colors.dim,
                         fontWeight = FontWeight.Medium
@@ -2244,7 +2244,7 @@ private fun HeroStreakEmblem(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Streak Record",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyStreakRecord),
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Black,
                     color = highContrastText.copy(alpha = 0.85f)
@@ -2252,7 +2252,7 @@ private fun HeroStreakEmblem(
             )
             Spacer(Modifier.height(4.dp))
             OdometerText(
-                text = "$streakNumber",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.streakNumber, streakNumber),
                 style = MaterialTheme.typography.displayLarge.copy(
                     fontSize = 88.sp,
                     lineHeight = 90.sp,
@@ -2365,7 +2365,7 @@ private fun StreakPage(s: StoryState, data: RecapStoryData) {
                 }
         ) {
             Text(
-                text = "You kept showing up,",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyKeptShowingUp),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Medium,
                     color = colors.dim
@@ -2375,7 +2375,7 @@ private fun StreakPage(s: StoryState, data: RecapStoryData) {
             )
             Spacer(Modifier.height(3.dp))
             Text(
-                text = "Day After Day",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyDayAfterDay),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Black,
                     letterSpacing = (-0.5).sp,
@@ -2429,7 +2429,7 @@ private fun StreakPage(s: StoryState, data: RecapStoryData) {
                 }
         ) {
             Text(
-                text = "${daysLabel(stats.daysActive)} with screen on in ${stats.range.label}",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.daysWithScreenOn, daysLabel(stats.daysActive), stats.range.label),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.SemiBold,
                     color = colors.text
@@ -2439,7 +2439,7 @@ private fun StreakPage(s: StoryState, data: RecapStoryData) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "A usual day came to ${formatHoursMinutes(stats.averageActiveDayMs)}",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyUsualDay, formatHoursMinutes(stats.averageActiveDayMs)),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Normal,
                     color = colors.dim
@@ -2461,7 +2461,7 @@ private fun StreakPage(s: StoryState, data: RecapStoryData) {
                 .textMotion(enterVal, 4, 5, riseDp = 14f, length = 0.78f, exit = exitP, drag = { enterSlideX + drag() })
         )
         Text(
-            text = "Every tile is a day, brighter is longer",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyTileDay),
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Normal, color = colors.dim),
             textAlign = TextAlign.Center,
             modifier = Modifier
@@ -2575,7 +2575,7 @@ private fun BusiestPage(s: StoryState, data: RecapStoryData) {
                 .graphicsLayer { translationX = enterSlideX + drag() }
         ) {
             Text(
-                text = "The Peak Record",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyPeakRecord),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Black,
                     letterSpacing = (-0.5).sp,
@@ -2585,7 +2585,7 @@ private fun BusiestPage(s: StoryState, data: RecapStoryData) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Your heaviest day in this period",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyHeaviestDay),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Medium,
                     color = colors.dim
@@ -2623,7 +2623,7 @@ private fun BusiestPage(s: StoryState, data: RecapStoryData) {
                 ) {
                     Column {
                         Text(
-                            text = "Busiest day",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyBusiestDay),
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.SemiBold,
                                 color = highContrastText.copy(alpha = 0.72f)
@@ -2689,7 +2689,7 @@ private fun BusiestPage(s: StoryState, data: RecapStoryData) {
                         )
                     )
                     Text(
-                        text = "daily average ${formatHoursMinutes(stats.averageActiveDayMs)}",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyDailyAverage, formatHoursMinutes(stats.averageActiveDayMs)),
                         style = MaterialTheme.typography.bodySmall.copy(color = colors.dim)
                     )
                 }
@@ -2716,7 +2716,7 @@ private fun BusiestPage(s: StoryState, data: RecapStoryData) {
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Every day in this period, one dot each",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyEveryDayDot),
                         style = MaterialTheme.typography.labelSmall.copy(color = colors.dim)
                     )
                 }
@@ -2962,7 +2962,7 @@ private fun ShieldedPage(s: StoryState, data: RecapStoryData) {
                 }
         ) {
             Text(
-                text = "Time you put a frame around,",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyTimeFrame),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Medium,
                     color = colors.dim
@@ -2972,7 +2972,7 @@ private fun ShieldedPage(s: StoryState, data: RecapStoryData) {
             )
             Spacer(Modifier.height(3.dp))
             Text(
-                text = "Guarded Hours",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyGuardedHours),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Black,
                     letterSpacing = (-0.5).sp,
@@ -3026,7 +3026,7 @@ private fun ShieldedPage(s: StoryState, data: RecapStoryData) {
                     .padding(horizontal = 16.dp, vertical = 7.dp)
             ) {
                 Text(
-                    text = "Where you meant it to",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyWhereMeant),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -3056,7 +3056,7 @@ private fun ShieldedPage(s: StoryState, data: RecapStoryData) {
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = "in goal apps",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyInGoalApps),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.Medium,
                         color = colors.dim
@@ -3083,7 +3083,7 @@ private fun ShieldedPage(s: StoryState, data: RecapStoryData) {
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = "behind a shield",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyBehindShield),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.Medium,
                         color = colors.dim
@@ -3112,7 +3112,7 @@ private fun ShieldedPage(s: StoryState, data: RecapStoryData) {
                 .padding(horizontal = 24.dp)
         ) {
             Text(
-                text = "$percent% of ${stats.range.label} happened where you meant it to",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyPercentMeant, percent, stats.range.label),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.SemiBold,
                     color = colors.text
@@ -3125,7 +3125,7 @@ private fun ShieldedPage(s: StoryState, data: RecapStoryData) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Intentional time is time well guarded.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyIntentionalTime),
                 style = MaterialTheme.typography.bodySmall.copy(
                     color = colors.dim
                 ),
@@ -3190,135 +3190,135 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
 
     return when {
         stats.supervisedShare >= 0.30f -> FocusPersona(
-            title = "The Mindful Guardian",
-            subtitle = "Intentional & Self-Regulated",
-            description = "You actively frame your screen time with shields and daily goals. Algorithms don't run your day—you do.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaMindfulGuardianTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaMindfulGuardianSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaMindfulGuardianDesc),
             icon = Icons.Outlined.Shield,
             shapeIndex = 4,
             traits = listOf("Supervised Focus", "Intentional Rhythm")
         )
 
         heroAppShare >= 0.55f -> FocusPersona(
-            title = "The Deep Diver",
-            subtitle = "Hyper-Focused & Immersive",
-            description = "When you open your device, you dive straight into your primary craft. Singular focus without spreading yourself thin.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDeepDiverTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDeepDiverSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDeepDiverDesc),
             icon = Icons.Outlined.CenterFocusStrong,
             shapeIndex = 8,
             traits = listOf("Deep Immersion", "Singular Flow")
         )
 
         top3Share >= 0.80f -> FocusPersona(
-            title = "The Trifecta Master",
-            subtitle = "Curated & Intentional",
-            description = "Your digital life revolves around three core essentials that do it all. Clean, deliberate, and free of clutter.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaTrifectaMasterTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaTrifectaMasterSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaTrifectaMasterDesc),
             icon = Icons.Outlined.Widgets,
             shapeIndex = 0,
             traits = listOf("Core Trio", "Curated Essentials")
         )
 
         stats.appCount >= 14 && heroAppShare < 0.25f -> FocusPersona(
-            title = "The Digital Nomad",
-            subtitle = "Curious & Multi-Disciplinary",
-            description = "You move effortlessly across a wide constellation of tools and platforms, curious and versatile in every corner.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalNomadTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalNomadSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalNomadDesc),
             icon = Icons.Outlined.Explore,
             shapeIndex = 5,
             traits = listOf("Broad Horizons", "Versatile Agility")
         )
 
         weekendShare >= 0.42f -> FocusPersona(
-            title = "The Weekend Warrior",
-            subtitle = "Work Hard, Unwind Deep",
-            description = "You keep your workdays lean and measured, saving your immersive screen adventures for the unhurried weekend.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaWeekendWarriorTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaWeekendWarriorSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaWeekendWarriorDesc),
             icon = Icons.Outlined.Weekend,
             shapeIndex = 3,
             traits = listOf("Weekend Surge", "Rest & Recharge")
         )
 
         weekdayShare >= 0.88f && totalMs >= 5 * 3600 * 1000L -> FocusPersona(
-            title = "The Weekday Anchor",
-            subtitle = "Steady Work, Offline Weekends",
-            description = "Your device powers your workweek momentum, then gladly takes a backseat when the weekend arrives.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaWeekdayAnchorTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaWeekdayAnchorSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaWeekdayAnchorDesc),
             icon = Icons.Outlined.WorkHistory,
             shapeIndex = 7,
             traits = listOf("Weekday Rhythm", "Offline Weekends")
         )
 
         peak in listOf(22, 23, 0, 1, 2, 3, 4) -> FocusPersona(
-            title = "The Night Luminary",
-            subtitle = "Midnight Thinker",
-            description = "While the rest of the world rests, your peak focus and curiosity ignite beneath the quiet midnight glow.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaNightLuminaryTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaNightLuminarySubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaNightLuminaryDesc),
             icon = Icons.Outlined.Stars,
             shapeIndex = 9,
             traits = listOf("Night Owl", "Quiet Momentum")
         )
 
         peak in 5..9 -> FocusPersona(
-            title = "The Dawn Sentinel",
-            subtitle = "Morning Momentum",
-            description = "You greet the day with purpose. Your sharpest focus sparks early in the calm morning light.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDawnSentinelTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDawnSentinelSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDawnSentinelDesc),
             icon = Icons.Outlined.WbSunny,
             shapeIndex = 6,
             traits = listOf("Early Bird", "Morning Clarity")
         )
 
         peak in 17..21 -> FocusPersona(
-            title = "The Twilight Wanderer",
-            subtitle = "Golden Hour Unwind",
-            description = "As the day winds down, your screen becomes your sanctuary for relaxation, connection, and evening stories.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaTwilightWandererTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaTwilightWandererSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaTwilightWandererDesc),
             icon = Icons.Outlined.NightsStay,
             shapeIndex = 3,
             traits = listOf("Golden Hour", "Evening Unwind")
         )
 
         stats.longestStreak >= 14 -> FocusPersona(
-            title = "The Unshakable",
-            subtitle = "Consistent & Steady",
-            description = "Day in and day out, your presence never wavered. You built an unstoppable consecutive habit streak.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaUnshakableTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaUnshakableSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaUnshakableDesc),
             icon = Icons.Outlined.HourglassTop,
             shapeIndex = 2,
-            traits = listOf("${stats.longestStreak}d Streak", "Relentless Cadence")
+            traits = listOf(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaUnshakableStreakTrait, stats.longestStreak), "Relentless Cadence")
         )
 
         stats.busiestDayMs >= 4 * 3600 * 1000L && busiestRatio >= 2.5f -> FocusPersona(
-            title = "The Burst Sprinter",
-            subtitle = "Electric Surge & Marathoner",
-            description = "You operate in intense, high-energy sprints. When inspiration strikes, you pour hours into monumental sessions.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaBurstSprinterTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaBurstSprinterSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaBurstSprinterDesc),
             icon = Icons.Outlined.ElectricBolt,
             shapeIndex = 6,
             traits = listOf("Spike Energy", "Marathon Momentum")
         )
 
         stats.daysActive >= 5 && avgActiveMs in 1L until (75 * 60 * 1000L) -> FocusPersona(
-            title = "The Digital Minimalist",
-            subtitle = "Light Footprint & Mindful",
-            description = "You keep a refreshingly light touch on technology, prioritizing real-world presence over endless scrolling.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalMinimalistTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalMinimalistSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalMinimalistDesc),
             icon = Icons.Outlined.Spa,
             shapeIndex = 7,
             traits = listOf("Light Footprint", "Real-World Focus")
         )
 
         stats.daysActive >= 7 && avgActiveMs >= 6 * 3600 * 1000L -> FocusPersona(
-            title = "The Power Catalyst",
-            subtitle = "High Bandwidth Powerhouse",
-            description = "A true digital heavyweight. Your device is a high-bandwidth command center driving non-stop action.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaPowerCatalystTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaPowerCatalystSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaPowerCatalystDesc),
             icon = Icons.Outlined.AllInclusive,
             shapeIndex = 4,
             traits = listOf("High Bandwidth", "Digital Powerhouse")
         )
 
         stats.daysActive >= 10 && busiestRatio <= 1.35f && avgActiveMs >= 45 * 60 * 1000L -> FocusPersona(
-            title = "The Steady Metronome",
-            subtitle = "Harmonic & Predictable",
-            description = "Your screen time ticks with clockwork consistency. Highly disciplined, balanced, and remarkably steady day to day.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaSteadyMetronomeTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaSteadyMetronomeSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaSteadyMetronomeDesc),
             icon = Icons.Outlined.Tune,
             shapeIndex = 2,
             traits = listOf("Low Variance", "Harmonic Cadence")
         )
 
         else -> FocusPersona(
-            title = "The Digital Alchemist",
-            subtitle = "Balanced & Adaptive",
-            description = "You balance productivity, connection, and relaxation in harmonious synergy throughout your days.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalAlchemistTitle),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalAlchemistSubtitle),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalAlchemistDesc),
             icon = Icons.Filled.AutoAwesome,
             shapeIndex = 1,
             traits = listOf("Balanced Flow", "Adaptive Explorer")
@@ -3435,7 +3435,7 @@ private fun PersonaPage(s: StoryState, data: RecapStoryData) {
                 }
         ) {
             Text(
-                text = "by every rhythm of your days,",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyByRhythm),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Normal,
                     fontSize = 17.sp,
@@ -3445,7 +3445,7 @@ private fun PersonaPage(s: StoryState, data: RecapStoryData) {
             )
             Spacer(Modifier.height(3.dp))
             Text(
-                text = "You Are",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyYouAre),
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Black,
                     fontSize = 30.sp,

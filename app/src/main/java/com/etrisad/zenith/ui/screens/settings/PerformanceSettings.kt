@@ -71,7 +71,7 @@ fun PerformanceSettings(
     val allLevels = PerformanceLevel.values()
     var pendingBatteryLevel by remember { mutableStateOf<PerformanceLevel?>(null) }
 
-    PreferenceCategory(title = "Performance Profile")
+    PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.performanceProfile))
 
     allLevels.forEachIndexed { index, level ->
         val isSelected = preferences.performanceLevel == level
@@ -176,16 +176,16 @@ fun PerformanceSettings(
     }
 
     Spacer(modifier = Modifier.height(8.dp))
-    Text(text = "Custom profile lets you tune every parameter manually",
+    Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.customProfile),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 4.dp))
 
     Spacer(modifier = Modifier.height(16.dp))
-    PreferenceCategory(title = "Unused Hours")
+    PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.unusedHours))
     SettingsToggle(
-        title = "Disable Tracking at Unused Hours",
-        description = "Pause monitoring during hours you never use your phone. Works with screen-off to save battery overnight.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.disableTrackingUnusedHours),
+        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.pauseMonitoring),
         checked = preferences.disableTrackingAtUnusedHours,
         onCheckedChange = onDisableTrackingAtUnusedHoursChange,
         icon = Icons.Outlined.Nightlight,
@@ -226,7 +226,7 @@ fun PerformanceSettings(
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "%02d:00".format(preferences.disableTrackingStartHour),
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hours).format(preferences.disableTrackingStartHour),
                             style = MaterialTheme.typography.displayLarge.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold)
                         )
                     }
@@ -245,7 +245,7 @@ fun PerformanceSettings(
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "%02d:00".format(preferences.disableTrackingEndHour),
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hours).format(preferences.disableTrackingEndHour),
                             style = MaterialTheme.typography.displayLarge.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold)
                         )
                     }
@@ -506,9 +506,9 @@ fun PerformanceTuningPanel(
         }
     }
 
-    PreferenceCategory(title = "Instant Detection")
+    PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.instantDetection))
     TuningPermissionItemRow(
-        title = "Accessibility Service",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.accessibilityService),
         description = if (hasAccessibility) "Service is active and detecting launches instantly" 
                       else "Detect app launches instantly for peak performance",
         isGranted = hasAccessibility,
@@ -521,8 +521,8 @@ fun PerformanceTuningPanel(
     )
     Spacer(modifier = Modifier.height(4.dp))
     SettingsToggle(
-        title = "Make as Requirement",
-        description = "Require Accessibility Service to be granted for permission checks",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.makeAsRequirement),
+        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.requireAccessibility),
         checked = preferences.accessibilityRequired,
         onCheckedChange = onAccessibilityRequiredChange,
         icon = Icons.Outlined.Lock,
@@ -530,8 +530,8 @@ fun PerformanceTuningPanel(
     )
     Spacer(modifier = Modifier.height(4.dp))
     SettingsToggle(
-        title = "Accessibility Active Notification",
-        description = "Show a persistent warning notification when accessibility service is active",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.accessibilityActiveNotification),
+        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.showWarningNotification),
         checked = preferences.accessibilityActiveNotificationEnabled,
         onCheckedChange = { checked ->
             scope.launch {
@@ -561,7 +561,7 @@ fun PerformanceTuningPanel(
         )
     }
 
-    PreferenceCategory(title = "Custom Tuning")
+    PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.customTuning))
 
     val tuningChevronRotation by animateFloatAsState(
         targetValue = if (tuningExpanded) 180f else 0f,
@@ -595,7 +595,7 @@ fun PerformanceTuningPanel(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Parameter Details",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.parameterDetails),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -754,8 +754,8 @@ fun PerformanceTuningPanel(
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Power & Overlay", Icons.Outlined.BatteryChargingFull)
                     Spacer(modifier = Modifier.height(8.dp))
-                    DelaySliderItem(label = "Power Save Mode", description = "Checks less often when your battery is low", icon = Icons.Outlined.BatteryChargingFull, value = delayPowerSave, onValueChange = { v -> delayPowerSave = v; autoSwitch() }, onReset = { delayPowerSave = 5000L; autoSwitch() }, range = 500f..15000f)
-                    DelaySliderItem(label = "Overlay Showing", description = "How often it checks while the overlay is visible", icon = Icons.Outlined.Visibility, value = delayOverlayShowing, onValueChange = { v -> delayOverlayShowing = v; autoSwitch() }, onReset = { delayOverlayShowing = 8000L; autoSwitch() }, range = 500f..15000f)
+                    DelaySliderItem(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.powerSaveMode), description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.checksLessOften), icon = Icons.Outlined.BatteryChargingFull, value = delayPowerSave, onValueChange = { v -> delayPowerSave = v; autoSwitch() }, onReset = { delayPowerSave = 5000L; autoSwitch() }, range = 500f..15000f)
+                    DelaySliderItem(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.overlayShowing), description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.howOftenOverlay), icon = Icons.Outlined.Visibility, value = delayOverlayShowing, onValueChange = { v -> delayOverlayShowing = v; autoSwitch() }, onReset = { delayOverlayShowing = 8000L; autoSwitch() }, range = 500f..15000f)
                 }
             }
 
@@ -768,9 +768,9 @@ fun PerformanceTuningPanel(
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Goal Shield", Icons.Outlined.Flag)
                     Spacer(modifier = Modifier.height(8.dp))
-                    DelaySliderItem(label = "Near (<1m)", description = "Time is almost up, check more often", icon = Icons.Outlined.Flag, value = delayGoalNear, onValueChange = { v -> delayGoalNear = v; autoSwitch() }, onReset = { delayGoalNear = 600L; autoSwitch() }, range = 100f..10000f)
-                    DelaySliderItem(label = "Mid (<5m)", description = "A few minutes left, moderate checking", icon = Icons.Outlined.Flag, value = delayGoalMid, onValueChange = { v -> delayGoalMid = v; autoSwitch() }, onReset = { delayGoalMid = 1200L; autoSwitch() }, range = 100f..10000f)
-                    DelaySliderItem(label = "Far (>5m)", description = "Plenty of time left, can take it easy", icon = Icons.Outlined.Flag, value = delayGoalFar, onValueChange = { v -> delayGoalFar = v; autoSwitch() }, onReset = { delayGoalFar = 1800L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.near1m), description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.timeAlmostUp), icon = Icons.Outlined.Flag, value = delayGoalNear, onValueChange = { v -> delayGoalNear = v; autoSwitch() }, onReset = { delayGoalNear = 600L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.mid5m), description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.aFewMinutesLeft), icon = Icons.Outlined.Flag, value = delayGoalMid, onValueChange = { v -> delayGoalMid = v; autoSwitch() }, onReset = { delayGoalMid = 1200L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.far5m), description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.plentyOfTime), icon = Icons.Outlined.Flag, value = delayGoalFar, onValueChange = { v -> delayGoalFar = v; autoSwitch() }, onReset = { delayGoalFar = 1800L; autoSwitch() }, range = 100f..10000f)
                 }
             }
 
@@ -783,10 +783,10 @@ fun PerformanceTuningPanel(
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Regular Shield", Icons.Outlined.Security)
                     Spacer(modifier = Modifier.height(8.dp))
-                    DelaySliderItem(label = "Near (<1m)", description = "Almost done, keep a close eye", icon = Icons.Outlined.Security, value = delayShieldNear, onValueChange = { v -> delayShieldNear = v; autoSwitch() }, onReset = { delayShieldNear = 600L; autoSwitch() }, range = 100f..10000f)
-                    DelaySliderItem(label = "Mid (>1m)", description = "Still going, check at a normal pace", icon = Icons.Outlined.Security, value = delayShieldMid, onValueChange = { v -> delayShieldMid = v; autoSwitch() }, onReset = { delayShieldMid = 1500L; autoSwitch() }, range = 100f..10000f)
-                    DelaySliderItem(label = "Far (>10m)", description = "Long session ahead, no rush to check", icon = Icons.Outlined.Security, value = delayShieldFar, onValueChange = { v -> delayShieldFar = v; autoSwitch() }, onReset = { delayShieldFar = 3000L; autoSwitch() }, range = 100f..15000f)
-                    DelaySliderItem(label = "Very Far (>1h)", description = "Hours left, barely needs checking", icon = Icons.Outlined.Security, value = delayShieldVeryFar, onValueChange = { v -> delayShieldVeryFar = v; autoSwitch() }, onReset = { delayShieldVeryFar = 5000L; autoSwitch() }, range = 100f..15000f)
+                    DelaySliderItem(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.near1m), description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.almostDone), icon = Icons.Outlined.Security, value = delayShieldNear, onValueChange = { v -> delayShieldNear = v; autoSwitch() }, onReset = { delayShieldNear = 600L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.mid1m), description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.stillGoing), icon = Icons.Outlined.Security, value = delayShieldMid, onValueChange = { v -> delayShieldMid = v; autoSwitch() }, onReset = { delayShieldMid = 1500L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.far10m), description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.longSession), icon = Icons.Outlined.Security, value = delayShieldFar, onValueChange = { v -> delayShieldFar = v; autoSwitch() }, onReset = { delayShieldFar = 3000L; autoSwitch() }, range = 100f..15000f)
+                    DelaySliderItem(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.veryFar1h), description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.hoursLeft), icon = Icons.Outlined.Security, value = delayShieldVeryFar, onValueChange = { v -> delayShieldVeryFar = v; autoSwitch() }, onReset = { delayShieldVeryFar = 5000L; autoSwitch() }, range = 100f..15000f)
                 }
             }
 
@@ -799,7 +799,7 @@ fun PerformanceTuningPanel(
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Default", Icons.Outlined.TouchApp)
                     Spacer(modifier = Modifier.height(8.dp))
-                    DelaySliderItem(label = "Default Interval", description = "Used when nothing else is active", icon = Icons.Outlined.TouchApp, value = delayDefault, onValueChange = { v -> delayDefault = v; autoSwitch() }, onReset = { delayDefault = 1200L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.defaultInterval), description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.usedWhenNothingActive), icon = Icons.Outlined.TouchApp, value = delayDefault, onValueChange = { v -> delayDefault = v; autoSwitch() }, onReset = { delayDefault = 1200L; autoSwitch() }, range = 100f..10000f)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
@@ -868,7 +868,7 @@ fun DelaySliderItem(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.RestartAlt,
-                            contentDescription = "Reset",
+                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.reset),
                             tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
                             modifier = Modifier.size(12.dp)
                         )
@@ -987,7 +987,7 @@ private fun BatteryWarningBottomSheet(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "This preset reduces background checking frequency to save battery. " +
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.thisPresetReduces) +
                         "Consider enabling Accessibility Service for instant app detection " +
                         "without polling.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -1006,7 +1006,7 @@ private fun BatteryWarningBottomSheet(
                             onDismiss()
                         }
                     },
-                    text = "Cancel",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.cancel),
                     type = ZenithButtonType.Outlined,
                     isLast = false,
                     size = ZenithButtonSize.ExtraLarge
@@ -1018,7 +1018,7 @@ private fun BatteryWarningBottomSheet(
                             onConfirm()
                         }
                     },
-                    text = "Use Anyway",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.useAnyway),
                     type = ZenithButtonType.Filled,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -1229,7 +1229,7 @@ private fun TuningPermissionItemRow(
                         ) {
                             Icon(
                                 Icons.Outlined.Info,
-                                contentDescription = "Info",
+                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.info),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -1241,7 +1241,7 @@ private fun TuningPermissionItemRow(
                         shape = CircleShape
                     ) {
                         Text(
-                            text = "Grant",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.grant),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold,

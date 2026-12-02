@@ -39,11 +39,11 @@ fun DataManagementSettings(
     onRestore: () -> Unit
 ) {
     Column(modifier = Modifier.onboardingAnchor("settings.data")) {
-        PreferenceCategory(title = "Backup & Restore")
+        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.backupRestore))
 
         SettingsToggle(
-            title = "Auto Backup",
-            description = "Periodically copy the full database (history included) to a folder",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.autoBackup),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.periodicallyCopyDb),
             checked = preferences.autoBackupEnabled,
             onCheckedChange = onAutoBackupEnabledChange,
             icon = Icons.Outlined.AutoMode,
@@ -73,8 +73,8 @@ fun DataManagementSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = "Manual Backup",
-            summary = "Save a full local copy (usage history + settings) to a file now",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.manualBackup),
+            summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.saveFullLocalCopy),
             onClick = onBackup,
             icon = Icons.Outlined.Backup,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -82,19 +82,19 @@ fun DataManagementSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = "Restore Data",
-            summary = "Load data from a previous backup file",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.restoreData),
+            summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.loadFromBackup),
             onClick = onRestore,
             icon = Icons.Outlined.Restore,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Sync & Maintenance")
+        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.syncMaintenance))
 
         SettingsToggle(
-            title = "Sync on Entry",
-            description = "Refresh usage stats every time you open the stats screen. Enable this if you experience data inconsistency.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.syncOnEntry),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.refreshUsageStats),
             checked = preferences.refreshOnOpenUsageStats,
             onCheckedChange = onRefreshOnOpenUsageStatsChange,
             icon = Icons.Outlined.Sync,
@@ -168,7 +168,7 @@ fun AutoBackupSettings(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Auto Backup Configuration",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.autoBackupConfiguration),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -216,7 +216,7 @@ fun AutoBackupSettings(
                     if (!isLocationValid && directoryUri.isNotEmpty()) {
                         Icon(
                             imageVector = Icons.Outlined.ErrorOutline,
-                            contentDescription = "Error",
+                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.error),
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp).padding(end = 4.dp)
                         )
@@ -273,7 +273,7 @@ fun AutoBackupSettings(
             
             val intervals = listOf(3, 6, 12, 24)
             ZenithToggleButtonGroup(
-                options = intervals.map { ZenithToggleOption(text = "${it}h") },
+                options = intervals.map { ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hours)) },
                 selectedIndices = setOf(intervals.indexOf(intervalHours)),
                 onToggle = { index -> onSetInterval(intervals[index]) },
                 size = ZenithButtonSize.Medium,
@@ -284,7 +284,7 @@ fun AutoBackupSettings(
 
             ZenithButton(
                 onClick = onBackupNow,
-                text = "Backup Now",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.backupNow),
                 icon = Icons.Outlined.CloudUpload,
                 type = ZenithButtonType.Tonal,
                 size = ZenithButtonSize.Medium,

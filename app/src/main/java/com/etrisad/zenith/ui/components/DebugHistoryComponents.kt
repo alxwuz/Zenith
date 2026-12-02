@@ -317,7 +317,7 @@ fun UsageHistoryGroupCard(
                 if (!group.isMissing) {
                     Icon(
                         imageVector = Icons.Outlined.ExpandMore,
-                        contentDescription = "Expand",
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.expand),
                         modifier = Modifier.rotate(rotation),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )

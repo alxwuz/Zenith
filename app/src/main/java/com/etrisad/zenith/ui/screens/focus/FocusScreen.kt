@@ -534,7 +534,7 @@ fun FocusScreenContent(
                     (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
                         .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
                 },
-                label = "TabContent"
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.tabcontent)
             ) { tab ->
                 LazyColumn(
                     state = listState,
@@ -594,7 +594,7 @@ fun FocusScreenContent(
                             val animatedProgress by animateFloatAsState(
                                 targetValue = uiState.incentiveProgress,
                                 animationSpec = spring(dampingRatio = 0.5f, stiffness = 100f),
-                                label = "IncentiveProgress"
+                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.incentiveprogress)
                             )
                             val percentage = (uiState.incentiveProgress * 100).toInt()
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -606,8 +606,8 @@ fun FocusScreenContent(
                                         val total = uiState.incentiveTier.bonusUses
                                         Surface(shape = RoundedCornerShape(8.dp), color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant, tonalElevation = 2.dp, shadowElevation = 2.dp, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 3.dp)) {
                                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)) {
-                                                Icon(imageVector = Icons.Outlined.Timer, contentDescription = "Bonus", modifier = Modifier.size(10.dp), tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                                Text(text = "${uiState.bonusUsesLeft}/$total", style = MaterialTheme.typography.labelSmall, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
+                                                Icon(imageVector = Icons.Outlined.Timer, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.bonus), modifier = Modifier.size(10.dp), tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.bonusUsesLeft, uiState.bonusUsesLeft, total), style = MaterialTheme.typography.labelSmall, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
                                             }
                                         }
                                     }
@@ -636,7 +636,7 @@ fun FocusScreenContent(
 
             activeShieldSection(
                 key = "shields",
-                title = "Active Shields",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.activeShields),
                 shields = uiState.activeShields,
                 sortType = uiState.shieldSortType,
                 onSortTypeChange = onShieldSortTypeChange,

@@ -152,7 +152,7 @@ internal suspend fun shareProfileImage(
         bitmap = bitmap,
         fileName = "zenith-profile.png",
         caption = caption,
-        chooserTitle = "Share your profile"
+        chooserTitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileShareChooser)
     )
 }
 
@@ -392,19 +392,19 @@ private fun ProfileShareCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     ShareStatCard(
-                        label = "Level",
+                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileLevel),
                         value = "$level",
                         shape = statCardShape(0, 3),
                         modifier = Modifier.weight(1f)
                     )
                     ShareStatCard(
-                        label = "Total XP",
+                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileTotalXp),
                         value = formatXp(xpTotal),
                         shape = statCardShape(1, 3),
                         modifier = Modifier.weight(1f)
                     )
                     ShareStatCard(
-                        label = "Best streak",
+                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileBestStreak),
                         value = "$streakBest d",
                         shape = statCardShape(2, 3),
                         modifier = Modifier.weight(1f)
@@ -417,13 +417,13 @@ private fun ProfileShareCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Achievements",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileAchievements),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = cs.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "$unlocked of ${achievements.size}",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.unlockedOfTotal, unlocked, achievements.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = cs.onSurfaceVariant
                     )
@@ -445,7 +445,7 @@ private fun ProfileShareCard(
 
                 Spacer(Modifier.weight(16f))
                 Text(
-                    text = "Most used apps",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileMostUsedApps),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = cs.onSurface,
                     modifier = Modifier.fillMaxWidth()
@@ -488,7 +488,7 @@ private fun ProfileShareCard(
                     }
                     if (apps.isEmpty()) {
                         Text(
-                            text = "No app history yet",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileNoAppHistoryYet),
                             style = MaterialTheme.typography.bodyLarge,
                             color = cs.onSurfaceVariant
                         )
@@ -515,7 +515,7 @@ private fun ProfileShareCard(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Zenith",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.zenith),
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.SemiBold
                         ),
@@ -623,7 +623,7 @@ private fun ShareAchievementCard(
             }
         } else {
             Text(
-                text = "${(achievement.progressFraction * 100).toInt()}%",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.achievementProgressPercent, (achievement.progressFraction * 100).toInt()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = cs.onSurfaceVariant
             )

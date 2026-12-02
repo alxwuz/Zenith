@@ -62,7 +62,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -125,10 +124,10 @@ private fun ActiveStepOverlay(controller: OnboardingController) {
     val index = controller.currentStepIndex
 
     val view = androidx.compose.ui.platform.LocalView.current
-    val stepTitle = stringResource(step.titleRes)
-    val stepBody = stringResource(step.bodyRes)
-    val stepAnnouncement = stringResource(
-        R.string.onboarding_a11y_step,
+    val stepTitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(step.titleKey)
+    val stepBody = com.etrisad.zenith.i18n.AppStringsHolder.current.t(step.bodyKey)
+    val stepAnnouncement = com.etrisad.zenith.i18n.AppStringsHolder.current.t(
+        com.etrisad.zenith.i18n.StringKey.Onboarding.a11yStep,
         chapter.order,
         guideChapters.size,
         index + 1,
@@ -339,12 +338,12 @@ private fun ActiveStepOverlay(controller: OnboardingController) {
 
         val isLastStep = index == chapter.steps.lastIndex
         val primaryLabel = when {
-            step.interaction == StepInteraction.SHOW_ME -> stringResource(R.string.onboarding_show_me)
-            isLastStep -> stringResource(R.string.onboarding_finish)
-            else -> stringResource(R.string.onboarding_next)
+            step.interaction == StepInteraction.SHOW_ME -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.showMe)
+            isLastStep -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.finish)
+            else -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.next)
         }
-        val stepLabel = stringResource(
-            R.string.onboarding_step_label,
+        val stepLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(
+            com.etrisad.zenith.i18n.StringKey.Onboarding.stepLabel,
             chapter.order,
             index + 1,
             chapter.steps.size
@@ -386,7 +385,7 @@ private fun ActiveStepOverlay(controller: OnboardingController) {
                 } else {
                     null
                 },
-                activateTargetLabel = stringResource(R.string.onboarding_a11y_activate_target)
+                activateTargetLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.a11yActivateTarget)
             )
         }
 
@@ -507,20 +506,20 @@ private fun ExitConfirmation(onStay: () -> Unit, onLeave: () -> Unit) {
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
                 Text(
-                    text = stringResource(R.string.onboarding_exit_title),
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.exitTitle),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = stringResource(R.string.onboarding_exit_body),
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.exitBody),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(Modifier.height(16.dp))
                 ZenithGroupedButton(size = ZenithButtonSize.Large) {
                     ZenithButtonWeighted(
                         onClick = onStay,
-                        text = stringResource(R.string.onboarding_exit_stay),
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.exitStay),
                         type = ZenithButtonType.Tonal,
                         size = ZenithButtonSize.Large,
                         isFirst = true,
@@ -528,7 +527,7 @@ private fun ExitConfirmation(onStay: () -> Unit, onLeave: () -> Unit) {
                     )
                     ZenithButtonWeighted(
                         onClick = onLeave,
-                        text = stringResource(R.string.onboarding_exit_leave),
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.exitLeave),
                         type = ZenithButtonType.Filled,
                         size = ZenithButtonSize.Large,
                         isFirst = false,
@@ -553,8 +552,8 @@ private fun ChapterCompleteSheet(
         if (!isReplay) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
     val nextChapter = guideChapterById(chapter.nextChapterId)
-    val also = stringResource(chapter.closingAlsoRes).lines().filter { it.isNotBlank() }
-    val badgeName = stringResource(chapter.badgeNameRes)
+    val also = com.etrisad.zenith.i18n.AppStringsHolder.current.t(chapter.closingAlsoKey).lines().filter { it.isNotBlank() }
+    val badgeName = com.etrisad.zenith.i18n.AppStringsHolder.current.t(chapter.badgeNameKey)
 
     CelebrationSheet(
         onDismiss = { controller.close() },
@@ -562,7 +561,7 @@ private fun ChapterCompleteSheet(
             ZenithGroupedButton(size = ZenithButtonSize.Large) {
                 ZenithButtonWeighted(
                     onClick = { dismissThen { controller.close() } },
-                    text = stringResource(R.string.onboarding_close),
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.close),
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Large,
                     isFirst = true,
@@ -571,9 +570,9 @@ private fun ChapterCompleteSheet(
                 ZenithButtonWeighted(
                     onClick = { dismissThen { controller.continueAfterChapter() } },
                     text = if (nextChapter != null) {
-                        stringResource(R.string.onboarding_next_chapter)
+                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.nextChapter)
                     } else {
-                        stringResource(R.string.onboarding_continue)
+                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.continueBtn)
                     },
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
@@ -593,7 +592,7 @@ private fun ChapterCompleteSheet(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(
-                    text = stringResource(R.string.onboarding_chapter_complete_title),
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.chapterCompleteTitle),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -607,30 +606,30 @@ private fun ChapterCompleteSheet(
         Spacer(Modifier.height(12.dp))
         Text(
             text = if (isReplay) {
-                stringResource(R.string.onboarding_replay_complete)
+                com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.replayComplete)
             } else {
-                stringResource(R.string.onboarding_badge_earned, badgeName)
+                com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.badgeEarned, badgeName)
             },
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = stringResource(chapter.closingMessageRes),
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(chapter.closingMessageKey),
             style = MaterialTheme.typography.bodyMedium
         )
         if (chapterId == SHIELD_CHAPTER_ID) {
             Spacer(Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.onboarding_quest_title),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.questTitle),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = stringResource(
-                    if (questCompleted) R.string.onboarding_quest_done
-                    else R.string.onboarding_quest_pending
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(
+                    if (questCompleted) com.etrisad.zenith.i18n.StringKey.Onboarding.questDone
+                    else com.etrisad.zenith.i18n.StringKey.Onboarding.questPending
                 ),
                 style = MaterialTheme.typography.bodySmall
             )
@@ -638,7 +637,7 @@ private fun ChapterCompleteSheet(
         if (also.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.onboarding_also_title),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.alsoTitle),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -665,7 +664,7 @@ private fun MasterySheet(controller: OnboardingController, summary: String) {
             ZenithGroupedButton(size = ZenithButtonSize.Large) {
                 ZenithButtonWeighted(
                     onClick = { dismissThen { controller.claimMastery() } },
-                    text = stringResource(R.string.onboarding_mastery_claim),
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.masteryClaim),
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
                     isFirst = true,
@@ -673,7 +672,7 @@ private fun MasterySheet(controller: OnboardingController, summary: String) {
                 )
                 ZenithButtonWeighted(
                     onClick = { dismissThen { shareMastery(context, summary) } },
-                    text = stringResource(R.string.onboarding_share_path),
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.sharePath),
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Large,
                     isFirst = false,
@@ -683,7 +682,7 @@ private fun MasterySheet(controller: OnboardingController, summary: String) {
         }
     ) {
         Text(
-            text = stringResource(R.string.onboarding_ladder_title),
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.ladderTitle),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -703,13 +702,13 @@ private fun MasterySheet(controller: OnboardingController, summary: String) {
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            text = stringResource(R.string.onboarding_mastery_title),
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.masteryTitle),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.onboarding_mastery_body),
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.masteryBody),
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(Modifier.height(12.dp))
@@ -732,7 +731,7 @@ private fun MasteredSheet(controller: OnboardingController) {
                 type = ZenithButtonType.Filled,
                 size = ZenithButtonSize.Large,
                 fillMaxWidth = true,
-                text = stringResource(R.string.onboarding_close)
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.close)
             )
         }
     ) {
@@ -748,13 +747,13 @@ private fun MasteredSheet(controller: OnboardingController) {
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = stringResource(R.string.onboarding_mastered_title),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.masteredTitle),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.onboarding_mastered_body),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.masteredBody),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -831,6 +830,6 @@ private fun sendShare(context: android.content.Context, text: String) {
         putExtra(Intent.EXTRA_TEXT, text)
     }
     runCatching {
-        context.startActivity(Intent.createChooser(intent, context.getString(R.string.onboarding_share_path)))
+        context.startActivity(Intent.createChooser(intent, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.sharePath)))
     }
 }

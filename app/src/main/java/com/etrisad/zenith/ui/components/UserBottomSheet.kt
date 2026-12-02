@@ -70,7 +70,7 @@ fun UserBottomSheet(
                     .padding(bottom = 100.dp)
             ) {
                 Text(
-                    text = "Profile Identity",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.profileIdentity),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 16.dp)
@@ -119,7 +119,7 @@ fun UserBottomSheet(
                     .padding(24.dp),
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Save Changes")
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.saveChanges))
             }
         }
     }
@@ -133,8 +133,8 @@ fun StreakCard(
     expressiveColors: Boolean,
     shape: RoundedCornerShape,
     modifier: Modifier = Modifier,
-    title: String = "Screen Time Streak",
-    bestLabel: String = "Best Personal Streak",
+    title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.screenTimeStreak),
+    bestLabel: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.bestPersonalStreak),
     currentLabel: String = "days today",
     showDivider: Boolean = true,
     footer: (@Composable () -> Unit)? = null,
@@ -196,7 +196,7 @@ fun StreakCard(
                         label = "streakBest"
                     ) { value ->
                         Text(
-                            text = "$value",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.value, value),
                             style = MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.onSurface
@@ -237,7 +237,7 @@ fun StreakCard(
                                 label = "streakCurrent"
                             ) { value ->
                                 Text(
-                                    text = "$value",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.value, value),
                                     style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.Black,
                                     color = MaterialTheme.colorScheme.onTertiary
@@ -311,7 +311,7 @@ fun NameEditCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "User Identity",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.userIdentity),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -161,7 +161,7 @@ fun QrScanner(
             )
             if (bindError != null) {
                 Text(
-                    text = "Camera unavailable right now, please try again",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.cameraUnavailableRightNow),
                     color = MaterialTheme.colorScheme.error,
                     style = androidx.compose.ui.text.TextStyle(color = MaterialTheme.colorScheme.error)
                 )

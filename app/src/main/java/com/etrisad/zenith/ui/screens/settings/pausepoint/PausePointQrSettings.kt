@@ -150,7 +150,7 @@ fun PausePointQrManagerContent(
                         modifier = Modifier.padding(24.dp)
                     ) {
                         Text(
-                            text = "Camera permission required",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.cameraPermissionRequired),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -196,7 +196,7 @@ fun PausePointQrManagerContent(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Code saved!",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.codeSaved),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -208,7 +208,7 @@ fun PausePointQrManagerContent(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        PreferenceCategory(title = "Saved Codes (${codes.size})")
+        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.savedCodes, codes.size))
 
         if (codes.isEmpty()) {
             EmptyCodesCard()
@@ -264,7 +264,7 @@ private fun QrCodeRow(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "${index + 1}",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.indexPlusOne, index + 1),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -285,14 +285,14 @@ private fun QrCodeRow(
             }) {
                 Icon(
                     imageVector = Icons.Outlined.ContentCopy,
-                    contentDescription = "Copy",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.copy),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(onClick = onRemove) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.delete),
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -323,7 +323,7 @@ private fun EmptyCodesCard() {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "No codes saved yet",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.noCodesSaved),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

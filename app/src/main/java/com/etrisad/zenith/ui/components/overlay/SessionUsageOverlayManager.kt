@@ -797,7 +797,7 @@ fun SessionUsageHUD(
         val scaleState = animateFloatAsState(
             targetValue = if (showHUDState.value) scaleFactor.value else 0f,
             animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
-            label = "HUDScale",
+            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.hudscale),
             finishedListener = { 
                 if (!showHUDState.value) onFinish()
             }
@@ -895,10 +895,10 @@ private fun HUDProgress(
     val finalColor by animateColorAsState(
         targetValue = if (isCompletedProvider()) tertiaryColor else color,
         animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessLow),
-        label = "ProgressColor"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.progresscolor)
     )
-    val amplitude by animateFloatAsState(if (isCompletedProvider()) 4f else 1f, label = "WaveAmplitude")
-    val waveSpeed by animateDpAsState(if (isCompletedProvider()) 15.dp else 0.dp, label = "WaveSpeed")
+    val amplitude by animateFloatAsState(if (isCompletedProvider()) 4f else 1f, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.waveamplitude))
+    val waveSpeed by animateDpAsState(if (isCompletedProvider()) 15.dp else 0.dp, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.wavespeed))
 
     val snappedProgress by remember {
         derivedStateOf {

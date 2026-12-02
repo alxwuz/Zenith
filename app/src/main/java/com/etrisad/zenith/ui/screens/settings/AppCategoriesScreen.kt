@@ -282,7 +282,7 @@ fun AppCategoriesScreen(
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = "Clear search")
+                                    Icon(Icons.Outlined.Close, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.clearSearch))
                                 }
                             }
                         },
@@ -298,7 +298,7 @@ fun AppCategoriesScreen(
                         Column(modifier = Modifier.padding(top = 8.dp)) {
                             ZenithButton(
                                 onClick = { startCategoryWizard() },
-                                text = "Start Setup Wizard",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.startSetupWizard),
                                 icon = Icons.Outlined.AutoAwesome,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Medium,
@@ -306,7 +306,7 @@ fun AppCategoriesScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "$uncategorizedCount apps still need a category",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.uncategorizedApps, uncategorizedCount),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 8.dp)
@@ -319,7 +319,7 @@ fun AppCategoriesScreen(
             if (!isLoading) {
                 item(key = "default_categories_header") {
                     Box(modifier = Modifier.animateItem()) {
-                        CategorySectionHeader(title = "Default Categories", count = defaultCategories.size)
+                        CategorySectionHeader(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.defaultCategories), count = defaultCategories.size)
                     }
                 }
                 itemsIndexed(
@@ -343,7 +343,7 @@ fun AppCategoriesScreen(
                 if (preferences.customCategories.isNotEmpty()) {
                     item(key = "your_categories_header") {
                         Box(modifier = Modifier.animateItem()) {
-                            CategorySectionHeader(title = "Your Categories", count = preferences.customCategories.size)
+                            CategorySectionHeader(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.yourCategories), count = preferences.customCategories.size)
                         }
                     }
                     itemsIndexed(
@@ -368,7 +368,7 @@ fun AppCategoriesScreen(
                 item(key = "category_sort_header") {
                     Box(modifier = Modifier.animateItem()) {
                         CategorySortHeader(
-                            title = "Apps & Websites",
+                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.appsWebsites),
                             sortMode = sortMode,
                             onSortModeChange = { sortMode = it },
                             modifier = Modifier.padding(top = 8.dp)
@@ -405,7 +405,7 @@ fun AppCategoriesScreen(
                     if (websiteItems.isNotEmpty()) {
                         item(key = "category_websites_header") {
                             Box(modifier = Modifier.animateItem()) {
-                                CategorySectionHeader(title = "Websites", count = websiteItems.size)
+                                CategorySectionHeader(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.websites), count = websiteItems.size)
                             }
                         }
                         itemsIndexed(
@@ -427,7 +427,7 @@ fun AppCategoriesScreen(
                     if (appItems.isNotEmpty()) {
                         item(key = "category_apps_header") {
                             Box(modifier = Modifier.animateItem()) {
-                                CategorySectionHeader(title = "Apps", count = appItems.size)
+                                CategorySectionHeader(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.apps), count = appItems.size)
                             }
                         }
                         itemsIndexed(
@@ -468,7 +468,7 @@ fun AppCategoriesScreen(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Add,
-                    contentDescription = "Create Custom Category",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.createCustomCategory),
                     modifier = Modifier.size(36.dp)
                 )
             }
@@ -600,7 +600,7 @@ private fun CategoryStatusProgress(
     val animatedProgress by animateFloatAsState(
         targetValue = progressFraction,
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "CategoryProgress"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categoryprogress)
     )
 
     val density = LocalDensity.current
@@ -644,7 +644,7 @@ private fun CategoryStatusProgress(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "${(progressFraction * 100).roundToInt()}%",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.progressPercent, (progressFraction * 100).roundToInt()),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.primary
@@ -665,9 +665,9 @@ private fun CategoryStatusProgress(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CategoryMiniPill(icon = Icons.Outlined.Apps, label = "$installCount apps")
-            CategoryMiniPill(icon = Icons.Outlined.Language, label = "$websiteCount sites")
-            CategoryMiniPill(icon = Icons.Outlined.Add, label = "$customCount custom")
+            CategoryMiniPill(icon = Icons.Outlined.Apps, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.installApps, installCount))
+            CategoryMiniPill(icon = Icons.Outlined.Language, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.websiteSites, websiteCount))
+            CategoryMiniPill(icon = Icons.Outlined.Add, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.customApps, customCount))
         }
     }
 }
@@ -784,7 +784,7 @@ private fun AppCategoryRow(
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Text(
-                            text = "Suggested",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.suggested),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,

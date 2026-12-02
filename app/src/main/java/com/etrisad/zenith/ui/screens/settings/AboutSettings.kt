@@ -221,7 +221,7 @@ fun AppInfoCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Zenith",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.zenith),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -241,7 +241,7 @@ fun AppInfoCard(
                         }
                     ) {
                         Text(
-                            text = "Gleam",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.gleam),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
@@ -254,7 +254,7 @@ fun AppInfoCard(
                         shape = CircleShape
                     ) {
                         Text(
-                            text = "v$versionName",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.versionLabel, versionName),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onTertiary,
@@ -308,7 +308,7 @@ fun DeveloperCard(
             Spacer(modifier = Modifier.width(16.dp))
             
             Text(
-                text = "Created by $name",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.createdByName),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)

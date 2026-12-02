@@ -333,7 +333,7 @@ fun RepairableGroupCard(
 
                 Icon(
                     imageVector = Icons.Outlined.ExpandMore,
-                    contentDescription = "Expand",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.expand),
                     modifier = Modifier.rotate(rotation),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -399,7 +399,7 @@ fun RepairableGroupCard(
                     }
 
                     Text(
-                        text = "Repair Source (New Value)",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataRepairment.repairSourceNewValue),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -411,8 +411,8 @@ fun RepairableGroupCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         RepairComparisonCard(
-                            title = "Database",
-                            subtitle = "Recalculate apps",
+                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataRepairment.database),
+                            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataRepairment.recalculateApps),
                             duration = formatDuration(group.databaseAppSumMillis),
                             icon = Icons.Outlined.SdStorage,
                             modifier = Modifier.weight(1f).clickable(enabled = group.hasDatabaseRecord) { 
@@ -423,8 +423,8 @@ fun RepairableGroupCard(
                         )
                         
                         RepairComparisonCard(
-                            title = "System",
-                            subtitle = "Sync with OS",
+                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataRepairment.system),
+                            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataRepairment.syncWithOs),
                             duration = formatDuration(group.systemTotalMillis),
                             icon = Icons.Outlined.Calculate,
                             modifier = Modifier.weight(1f).clickable(enabled = group.hasSystemData) { 

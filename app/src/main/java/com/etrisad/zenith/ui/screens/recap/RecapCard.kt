@@ -130,7 +130,7 @@ internal fun RecapCard(
                     (fadeIn(animationSpec = tween(300)) + slideInVertically { it / 2 })
                         .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutVertically { -it / 2 })
                 },
-                label = "RecapCardMonthAnimation",
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.recapcardmonthanimation),
                 modifier = Modifier.align(Alignment.TopEnd)
             ) { targetMonth ->
                 Text(
@@ -196,13 +196,13 @@ internal fun RecapCard(
                 )
 
                 val periodSubtitle = if (isInProgress) {
-                    "This month is still in progress, keep going"
+                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.inProgress)
                 } else {
                     stats?.range?.let { r ->
                         if (r.kind == RecapRange.Kind.Month) {
-                            "${r.label} Recap"
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.recapTitle, r.label)
                         } else {
-                            "${r.label} Focus Year"
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.focusYear, r.label)
                         }
                     } ?: periodLabel
                 }

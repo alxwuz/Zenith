@@ -65,98 +65,98 @@ fun FeaturedCarousel(
     val suggestions = remember {
         listOf(
             FeaturedItem(
-                title = "Total Usage Pill",
-                description = "Monitor your day with a tiny floating pill",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.totalUsagePill),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.monitorDayPill),
                 icon = Icons.Outlined.TrackChanges,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
-                title = "Audio Focus Intercept",
-                description = "Auto-pause music when apps are blocked",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.audioFocusIntercept),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.autoPauseMusic),
                 icon = Icons.Outlined.VolumeUp,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
-                title = "Goal Caller Overlay",
-                description = "Full-screen nudge when goals are met",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.goalCallerOverlay),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.fullScreenNudge),
                 icon = Icons.Outlined.NotificationsActive,
                 onClick = { onNavigate(Screen.Focus.route) }
             ),
             FeaturedItem(
-                title = "GS Flex Customizer",
-                description = "Fine-tune font weight and variations",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.gsFlexCustomizer),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.fineTuneFontWeight),
                 icon = Icons.Outlined.SettingsSuggest,
                 onClick = { onNavigate(Screen.GSFlexCustomizer.route) }
             ),
             FeaturedItem(
-                title = "Early Kick Feature",
-                description = "Build mindfulness by exiting apps early",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.earlyKick),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.buildMindfulness),
                 icon = Icons.Outlined.ExitToApp,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
-                title = "Session Overlay",
-                description = "Track app usage with a floating pill",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.sessionOverlay),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.trackAppUsagePill),
                 icon = Icons.Outlined.VideoLabel,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
-                title = "Floating Tab Bar",
-                description = "Enable a modern navigation experience",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.floatingTabBar),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.enableModernNav),
                 icon = Icons.Outlined.MoreHoriz,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Appearance")) }
             ),
             FeaturedItem(
-                title = "Smart Data Repair",
-                description = "Fix usage sync issues with system logs",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.smartDataRepair),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.fixUsageSync),
                 icon = Icons.Outlined.Build,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Data Management")) }
             ),
             FeaturedItem(
-                title = "Customize Appearance",
-                description = "Change themes, fonts, and colors",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.customizeAppearance),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.changeThemesFontsColors),
                 icon = Icons.Outlined.Palette,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Appearance")) }
             ),
             FeaturedItem(
-                title = "Mindful Gateway",
-                description = "Breathe before you scroll impulsively",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.mindfulGateway),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.breatheBeforeScroll),
                 icon = Icons.Outlined.AutoFixHigh,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
-                title = "Bedtime Guard",
-                description = "Configure your wind-down schedule",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.bedtimeGuard),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.configureWindDown),
                 icon = Icons.Outlined.Bedtime,
                 onClick = { onNavigate(Screen.Bedtime.route) }
             ),
             FeaturedItem(
-                title = "Pomodoro Timer",
-                description = "Focus in timed sessions with breaks",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.pomodoroTimer),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.focusTimedSessions),
                 icon = Icons.Outlined.Timer,
                 onClick = { onNavigate(Screen.Pomodoro.route) }
             ),
             FeaturedItem(
-                title = "Lockdown Hours",
-                description = "Freeze shield edits on a schedule",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.lockdownHours),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.freezeShieldEdits),
                 icon = Icons.Outlined.Lock,
                 onClick = { onNavigate(Screen.Lockdown.route) }
             ),
             FeaturedItem(
-                title = "Pause Point Tasks",
-                description = "Earn your unlock with quick tasks",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.pausePointTasks),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.earnUnlockTasks),
                 icon = Icons.Outlined.TouchApp,
                 onClick = { onNavigate(Screen.PausePoint.route) }
             ),
             FeaturedItem(
-                title = "Long-Term Heatmap",
-                description = "See months of usage patterns",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.longTermHeatmap),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.seeMonthsUsage),
                 icon = Icons.Outlined.Insights,
                 onClick = { onNavigate(Screen.UsageStats.route) }
             ),
             FeaturedItem(
-                title = "Join Community",
-                description = "View development and sneak peaks",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.joinCommunity),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.viewDevSneakPeaks),
                 icon = Icons.Outlined.Chat,
                 onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"))
@@ -172,8 +172,8 @@ fun FeaturedCarousel(
         if (BuildConfig.SHOW_UPDATES && updateAvailable != null) {
             list.add(
                 FeaturedItem(
-                    title = "Update Available",
-                    description = "Version ${updateAvailable.tagName} is now available",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.updateAvailable),
+                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.versionAvailable, updateAvailable.tagName),
                     icon = Icons.Outlined.Update,
                     isTertiary = true,
                     onClick = onUpdateClick
@@ -183,8 +183,8 @@ fun FeaturedCarousel(
         
         list.add(
             FeaturedItem(
-                title = "Support Development",
-                description = "Fuel our mission with a tip on Ko-fi",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.supportDevelopment),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.fuelMissionKofi),
                 icon = Icons.Outlined.Favorite,
                 isTertiary = true,
                 onClick = {
@@ -195,8 +195,8 @@ fun FeaturedCarousel(
         )
         list.add(
             FeaturedItem(
-                title = "Star on GitHub",
-                description = "Love Zenith? Give us a star on GitHub!",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.starOnGithub),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.loveZenithStar),
                 icon = Icons.Outlined.Star,
                 isTertiary = true,
                 onClick = {
@@ -402,12 +402,12 @@ fun CarouselIndicator(
             dampingRatio = motionSpec.dampingRatio,
             stiffness = motionSpec.stiffness
         ),
-        label = "IndicatorWidth"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.indicatorwidth)
     )
     val color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
     val animatedColor by animateColorAsState(
         targetValue = color,
-        label = "IndicatorColor"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.indicatorcolor)
     )
 
     Box(
@@ -483,7 +483,7 @@ fun RowScope.FeaturedStepCard(
                         scaleOut(targetScale = 0.92f, animationSpec = spring(stiffness = motionSpec.stiffness, dampingRatio = motionSpec.dampingRatio))
                     )
             },
-            label = "CardContentTransition",
+            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.cardcontenttransition),
             modifier = Modifier.fillMaxSize()
         ) { focused ->
             if (focused) {

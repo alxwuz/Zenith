@@ -171,7 +171,7 @@ fun RecapScreen(
         if (isInProgress) {
             stage = CardStage.Locked
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            Toast.makeText(context, "This month is still in progress, keep going", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.inProgress), Toast.LENGTH_SHORT).show()
             return
         }
         if (stats == null || stats.isEmpty) {
@@ -217,7 +217,7 @@ fun RecapScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Explore your screen time, app habits, and focus highlights.",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.screenSubtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -264,7 +264,7 @@ fun RecapScreen(
                 item(key = "locked") {
                     InfoCard(
                         title = if (isInProgress) "Month in progress" else "Not unlocked yet",
-                        body = if (isInProgress) "This month is still in progress, keep going." else ((state.availability as? RecapAvailability.NotYet)?.reason ?: "There isn't enough tracked usage for this period yet.")
+                        body = if (isInProgress) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.inProgress) + "." else ((state.availability as? RecapAvailability.NotYet)?.reason ?: "There isn't enough tracked usage for this period yet.")
                     )
                 }
             }
@@ -274,7 +274,7 @@ fun RecapScreen(
                 Column {
                     if (notYet != null) {
                         InfoCard(
-                            title = "The next recap opens",
+                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.theNextRecapOpens),
                             body = notYet.reason
                         )
                         Spacer(Modifier.height(14.dp))
@@ -375,7 +375,7 @@ fun RecapScreen(
 
         if (showExportRatioSheet) {
             ExportRatioBottomSheet(
-                title = "Share Recap Card",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.shareRecapCard),
                 onDismiss = { showExportRatioSheet = false },
                 hasBanner = preferences.userBannerUri.isNotBlank(),
                 onExport = { options ->
@@ -440,44 +440,44 @@ private fun summaryPages(stats: RecapStats, progress: Int): List<SummaryPage> {
 
     return listOf(
         SummaryPage(
-            title = "Time",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.time),
             cards = listOf(
-                SummaryCard("Total screen time", formatHoursMinutes(stats.totalMs), icon = Icons.Outlined.Schedule),
-                SummaryCard("Daily average", formatHoursMinutes(stats.averageActiveDayMs), icon = Icons.AutoMirrored.Outlined.TrendingUp),
-                SummaryCard("Days tracked", daysLabel(stats.daysActive), "${stats.range.label} is $progress% over", icon = Icons.Outlined.CalendarMonth),
-                SummaryCard("Busiest day", busiest ?: "—", formatHoursMinutes(stats.busiestDayMs), icon = Icons.Outlined.Today)
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTotalScreenTime), formatHoursMinutes(stats.totalMs), icon = Icons.Outlined.Schedule),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryDailyAverage), formatHoursMinutes(stats.averageActiveDayMs), icon = Icons.AutoMirrored.Outlined.TrendingUp),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryDaysTracked), daysLabel(stats.daysActive), "${stats.range.label} is $progress% over", icon = Icons.Outlined.CalendarMonth),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryBusiestDay), busiest ?: "—", formatHoursMinutes(stats.busiestDayMs), icon = Icons.Outlined.Today)
             )
         ),
         SummaryPage(
-            title = "Apps",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyApps),
             cards = listOf(
-                SummaryCard("Top app", hero?.appName ?: "—", hero?.let { formatHoursMinutes(it.totalMs) }, appPackageName = hero?.packageName, icon = Icons.Outlined.Star),
-                SummaryCard("Runner-up", runnerUp?.appName ?: "—", runnerUp?.let { formatHoursMinutes(it.totalMs) }, appPackageName = runnerUp?.packageName, icon = Icons.Outlined.WorkspacePremium),
-                SummaryCard("Apps used", appsLabel(stats.appCount), icon = Icons.Outlined.Apps),
-                SummaryCard("Top app share", hero?.let { share(it.share) } ?: "—", hero?.let { "of your ${formatHoursMinutes(stats.totalMs)}" }, icon = Icons.Outlined.PieChart)
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTopApp), hero?.appName ?: "—", hero?.let { formatHoursMinutes(it.totalMs) }, appPackageName = hero?.packageName, icon = Icons.Outlined.Star),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryRunnerUp), runnerUp?.appName ?: "—", runnerUp?.let { formatHoursMinutes(it.totalMs) }, appPackageName = runnerUp?.packageName, icon = Icons.Outlined.WorkspacePremium),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryAppsUsed), appsLabel(stats.appCount), icon = Icons.Outlined.Apps),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTopAppShare), hero?.let { share(it.share) } ?: "—", hero?.let { "of your ${formatHoursMinutes(stats.totalMs)}" }, icon = Icons.Outlined.PieChart)
             )
         ),
         SummaryPage(
-            title = "Categories",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.categories),
             cards = listOf(
-                SummaryCard("Top category", heroCategory?.category?.label ?: "—", heroCategory?.let { formatHoursMinutes(it.totalMs) }, category = heroCategory?.category, icon = Icons.Outlined.Category),
-                SummaryCard("Runner-up", runnerUpCategory?.category?.label ?: "—", runnerUpCategory?.let { formatHoursMinutes(it.totalMs) }, category = runnerUpCategory?.category, icon = Icons.Outlined.Category),
-                SummaryCard("Categories used", "${stats.categories.size}", icon = Icons.Outlined.GridView),
-                SummaryCard("Top category share", heroCategory?.let { share(it.fraction) } ?: "—", "of your screen time", icon = Icons.Outlined.DonutLarge)
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTopCategory), heroCategory?.category?.label ?: "—", heroCategory?.let { formatHoursMinutes(it.totalMs) }, category = heroCategory?.category, icon = Icons.Outlined.Category),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryRunnerUp), runnerUpCategory?.category?.label ?: "—", runnerUpCategory?.let { formatHoursMinutes(it.totalMs) }, category = runnerUpCategory?.category, icon = Icons.Outlined.Category),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryCategoriesUsed), "${stats.categories.size}", icon = Icons.Outlined.GridView),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTopCategoryShare), heroCategory?.let { share(it.fraction) } ?: "—", "of your screen time", icon = Icons.Outlined.DonutLarge)
             )
         ),
         SummaryPage(
-            title = "Habits",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyHabits),
             cards = listOf(
-                SummaryCard("Favourite day", weekdayName(stats.favouriteWeekday), formatHoursMinutes(stats.favouriteWeekdayMs), icon = Icons.Outlined.EventRepeat),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryFavouriteDay), weekdayName(stats.favouriteWeekday), formatHoursMinutes(stats.favouriteWeekdayMs), icon = Icons.Outlined.EventRepeat),
                 SummaryCard(
-                    "Peak hour",
+                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryPeakHour),
                     if (stats.peakHour >= 0) hourLabel(stats.peakHour) else "—",
                     if (stats.peakHour >= 0) formatHoursMinutes(stats.peakHourMs) else "no hourly history",
                     icon = Icons.Outlined.AccessTime
                 ),
-                SummaryCard("Longest streak", "${stats.longestStreak} days", icon = Icons.Outlined.LocalFireDepartment),
-                SummaryCard("Shielded time", formatHoursMinutes(stats.shieldTimeMs), "${formatHoursMinutes(stats.goalTimeMs)} in goal apps", icon = Icons.Outlined.Shield)
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryLongestStreak), "${stats.longestStreak} days", icon = Icons.Outlined.LocalFireDepartment),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryShieldedTime), formatHoursMinutes(stats.shieldTimeMs), "${formatHoursMinutes(stats.goalTimeMs)} in goal apps", icon = Icons.Outlined.Shield)
             )
         )
     )
@@ -521,7 +521,7 @@ private fun RecapSummary(stats: RecapStats, progress: Int) {
                 (fadeIn(animationSpec = tween(300)) + slideInHorizontally(animationSpec = tween(300)) { direction * it / 4 })
                     .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally(animationSpec = tween(300)) { -direction * it / 4 })
             },
-            label = "RecapSummaryTabAnimation"
+            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.recapsummarytabanimation)
         ) { pageIndex ->
             val page = pages.getOrElse(pageIndex) { pages.first() }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

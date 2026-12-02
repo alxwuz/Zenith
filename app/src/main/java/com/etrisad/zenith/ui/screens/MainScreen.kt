@@ -567,8 +567,8 @@ fun MainScreen(
         else -> null
     }
     val questCompleted = focusUiState.activeShields.isNotEmpty() || focusUiState.activeGoals.isNotEmpty()
-    val masterySummary = stringResource(
-        R.string.onboarding_mastery_summary,
+    val masterySummary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(
+        com.etrisad.zenith.i18n.StringKey.Onboarding.masterySummary,
         "${preferences.screenTimeTargetMinutes} min",
         focusUiState.activeShields.size,
         focusUiState.activeGoals.size,
@@ -853,7 +853,7 @@ fun MainScreen(
                                         slideOutHorizontally(targetOffsetX = { -it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                     )
                             },
-                            label = "LeftActionsContent"
+                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.leftactionscontent)
                         ) { state ->
                             if (state == "home") {
                                 IconButton(
@@ -869,7 +869,7 @@ fun MainScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Tune,
-                                        contentDescription = "Customize Home",
+                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.customizeHome),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -881,7 +881,7 @@ fun MainScreen(
                                 val scale by animateFloatAsState(
                                     targetValue = if (isPressed) 0.92f else 1f,
                                     animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
-                                    label = "SelectScale"
+                                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectscale)
                                 )
 
                                 IconButton(
@@ -895,7 +895,7 @@ fun MainScreen(
                                 ) {
                                     Icon(
                                         imageVector = if (isSelected) Icons.Outlined.Close else Icons.Outlined.Checklist,
-                                        contentDescription = "Select",
+                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.select),
                                         tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -926,7 +926,7 @@ fun MainScreen(
                                             slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                         )
                                 },
-                                label = "RightActionsContent"
+                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.rightactionscontent)
                             ) { state ->
                                 when (state) {
                                     "selection" -> {
@@ -941,7 +941,7 @@ fun MainScreen(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Outlined.PauseCircle,
-                                                    contentDescription = "Pause Selected",
+                                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.pauseSelected),
                                                     tint = if (focusUiState.selectedShields.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                                 )
                                             }
@@ -952,7 +952,7 @@ fun MainScreen(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Outlined.Delete,
-                                                    contentDescription = "Delete Selected",
+                                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.deleteSelected),
                                                     tint = if (hasSelection) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
                                                 )
                                             }
@@ -988,7 +988,7 @@ fun MainScreen(
                                             if (preferences.userAvatarUri.isEmpty()) {
                                                 Icon(
                                                     imageVector = Icons.Outlined.AccountCircle,
-                                                    contentDescription = "User Profile",
+                                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.userProfile),
                                                     modifier = Modifier.size(24.dp)
                                                 )
                                             } else {
@@ -998,7 +998,7 @@ fun MainScreen(
                                                 if (headerImgError) {
                                                     Icon(
                                                         imageVector = Icons.Outlined.AccountCircle,
-                                                        contentDescription = "User Profile",
+                                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.userProfile),
                                                         modifier = Modifier.size(24.dp)
                                                     )
                                                 } else {
@@ -1006,7 +1006,7 @@ fun MainScreen(
                                                         model = ImageRequest.Builder(context)
                                                             .data(preferences.userAvatarUri)
                                                             .crossfade(300).build(),
-                                                        contentDescription = "User Profile",
+                                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.userProfile),
                                                         contentScale = ContentScale.Crop,
                                                         onError = { headerImgError = true },
                                                         modifier = Modifier
@@ -1052,7 +1052,7 @@ fun MainScreen(
                                         scaleOut(targetScale = 0.7f, animationSpec = spring(stiffness = Spring.StiffnessLow)) +
                                         slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessLow)) +
                                         shrinkHorizontally(shrinkTowards = Alignment.End, animationSpec = spring(stiffness = Spring.StiffnessLow)),
-                                label = "HeaderSwitchSlot"
+                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.headerswitchslot)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -1071,7 +1071,7 @@ fun MainScreen(
                                                             scaleOut(targetScale = 0.7f, animationSpec = spring(stiffness = Spring.StiffnessLow))
                                                 )
                                         },
-                                        label = "HeaderSwitchContent"
+                                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.headerswitchcontent)
                                     ) { key ->
                                         when (key) {
                                             "bedtime" -> HeaderSwitch(
@@ -1984,7 +1984,7 @@ fun MainScreen(
                                     .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
                                             scaleOut(targetScale = 0.92f, animationSpec = spring(stiffness = Spring.StiffnessLow)))
                             },
-                            label = "TabBarTransition"
+                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.tabbartransition)
                         ) { isFloating ->
                             if (isFloating) {
                                 val currentDestination = navBackStackEntry?.destination
@@ -2236,7 +2236,7 @@ private fun NotificationCenterSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Notifications",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.notifications),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
                     modifier = Modifier.weight(1f)
@@ -2248,7 +2248,7 @@ private fun NotificationCenterSheet(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "New",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.new),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -2256,7 +2256,7 @@ private fun NotificationCenterSheet(
             Spacer(modifier = Modifier.height(8.dp))
             if (pending.isEmpty()) {
                 Text(
-                    text = "You're all caught up",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.youReAllCaught),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -2330,7 +2330,7 @@ private fun NotificationCenterSheet(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Close,
-                                        contentDescription = "Dismiss",
+                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.dismiss),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -2342,7 +2342,7 @@ private fun NotificationCenterSheet(
             }
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Earlier",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.earlier),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -2350,7 +2350,7 @@ private fun NotificationCenterSheet(
             Spacer(modifier = Modifier.height(8.dp))
             if (recent.isEmpty()) {
                 Text(
-                    text = "No earlier notifications",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.noEarlierNotifications),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -2454,7 +2454,7 @@ private fun GlobalAchievementBanners(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = "BannerDragFollow"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.bannerdragfollow)
     )
     LaunchedEffect(currentBanner) {
         if (currentBanner != null) {
@@ -2523,7 +2523,7 @@ private fun GlobalAchievementBanners(
                 )
             }.apply { targetContentZIndex = if (targetState != null) 1f else 0f }
         },
-        label = "AchievementBannerSwap"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.achievementbannerswap)
     ) { banner ->
         if (banner == null) {
             Box(Modifier.fillMaxWidth())

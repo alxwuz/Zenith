@@ -526,19 +526,19 @@ private fun RecapStory(
         val currentPrimaryGlow by animateColorAsState(
             targetValue = targetAtmosphere.primary,
             animationSpec = tween(durationMillis = 1000, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
-            label = "AmbientPrimaryGlow"
+            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.ambientprimaryglow)
         )
 
         val currentSecondaryGlow by animateColorAsState(
             targetValue = targetAtmosphere.secondary,
             animationSpec = tween(durationMillis = 1000, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
-            label = "AmbientSecondaryGlow"
+            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.ambientsecondaryglow)
         )
 
         val ambientGlow by animateFloatAsState(
             targetValue = if (s.page >= 0) 1f else 0f,
             animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-            label = "AmbientGlow"
+            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.ambientglow)
         )
 
         LaunchedEffect(data, colors.isDark) {
@@ -788,7 +788,7 @@ private fun StoryLogo(s: StoryState) {
     val animatedLogoTint by animateColorAsState(
         targetValue = targetLogoTint,
         animationSpec = tween(600, easing = FastOutSlowInEasing),
-        label = "StoryLogoTint"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storylogotint)
     )
 
     val targetX = when (s.page) {
@@ -799,12 +799,12 @@ private fun StoryLogo(s: StoryState) {
     val animatedX by animateFloatAsState(
         targetValue = targetX,
         animationSpec = tween(600, easing = FastOutSlowInEasing),
-        label = "StoryLogoX"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storylogox)
     )
 
     Image(
         painter = painterResource(id = R.drawable.ic_zenith),
-        contentDescription = "Zenith",
+        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.zenith),
         colorFilter = ColorFilter.tint(animatedLogoTint),
         modifier = Modifier
             .requiredSize(32.dp, 32.dp)

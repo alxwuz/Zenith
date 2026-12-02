@@ -176,7 +176,7 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
                             )
                         )
                         Text(
-                            text = "AWAY",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.away),
                             style = TextStyle(
                                 fontSize = labelFontSize,
                                 fontWeight = FontWeight.Medium,

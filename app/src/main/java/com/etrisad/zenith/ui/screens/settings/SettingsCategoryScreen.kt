@@ -191,7 +191,7 @@ fun SettingsCategoryScreen(
                         false
                     } else {
                         perfBackPressedOnce = true
-                        Toast.makeText(context, "Apply settings first before leaving", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.applySettingsFirst), Toast.LENGTH_SHORT).show()
                         true
                     }
                 } else {
@@ -206,7 +206,7 @@ fun SettingsCategoryScreen(
                 navController.popBackStack()
             } else {
                 perfBackPressedOnce = true
-                Toast.makeText(context, "Apply settings first before leaving", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.applySettingsFirst), Toast.LENGTH_SHORT).show()
             }
         }
     }

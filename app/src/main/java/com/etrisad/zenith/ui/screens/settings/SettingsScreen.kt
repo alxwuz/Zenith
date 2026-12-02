@@ -332,8 +332,8 @@ fun SettingsScreen(
             releases = majorReleases,
             useExpressiveColors = preferences.expressiveColors,
             isDark = isDark,
-            title = "Gleam Changelog",
-            subtitle = "Updates & Improvements in v1.6",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.gleamChangelog),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.updatesImprovements),
             onDismiss = { showMajorChangelogSheet = false }
         )
     }
@@ -367,8 +367,8 @@ fun SettingsScreen(
             releases = allReleases,
             useExpressiveColors = preferences.expressiveColors,
             isDark = isDark,
-            title = "Changelog History",
-            subtitle = "All release versions and updates",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.changelogHistory),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.allReleaseVersions),
             onDismiss = { showChangelogSheet = false }
         )
     }

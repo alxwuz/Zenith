@@ -92,7 +92,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 if (otherMinutes > 0) detailLines.add("Other: ${formatDuration(otherMinutes)}")
 
                 val notification = NotificationCompat.Builder(applicationContext, channelId)
-                    .setContentTitle("Daily Focus Recap")
+                    .setContentTitle(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.notifDailyFocusRecap))
                     .setContentText(message)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(
                         if (detailLines.isNotEmpty()) "$message\n\n${detailLines.joinToString("\n")}" else message
@@ -134,8 +134,8 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 val bestDay = dailyValues.maxOrNull() ?: 0
                 val worstDay = dailyValues.minOrNull() ?: 0
 
-                val title = "Weekly Insight"
-                val message = "${formatDuration(weeklyMinutes)} total this week"
+                val title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.weeklyInsightTitle)
+                val message = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.weeklyInsightMessage, formatDuration(weeklyMinutes))
                 val detailLines = mutableListOf<String>()
                 detailLines.add("Daily avg: ${formatDuration(avgDaily.toLong())}")
                 detailLines.add("Most: ${formatDuration(bestDay)} | Least: ${formatDuration(worstDay)}")
@@ -186,11 +186,11 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                     android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
                 )
 
-                val message = "${formatDuration(monthTotal / 60000)} across $monthDays days"
+                val message = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.monthlyRecapMessage, formatDuration(monthTotal / 60000), monthDays)
                 val notification = NotificationCompat.Builder(applicationContext, channelId)
-                    .setContentTitle("$monthName recap is ready")
+                    .setContentTitle(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.notifRecapReady, monthName))
                     .setContentText(message)
-                    .setStyle(NotificationCompat.BigTextStyle().bigText("$message\n\nScratch the card to see the whole month."))
+                    .setStyle(NotificationCompat.BigTextStyle().bigText("$message\n\n" + com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.notifScratchCard)))
                     .setSmallIcon(R.drawable.ic_calendar)
                     .setContentIntent(openApp)
                     .setPriority(NotificationCompat.PRIORITY_DEFAULT)

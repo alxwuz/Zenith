@@ -74,7 +74,7 @@ fun XpHistorySection(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "Saved ${formatCompactDuration(totalSavedMillis)} in total",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.totalSaved, formatCompactDuration(totalSavedMillis)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -89,7 +89,7 @@ fun XpHistorySection(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "No XP recorded yet - check back tomorrow",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.noXpRecorded),
                     modifier = Modifier.padding(20.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -177,7 +177,7 @@ fun XpHistorySection(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "For more info, tap the info button in the header above.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.forMoreInfo),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
             )
@@ -304,7 +304,7 @@ private fun XpDayPage(
                             shape = CircleShape
                         ) {
                             Text(
-                                text = "Saved ${formatCompactDuration(day.savedMillis)}",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.savedDay, formatCompactDuration(day.savedMillis)),
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
@@ -321,7 +321,7 @@ private fun XpDayPage(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Daily total",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.dailyTotal),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -332,7 +332,7 @@ private fun XpDayPage(
                         Spacer(modifier = Modifier.width(8.dp))
                     }
                     Text(
-                        text = "+${formatXp(day.xp.toLong())} XP",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.dayXpTotal, formatXp(day.xp.toLong())),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.tertiary,
@@ -378,7 +378,7 @@ private fun XpDayPage(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "XP Breakdown",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.xpBreakdown),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
@@ -420,7 +420,7 @@ private fun XpDayPage(
                             )
                         ) {
                             Text(
-                                text = "No detailed breakdown was saved for this day.",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.noDetailedBreakdown),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -448,7 +448,7 @@ private fun XpDayPage(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "+${formatXp(source.xp.toLong())}",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.sourceXp, formatXp(source.xp.toLong())),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Black,
                                         color = MaterialTheme.colorScheme.tertiary,
@@ -503,12 +503,12 @@ private fun XpChangePill(percentChange: Int) {
             Icon(
                 imageVector = if (isUp) Icons.AutoMirrored.Outlined.TrendingUp
                 else Icons.AutoMirrored.Outlined.TrendingDown,
-                contentDescription = if (isUp) "More than yesterday" else "Less than yesterday",
+                contentDescription = if (isUp) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.moreThanYesterday) else com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.lessThanYesterday),
                 tint = contentColor,
                 modifier = Modifier.size(12.dp)
             )
             Text(
-                text = "${if (isUp) "+" else ""}$percentChange%",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.XpHistory.percentChange, if (isUp) "+" else "", percentChange),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = contentColor,

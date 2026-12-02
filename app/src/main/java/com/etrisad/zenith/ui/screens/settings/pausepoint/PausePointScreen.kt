@@ -117,7 +117,7 @@ fun PausePointScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Only one task type?",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.onlyOneTaskType),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
@@ -126,7 +126,7 @@ fun PausePointScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "\u201C$onlyTypeName\u201D is your only enabled type, " +
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.onlyTypeName, onlyTypeName) +
                         "that can make Pause Point too hard if something unexpected happens, " +
                         "like a lost tag, a missing code, or a failing sensor. " +
                         "Add one more type as a backup plan before leaving.",
@@ -139,7 +139,7 @@ fun PausePointScreen(
 
                 ZenithButton(
                     onClick = { hideWarningSheet() },
-                    text = "Add another type",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.addAnotherType),
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.ExtraLarge,
                     fillMaxWidth = true,
@@ -150,7 +150,7 @@ fun PausePointScreen(
 
                 ZenithButton(
                     onClick = { hideWarningSheet { onBack() } },
-                    text = "Leave anyway",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.leaveAnyway),
                     type = ZenithButtonType.Text,
                     contentColor = MaterialTheme.colorScheme.error,
                     size = ZenithButtonSize.ExtraLarge,
@@ -190,7 +190,7 @@ fun PausePointScreen(
         }
 
         if (preferences.pausePointEnabled) {
-            PreferenceCategory(title = "Task Type")
+            PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.taskType))
             val toastContext = androidx.compose.ui.platform.LocalContext.current
 
             PausePointTaskType.entries.forEachIndexed { index, taskType ->
@@ -283,7 +283,7 @@ private fun PausePointToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) 
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Pause Point",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.pausePoint),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

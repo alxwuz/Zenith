@@ -1,6 +1,5 @@
 package com.etrisad.zenith.ui.onboarding
 
-import androidx.annotation.StringRes
 import com.etrisad.zenith.ui.screens.profile.ProfileTier
 
 const val CURRENT_GUIDE_VERSION = 1
@@ -10,21 +9,21 @@ const val GUIDED_PATH_ENABLED = true
 data class GuideChapter(
     val id: String,
     val order: Int,
-    @StringRes val titleRes: Int,
-    @StringRes val subtitleRes: Int,
-    @StringRes val badgeNameRes: Int,
+    val titleKey: String,
+    val subtitleKey: String,
+    val badgeNameKey: String,
     val tier: ProfileTier,
     val steps: List<GuideStep>,
-    @StringRes val closingMessageRes: Int,
-    @StringRes val closingAlsoRes: Int,
+    val closingMessageKey: String,
+    val closingAlsoKey: String,
     val nextChapterId: String?,
 )
 
 data class GuideStep(
     val id: String,
     val chapterId: String,
-    @StringRes val titleRes: Int,
-    @StringRes val bodyRes: Int,
+    val titleKey: String,
+    val bodyKey: String,
     val route: String,
     val targetId: String?,
     val scrollKey: String? = null,

@@ -117,7 +117,7 @@ fun CategoryDetailScreen(
     val categoryTotal = categoryApps.sumOf { it.totalTimeVisible }
     val dayTotal = allUsage.sumOf { it.totalTimeVisible }
     val share = if (dayTotal > 0L) (categoryTotal.toFloat() / dayTotal).coerceIn(0f, 1f) else 0f
-    val animatedShare by animateFloatAsState(targetValue = share, label = "CategoryDetailShare")
+    val animatedShare by animateFloatAsState(targetValue = share, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.categorydetailshare))
 
     val hourly = remember(uiState.hourlyUsage, categoryCatalog, category) {
         val totals = LongArray(24)
@@ -200,7 +200,7 @@ fun CategoryDetailScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Today's Usage",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.todaysUsage),
                         style = MaterialTheme.typography.titleMedium,
                         color = color,
                         textAlign = TextAlign.Center,
@@ -216,7 +216,7 @@ fun CategoryDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "$dayLabel · ${(share * 100).roundToInt()}% of your screen time",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.dayShareOfScreenTime, dayLabel, (share * 100).roundToInt()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -241,14 +241,14 @@ fun CategoryDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 CategoryMiniStat(
-                    title = "Apps used",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsUsed),
                     value = "${categoryApps.size}",
                     icon = Icons.Outlined.Apps,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
                 CategoryMiniStat(
-                    title = "Average / app",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.averagePerApp),
                     value = viewModel.formatDuration(if (categoryApps.isNotEmpty()) categoryTotal / categoryApps.size else 0L),
                     icon = Icons.Outlined.BarChart,
                     color = color,
@@ -264,14 +264,14 @@ fun CategoryDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 CategoryMiniStat(
-                    title = "Peak hour",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.peakHour),
                     value = peakHour?.let { String.format(Locale.getDefault(), "%02d:00", it) } ?: "—",
                     icon = Icons.Outlined.Schedule,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
                 CategoryMiniStat(
-                    title = "Top app",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.topApp),
                     value = categoryApps.firstOrNull()?.appName ?: "—",
                     icon = Icons.Outlined.Star,
                     color = color,
@@ -298,7 +298,7 @@ fun CategoryDetailScreen(
 
         item(key = "category_detail_apps_header") {
             Text(
-                text = "Apps in this category",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsInCategory),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 4.dp)
@@ -316,7 +316,7 @@ fun CategoryDetailScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "No apps in this category have usage on $dayLabel. Use Usage Stats to tag apps or pick another day.",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.noAppsInCategory, dayLabel),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
@@ -351,7 +351,7 @@ fun CategoryDetailScreen(
 
         item(key = "category_detail_note") {
             Text(
-                text = "Categories include built-in suggestions for common apps. Open an app to change its category at any time.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.categoriesIncludeBuiltIn),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -437,7 +437,7 @@ private fun CategoryHourlyChart(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Hourly Usage",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hourlyUsage),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -453,7 +453,7 @@ private fun CategoryHourlyChart(
                             slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 }
                         )
                 },
-                label = "SelectedHourText"
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.selectedhourtext)
             ) { hour ->
                 if (hour != null) {
                     val usage = hourly.getOrNull(hour) ?: 0L
@@ -473,7 +473,7 @@ private fun CategoryHourlyChart(
                     }
                 } else {
                     Text(
-                        text = "Tap a bar for details",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.tapBarForDetails),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -512,7 +512,7 @@ private fun CategoryHourlyChart(
                         dampingRatio = Spring.DampingRatioLowBouncy,
                         stiffness = Spring.StiffnessLow
                     ),
-                    label = "CategoryHourlyBarHeight_$hour"
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.categoryhourlybarheightHour)
                 )
 
                 val barColor = when {
@@ -667,7 +667,7 @@ private fun CategoryAppRow(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "${(share * 100).roundToInt()}%",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.percent, (share * 100).roundToInt()),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

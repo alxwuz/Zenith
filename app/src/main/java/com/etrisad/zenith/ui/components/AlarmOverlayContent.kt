@@ -227,7 +227,7 @@ fun AlarmOverlayContent(
                     )
 
                     Text(
-                        text = "Your scheduled alarm is active",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.yourScheduledAlarmIs),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -296,7 +296,7 @@ fun AlarmOverlayContent(
                 )
 
                 Text(
-                    text = "Your scheduled alarm is active",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.yourScheduledAlarmIs),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -441,21 +441,21 @@ private fun WakeUpAppBottomSheet(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Usage Access required",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.usageAccessRequired),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Zenith can't track usage without this permission. Progress stays at 0.",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.zenithCanTTrack),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         ZenithButton(
                             onClick = onOpenUsageSettings,
-                            text = "Open Settings",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.openSettings),
                             type = ZenithButtonType.Filled,
                             size = ZenithButtonSize.Medium,
                             fillMaxWidth = true
@@ -479,7 +479,7 @@ private fun WakeUpAppBottomSheet(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "$accumulatedSeconds / $requiredSeconds seconds",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.accumulatedsecondsRequiredsecondsSeconds),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -528,13 +528,13 @@ private fun WakeUpAppBottomSheet(
                         if (!isComplete) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = "Open",
+                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.open),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         } else {
                             Icon(
                                 Icons.Default.Check,
-                                contentDescription = "Done",
+                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.done),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -548,7 +548,7 @@ private fun WakeUpAppBottomSheet(
                 ZenithButton(
                     onClick = { scope.launch { sheetState.hide(); onDone() } },
                     modifier = Modifier.fillMaxWidth(),
-                    text = "Done, I'm Awake!",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.doneIMAwake),
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.ExtraLarge,
                     fillMaxWidth = true
@@ -557,7 +557,7 @@ private fun WakeUpAppBottomSheet(
                 ZenithButton(
                     onClick = { onBackToAlarm() },
                     modifier = Modifier.fillMaxWidth(),
-                    text = "Back to Alarm",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.backToAlarm),
                     type = ZenithButtonType.Outlined,
                     size = ZenithButtonSize.ExtraLarge,
                     fillMaxWidth = true
@@ -661,7 +661,7 @@ private fun AlarmActionGroup(
                 Icon(Icons.Default.AlarmOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Stop Alarm",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.stopAlarm),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
@@ -689,7 +689,7 @@ private fun AlarmActionGroup(
                 Icon(Icons.Default.Alarm, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "I'm Awake!",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.iMAwake),
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onPrimary
                 )
@@ -789,7 +789,7 @@ private fun AlarmInfoCard(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Alarm",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.alarm),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -812,7 +812,7 @@ private fun AlarmInfoCard(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Now",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.now),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.tertiary
@@ -910,7 +910,7 @@ private fun DismissMissionSheet(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Complete the mission to dismiss the alarm",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.completeTheMissionTo),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -928,7 +928,7 @@ private fun DismissMissionSheet(
             ZenithButton(
                 onClick = { closeThen(onBackToAlarm) },
                 modifier = Modifier.fillMaxWidth(),
-                text = "Back to Alarm",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.backToAlarm),
                 type = ZenithButtonType.Outlined,
                 size = ZenithButtonSize.ExtraLarge,
                 fillMaxWidth = true

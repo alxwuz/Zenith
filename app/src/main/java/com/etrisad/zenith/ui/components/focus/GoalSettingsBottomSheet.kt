@@ -182,12 +182,12 @@ fun GoalSettingsBottomSheet(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Goal Settings",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.goalSettings),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Today: ${formatRemainingTime(usageToday)}",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.todayFormatremainingtimeUsagetoday),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Medium
@@ -212,7 +212,7 @@ fun GoalSettingsBottomSheet(
                             val isDaily = selectedPeriod == LimitPeriod.DAILY
                             ZenithButtonWeighted(
                                 onClick = { selectedPeriod = LimitPeriod.DAILY },
-                                text = "Daily",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.daily),
                                 type = if (isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                                 selected = isDaily,
                                 size = ZenithButtonSize.Medium,
@@ -224,7 +224,7 @@ fun GoalSettingsBottomSheet(
                             )
                             ZenithButtonWeighted(
                                 onClick = { selectedPeriod = LimitPeriod.WEEKLY },
-                                text = "Weekly",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.weekly),
                                 type = if (!isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                                 selected = !isDaily,
                                 size = ZenithButtonSize.Medium,
@@ -252,7 +252,7 @@ fun GoalSettingsBottomSheet(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = "Hours",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.hours),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold
@@ -288,7 +288,7 @@ fun GoalSettingsBottomSheet(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = "Minutes",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.minutes),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold
@@ -350,7 +350,7 @@ fun GoalSettingsBottomSheet(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                PreferenceCategory(title = "Nudges")
+                PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.nudges))
 
                 CardGroup(shape = RoundedCornerShape(28.dp), containerColor = containerColor) {
                     Row(
@@ -375,12 +375,12 @@ fun GoalSettingsBottomSheet(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Remind of Goal",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.remindOfGoal),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Daily target nudges",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.dailyTargetNudges),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -396,12 +396,12 @@ fun GoalSettingsBottomSheet(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                PreferenceCategory(title = "Settings")
+                PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.settings))
 
                 CardGroup(shape = topShape, containerColor = containerColor) {
                     SettingsToggle(
-                        title = "Goal Reminders",
-                        description = "Receive notifications to reach your daily target",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.goalReminders),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.receiveNotificationsToReach),
                         checked = remindersEnabled,
                         onCheckedChange = { remindersEnabled = it },
                         icon = Icons.Outlined.NotificationsActive,
@@ -413,8 +413,8 @@ fun GoalSettingsBottomSheet(
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     SettingsToggle(
-                        title = "Floating HUD",
-                        description = "Show remaining time pill when app is open",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.floatingHud),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.showRemainingTimePill),
                         checked = isHUDEnabled,
                         onCheckedChange = { isHUDEnabled = it },
                         icon = Icons.Outlined.Timer,
@@ -426,8 +426,8 @@ fun GoalSettingsBottomSheet(
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     SettingsToggle(
-                        title = "Goal Overlay",
-                        description = "Show an in-app goal check-in when you open this app",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.goalOverlay),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.showAnInApp),
                         checked = isGoalOverlayEnabled,
                         onCheckedChange = { isGoalOverlayEnabled = it },
                         icon = Icons.Outlined.Flag,
@@ -442,8 +442,8 @@ fun GoalSettingsBottomSheet(
                     containerColor = containerColor
                 ) {
                     SettingsToggle(
-                        title = "Goal Caller Overlay",
-                        description = "Wake device with a dialer-like UI for this app",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.goalCallerOverlay),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.wakeDeviceWithA),
                         checked = isGoalCallerEnabled,
                         onCheckedChange = { isGoalCallerEnabled = it },
                         icon = Icons.Outlined.PhoneInTalk,
@@ -469,7 +469,7 @@ fun GoalSettingsBottomSheet(
                                     .padding(16.dp)
                             ) {
                                 Text(
-                                    text = "Caller Configuration",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.callerConfiguration),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -487,7 +487,7 @@ fun GoalSettingsBottomSheet(
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
-                                        text = "Enable Sound",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.enableSound),
                                         style = MaterialTheme.typography.bodyLarge,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -551,7 +551,7 @@ fun GoalSettingsBottomSheet(
                                         Spacer(modifier = Modifier.height(16.dp))
                                         
                                         Text(
-                                            text = "Sound Source",
+                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.soundSource),
                                             style = MaterialTheme.typography.bodyLarge,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -567,14 +567,14 @@ fun GoalSettingsBottomSheet(
                                             val isFile = goalCallerSoundUri != null && goalCallerSoundUri?.startsWith("content://media") == false
 
                                             GroupedOptionButton(
-                                                label = "Default",
+                                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.default),
                                                 selected = isDefault,
                                                 onClick = { goalCallerSoundUri = null },
                                                 isFirst = true,
                                                 isLast = false
                                             )
                                             GroupedOptionButton(
-                                                label = "System",
+                                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.system),
                                                 selected = isSystem,
                                                 onClick = {
                                                     val intent = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
@@ -590,7 +590,7 @@ fun GoalSettingsBottomSheet(
                                                 isLast = false
                                             )
                                             GroupedOptionButton(
-                                                label = "File",
+                                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.file),
                                                 selected = isFile,
                                                 onClick = { filePickerLauncher.launch(arrayOf("audio/*")) },
                                                 isFirst = false,
@@ -601,7 +601,7 @@ fun GoalSettingsBottomSheet(
                                         if (goalCallerSoundUri != null) {
                                             Spacer(modifier = Modifier.height(8.dp))
                                             Text(
-                                                text = "Custom sound selected",
+                                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.customSoundSelected),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
@@ -660,7 +660,7 @@ fun GoalSettingsBottomSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    text = "Set Goal"
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.setGoal)
                 )
             }
         }

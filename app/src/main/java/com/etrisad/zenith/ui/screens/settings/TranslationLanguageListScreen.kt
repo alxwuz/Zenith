@@ -276,7 +276,7 @@ fun TranslationLanguageListScreen(
                     ) {
                         exportable.forEach { catalog ->
                             ZenithDropdownMenuItem(
-                                text = "${catalog.displayName} · ${catalog.locale}",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.catalogDisplayNameLocale, catalog.displayName, catalog.locale),
                                 icon = Icons.Outlined.Translate,
                                 onClick = {
                                     exportPickerOpen = false
@@ -821,7 +821,7 @@ private fun AddLanguageOptionCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "$tag · $status",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.tagStatus, tag, status),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (existing != null && !existing.isComplete) {
                         MaterialTheme.colorScheme.primary

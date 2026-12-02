@@ -70,7 +70,7 @@ class DatabaseBackupWorker(
                     "Database Backups",
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "Notifications for automatic database backups"
+                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsAutoDbBackups)
                 }
                 notificationManager.createNotificationChannel(channel)
             }

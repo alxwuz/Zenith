@@ -253,7 +253,7 @@ private fun RequiredFieldLabel(text: String, required: Boolean) {
         )
         if (required) {
             Text(
-                text = " *",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.str),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.error

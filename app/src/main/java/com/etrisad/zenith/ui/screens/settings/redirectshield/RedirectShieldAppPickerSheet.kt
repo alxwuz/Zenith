@@ -23,10 +23,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class RedirectShieldAppRole(val title: String) {
-    SHIELDED("Shielded Apps"),
-    WHITELISTED("Whitelisted Apps"),
-    TRIGGER("Trigger Apps");
+enum class RedirectShieldAppRole {
+    SHIELDED,
+    WHITELISTED,
+    TRIGGER;
+
+    val title: String get() = when (this) {
+        SHIELDED -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.RedirectShield.shieldedApps)
+        WHITELISTED -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.RedirectShield.whitelistedApps)
+        TRIGGER -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.RedirectShield.triggerApps)
+    }
 
     fun selectedIn(preferences: UserPreferences): Set<String> = when (this) {
         SHIELDED -> preferences.redirectShieldApps

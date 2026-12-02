@@ -235,7 +235,7 @@ fun BedtimeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Usage",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.usage),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -285,7 +285,7 @@ fun BedtimeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Apps used at ${String.format(locale, "%02d:00", currentTargetHour)}",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsUsedAt, String.format(locale, "%02d:00", currentTargetHour)),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.tertiary,
@@ -293,8 +293,8 @@ fun BedtimeScreen(
                                 )
                                 ZenithToggleButtonGroup(
                                     options = listOf(
-                                        ZenithToggleOption(text = "Usage", icon = Icons.Outlined.Sort),
-                                        ZenithToggleOption(text = "Recent", icon = Icons.Outlined.Schedule)
+                                        ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.usage), icon = Icons.Outlined.Sort),
+                                        ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.recent), icon = Icons.Outlined.Schedule)
                                     ),
                                     selectedIndices = setOf(if (hourlySortType == HourlySortType.USAGE_TIME) 0 else 1),
                                     onToggle = { index ->
@@ -345,14 +345,14 @@ fun BedtimeScreen(
                                 ListItem(
                                     headlineContent = {
                                         Text(
-                                            text = "Other Websites",
+                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.otherWebsites),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold
                                         )
                                     },
                                     supportingContent = {
                                         Text(
-                                            text = "${hourlyWebsiteUsage.size} domains visited",
+                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.domainsVisited, hourlyWebsiteUsage.size),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.tertiary
                                         )
@@ -437,14 +437,14 @@ fun BedtimeScreen(
                                 ListItem(
                                     headlineContent = {
                                         Text(
-                                            text = "Other Apps",
+                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.otherApps),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold
                                         )
                                     },
                                     supportingContent = {
                                         Text(
-                                            text = "${lowUsageHourApps.size} apps with minimal usage",
+                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsMinimalUsage, lowUsageHourApps.size),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.tertiary
                                         )
@@ -520,7 +520,7 @@ fun BedtimeScreen(
                         targetMillis = bedtimeTargetMillis,
                         focusType = FocusType.SHIELD,
                         formatDuration = { viewModel.formatDuration(it) },
-                        title = "History",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.history),
                         containerColor = containerColor,
                         shape = RoundedCornerShape(8.dp)
                     )
@@ -557,7 +557,7 @@ fun BedtimeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Settings",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.settings),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -581,8 +581,8 @@ fun BedtimeScreen(
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
                         icon = Icons.Outlined.NotificationsActive,
-                        title = "Wind Down Notification",
-                        subtitle = "Notify 30 minutes before bedtime",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.windDownNotification),
+                        subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.notifyBefore),
                         enabled = preferences.bedtimeNotificationEnabled,
                         onToggle = { viewModel.setBedtimeNotificationEnabled(it) },
                         containerColor = containerColor,
@@ -596,8 +596,8 @@ fun BedtimeScreen(
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
                         icon = Icons.Outlined.DoNotDisturbOn,
-                        title = "Do Not Disturb",
-                        subtitle = "Silence notifications during bedtime",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.doNotDisturb),
+                        subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.silenceNotifications),
                         enabled = preferences.bedtimeDndEnabled,
                         onToggle = {
                             if (it && !hasNotificationPolicyAccess(bedtimeContext)) {
@@ -621,8 +621,8 @@ fun BedtimeScreen(
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
                         icon = Icons.Outlined.Block,
-                        title = "Wind Down Restrictions",
-                        subtitle = "Restrict app usage 30-min before bedtime",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.windDownRestrictions),
+                        subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.restrictBefore),
                         enabled = preferences.bedtimeWindDownEnabled,
                         onToggle = { viewModel.setBedtimeWindDownEnabled(it) },
                         containerColor = containerColor,
@@ -845,7 +845,7 @@ fun BedtimeHourlyUsageChart(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Bedtime Activity",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bedtimeActivity),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -988,7 +988,7 @@ fun BedtimeEfficiencyCard(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Usage Efficiency",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.usageEfficiency),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -999,7 +999,7 @@ fun BedtimeEfficiencyCard(
                     )
                 }
                 Text(
-                    text = "${(percentage * 100).toInt()}%",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.percent, (percentage * 100).toInt()),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
                     color = statusColor
@@ -1053,7 +1053,7 @@ fun BedtimeEfficiencyCard(
                 ) {
                     Column {
                         Text(
-                            text = "Usage",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.usage),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1066,7 +1066,7 @@ fun BedtimeEfficiencyCard(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = "Total Period",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.totalPeriod),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1138,7 +1138,7 @@ fun BedtimeToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Bedtime Mode",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bedtimeMode),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -1231,7 +1231,7 @@ fun TimeSelectionRow(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Start", 
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.start), 
                         style = MaterialTheme.typography.labelLarge, 
                         color = MaterialTheme.colorScheme.primary, 
                         fontWeight = FontWeight.Bold
@@ -1273,7 +1273,7 @@ fun TimeSelectionRow(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "End", 
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.end), 
                         style = MaterialTheme.typography.labelLarge, 
                         color = MaterialTheme.colorScheme.primary, 
                         fontWeight = FontWeight.Bold
@@ -1322,7 +1322,7 @@ fun DaysSelectionCard(
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
-                    text = "Repeat Days",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.repeatDays),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -1356,20 +1356,20 @@ fun BedtimeStreakCard(
         ) {
             Column {
                 Text(
-                    text = "Bedtime Streak",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bedtimeStreak),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "$bestStreak",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bestStreak),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Best Streak",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bestStreak),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -1383,7 +1383,7 @@ fun BedtimeStreakCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = "$currentStreak",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.currentStreak),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.onTertiary
@@ -1392,7 +1392,7 @@ fun BedtimeStreakCard(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "night streak",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.nightStreak),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1566,8 +1566,8 @@ fun AllowedAppsCard(
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "Allowed Apps", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(text = "$allowedCount apps bypass bedtime", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.allowedApps), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.allowedAppsBypass, allowedCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(
                 imageVector = Icons.Outlined.ChevronRight,

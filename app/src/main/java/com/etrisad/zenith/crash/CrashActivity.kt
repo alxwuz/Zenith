@@ -86,18 +86,18 @@ class CrashActivity : ComponentActivity() {
                     ?.userPreferencesRepository
                     ?.userPreferencesFlow
                     ?.first()
-            } ?: return "Could not load preferences; report not exported"
+            } ?: return com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.couldNotLoadPreferences)
             DiagnosticReportUtils.export(
                 context = context,
                 targetUri = uri,
                 preferences = preferences,
                 userConfirmed = true
             ).fold(
-                onSuccess = { "Diagnostic report saved" },
-                onFailure = { "Export failed: ${it.message}" }
+                onSuccess = { com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.diagnosticReportSaved) },
+                onFailure = { com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.exportFailed, it.message ?: "") }
             )
         } catch (e: Exception) {
-            "Export failed: ${e.message}"
+            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.exportFailed, e.message ?: "")
         }
     }
 }

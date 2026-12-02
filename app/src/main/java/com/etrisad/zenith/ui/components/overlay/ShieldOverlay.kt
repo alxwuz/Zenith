@@ -827,7 +827,7 @@ fun LandscapeInterceptLayout(
                         } else {
                             ZenithButton(
                                 onClick = { },
-                                text = "${(maxUses - currentUses).coerceAtLeast(0)}/$maxUses",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.remainingUses, (maxUses - currentUses).coerceAtLeast(0), maxUses),
                                 icon = Icons.Outlined.Timer,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Small,
@@ -841,7 +841,7 @@ fun LandscapeInterceptLayout(
                         }
                         ZenithButton(
                             onClick = { },
-                            text = "${shield.emergencyUseCount}",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.emergencyUseCount, shield.emergencyUseCount),
                             icon = Icons.Outlined.Bolt,
                             type = ZenithButtonType.Tonal,
                             size = ZenithButtonSize.Small,
@@ -983,7 +983,7 @@ fun ShieldProgressSection(
                 TotalUsagePill(totalGlobalUsageToday, userPrefs)
                 if (totalLimitMillis > 0) {
                     Text(
-                        text = "${formatMillis(remainingMillis)} left $periodLabel",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeLeftPeriod, formatMillis(remainingMillis), periodLabel),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.CenterEnd)
@@ -1058,7 +1058,7 @@ private fun ShieldFullScreenProgress(
 
         if (totalLimitMillis > 0) {
             Text(
-                text = "${formatMillis(remainingMillis)} limit left",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.limitLeft, formatMillis(remainingMillis)),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.SemiBold
@@ -1098,7 +1098,7 @@ fun ShieldProgressMini(shield: ShieldEntity?, totalUsageToday: Long, totalGlobal
                 TotalUsagePill(totalGlobalUsageToday, userPrefs)
                 if (totalLimitMillis > 0) {
                     Text(
-                        text = "${formatMillis(remainingMillis)} left",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeLeft, formatMillis(remainingMillis)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.CenterEnd)
@@ -1167,7 +1167,7 @@ private fun ShieldFullScreenProgressMini(
 
         if (totalLimitMillis > 0) {
             Text(
-                text = "${formatMillis(remainingMillis)} limit left",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.limitLeft, formatMillis(remainingMillis)),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.SemiBold
@@ -1370,7 +1370,7 @@ fun LimitReachedContent(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "You used all your bonus uses for today.\nProgress: $percentage%, keep going to unlock more!",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.youUsedAllYour, percentage),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -1399,7 +1399,7 @@ fun LimitReachedContent(
         }
 
         Text(
-            text = "Uses limit reached.\nRefresh in $countdownText",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usesLimitReachedNrefresh),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.error,
             fontWeight = FontWeight.Bold,
@@ -1432,7 +1432,7 @@ fun IncentiveBonusUseSection(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Goals Progress: $percentage%",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalsProgressPercentage),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
@@ -1449,7 +1449,7 @@ fun IncentiveBonusUseSection(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "You have $bonusUsesLeft bonus use${if (bonusUsesLeft != 1) "s" else ""} remaining.",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.bonusUsesRemaining, bonusUsesLeft, if (bonusUsesLeft != 1) "s" else ""),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -1507,7 +1507,7 @@ fun DelayInProgressSection(
                 derivedStateOf { kotlin.math.ceil((1f - delayProgressAnimatable.value) * delayDurationSeconds).toInt() }
             }
             Text(
-                text = "${secondsLeft}s",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.secondsLeft, secondsLeft),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.tertiary

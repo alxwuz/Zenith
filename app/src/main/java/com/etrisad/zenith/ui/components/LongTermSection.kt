@@ -135,8 +135,8 @@ fun LongTermSection(
         Spacer(modifier = Modifier.height(12.dp))
         ZenithToggleButtonGroup(
             options = listOf(
-                ZenithToggleOption(text = "Monthly"),
-                ZenithToggleOption(text = "Yearly")
+                ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.monthly)),
+                ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yearly))
             ),
             selectedIndices = setOf(
                 when (selectedRange) {
@@ -191,14 +191,14 @@ fun LongTermSection(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 StatTile(
-                    caption = "Daily avg",
+                    caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dailyAverage),
                     value = formatDuration(avg),
                     index = 0,
                     total = 4,
                     modifier = Modifier.weight(1f)
                 )
                 StatTile(
-                    caption = "Best day",
+                    caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.bestDayCaption),
                     value = if (bestVal > 0L && bestMillis != null) {
                         "${eeFmt.format(java.util.Date(bestMillis))} ${formatShortDuration(bestVal)}"
                     } else "-",
@@ -220,14 +220,14 @@ fun LongTermSection(
                     } else null
                 )
                 StatTile(
-                    caption = "Active",
+                    caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.active),
                     value = if (totals.isEmpty()) "-" else "${totals.count { it > 0L }}/${totals.size}",
                     index = 2,
                     total = 4,
                     modifier = Modifier.weight(1f)
                 )
                 StatTile(
-                    caption = "vs last",
+                    caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.vsLast),
                     value = deltaPct?.let {
                         val r = Math.round(it * 100)
                         if (r > 0) "+$r%" else if (r < 0) "-$r%" else "0%"
@@ -421,7 +421,7 @@ fun LongTermSection(
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                        contentDescription = "Scroll to earlier weeks",
+                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scrollToEarlierWeeks),
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -440,7 +440,7 @@ fun LongTermSection(
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = "Scroll to later weeks",
+                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scrollToLaterWeeks),
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -594,7 +594,7 @@ fun LongTermSection(
                                                 ListItem(
                                                     headlineContent = {
                                                         Text(
-                                                            text = "Other Apps",
+                                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.otherApps),
                                                             style = MaterialTheme.typography.titleMedium,
                                                             fontWeight = FontWeight.Bold,
                                                             color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -602,7 +602,7 @@ fun LongTermSection(
                                                     },
                                                     supportingContent = {
                                                         Text(
-                                                            text = "${restApps.size} more apps",
+                                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.moreApps, restApps.size),
                                                             style = MaterialTheme.typography.bodyMedium,
                                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                                         )
@@ -823,7 +823,7 @@ private fun DayAppRow(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Language,
-                                contentDescription = "Website",
+                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.website),
                                 tint = badgeColor,
                                 modifier = Modifier.size(10.dp)
                             )

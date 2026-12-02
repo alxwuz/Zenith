@@ -449,7 +449,7 @@ fun UsageStatsScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Apps used at ${String.format("%02d:00", currentTargetHour)}",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsUsedAt, String.format("%02d:00", currentTargetHour)),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = hourlyAccentColor,
@@ -457,8 +457,8 @@ fun UsageStatsScreen(
                             )
                             ZenithToggleButtonGroup(
                                 options = listOf(
-                                    ZenithToggleOption(text = "Usage", icon = Icons.Outlined.Sort),
-                                    ZenithToggleOption(text = "Recent", icon = Icons.Outlined.Schedule)
+                                    ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usage), icon = Icons.Outlined.Sort),
+                                    ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.recent), icon = Icons.Outlined.Schedule)
                                 ),
                                 selectedIndices = setOf(if (uiState.hourlySortType == HourlySortType.USAGE_TIME) 0 else 1),
                                 onToggle = { index ->
@@ -519,14 +519,14 @@ fun UsageStatsScreen(
                             ListItem(
                                 headlineContent = {
                                     Text(
-                                        text = "Other Websites",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherWebsites),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                 },
                                 supportingContent = {
                                     Text(
-                                        text = "${hourlyWebsiteUsage.size} domains visited",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.domainsVisited, hourlyWebsiteUsage.size),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = hourlyAccentColor
                                     )
@@ -613,14 +613,14 @@ fun UsageStatsScreen(
                             ListItem(
                                 headlineContent = {
                                     Text(
-                                        text = "Other Apps",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherApps),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                 },
                                 supportingContent = {
                                     Text(
-                                        text = "${lowUsageHourApps.size} apps with minimal usage",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsMinimalUsage, lowUsageHourApps.size),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = hourlyAccentColor
                                     )
@@ -714,7 +714,7 @@ fun UsageStatsScreen(
                     onChunkSelected = viewModel::onVisibleWeekChanged,
                     olderWeekLoader = viewModel::getGlobalWeekHistory,
                     loaderKey = "global",
-                    title = "Usage Trends",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usageTrends),
                     showDatabaseIndicator = showDatabaseIndicator,
                     shape = getGroupShape(hourlyGroupTotal - 1, hourlyGroupTotal),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -726,7 +726,7 @@ fun UsageStatsScreen(
             Column(modifier = Modifier.animateItem()) {
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
-                    text = "Highlight",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.highlight),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
@@ -837,7 +837,7 @@ fun UsageStatsScreen(
             Column(modifier = Modifier.animateItem()) {
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
-                    text = "About You",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.aboutYou),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
@@ -983,13 +983,13 @@ fun UsageStatsScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         AnalyticsMiniCard(
-                            title = "Weekly Trend Progress",
+                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.weeklyTrendProgress),
                             value = trendStr,
                             icon = Icons.AutoMirrored.Outlined.TrendingUp,
                             modifier = Modifier.weight(1f)
                         )
                         AnalyticsMiniCard(
-                            title = "Average App Focus Span",
+                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.avgAppFocusSpan),
                             value = focusSpanStr,
                             icon = Icons.Outlined.Schedule,
                             modifier = Modifier.weight(1f)
@@ -1033,14 +1033,14 @@ fun UsageStatsScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         AnalyticsMiniCard(
-                            title = "App vs Web Ratio",
+                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appVsWebRatio),
                             value = "Apps: ${appShare.roundToInt()}% · Web: ${webShare.roundToInt()}%",
                             icon = Icons.Outlined.Language,
                             shape = leftBottomCardShape,
                             modifier = Modifier.weight(1f)
                         )
                         AnalyticsMiniCard(
-                            title = "Prime Activity Window",
+                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.primeActivityWindow),
                             value = primeWindowStr,
                             icon = Icons.Outlined.Lightbulb,
                             shape = rightBottomCardShape,
@@ -1056,7 +1056,7 @@ fun UsageStatsScreen(
             Column(modifier = Modifier.animateItem()) {
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
-                    text = "App Usage",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appUsage),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
@@ -1105,14 +1105,14 @@ fun UsageStatsScreen(
                         ListItem(
                             headlineContent = {
                                 Text(
-                                    text = "Other Websites",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherWebsites),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                             },
                             supportingContent = {
                                 Text(
-                                    text = "${lowWebsiteUsage.size} domains visited",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.domainsVisited, lowWebsiteUsage.size),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1198,14 +1198,14 @@ fun UsageStatsScreen(
                         ListItem(
                             headlineContent = {
                                 Text(
-                                    text = "Other Apps",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherApps),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                             },
                             supportingContent = {
                                 Text(
-                                    text = "${lowUsageApps.size} apps with minimal usage",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsMinimalUsage, lowUsageApps.size),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1634,7 +1634,7 @@ private fun CategoryZenithDashboard(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "No category usage",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.noCategoryUsage),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1744,7 +1744,7 @@ private fun CategoryLegendRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "$percent%",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.percent, percent),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1938,7 +1938,7 @@ fun ZenithDashboard(
             val anyHighlighted = highlightedCategory != null
             DashboardSmallCard(
                 icon = Icons.Outlined.Android,
-                label = "Other Apps",
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherApps),
                 value = formatDuration(otherUsage),
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 iconSectionColor = MaterialTheme.colorScheme.secondary,
@@ -1953,7 +1953,7 @@ fun ZenithDashboard(
             )
             DashboardSmallCard(
                 icon = Icons.Outlined.TrackChanges,
-                label = "Goal Apps",
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.goalApps),
                 value = formatDuration(goalUsage),
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 iconSectionColor = MaterialTheme.colorScheme.tertiary,
@@ -1968,7 +1968,7 @@ fun ZenithDashboard(
             )
             DashboardSmallCard(
                 icon = Icons.Outlined.Shield,
-                label = "Shield Apps",
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldApps),
                 value = formatDuration(shieldUsage),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 iconSectionColor = MaterialTheme.colorScheme.primary,
@@ -2186,7 +2186,7 @@ fun HourlyStatsContent(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Hourly Usage",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hourlyUsage),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -2220,7 +2220,7 @@ fun HourlyStatsContent(
                     }
                 } else {
                     Text(
-                        text = "Tap a bar for details",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.tapBarForDetails),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -2344,7 +2344,7 @@ fun EfficiencyScoreItem(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "Focus Efficiency",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.focusEfficiency),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -2356,7 +2356,7 @@ fun EfficiencyScoreItem(
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = "${efficiency.roundToInt()}%",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.efficiencyPercent, efficiency.roundToInt()),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.primary
@@ -2375,13 +2375,13 @@ fun EfficiencyScoreItem(
             Spacer(modifier = Modifier.height(12.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    text = "Goal: ${formatDuration(goalUsage)}",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.goalUsage, formatDuration(goalUsage)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Shield: ${formatDuration(shieldUsage)}",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldUsage, formatDuration(shieldUsage)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold
@@ -2415,14 +2415,14 @@ fun TimeProfileItem(
             ListItem(
                 headlineContent = {
                     Text(
-                        text = "Daily Chronotype",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.dailyChronotype),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                 },
                 supportingContent = {
                     Text(
-                        text = "Your peak activity period",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.peakActivityPeriod),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2506,12 +2506,12 @@ fun UsagePatternItem(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Usage Pattern",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usagePattern),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Total $totalSessions unlocks",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.totalUnlocks, totalSessions),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -2524,7 +2524,7 @@ fun UsagePatternItem(
                     color = MaterialTheme.colorScheme.tertiary
                 )
                 Text(
-                    text = "avg / session",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.avgPerSession),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold
@@ -2547,7 +2547,7 @@ fun GoalHeatmapItem(
     GroupedCard(index = index, total = total) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Goal Consistency",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.goalConsistency),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -2640,7 +2640,7 @@ fun WeeklyStatsDoubleCard(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Weekly Avg",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.weeklyAvg),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold
@@ -2673,7 +2673,7 @@ fun WeeklyStatsDoubleCard(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Top Activities",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.topActivities),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold
@@ -2756,7 +2756,7 @@ fun LongTermStatsSection(
     Column {
         GroupedCard(index = 2, total = 5, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
             LongTermSection(
-                title = "Heatmap",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.heatmap),
                 accentColor = MaterialTheme.colorScheme.primary,
                 highlightColor = MaterialTheme.colorScheme.tertiary,
                 selectedRange = selectedRange,
@@ -2851,7 +2851,7 @@ fun UsageItem(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Language,
-                                contentDescription = "Website",
+                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.website),
                                 tint = badgeColor,
                                 modifier = Modifier.size(10.dp)
                             )
@@ -2983,7 +2983,7 @@ fun CategoryInsightItem(
             ListItem(
                 headlineContent = {
                     Text(
-                        text = "Top Category",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.topCategory),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -3088,14 +3088,14 @@ fun PeakHourInsightItem(
             ListItem(
                 headlineContent = {
                     Text(
-                        text = "Peak Activity Hour",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.peakActivityHour),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                 },
                 supportingContent = {
                     Text(
-                        text = peakHour?.let { String.format(locale, "%02d:00 · %s", it, formatDuration(peakTime)) } ?: "No hourly data",
+                        text = peakHour?.let { String.format(locale, "%02d:00 · %s", it, formatDuration(peakTime)) } ?: com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.noHourlyData),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -3138,7 +3138,7 @@ fun PeakHourInsightItem(
                 exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut()
             ) {
                 val details = if (peakHour != null) {
-                    "Your screen time peaks between ${String.format(locale, "%02d:00", peakHour)} and ${String.format(locale, "%02d:59", peakHour)}, with ${formatDuration(peakTime)} spent during this hour."
+                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.peakHourBetween, String.format(locale, "%02d:00", peakHour), String.format(locale, "%02d:59", peakHour), formatDuration(peakTime))
                 } else {
                     "Continue using apps to discover your peak usage hour."
                 }
@@ -3177,14 +3177,14 @@ fun AppDiversityInsightItem(
             ListItem(
                 headlineContent = {
                     Text(
-                        text = "App Activity Diversity",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appActivityDiversity),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                 },
                 supportingContent = {
                     Text(
-                        text = "$totalAppsCount apps · $totalWebsitesCount websites today",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsWebsitesToday, totalAppsCount, totalWebsitesCount),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -3225,7 +3225,7 @@ fun AppDiversityInsightItem(
                 exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut()
             ) {
                 Text(
-                    text = "You interacted with $totalAppsCount distinct applications and $totalWebsitesCount web domains today. Exploring a balanced variety of apps helps maintain mindful screen time.",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.interactedAppsDomains, totalAppsCount, totalWebsitesCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
@@ -3248,7 +3248,7 @@ fun MoreInsightsHeaderCard(
         ListItem(
             headlineContent = {
                 Text(
-                    text = "Other Analytics",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherAnalytics),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

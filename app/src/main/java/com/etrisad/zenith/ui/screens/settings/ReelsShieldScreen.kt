@@ -158,8 +158,8 @@ fun ReelsShieldScreen(
                 }
                 showAppsSheet = false
             },
-            title = "Short Video Apps",
-            subtitle = "Apps are categorized as fully supported, partial support, or untested based on detection accuracy. Only apps capable of short video detection are listed.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.shortVideoApps),
+            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.appsCategorized),
             allowedPackages = ReelsShieldDefaults.SUPPORTED_PACKAGES,
             priorityPackages = ReelsShieldDefaults.PRIORITY_PACKAGES
         )
@@ -254,8 +254,8 @@ fun ReelsShieldScreen(
                         Column {
                             if (!accessibilityEnabled) {
                                 SettingsActionItem(
-                                    title = "Accessibility Service Off",
-                                    summary = "Turn on Zenith's accessibility service so short-video reels can be detected",
+                                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.accessibilityServiceOff),
+                                    summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.turnOnAccessibility),
                                     onClick = {
                                         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                                     },
@@ -273,7 +273,7 @@ fun ReelsShieldScreen(
                                     )
                                 ) {
                                     Text(
-                                        text = "Zenith's limited accessibility mode hides scroll events, so reels cannot be counted. Turn it off in Privacy for this feature to work.",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.limitedAccessibilityWarning),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onErrorContainer,
                                         modifier = Modifier.padding(16.dp)
@@ -288,7 +288,7 @@ fun ReelsShieldScreen(
 
             item(key = "reels_limits_header") {
                 Column(modifier = Modifier.animateItem()) {
-                    ReelsSectionHeader(title = "Limits")
+                    ReelsSectionHeader(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.limits))
                 }
             }
 
@@ -322,8 +322,8 @@ fun ReelsShieldScreen(
             item(key = "reels_apps") {
                 Column(modifier = Modifier.animateItem()) {
                     SettingsActionItem(
-                        title = "Tracked Apps",
-                        summary = "${preferences.reelsShieldPackages.size} tracked short-video apps",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.trackedApps),
+                        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.trackedShortVideoApps, preferences.reelsShieldPackages.size),
                         onClick = { showAppsSheet = true },
                         icon = Icons.Outlined.Apps,
                         shape = RoundedCornerShape(24.dp)
@@ -334,7 +334,7 @@ fun ReelsShieldScreen(
 
             item(key = "reels_insights_header") {
                 Column(modifier = Modifier.animateItem()) {
-                    ReelsSectionHeader(title = "Insights")
+                    ReelsSectionHeader(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.insights))
                 }
             }
             val detail = selectedHistoryDetail
@@ -372,7 +372,7 @@ fun ReelsShieldScreen(
                                             )
                                 )
                         },
-                        label = "ReelsHistoryDetailAnim"
+                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.reelshistorydetailanim)
                     ) { dayDetail ->
                         if (dayDetail != null) {
                             Column {
@@ -467,7 +467,7 @@ private fun ReelsShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit)
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Reels Shield",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsShield),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -553,7 +553,7 @@ private fun ReelsShieldHero(
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "ReelsHeroProgress"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.reelsheroprogress)
     )
 
     val density = LocalDensity.current
@@ -616,7 +616,7 @@ private fun ReelsShieldHero(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "$remaining",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.remaining, remaining),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface
@@ -658,15 +658,15 @@ private fun ReelsShieldStatsGrid(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             ReelsHeroStatCard(
-                label = "Used today",
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.usedToday),
                 value = "$todayCount / $limit",
-                subtitle = "Reels watched",
+                subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsWatched),
                 icon = Icons.Outlined.SwapVert,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                 modifier = Modifier.weight(1f)
             )
             ReelsHeroStatCard(
-                label = "Apps today",
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.appsToday),
                 value = "$todayByAppCount",
                 subtitle = if (todayByAppCount == 1) "Active app" else "Active apps",
                 icon = Icons.Outlined.Apps,
@@ -679,7 +679,7 @@ private fun ReelsShieldStatsGrid(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             ReelsHeroStatCard(
-                label = "Reels left",
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsLeft),
                 value = "$remaining",
                 subtitle = if (poolEmpty) "Limit reached" else "Remaining limit",
                 icon = if (poolEmpty) Icons.Outlined.HourglassEmpty else Icons.Outlined.Shield,
@@ -688,9 +688,9 @@ private fun ReelsShieldStatsGrid(
                 iconTint = if (poolEmpty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             )
             ReelsHeroStatCard(
-                label = "Lifetime",
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.lifetime),
                 value = formatCompactCount(totalCount),
-                subtitle = "Total reels",
+                subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.totalReels),
                 icon = Icons.Outlined.History,
                 shape = RoundedCornerShape(bottomEnd = 24.dp, topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp),
                 modifier = Modifier.weight(1f),

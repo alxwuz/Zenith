@@ -142,33 +142,21 @@ internal sealed interface QuickActionDragSource {
     data class New(val type: QuickActionType) : QuickActionDragSource
 }
 
-/**
- * Holds an in-flight drag in window pixels so the ghost layer can follow the gesture without
- * recomposing whatever it flies over, plus the parked slots it is allowed to land on.
- */
 @Stable
 internal class QuickActionDragState {
     var source by mutableStateOf<QuickActionDragSource?>(null)
     val fingerPx = mutableStateOf(Offset.Zero)
     val layerOriginPx = mutableStateOf(Offset.Zero)
 
-    /** Where inside the tile the gesture started; the ghost keeps that grip point. */
     val grabOffsetPx = mutableStateOf(Offset.Zero)
 
-    /** Exact row bounds, used to spread the four slots like the real layout. */
     var rowRect by mutableStateOf<Rect?>(null)
 
-    /** Row bounds grown a little so gaps between tiles still count as "over the row". */
     var dropRect by mutableStateOf<Rect?>(null)
     var slotLeftPx by mutableStateOf(FloatArray(0))
     var slotWidthPx by mutableStateOf(0f)
     var slotCount by mutableStateOf(0)
 
-    /**
-     * Insertion point under the finger: 0..slotCount. Values are insertion
-     * indexes (between tiles), not slot indexes, so dropping past the last
-     * tile appends and dropping on the first icon can prepend.
-     */
     var hoverIndex by mutableStateOf(-1)
 
     fun begin(source: QuickActionDragSource, nodeOrigin: Offset, localOffset: Offset) {
@@ -204,7 +192,6 @@ internal class QuickActionDragState {
     }
 }
 
-/** Left edges of the parked slots, in window pixels, spread across the row like the real layout. */
 internal fun computeSlotRects(rowRect: Rect, cellWidthPx: Float, slotCount: Int): FloatArray {
     if (slotCount <= 0) return FloatArray(0)
     val gap = if (slotCount > 1) (rowRect.width - cellWidthPx * slotCount) / (slotCount - 1) else 0f
@@ -212,11 +199,6 @@ internal fun computeSlotRects(rowRect: Rect, cellWidthPx: Float, slotCount: Int)
     return FloatArray(slotCount) { index -> rowRect.left + index * stride }
 }
 
-/**
- * Applies a drop using an insertion index (0..size). Row moves keep the
- * standard reorder semantics: removing the source shifts every later insertion
- * point left by one.
- */
 internal fun applyQuickActionDrop(
     current: List<String>,
     source: QuickActionDragSource,
@@ -241,7 +223,6 @@ internal fun applyQuickActionDrop(
     return next.distinct().take(HomeQuickActionsDefaults.MAX).ifEmpty { current }
 }
 
-/** Long-press + drag handle for a tile that may be dragged across the screen. */
 private fun Modifier.quickActionDragSource(
     dragState: QuickActionDragState,
     source: QuickActionDragSource,
@@ -269,11 +250,6 @@ private fun Modifier.quickActionDragSource(
         )
     }
 
-/**
- * The bottom sheet shown once the quick action row has been scrolled into view. It carries no
- * scrim, so the highlighted row behind stays visible and reachable; its tiles drag straight onto
- * the row through the full-screen ghost layer.
- */
 @Composable
 internal fun QuickActionsEditSheet(
     actions: List<String>,
@@ -289,8 +265,6 @@ internal fun QuickActionsEditSheet(
     val densityScale = 1f / LocalDensity.current.density.pow(0.2f)
     val available = remember(actions) { QuickActionType.ALL.filter { it.id !in actions } }
     val full = actions.size >= HomeQuickActionsDefaults.MAX
-    // Keep the sheet short enough that the parked row above it stays visible
-    // even after several tiles have been removed and more tiles are offered.
     val availableMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.30f)
         .dp.coerceAtLeast(120.dp)
     val containerColor = if (expressiveColors) {
@@ -331,7 +305,7 @@ internal fun QuickActionsEditSheet(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Quick Actions",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.quickActions),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -359,7 +333,7 @@ internal fun QuickActionsEditSheet(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = "Close editor",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.closeEditor),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -377,9 +351,6 @@ internal fun QuickActionsEditSheet(
                     .fillMaxWidth()
                     .heightIn(max = availableMaxHeight)
             ) {
-                // Equal-width grid cells keep the picker aligned instead of
-                // letting the last item float on its own. The minimum cell is
-                // the scaled tile plus its 2dp padding on each side.
                 val gridGap = 10.dp
                 val contentWidth = (maxWidth - 40.dp).coerceAtLeast(1.dp)
                 val minCell = 82.dp * densityScale + 4.dp
@@ -441,7 +412,6 @@ internal fun QuickActionsEditSheet(
                                     }
                                 }
                             }
-                            // Keep the final row's cells aligned with the grid.
                             repeat(gridColumns - rowTypes.size) {
                                 Spacer(modifier = Modifier.weight(1f))
                             }
@@ -453,7 +423,7 @@ internal fun QuickActionsEditSheet(
 
         if (available.isEmpty()) {
             Text(
-                text = "Every quick action is already on the row.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.everyQuickAction),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp)
@@ -467,16 +437,11 @@ internal fun QuickActionsEditSheet(
             type = ZenithButtonType.Filled,
             size = ZenithButtonSize.Large,
             fillMaxWidth = true,
-            text = "Save"
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.save)
         )
     }
 }
 
-/**
- * Full-screen layer drawing the dragged tile above both the list and the picker sheet, so the
- * gesture never looks trapped inside the sheet. Position is applied in a graphics layer, so
- * following the finger costs no recomposition of what it flies over.
- */
 @Composable
 internal fun QuickActionDragLayer(
     dragState: QuickActionDragState,
@@ -515,8 +480,6 @@ internal fun QuickActionDragLayer(
                     val origin = dragState.layerOriginPx.value
                     val finger = dragState.fingerPx.value
                     val grab = dragState.grabOffsetPx.value
-                    // Keep the exact grip point under the finger so lifting a
-                    // tile out of the sheet never makes it jump.
                     translationX = finger.x - origin.x - grab.x
                     translationY = finger.y - origin.y - grab.y
                     transformOrigin = TransformOrigin(
@@ -564,7 +527,6 @@ internal fun QuickActionDragLayer(
     }
 }
 
-/** First level menu shown by the Home header action. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeCustomizeMenuSheet(
@@ -592,7 +554,7 @@ internal fun HomeCustomizeMenuSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp)) {
             Text(
-                text = "Customize Home",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.customizeHome),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
@@ -600,14 +562,14 @@ internal fun HomeCustomizeMenuSheet(
             Spacer(modifier = Modifier.height(8.dp))
             HomeCustomizeMenuItem(
                 icon = Icons.Outlined.Tune,
-                title = "Daily Screen Time Target",
-                subtitle = "Change the goal shown on your dashboard",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.dailyScreenTimeTarget),
+                subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.changeGoalShown),
                 onClick = { hideThen(onEditTarget) }
             )
             HomeCustomizeMenuItem(
                 icon = Icons.Outlined.SwapVert,
-                title = "Edit Quick Actions",
-                subtitle = "Add, remove or reorder the shortcuts below",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.editQuickActions),
+                subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.addRemoveReorder),
                 onClick = { hideThen(onEditQuickActions) }
             )
         }
@@ -659,7 +621,6 @@ private fun HomeCustomizeMenuItem(
     }
 }
 
-/** Circular tile shared by the parked row and the picker sheet. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun QuickActionCardContent(
@@ -676,8 +637,6 @@ internal fun QuickActionCardContent(
     var launching by remember { mutableStateOf(false) }
     val scale = animateFloatAsState(
         targetValue = when {
-            // The tile only ever shrinks: press compresses it, and the launch
-            // beat keeps it smaller than rest instead of popping outward.
             launching -> 0.92f
             isPressed -> 0.88f
             else -> 1f
@@ -686,7 +645,7 @@ internal fun QuickActionCardContent(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessLow
         ),
-        label = "QuickActionTileScale"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.quickactiontilescale)
     )
     var showRemainingTime by remember { mutableStateOf(false) }
 
@@ -751,8 +710,6 @@ internal fun QuickActionCardContent(
                             if (!launching) {
                                 launching = true
                                 coroutineScope.launch {
-                                    // Hold the compressed state for a beat before
-                                    // the destination slides in.
                                     delay(80)
                                     try {
                                         onClick()
@@ -798,7 +755,7 @@ internal fun QuickActionCardContent(
                 (fadeIn(tween(180)) + slideInVertically { it / 2 })
                     .togetherWith(fadeOut(tween(120)) + slideOutVertically { -it / 2 })
             },
-            label = "QuickActionLabel"
+            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.quickactionlabel)
         ) { text ->
             Text(
                 text = text,
@@ -818,12 +775,6 @@ internal fun QuickActionCardContent(
     }
 }
 
-/**
- * The parked row while editing. It shows exactly the actions that are parked (removing one
- * removes its slot), gives every tile a thin primary ring offset from its shape plus an X, and
- * previews the reorder while a row tile is dragged. A new tile dragged out of the sheet shows an
- * insertion line between slots so the drop position is explicit.
- */
 @Composable
 internal fun QuickActionsEditRow(
     actions: List<String>,
@@ -896,9 +847,6 @@ internal fun QuickActionsEditRow(
                 )
             }
     ) {
-        // Recompute the slot positions from the current count; each tile then
-        // animates to its new slot in the layer phase, so removing one action
-        // makes the rest glide left instead of snapping.
         val rowGap = if (actions.size > 1) {
             ((maxWidth - cellW * actions.size) / (actions.size - 1)).coerceAtLeast(0.dp)
         } else {
@@ -1009,9 +957,6 @@ internal fun QuickActionsEditRow(
                                             Modifier.clickable {
                                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                                 if (removingId == null) {
-                                                    // Let the tile shrink away before
-                                                    // the row re-spaces, matching the
-                                                    // entrance animation.
                                                     removingId = actionId
                                                     coroutineScope.launch {
                                                         entrance.animateTo(
@@ -1031,7 +976,7 @@ internal fun QuickActionsEditRow(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Close,
-                                    contentDescription = "Remove quick action",
+                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.removeQuickAction),
                                     tint = if (canRemove) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
                                     modifier = Modifier.size(14.dp)

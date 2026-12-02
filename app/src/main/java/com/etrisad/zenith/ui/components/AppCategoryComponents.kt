@@ -377,14 +377,14 @@ fun AppCategoryCard(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Category",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.category),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (isSuggested) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Suggested",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.suggested),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -403,7 +403,7 @@ fun AppCategoryCard(
                 )
             }
             Text(
-                text = "Change",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.change),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -412,7 +412,7 @@ fun AppCategoryCard(
                 IconButton(onClick = onDetailsClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                        contentDescription = "Category details",
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categoryDetails),
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -446,7 +446,7 @@ fun AppCategoryPickerSheet(
                 .padding(bottom = 32.dp)
         ) {
             Text(
-                text = "Categorize App",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categorizeApp),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -469,7 +469,7 @@ fun AppCategoryPickerSheet(
                 )
             }
             Text(
-                text = "Zenith suggests a category for well-known apps and sites. Pick one to override it, or choose Uncategorized to clear your choice.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.zenithSuggestsACategory),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp)
@@ -536,7 +536,7 @@ fun AppCategoryPickerSheet(
                         if (isSelected) {
                             Icon(
                                 imageVector = Icons.Outlined.Check,
-                                contentDescription = "Selected",
+                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selected),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -565,7 +565,7 @@ fun AppCategoryPickerSheet(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "New category",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.newCategory),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -711,12 +711,12 @@ fun CategoryBreakdownCard(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Categories",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categories),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "$categorizedCount of $visibleAppCount apps categorized · Tap a category for details",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categorizedcountOfVisibleappcountApps),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -759,7 +759,7 @@ private fun CategoryStatRow(
     onClick: () -> Unit
 ) {
     val share = if (total > 0L) (millis.toFloat() / total).coerceIn(0f, 1f) else 0f
-    val animatedShare by animateFloatAsState(targetValue = share, label = "CategoryShare")
+    val animatedShare by animateFloatAsState(targetValue = share, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categoryshare))
     val color = appCategoryColor(category)
 
     Column(
@@ -792,7 +792,7 @@ private fun CategoryStatRow(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "$appCount ${if (appCount == 1) "app" else "apps"} · ${(share * 100).roundToInt()}%",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appcountIfAppcount1, appCount, if (appCount == 1) "app" else "apps", (share * 100).roundToInt()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -857,7 +857,7 @@ fun CreateCategoryDialog(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Icon",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.icon),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -894,7 +894,7 @@ fun CreateCategoryDialog(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 Text(
-                    text = "Color",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.color),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -914,7 +914,7 @@ fun CreateCategoryDialog(
                                 if (selectedColor) {
                                     Icon(
                                         imageVector = Icons.Outlined.Check,
-                                        contentDescription = "Selected color",
+                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectedColor),
                                         modifier = Modifier.size(16.dp),
                                         tint = Color.White
                                     )

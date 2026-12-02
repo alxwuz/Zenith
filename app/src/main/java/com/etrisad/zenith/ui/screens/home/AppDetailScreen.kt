@@ -172,7 +172,7 @@ fun AppDetailScreen(
             onCreate = { name, iconKey, colorArgb ->
                 showCreateCategoryDialog = false
                 scope.launch {
-                    val category = userPreferencesRepository.addCustomCategory(name, "Your custom category", iconKey, colorArgb)
+                    val category = userPreferencesRepository.addCustomCategory(name, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourCustomCategory), iconKey, colorArgb)
                     userPreferencesRepository.setAppCategory(packageName, category)
                 }
             }
@@ -244,7 +244,7 @@ fun AppDetailScreen(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessLow
                     ),
-                    label = "LoadingIndicatorScale"
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.loadingindicatorscale)
                 )
 
                 Box(
@@ -311,7 +311,7 @@ fun AppDetailScreen(
                     item {
                         StaggeredItem(index = 0, staggerStage = staggerStage) {
                             UsageCard(
-                                title = "Today's Usage",
+                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.todaysUsage),
                                 time = formatDuration(uiState.todayUsage),
                                 targetMillis = targetMillis,
                                 currentUsage = uiState.todayUsage,
@@ -381,7 +381,7 @@ fun AppDetailScreen(
                                 onDaySelected = { },
                                 olderWeekLoader = { chunkOffset -> viewModel.getPerAppWeekHistory(packageName, chunkOffset) },
                                 loaderKey = packageName,
-                                title = "History",
+                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.history),
                                 shape = RoundedCornerShape(8.dp)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
@@ -473,7 +473,7 @@ fun AppDetailScreen(
                                                 (fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.95f))
                                                     .togetherWith(fadeOut(animationSpec = tween(200)) + scaleOut(targetScale = 0.95f))
                                             },
-                                            label = "PauseResumeTransition"
+                                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.pauseresumetransition)
                                         ) { isPaused ->
                                             if (isPaused) {
                                                 ResumeCard(
@@ -621,13 +621,13 @@ fun AppHeader(
     val saturation by animateFloatAsState(
         targetValue = if (isLocked) 0f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
-        label = "IconSaturation"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.iconsaturation)
     )
 
     val iconAlpha by animateFloatAsState(
         targetValue = if (isLocked) 0.6f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-        label = "IconAlpha"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.iconalpha)
     )
 
     val colorFilter = remember(saturation) {
@@ -713,12 +713,12 @@ fun AppHeader(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.LocalFireDepartment,
-                            contentDescription = "Streak",
+                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.streak),
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.onTertiary
                         )
                         Text(
-                            text = "$displayStreak",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.displayStreak, displayStreak),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.onTertiary,
@@ -807,7 +807,7 @@ fun AppHeader(
 
         if (usesExhausted && remainingResetMillis > 0) {
             Text(
-                text = "Uses Exhausted • Reset in ${remainingResetMillis / 60000}m",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usesExhausted, remainingResetMillis / 60000),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 fontWeight = FontWeight.Bold,
@@ -919,7 +919,7 @@ fun UsageCard(
                         val dashboardProgress by animateFloatAsState(
                             targetValue = progress,
                             animationSpec = spring(dampingRatio = 0.4f, stiffness = 50f),
-                            label = "AppUsageProgress"
+                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appusageprogress)
                         )
 
                         val progressColor = when {
@@ -1057,20 +1057,20 @@ fun StreakCard(
             ) {
                 Column {
                     Text(
-                        text = "$appName Streak",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appNameStreak, appName),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "$bestStreak",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.bestStreak),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Best Streak",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.bestStreak),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -1084,7 +1084,7 @@ fun StreakCard(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = "$currentStreak",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.currentStreak),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Black,
                                 color = MaterialTheme.colorScheme.onTertiary
@@ -1093,7 +1093,7 @@ fun StreakCard(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "days today",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.daysToday),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1109,13 +1109,13 @@ fun StreakCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Streak Progress",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.streakProgress),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "$streak / ${StreakBonus.CAP_DAYS} days",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.streakOfDays, streak, StreakBonus.CAP_DAYS),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -1147,7 +1147,7 @@ fun StreakCard(
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "XP Multiplier",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.xpMultiplier),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.ExtraBold
@@ -1224,7 +1224,7 @@ fun PauseShieldCard(
             IconButton(onClick = onPauseClick) {
                 Icon(
                     Icons.Outlined.ChevronRight,
-                    contentDescription = "Pause",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.pause),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -1501,7 +1501,7 @@ fun HourlyUsageChart(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Hourly Usage",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hourlyUsage),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -1515,7 +1515,7 @@ fun HourlyUsageChart(
                             .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + 
                                          slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 })
                     },
-                    label = "SelectedHourText"
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.selectedhourtext)
                 ) { hour ->
                     if (hour != null) {
                         val usage = hourlyUsage.getOrNull(hour) ?: 0L
@@ -1535,7 +1535,7 @@ fun HourlyUsageChart(
                         }
                     } else {
                         Text(
-                            text = "Tap a bar for details",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.tapBarForDetails),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
@@ -1565,7 +1565,7 @@ fun HourlyUsageChart(
                             dampingRatio = Spring.DampingRatioLowBouncy,
                             stiffness = Spring.StiffnessLow
                         ),
-                        label = "HourlyBarHeight_$hour"
+                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hourlybarheightHour)
                     )
                     
                     val isBedtime = isBedtimeHour(hour)
@@ -1659,7 +1659,7 @@ fun BatteryUsageCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Last: $lastResetText",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.lastReset, lastResetText),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -1675,7 +1675,7 @@ fun BatteryUsageCard(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Refresh,
-                    contentDescription = "Reset",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.reset),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -1726,7 +1726,7 @@ fun DeleteShieldCard(
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Outlined.ChevronRight,
-                    contentDescription = "Delete",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.delete),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -1765,7 +1765,7 @@ fun PerAppLongTermSection(
             modifier = Modifier.fillMaxWidth()
         ) {
             LongTermSection(
-                title = "Heatmap for this app",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.heatmapForApp),
                 accentColor = MaterialTheme.colorScheme.tertiary,
                 highlightColor = MaterialTheme.colorScheme.primary,
                 selectedRange = selectedRange,
@@ -1777,7 +1777,7 @@ fun PerAppLongTermSection(
                 totalMillis = totalForPeriod,
                 prevTotal = prevPerApp,
                 dailyHistory = dailyHistory,
-                heatmapEmptyText = "No daily data for this app in this period",
+                heatmapEmptyText = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.heatmapEmpty),
                 formatDuration = viewModel::formatLongDuration,
                 periodDays = periodDays,
                 dataNote = dataNote

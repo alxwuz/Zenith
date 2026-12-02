@@ -128,7 +128,7 @@ fun AllowedBedAppsBottomSheet(
                         .padding(top = 24.dp)
                 ) {
                     Text(
-                        text = "Allowed Bedtime Apps",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.allowedBedtimeApps),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 16.dp)
@@ -154,7 +154,7 @@ fun AllowedBedAppsBottomSheet(
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
                                         IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(Icons.Outlined.Close, contentDescription = "Clear search")
+                                            Icon(Icons.Outlined.Close, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.clearSearch))
                                         }
                                     }
                                 }
@@ -244,7 +244,7 @@ fun AllowedBedAppsBottomSheet(
                     .padding(24.dp),
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Save selection")
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.saveSelection))
             }
         }
     }
@@ -290,7 +290,7 @@ fun AllowedAppItem(
                     Text(app.packageName, style = MaterialTheme.typography.bodySmall)
                     if (app.isPreinstalledApp) {
                         Text(
-                            text = "Preinstalled",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.preinstalled),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary
                         )

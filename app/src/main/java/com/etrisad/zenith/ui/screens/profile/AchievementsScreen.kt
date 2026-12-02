@@ -116,14 +116,14 @@ fun AchievementsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "$unlocked",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Achievements.unlocked, unlocked),
                         style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "of ${state.achievements.size} badges unlocked",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Achievements.badgesUnlocked, state.achievements.size),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
@@ -152,7 +152,7 @@ fun AchievementsScreen(
 
         item(key = "acc_label") {
             Text(
-                text = "Accumulation - grow over time",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Achievements.accumulationGrow),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.tertiary,
@@ -206,7 +206,7 @@ private fun AchievementFullRow(
         else if (earned) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
         else MaterialTheme.colorScheme.surfaceContainerLow,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "AchHighlight"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.achhighlight)
     )
     val shape = when {
         total == 1 -> RoundedCornerShape(24.dp)
@@ -273,7 +273,7 @@ private fun AchievementFullRow(
                     )
                 } else {
                     Text(
-                        text = "Locked",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Achievements.locked),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )

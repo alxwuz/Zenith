@@ -174,13 +174,13 @@ fun GracePeriodScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = "Grace Period settings are locked (one change per week)",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.GracePeriod.settingsLocked),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                                 Text(
-                                    text = "Next change available in ${cooldownText.removeSuffix(" remaining")}. Only editing these settings is paused; all app blocking keeps running exactly as configured.",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.GracePeriod.nextChangeAvailable, cooldownText.removeSuffix(" remaining")) + ". Only editing these settings is paused; all app blocking keeps running exactly as configured.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
@@ -359,7 +359,7 @@ fun GracePeriodToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Grace Period",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.GracePeriod.gracePeriod),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -453,7 +453,7 @@ fun EditLockCard(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Weekly Edit Lock",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.GracePeriod.weeklyEditLock),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -527,7 +527,7 @@ fun GracePeriodStatusProgress(
     val animatedProgress by animateFloatAsState(
         targetValue = progressValue,
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "GracePeriodProgress"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.graceperiodprogress)
     )
 
     val infiniteTransition = rememberInfiniteTransition(label = "grace_wavy")

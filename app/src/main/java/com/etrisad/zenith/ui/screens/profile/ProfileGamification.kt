@@ -646,7 +646,7 @@ fun countTierSymbols(achievements: List<AchievementState>): Map<ProfileTier, Int
 
 fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
-        id = "onboarding_path", title = "Pathfinder",
+        id = "onboarding_path", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.pathfinder),
         desc = "Complete the Zenith guided path",
         icon = Icons.Outlined.Explore, category = AchievementCategory.EXPLORER,
         thresholds = listOf(
@@ -664,7 +664,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "pomo_first", title = "Focus Starter",
+        id = "pomo_first", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.focusStarter),
         desc = "Complete a Pomodoro focus session",
         icon = Icons.Outlined.Timer, category = AchievementCategory.EXPLORER,
         thresholds = listOf(
@@ -682,7 +682,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "focus_hours", title = "Deep Focus",
+        id = "focus_hours", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.deepFocus),
         desc = "Accumulate Pomodoro focus time",
         icon = Icons.Outlined.HourglassEmpty, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -700,7 +700,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "streak_keeper", title = "Streak Keeper",
+        id = "streak_keeper", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.streakKeeper),
         desc = "Grow your best screen time streak",
         icon = Icons.Outlined.LocalFireDepartment, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -718,7 +718,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "time_saver", title = "Time Saver",
+        id = "time_saver", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.timeSaver),
         desc = "Save time under shield limits",
         icon = Icons.Outlined.Shield, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -736,7 +736,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "app_streaker", title = "App Streaker",
+        id = "app_streaker", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.appStreaker),
         desc = "Best streak on any single app",
         icon = Icons.Outlined.TrackChanges, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -754,133 +754,133 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "lockdown_explorer", title = "Lockdown Explorer",
+        id = "lockdown_explorer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.lockdownExplorer),
         desc = "Try Lockdown mode", icon = Icons.Outlined.Lock,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "bedtime_explorer", title = "Bedtime Explorer",
+        id = "bedtime_explorer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.bedtimeExplorer),
         desc = "Try Bedtime mode", icon = Icons.Outlined.Bedtime,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "alarm_explorer", title = "Alarm Explorer",
+        id = "alarm_explorer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.alarmExplorer),
         desc = "Set an alarm", icon = Icons.Outlined.Alarm,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 alarm"))
     ),
     AchievementDef(
-        id = "pausepoint_explorer", title = "Pause Point Explorer",
+        id = "pausepoint_explorer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.pausePointExplorer),
         desc = "Try Pause Point", icon = Icons.Outlined.PauseCircle,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "goal_setter", title = "Goal Setter",
+        id = "goal_setter", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.goalSetter),
         desc = "Create a goal app", icon = Icons.Outlined.TrackChanges,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 goal"))
     ),
     AchievementDef(
-        id = "shield_setter", title = "Shield Bearer",
+        id = "shield_setter", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.shieldBearer),
         desc = "Protect an app with Shield", icon = Icons.Outlined.Shield,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 shield"))
     ),
     AchievementDef(
-        id = "eyecare_explorer", title = "Eye Care Explorer",
+        id = "eyecare_explorer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.eyeCareExplorer),
         desc = "Try Eye Care reminders", icon = Icons.Outlined.LightMode,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "grace_explorer", title = "Grace Explorer",
+        id = "grace_explorer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.graceExplorer),
         desc = "Try Grace Period", icon = Icons.Outlined.HourglassEmpty,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "hud_pilot", title = "HUD Pilot",
+        id = "hud_pilot", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.hudPilot),
         desc = "Enable the session usage overlay", icon = Icons.Outlined.PictureInPicture,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "patient_player", title = "Patient Player",
+        id = "patient_player", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.patientPlayer),
         desc = "Delay an app instead of blocking it", icon = Icons.Outlined.HourglassFull,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 delayed app"))
     ),
     AchievementDef(
-        id = "strict_enforcer", title = "Strict Enforcer",
+        id = "strict_enforcer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.strictEnforcer),
         desc = "Turn on strict mode on a shield", icon = Icons.Outlined.Gavel,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "caller_tuned", title = "Voice of Goals",
+        id = "caller_tuned", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.voiceOfGoals),
         desc = "Enable the goal caller voice", icon = Icons.Outlined.Call,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "auto_quitter", title = "Auto Quitter",
+        id = "auto_quitter", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.autoQuitter),
         desc = "Let Zenith auto-quit an app", icon = Icons.Outlined.ExitToApp,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "target_setter", title = "Target Setter",
+        id = "target_setter", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.targetSetter),
         desc = "Set a daily screen time target", icon = Icons.Outlined.Adjust,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Target set"))
     ),
     AchievementDef(
-        id = "web_watcher", title = "Web Watcher",
+        id = "web_watcher", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.webWatcher),
         desc = "Enable website auto-tracking", icon = Icons.Outlined.Public,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "dev_mode", title = "Developer Mode",
+        id = "dev_mode", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.developerMode),
         desc = "Unlock developer options", icon = Icons.Outlined.Code,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "perf_tuner", title = "Performance Tuner",
+        id = "perf_tuner", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.performanceTuner),
         desc = "Craft a custom performance profile", icon = Icons.Outlined.Tune,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Custom profile"))
     ),
     AchievementDef(
-        id = "data_doctor", title = "Data Doctor",
+        id = "data_doctor", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.dataDoctor),
         desc = "Enable smart repair on refresh", icon = Icons.Outlined.Healing,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "ghost_mode", title = "Ghost Mode",
+        id = "ghost_mode", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.ghostMode),
         desc = "Add an app to Private & Hidden Apps", icon = Icons.Outlined.VisibilityOff,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 excluded app"))
     ),
     AchievementDef(
-        id = "wind_downer", title = "Wind Downer",
+        id = "wind_downer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.windDowner),
         desc = "Enable bedtime wind-down", icon = Icons.Outlined.NightsStay,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "town_crier", title = "Town Crier",
+        id = "town_crier", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.townCrier),
         desc = "Share your profile card", icon = Icons.Outlined.Campaign,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Shared once"))
     ),
     AchievementDef(
-        id = "hot_streak", title = "Hot Streak",
+        id = "hot_streak", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.hotStreak),
         desc = "Keep the current streak burning",
         icon = Icons.Outlined.Whatshot, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -898,7 +898,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "escape_artist", title = "Escape Artist",
+        id = "escape_artist", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.escapeArtist),
         desc = "Total emergency uses spent",
         icon = Icons.Outlined.DirectionsRun, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -916,7 +916,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "scheduler_pro", title = "Scheduler",
+        id = "scheduler_pro", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.scheduler),
         desc = "Active focus schedules",
         icon = Icons.Outlined.CalendarMonth, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -931,7 +931,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "alarm_collector", title = "Alarm Collector",
+        id = "alarm_collector", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.alarmCollector),
         desc = "Alarms ringing for you",
         icon = Icons.Outlined.AlarmOn, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -946,7 +946,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "goal_getter", title = "Goal Getter",
+        id = "goal_getter", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.goalGetter),
         desc = "Goals you are growing",
         icon = Icons.Outlined.Flag, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -961,7 +961,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "xp_hoarder", title = "XP Hoarder",
+        id = "xp_hoarder", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.xpHoarder),
         desc = "Lifetime XP piled up",
         icon = Icons.Outlined.Savings, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -979,7 +979,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "taskmaster", title = "Taskmaster",
+        id = "taskmaster", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.taskmaster),
         desc = "Pause Point task types mastered",
         icon = Icons.Outlined.Assignment, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -993,85 +993,85 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "palette_painter", title = "Palette Painter",
+        id = "palette_painter", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.palettePainter),
         desc = "Paint overlays a custom hue", icon = Icons.Outlined.Colorize,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Custom hue"))
     ),
     AchievementDef(
-        id = "floater", title = "Floater",
+        id = "floater", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.floater),
         desc = "Float the tab bar", icon = Icons.Outlined.Dock,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "pill_keeper", title = "Pill Keeper",
+        id = "pill_keeper", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.pillKeeper),
         desc = "Pin the total usage pill", icon = Icons.Outlined.Medication,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "locked_in", title = "Locked In",
+        id = "locked_in", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.lockedIn),
         desc = "Arm the incentive lock", icon = Icons.Outlined.Lock,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "head_start", title = "Head Start",
+        id = "head_start", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.headStart),
         desc = "Enable the early kick", icon = Icons.Outlined.Bolt,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "full_charge", title = "Full Charge",
+        id = "full_charge", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.fullCharge),
         desc = "Reset stats on full charge", icon = Icons.Outlined.BatteryChargingFull,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "day_maker", title = "Day Maker",
+        id = "day_maker", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.dayMaker),
         desc = "Define when your day starts", icon = Icons.Outlined.WbSunny,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Custom start"))
     ),
     AchievementDef(
-        id = "night_off", title = "Night Off",
+        id = "night_off", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.nightOff),
         desc = "Pause tracking in unused hours", icon = Icons.Outlined.BedtimeOff,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "second_chance", title = "Second Chance",
+        id = "second_chance", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.secondChance),
         desc = "Recover a broken streak", icon = Icons.Outlined.Replay,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Recovered once"))
     ),
     AchievementDef(
-        id = "cleaner", title = "Cleaner",
+        id = "cleaner", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.cleaner),
         desc = "Dismiss an uninstalled app", icon = Icons.Outlined.CleaningServices,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Cleaned once"))
     ),
     AchievementDef(
-        id = "bedtime_bouncer", title = "Bedtime Bouncer",
+        id = "bedtime_bouncer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.bedtimeBouncer),
         desc = "Curate the bedtime allowlist", icon = Icons.Outlined.Hotel,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 allowed app"))
     ),
     AchievementDef(
-        id = "silent_sleeper", title = "Silent Sleeper",
+        id = "silent_sleeper", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.silentSleeper),
         desc = "Sleep behind do-not-disturb", icon = Icons.Outlined.NotificationsOff,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "shorts_spotter", title = "Shorts Spotter",
+        id = "shorts_spotter", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.shortsSpotter),
         desc = "Catch Shorts in the act", icon = Icons.Outlined.PlayCircle,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Spotted once"))
     ),
     AchievementDef(
-        id = "widget_wielder", title = "Widget Wielder",
+        id = "widget_wielder", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.widgetWielder),
         desc = "Pin Zenith widgets to home",
         icon = Icons.Outlined.Widgets, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1085,7 +1085,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "web_cartographer", title = "Web Cartographer",
+        id = "web_cartographer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.webCartographer),
         desc = "Distinct domains tracked",
         icon = Icons.Outlined.Explore, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1099,7 +1099,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "interceptor", title = "Interceptor",
+        id = "interceptor", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.interceptor),
         desc = "Notifications caught by schedules",
         icon = Icons.Outlined.NotificationsActive, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1113,7 +1113,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "historian", title = "Historian",
+        id = "historian", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.historian),
         desc = "Days of history preserved",
         icon = Icons.Outlined.AutoStories, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1128,7 +1128,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "app_atlas", title = "App Atlas",
+        id = "app_atlas", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.appAtlas),
         desc = "Distinct apps ever tracked",
         icon = Icons.Outlined.Map, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1143,7 +1143,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "variant_vanguard", title = "Variant Vanguard",
+        id = "variant_vanguard", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.variantVanguard),
         desc = "Custom Pause Point variants",
         icon = Icons.Outlined.DashboardCustomize, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1157,7 +1157,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "under_budget", title = "Under Budget",
+        id = "under_budget", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.underBudget),
         desc = "Days under the screen target",
         icon = Icons.Outlined.Savings, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1172,7 +1172,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "info_hunter", title = "Info Hunter",
+        id = "info_hunter", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.infoHunter),
         desc = "Tap the info button across screens",
         icon = Icons.Outlined.Explore, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1186,7 +1186,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "night_owl_lite", title = "Night Owl Lite",
+        id = "night_owl_lite", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.nightOwlLite),
         desc = "Active during midnight hours",
         icon = Icons.Outlined.Bedtime, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1199,7 +1199,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "early_bird", title = "Early Bird",
+        id = "early_bird", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.earlyBird),
         desc = "Active in the fresh morning",
         icon = Icons.Outlined.WbSunny, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1212,7 +1212,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "weekend_warrior", title = "Weekend Warrior",
+        id = "weekend_warrior", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.weekendWarrior),
         desc = "Weekends tracked with activity",
         icon = Icons.Outlined.CalendarViewMonth, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1225,7 +1225,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "profile_polisher", title = "Profile Polisher",
+        id = "profile_polisher", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.profilePolisher),
         desc = "Complete your profile identity",
         icon = Icons.Outlined.Badge, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1238,7 +1238,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "streak_roller", title = "Streak Roller",
+        id = "streak_roller", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.streakRoller),
         desc = "Keep a week-long streak rolling",
         icon = Icons.Outlined.EventRepeat, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1251,7 +1251,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "overachiever", title = "Overachiever",
+        id = "overachiever", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.overachiever),
         desc = "Days you blew past the limit",
         icon = Icons.Outlined.LocalFireDepartment, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1264,61 +1264,61 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "midnight_owl", title = "Midnight Owl",
+        id = "midnight_owl", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.midnightOwl),
         desc = "Active after midnight (00:00-04:00)", icon = Icons.Outlined.DarkMode,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Spotted once"))
     ),
     AchievementDef(
-        id = "sunrise_club", title = "Sunrise Club",
+        id = "sunrise_club", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.sunriseClub),
         desc = "Up early (05:00-07:00)", icon = Icons.Outlined.LightMode,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Spotted once"))
     ),
     AchievementDef(
-        id = "web_surf", title = "Web Surfer",
+        id = "web_surf", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.webSurfer),
         desc = "A web session sneaked into tracking", icon = Icons.Outlined.Language,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Spotted once"))
     ),
     AchievementDef(
-        id = "theme_explorer", title = "Theme Explorer",
+        id = "theme_explorer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.themeExplorer),
         desc = "Try a non-default theme", icon = Icons.Outlined.Palette,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Switched once"))
     ),
     AchievementDef(
-        id = "font_explorer", title = "Font Explorer",
+        id = "font_explorer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.fontExplorer),
         desc = "Try a different font", icon = Icons.Outlined.TextFields,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Switched once"))
     ),
     AchievementDef(
-        id = "contrast_seeker", title = "Contrast Seeker",
+        id = "contrast_seeker", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.contrastSeeker),
         desc = "Brave dynamic color off", icon = Icons.Outlined.Contrast,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Turned off"))
     ),
     AchievementDef(
-        id = "calendar_seeker", title = "Calendar Seeker",
+        id = "calendar_seeker", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.calendarSeeker),
         desc = "Check the calendar overlay", icon = Icons.Outlined.DateRange,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Opened once"))
     ),
     AchievementDef(
-        id = "overlay_tinter", title = "Overlay Tinter",
+        id = "overlay_tinter", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.overlayTinter),
         desc = "Give the overlay a custom color", icon = Icons.Outlined.ColorLens,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Custom once"))
     ),
     AchievementDef(
-        id = "schedule_keeper", title = "Schedule Keeper",
+        id = "schedule_keeper", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.scheduleKeeper),
         desc = "Create a focus schedule", icon = Icons.Outlined.EventRepeat,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 schedule"))
     ),
     AchievementDef(
-        id = "qr_collector", title = "QR Collector",
+        id = "qr_collector", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.qrCollector),
         desc = "Pause Point QR codes saved", icon = Icons.Outlined.QrCode2,
         category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1332,7 +1332,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "nfc_collector", title = "NFC Collector",
+        id = "nfc_collector", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.nfcCollector),
         desc = "Pause Point NFC tags saved", icon = Icons.Outlined.Nfc,
         category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1346,37 +1346,37 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "preset_saver", title = "Preset Saver",
+        id = "preset_saver", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.presetSaver),
         desc = "Save a Pomodoro preset", icon = Icons.Outlined.Save,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 preset"))
     ),
     AchievementDef(
-        id = "theme_stylist", title = "Theme Stylist",
+        id = "theme_stylist", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.themeStylist),
         desc = "Enable expressive colors", icon = Icons.Outlined.Palette,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "backup_guardian", title = "Backup Guardian",
+        id = "backup_guardian", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.backupGuardian),
         desc = "Protect data with a backup", icon = Icons.Outlined.Backup,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Backed up"))
     ),
     AchievementDef(
-        id = "mindful_explorer", title = "Mindful Explorer",
+        id = "mindful_explorer", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.mindfulExplorer),
         desc = "Try Mindful Gateway", icon = Icons.Outlined.SelfImprovement,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "glimpse_user", title = "Glimpse User",
+        id = "glimpse_user", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.glimpseUser),
         desc = "Enable Usage Glimpse", icon = Icons.Outlined.Visibility,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
-        id = "loyal_tracker", title = "Loyal Tracker",
+        id = "loyal_tracker", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.loyalTracker),
         desc = "Total time tracked by Zenith",
         icon = Icons.Outlined.History, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1394,7 +1394,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "night_guardian", title = "Night Guardian",
+        id = "night_guardian", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.nightGuardian),
         desc = "Grow your best bedtime streak",
         icon = Icons.Outlined.Bedtime, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
@@ -1412,7 +1412,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
         )
     ),
     AchievementDef(
-        id = "fortress_builder", title = "Fortress Builder",
+        id = "fortress_builder", title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.fortressBuilder),
         desc = "Apps protected by shields and goals",
         icon = Icons.Outlined.Security, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(

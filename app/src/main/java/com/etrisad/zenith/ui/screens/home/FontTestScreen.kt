@@ -84,7 +84,7 @@ fun FontTestScreen(
                                 )
                             )
                             Text(
-                                text = "Custom Editorial Treatment",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.customEditorialTreatment),
                                 style = dynamicTypography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -122,12 +122,12 @@ fun FontTestScreen(
                     )
                 }
 
-                VariableSlider(label = "Weight", value = currentAxes.weight, range = 100f..1000f, onValueChange = { w -> updateGlobal { it.copy(weight = w) } })
-                VariableSlider(label = "Width", value = currentAxes.width, range = 25f..150f, onValueChange = { w -> updateGlobal { it.copy(width = w) } })
-                VariableSlider(label = "Optical Size", value = currentAxes.opsz, range = 6f..72f, onValueChange = { v -> updateGlobal { it.copy(opsz = v) } })
-                VariableSlider(label = "Grade", value = currentAxes.grade, range = -200f..200f, onValueChange = { v -> updateGlobal { it.copy(grade = v) } })
-                VariableSlider(label = "Slant", value = currentAxes.slant, range = -10f..0f, onValueChange = { v -> updateGlobal { it.copy(slant = v) } })
-                VariableSlider(label = "Roundness", value = currentAxes.roundness, range = 0f..100f, onValueChange = { v -> updateGlobal { it.copy(roundness = v) } })
+                VariableSlider(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.weight), value = currentAxes.weight, range = 100f..1000f, onValueChange = { w -> updateGlobal { it.copy(weight = w) } })
+                VariableSlider(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.width), value = currentAxes.width, range = 25f..150f, onValueChange = { w -> updateGlobal { it.copy(width = w) } })
+                VariableSlider(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.opticalSize), value = currentAxes.opsz, range = 6f..72f, onValueChange = { v -> updateGlobal { it.copy(opsz = v) } })
+                VariableSlider(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.grade), value = currentAxes.grade, range = -200f..200f, onValueChange = { v -> updateGlobal { it.copy(grade = v) } })
+                VariableSlider(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.slant), value = currentAxes.slant, range = -10f..0f, onValueChange = { v -> updateGlobal { it.copy(slant = v) } })
+                VariableSlider(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.roundness), value = currentAxes.roundness, range = 0f..100f, onValueChange = { v -> updateGlobal { it.copy(roundness = v) } })
             }
 
             Spacer(modifier = Modifier.height(innerPadding.calculateBottomPadding() + 32.dp))
@@ -175,7 +175,7 @@ fun ZenithProposeContent(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Material 3 Expressive preset optimized for the Zenith design system.",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.material3ExpressivePreset),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -185,19 +185,19 @@ fun ZenithProposeContent(
         ZenithProposeItem(
             level = "Display (Impact)",
             style = typography.displayLarge,
-            description = "Editorial hero treatments."
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.editorialHeroTreatments)
         )
 
         ZenithProposeItem(
             level = "Headline (Expressive)",
             style = typography.headlineMedium,
-            description = "Section headers and navigation."
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.sectionHeadersAndNavigation)
         )
 
         ZenithProposeItem(
             level = "Body (Optimized)",
             style = typography.bodyMedium,
-            description = "Primary reading experience."
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.primaryReadingExperience)
         )
     }
 }
@@ -211,7 +211,7 @@ fun ZenithProposeItem(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(text = level, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
         Text(
-            text = "Zenith Design",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.zenithDesign),
             style = style
         )
         Text(text = description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
@@ -225,7 +225,7 @@ fun TypescaleItem(label: String, style: androidx.compose.ui.text.TextStyle) {
     Column(modifier = Modifier.padding(vertical = 4.dp)) {
         Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
         Text(
-            text = "Google Sans Flex",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.googleSansFlex),
             style = style
         )
     }

@@ -77,26 +77,26 @@ fun WebsiteBlockerKeywordsBottomSheet(
     val presetCategories = remember {
         listOf(
             KeywordPresetCategory(
-                title = "Shorts & Reels",
-                description = "Block short-form video feeds",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.shortsReels),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.blockShortFormVideo),
                 icon = Icons.Outlined.Videocam,
                 keywords = listOf("shorts", "reels", "clips")
             ),
             KeywordPresetCategory(
-                title = "Gambling & Casino",
-                description = "Block online gambling and betting",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.gamblingCasino),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.blockGamblingBetting),
                 icon = Icons.Outlined.Casino,
                 keywords = listOf("casino", "bet", "poker", "slot", "gambling", "betting")
             ),
             KeywordPresetCategory(
-                title = "Adult & Dating",
-                description = "Block explicit adult content and dating",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.adultDating),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.blockAdultDating),
                 icon = Icons.Outlined.Security,
                 keywords = listOf("adult", "porn", "nsfw", "dating", "xxx")
             ),
             KeywordPresetCategory(
-                title = "Live Streams",
-                description = "Block live streaming platforms",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.liveStreams),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.blockLiveStreaming),
                 icon = Icons.Outlined.LocalFireDepartment,
                 keywords = listOf("live", "stream", "twitch", "kick")
             )
@@ -178,18 +178,18 @@ fun WebsiteBlockerKeywordsBottomSheet(
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Website Blocker",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.websiteBlocker),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Rules & Keywords",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.rulesKeywords),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Toggle quick categories or add custom plain-text words",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.toggleQuickCategories),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Medium
@@ -206,7 +206,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
                     ) {
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        PreferenceCategory(title = "Quick Categories")
+                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.quickCategories))
                         Spacer(modifier = Modifier.height(8.dp))
 
                         presetCategories.forEachIndexed { index, preset ->
@@ -230,7 +230,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
                         }
 
                         Spacer(modifier = Modifier.height(24.dp))
-                        PreferenceCategory(title = "Custom Keywords")
+                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.customKeywords))
                         Spacer(modifier = Modifier.height(8.dp))
 
                         CardGroup(shape = singleShape, containerColor = containerColor) {
@@ -272,7 +272,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
                                                 ) {
                                                     if (customInput.isEmpty()) {
                                                         Text(
-                                                            text = "Type word (e.g. distraction)",
+                                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.typeWord),
                                                             style = MaterialTheme.typography.bodyLarge,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                                         )
@@ -292,7 +292,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
                                         ) {
                                             Icon(
                                                 Icons.Default.Add,
-                                                contentDescription = "Add keyword",
+                                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.addKeyword),
                                                 tint = MaterialTheme.colorScheme.onPrimary,
                                                 modifier = Modifier.size(20.dp)
                                             )
@@ -315,7 +315,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
                                     Spacer(modifier = Modifier.height(12.dp))
 
                                     Text(
-                                        text = "Active Keywords (${keywords.size})",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.activeKeywords, keywords.size),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold
@@ -357,7 +357,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
                                                 ) {
                                                     Icon(
                                                         Icons.Outlined.Delete,
-                                                        contentDescription = "Remove",
+                                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.remove),
                                                         tint = MaterialTheme.colorScheme.error,
                                                         modifier = Modifier.size(18.dp)
                                                     )
@@ -409,7 +409,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
                                 onDismiss()
                             }
                         },
-                        text = "Done",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.done),
                         type = ZenithButtonType.Filled,
                         weight = 1f,
                         isFirst = true,

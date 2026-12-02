@@ -215,7 +215,7 @@ fun UsageGlimpseHUD(
     val scaleState = animateFloatAsState(
         targetValue = if (showState.value) 1f else 0f,
         animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
-        label = "GlimpseScale",
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.glimpsescale),
         finishedListener = {
             if (!showState.value) onHidden()
         }
@@ -276,7 +276,7 @@ fun UsageGlimpseHUD(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = "Today",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.today),
                         style = MaterialTheme.typography.labelSmall,
                         color = hudColors.onSurface.copy(alpha = 0.7f),
                         fontWeight = FontWeight.Medium,

@@ -234,7 +234,7 @@ private fun PuzzleContent(
                     )
                 }.using(SizeTransform(clip = false))
             },
-            label = "PuzzlePhaseTransition"
+            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.puzzlephasetransition)
         ) { p ->
             when (p) {
                 1 -> PgPhaseOne(
@@ -263,7 +263,7 @@ private fun PuzzleContent(
             ZenithButton(
                 onClick = onCloseApp,
                 modifier = Modifier.fillMaxWidth(),
-                text = "Nevermind",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.nevermind),
                 type = ZenithButtonType.Text,
                 contentColor = MaterialTheme.colorScheme.outline
             )
@@ -329,7 +329,7 @@ private fun ShieldAfterContent(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Mindful Pause",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.mindfulPause),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold
@@ -356,7 +356,7 @@ private fun ShieldAfterContent(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "How long do you want to use it?",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.howLongDoYou),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
@@ -423,7 +423,7 @@ private fun GoalAfterContent(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Goal Pursuit",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.goalPursuit),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold
@@ -451,7 +451,7 @@ private fun GoalAfterContent(
 
         ZenithButton(
             onClick = onGoalDismiss,
-            text = "Got it, let's continue",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.gotItLetS),
             icon = Icons.Outlined.Check,
             fillMaxWidth = true
         )
@@ -618,7 +618,7 @@ private fun PgLever(isOn: Boolean, onToggle: (Boolean) -> Unit) {
     val knobColor by animateColorAsState(
         targetValue = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "LeverColor"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.levercolor)
     )
 
     LaunchedEffect(isOn) {

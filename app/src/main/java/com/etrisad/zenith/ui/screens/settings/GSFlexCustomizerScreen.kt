@@ -68,7 +68,7 @@ fun GSFlexCustomizerScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Zenith", 
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.GSFlexCustomizer.zenith), 
                         style = previewTypography.displayLarge.copy(
                             fontSize = 64.sp,
                             lineHeight = 64.sp,

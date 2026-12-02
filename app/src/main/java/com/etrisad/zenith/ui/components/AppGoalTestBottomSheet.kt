@@ -64,12 +64,12 @@ fun AppGoalTestBottomSheet(
                 .navigationBarsPadding()
         ) {
             Text(
-                text = "Debug Goal Overlay",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.debugGoalOverlay),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "Select a scenario to test the full screen goal caller UI.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.selectAScenarioTo),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -146,7 +146,7 @@ fun AppGoalTestBottomSheet(
     if (showAppPicker) {
         AppPickerBottomSheet(
             uiState = focusUiState,
-            title = "Select App to Test",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.selectAppToTest),
             onDismiss = { showAppPicker = false },
             onAppSelected = { app ->
                 showAppPicker = false

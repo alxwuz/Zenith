@@ -115,7 +115,7 @@ internal fun ExportRatioBottomSheet(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Choose canvas export format ratio",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportChooseRatio),
                 style = MaterialTheme.typography.bodyMedium,
                 color = cs.onSurfaceVariant
             )
@@ -148,7 +148,7 @@ internal fun ExportRatioBottomSheet(
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = if (targetIsYt) "9:16 Story\n(750 × 1333)" else "Classic Long\n(600 × 1290)",
+                            text = if (targetIsYt) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportStoryPreview) else com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportClassicPreview),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = cs.onSurface,
                             textAlign = TextAlign.Center
@@ -162,7 +162,7 @@ internal fun ExportRatioBottomSheet(
             ZenithGroupedButton(size = ZenithButtonSize.Large) {
                 ZenithButtonWeighted(
                     onClick = { isYouTubeMusic = true },
-                    text = "9:16 (750 × 1333)",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportStory),
                     type = if (isYouTubeMusic) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                     selected = isYouTubeMusic,
                     size = ZenithButtonSize.Large,
@@ -171,7 +171,7 @@ internal fun ExportRatioBottomSheet(
                 )
                 ZenithButtonWeighted(
                     onClick = { isYouTubeMusic = false },
-                    text = "Classic (600 × 1290)",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportClassic),
                     type = if (!isYouTubeMusic) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                     selected = !isYouTubeMusic,
                     size = ZenithButtonSize.Large,
@@ -197,8 +197,8 @@ internal fun ExportRatioBottomSheet(
             val toggleItems = buildList {
                 if (hasBackgroundShape) add(
                     ToggleItem(
-                        title = "Background shapes",
-                        description = "Draw the Material shape behind the avatar",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportBgShapes),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportBgShapesDesc),
                         icon = Icons.Outlined.Layers,
                         checked = showBackgroundShape,
                         onChange = { v -> showBackgroundShape = v }
@@ -206,8 +206,8 @@ internal fun ExportRatioBottomSheet(
                 )
                 add(
                     ToggleItem(
-                        title = "Shape decor",
-                        description = "Draw the low opacity shapes scattered in the background",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportShapeDecor),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportShapeDecorDesc),
                         icon = Icons.Outlined.AutoAwesome,
                         checked = showDecorShapes,
                         onChange = { v -> showDecorShapes = v }
@@ -215,8 +215,8 @@ internal fun ExportRatioBottomSheet(
                 )
                 if (hasBanner) add(
                     ToggleItem(
-                        title = "Banner colors",
-                        description = "Tint the card with your banner's palette",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportBannerColors),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportBannerColorsDesc),
                         icon = Icons.Outlined.Palette,
                         checked = useBannerColors,
                         onChange = { v -> useBannerColors = v }
@@ -249,7 +249,7 @@ internal fun ExportRatioBottomSheet(
             Spacer(Modifier.height(20.dp))
 
             ZenithButton(
-                text = "Export & Share",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportShare),
                 onClick = {
                     val options = ExportOptions(
                         isYouTubeMusicRatio = isYouTubeMusic,

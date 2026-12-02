@@ -92,7 +92,7 @@ fun RestoreConfirmationBottomSheet(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Restore Data?",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.restoreData),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -100,7 +100,7 @@ fun RestoreConfirmationBottomSheet(
                 Spacer(modifier = Modifier.height(8.dp))
                 
                 Text(
-                    text = "Restoring will permanently overwrite your current settings and data with the selected backup.",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.restoringWillPermanentlyOverwrite),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -117,7 +117,7 @@ fun RestoreConfirmationBottomSheet(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Backup Contents",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.backupContents),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
@@ -126,7 +126,7 @@ fun RestoreConfirmationBottomSheet(
                         
                         BackupDetailItem(
                             icon = Icons.Outlined.Storage,
-                            label = "Database",
+                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.database),
                             status = if (metadata.hasDatabase) "Available" else "Not found",
                             isAvailable = metadata.hasDatabase
                         )
@@ -135,7 +135,7 @@ fun RestoreConfirmationBottomSheet(
                         
                         BackupDetailItem(
                             icon = Icons.Outlined.Settings,
-                            label = "User Preferences",
+                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.userPreferences),
                             status = if (metadata.hasPreferences) "Available" else "Not found",
                             isAvailable = metadata.hasPreferences
                         )
@@ -144,7 +144,7 @@ fun RestoreConfirmationBottomSheet(
                             Spacer(modifier = Modifier.height(8.dp))
                             BackupDetailItem(
                                 icon = Icons.Outlined.History,
-                                label = "Latest Record",
+                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.latestRecord),
                                 status = "${metadata.latestUsageDate} - ${formatDuration(metadata.latestUsageMillis)}",
                                 isAvailable = true
                             )
@@ -156,20 +156,20 @@ fun RestoreConfirmationBottomSheet(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            BackupBadge(label = "History", isAvailable = metadata.historySnapshot.isNotEmpty())
-                            BackupBadge(label = "Snapshot", isAvailable = metadata.topAppsHistory.isNotEmpty())
-                            BackupBadge(label = "Hourly", isAvailable = metadata.hasHourly)
-                            BackupBadge(label = "Piechart", isAvailable = metadata.hasPiechart)
+                            BackupBadge(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.history), isAvailable = metadata.historySnapshot.isNotEmpty())
+                            BackupBadge(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.snapshot), isAvailable = metadata.topAppsHistory.isNotEmpty())
+                            BackupBadge(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hourly), isAvailable = metadata.hasHourly)
+                            BackupBadge(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.piechart), isAvailable = metadata.hasPiechart)
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
 
                         ZenithToggleButtonGroup(
                             options = listOf(
-                                ZenithToggleOption(text = "History"),
-                                ZenithToggleOption(text = "Snapshot"),
-                                ZenithToggleOption(text = "Hourly"),
-                                ZenithToggleOption(text = "Piechart")
+                                ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.history)),
+                                ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.snapshot)),
+                                ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.hourly)),
+                                ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.piechart))
                             ),
                             selectedIndices = setOf(selectedTab),
                             onToggle = { selectedTab = it },
@@ -206,7 +206,7 @@ fun RestoreConfirmationBottomSheet(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Total Size",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.totalSize),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -236,7 +236,7 @@ fun RestoreConfirmationBottomSheet(
                                 onDismiss()
                             }
                         },
-                        text = "Cancel",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.cancel),
                         type = ZenithButtonType.Outlined,
                         isLast = false,
                         size = ZenithButtonSize.ExtraLarge
@@ -249,7 +249,7 @@ fun RestoreConfirmationBottomSheet(
                                 onConfirm()
                             }
                         },
-                        text = "Restore",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.restore),
                         type = ZenithButtonType.Filled,
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -333,7 +333,7 @@ private fun HistoryDetail(
         selectedDateMillis = history.lastOrNull()?.date,
         containerColor = Color.Transparent,
         shape = RoundedCornerShape(0.dp),
-        title = "Last 21 Days (Global)"
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.last21DaysGlobal)
     )
 }
 
@@ -430,7 +430,7 @@ private fun HourlyDetail(preferences: UserPreferences, metadata: BackupUtils.Bac
 
         Column {
             Text(
-                text = "Usage on ${metadata.latestUsageDate ?: "Latest Day"}",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.usageOnMetadataLatestusagedate, metadata.latestUsageDate ?: "Latest Day"),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
@@ -488,7 +488,7 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
         
         Column {
             Text(
-                text = "Breakdown on ${metadata.latestUsageDate ?: "Latest Day"}",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.breakdownOnMetadataLatestusagedate, metadata.latestUsageDate ?: "Latest Day"),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
@@ -512,7 +512,7 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
             if (metadata.latestPiechartData.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
-                    text = "Top Apps in Backup",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.topAppsInBackup),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Bold,
@@ -591,7 +591,7 @@ fun HourlyStatsContent(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Hourly Usage",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.hourlyUsage),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -613,7 +613,7 @@ fun HourlyStatsContent(
                         dampingRatio = Spring.DampingRatioLowBouncy,
                         stiffness = Spring.StiffnessLow
                     ),
-                    label = "HourlyBarHeight"
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hourlybarheight)
                 )
                 
                 val barColor = accentColor.copy(alpha = if (hourInfo.usageTimeMillis > 0) 0.8f else 0.2f)
@@ -707,17 +707,17 @@ fun ZenithDashboard(
             val animShieldAngle by animateFloatAsState(
                 targetValue = if (shieldIsVisible) (shieldUsage.toFloat() / visibleTotal) * 360f else 0f,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = "ShieldAngle"
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.shieldangle)
             )
             val animGoalAngle by animateFloatAsState(
                 targetValue = if (goalIsVisible) (goalUsage.toFloat() / visibleTotal) * 360f else 0f,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = "GoalAngle"
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.goalangle)
             )
             val animOtherAngle by animateFloatAsState(
                 targetValue = if (otherIsVisible) (otherUsage.toFloat() / visibleTotal) * 360f else 0f,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = "OtherAngle"
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.otherangle)
             )
 
             val strokeWidth = 22.dp
@@ -780,11 +780,11 @@ fun ZenithDashboard(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.Center
         ) {
-            CategorySmallPreview(icon = Icons.Outlined.Shield, label = "Shield", value = formatDuration(shieldUsage), color = MaterialTheme.colorScheme.primary)
+            CategorySmallPreview(icon = Icons.Outlined.Shield, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.shield), value = formatDuration(shieldUsage), color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(8.dp))
-            CategorySmallPreview(icon = Icons.Outlined.TrackChanges, label = "Goal", value = formatDuration(goalUsage), color = MaterialTheme.colorScheme.tertiary)
+            CategorySmallPreview(icon = Icons.Outlined.TrackChanges, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.goal), value = formatDuration(goalUsage), color = MaterialTheme.colorScheme.tertiary)
             Spacer(modifier = Modifier.height(8.dp))
-            CategorySmallPreview(icon = Icons.Outlined.Android, label = "Other", value = formatDuration(otherUsage), color = MaterialTheme.colorScheme.secondary)
+            CategorySmallPreview(icon = Icons.Outlined.Android, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.other), value = formatDuration(otherUsage), color = MaterialTheme.colorScheme.secondary)
         }
     }
 }

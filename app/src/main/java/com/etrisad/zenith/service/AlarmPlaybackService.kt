@@ -123,7 +123,7 @@ class AlarmPlaybackService : Service() {
                 val channel = NotificationChannel(
                     channelId, "Alarm Playback", NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "Keeps alarm sound running in the background"
+                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.keepsAlarmSoundRunning)
                     setSound(null, null)
                 }
                 manager.createNotificationChannel(channel)

@@ -78,7 +78,7 @@ fun InterceptServiceWarningBottomSheet(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Intercept Service",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.interceptService),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -86,7 +86,7 @@ fun InterceptServiceWarningBottomSheet(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Zenith uses Android notification access to pause distracting alerts during focus sessions and schedules, then restore them afterwards.",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.zenithUsesAndroidNotification),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -107,7 +107,7 @@ fun InterceptServiceWarningBottomSheet(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "What Zenith can read",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.whatZenithCanRead),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -118,17 +118,17 @@ fun InterceptServiceWarningBottomSheet(
 
                         InterceptWarningRow(
                             number = "1.",
-                            text = "Notification title, body, and app name, but only for apps you have not excluded."
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationTitleBodyAnd)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         InterceptWarningRow(
                             number = "2.",
-                            text = "When the notification was posted, so Zenith can restore it after a focus session or schedule."
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.whenTheNotificationWas)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         InterceptWarningRow(
                             number = "3.",
-                            text = "Notification actions needed to silence and restore the alert."
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationActionsNeededTo)
                         )
 
                         Spacer(modifier = Modifier.height(16.dp))
@@ -169,20 +169,20 @@ fun InterceptServiceWarningBottomSheet(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Your controls",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourControls),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Private apps and Excluded Notification Apps are skipped before inspection. With Store Notification Contents off, titles and bodies are not saved. Everything stays in Zenith's local database and is never uploaded.",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.privateAppsAndExcluded),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Android labels this permission as notification access. Only grant it to apps you trust, and revoke it anytime in Android Settings.",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.androidLabelsThisPermission),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -230,7 +230,7 @@ fun InterceptServiceWarningBottomSheet(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Don't show this again",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.donTShowThis),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
@@ -268,7 +268,7 @@ fun InterceptServiceWarningBottomSheet(
 
                 AnimatedVisibility(visible = showError) {
                     Text(
-                        text = "Please check this box before opening settings.",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.pleaseCheckThisBox),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
@@ -285,7 +285,7 @@ fun InterceptServiceWarningBottomSheet(
                                 onDismiss()
                             }
                         },
-                        text = "Not now",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notNow),
                         type = ZenithButtonType.Outlined,
                         isLast = false,
                         size = ZenithButtonSize.ExtraLarge
@@ -298,7 +298,7 @@ fun InterceptServiceWarningBottomSheet(
                             }
                             onOpenSettings()
                         },
-                        text = "Open Settings",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.openSettings),
                         type = ZenithButtonType.Filled,
                         isFirst = false,
                         size = ZenithButtonSize.ExtraLarge,

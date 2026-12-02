@@ -1,6 +1,7 @@
 package com.etrisad.zenith.ui.onboarding
 
 import com.etrisad.zenith.R
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.ui.screens.profile.ProfileTier
 
@@ -12,16 +13,16 @@ val guideChapters: List<GuideChapter> = listOf(
     GuideChapter(
         id = "first_light",
         order = 1,
-        titleRes = R.string.onboarding_chapter_first_light,
-        subtitleRes = R.string.onboarding_chapter_first_light_sub,
-        badgeNameRes = R.string.onboarding_chapter_first_light_badge,
+        titleKey = StringKey.Onboarding.chapterFirstLight,
+        subtitleKey = StringKey.Onboarding.chapterFirstLightSub,
+        badgeNameKey = StringKey.Onboarding.chapterFirstLightBadge,
         tier = ProfileTier.I,
         steps = listOf(
             GuideStep(
                 id = "first_light.dashboard",
                 chapterId = "first_light",
-                titleRes = R.string.onboarding_step_dashboard_title,
-                bodyRes = R.string.onboarding_step_dashboard_body,
+                titleKey = StringKey.Onboarding.stepDashboardTitle,
+                bodyKey = StringKey.Onboarding.stepDashboardBody,
                 route = Screen.Home.route,
                 targetId = "home.dashboard.target",
                 scrollKey = "usage_dashboard"
@@ -29,8 +30,8 @@ val guideChapters: List<GuideChapter> = listOf(
             GuideStep(
                 id = "first_light.trends",
                 chapterId = "first_light",
-                titleRes = R.string.onboarding_step_trends_title,
-                bodyRes = R.string.onboarding_step_trends_body,
+                titleKey = StringKey.Onboarding.stepTrendsTitle,
+                bodyKey = StringKey.Onboarding.stepTrendsBody,
                 route = Screen.Home.route,
                 targetId = "home.trends",
                 scrollKey = "usage_trends"
@@ -38,8 +39,8 @@ val guideChapters: List<GuideChapter> = listOf(
             GuideStep(
                 id = "first_light.focus_list",
                 chapterId = "first_light",
-                titleRes = R.string.onboarding_step_focus_list_title,
-                bodyRes = R.string.onboarding_step_focus_list_body,
+                titleKey = StringKey.Onboarding.stepFocusListTitle,
+                bodyKey = StringKey.Onboarding.stepFocusListBody,
                 route = Screen.Home.route,
                 targetId = "home.focus_list",
                 scrollKey = "focus_list"
@@ -47,38 +48,38 @@ val guideChapters: List<GuideChapter> = listOf(
             GuideStep(
                 id = "first_light.quick_actions",
                 chapterId = "first_light",
-                titleRes = R.string.onboarding_step_quick_actions_title,
-                bodyRes = R.string.onboarding_step_quick_actions_body,
+                titleKey = StringKey.Onboarding.stepQuickActionsTitle,
+                bodyKey = StringKey.Onboarding.stepQuickActionsBody,
                 route = Screen.Home.route,
                 targetId = "home.quick_actions",
                 scrollKey = "quick_actions"
             )
         ),
-        closingMessageRes = R.string.onboarding_chapter_first_light_close,
-        closingAlsoRes = R.string.onboarding_chapter_first_light_also,
+        closingMessageKey = StringKey.Onboarding.chapterFirstLightClose,
+        closingAlsoKey = StringKey.Onboarding.chapterFirstLightAlso,
         nextChapterId = "the_shield"
     ),
     GuideChapter(
         id = "the_shield",
         order = 2,
-        titleRes = R.string.onboarding_chapter_shield,
-        subtitleRes = R.string.onboarding_chapter_shield_sub,
-        badgeNameRes = R.string.onboarding_chapter_shield_badge,
+        titleKey = StringKey.Onboarding.chapterShield,
+        subtitleKey = StringKey.Onboarding.chapterShieldSub,
+        badgeNameKey = StringKey.Onboarding.chapterShieldBadge,
         tier = ProfileTier.V,
         steps = listOf(
             GuideStep(
                 id = "the_shield.tabs",
                 chapterId = "the_shield",
-                titleRes = R.string.onboarding_step_focus_tabs_title,
-                bodyRes = R.string.onboarding_step_focus_tabs_body,
+                titleKey = StringKey.Onboarding.stepFocusTabsTitle,
+                bodyKey = StringKey.Onboarding.stepFocusTabsBody,
                 route = Screen.Focus.route,
                 targetId = "focus.tabs"
             ),
             GuideStep(
                 id = "the_shield.fab",
                 chapterId = "the_shield",
-                titleRes = R.string.onboarding_step_fab_title,
-                bodyRes = R.string.onboarding_step_fab_body,
+                titleKey = StringKey.Onboarding.stepFabTitle,
+                bodyKey = StringKey.Onboarding.stepFabBody,
                 route = Screen.Focus.route,
                 targetId = "focus.fab",
                 interaction = StepInteraction.SHOW_ME,
@@ -87,8 +88,8 @@ val guideChapters: List<GuideChapter> = listOf(
             GuideStep(
                 id = "the_shield.add_shield",
                 chapterId = "the_shield",
-                titleRes = R.string.onboarding_step_add_shield_title,
-                bodyRes = R.string.onboarding_step_add_shield_body,
+                titleKey = StringKey.Onboarding.stepAddShieldTitle,
+                bodyKey = StringKey.Onboarding.stepAddShieldBody,
                 route = Screen.Focus.route,
                 targetId = "focus.fab.add_shield",
                 action = GuideAction.ExpandFocusFab
@@ -96,8 +97,8 @@ val guideChapters: List<GuideChapter> = listOf(
             GuideStep(
                 id = "the_shield.add_goal",
                 chapterId = "the_shield",
-                titleRes = R.string.onboarding_step_add_goal_title,
-                bodyRes = R.string.onboarding_step_add_goal_body,
+                titleKey = StringKey.Onboarding.stepAddGoalTitle,
+                bodyKey = StringKey.Onboarding.stepAddGoalBody,
                 route = Screen.Focus.route,
                 targetId = "focus.fab.add_goal",
                 action = GuideAction.ExpandFocusFab
@@ -105,152 +106,152 @@ val guideChapters: List<GuideChapter> = listOf(
             GuideStep(
                 id = "the_shield.add_schedule",
                 chapterId = "the_shield",
-                titleRes = R.string.onboarding_step_add_schedule_title,
-                bodyRes = R.string.onboarding_step_add_schedule_body,
+                titleKey = StringKey.Onboarding.stepAddScheduleTitle,
+                bodyKey = StringKey.Onboarding.stepAddScheduleBody,
                 route = Screen.Focus.route,
                 targetId = "focus.fab.add_schedule",
                 action = GuideAction.ExpandFocusFab
             )
         ),
-        closingMessageRes = R.string.onboarding_chapter_shield_close,
-        closingAlsoRes = R.string.onboarding_chapter_shield_also,
+        closingMessageKey = StringKey.Onboarding.chapterShieldClose,
+        closingAlsoKey = StringKey.Onboarding.chapterShieldAlso,
         nextChapterId = "the_pause"
     ),
     GuideChapter(
         id = "the_pause",
         order = 3,
-        titleRes = R.string.onboarding_chapter_pause,
-        subtitleRes = R.string.onboarding_chapter_pause_sub,
-        badgeNameRes = R.string.onboarding_chapter_pause_badge,
+        titleKey = StringKey.Onboarding.chapterPause,
+        subtitleKey = StringKey.Onboarding.chapterPauseSub,
+        badgeNameKey = StringKey.Onboarding.chapterPauseBadge,
         tier = ProfileTier.X,
         steps = listOf(
             GuideStep(
                 id = "the_pause.mindful_gateway",
                 chapterId = "the_pause",
-                titleRes = R.string.onboarding_step_mindful_title,
-                bodyRes = R.string.onboarding_step_mindful_body,
+                titleKey = StringKey.Onboarding.stepMindfulTitle,
+                bodyKey = StringKey.Onboarding.stepMindfulBody,
                 route = FEATURES_ROUTE,
                 targetId = "features.mindful_gateway"
             ),
             GuideStep(
                 id = "the_pause.pause_point",
                 chapterId = "the_pause",
-                titleRes = R.string.onboarding_step_pause_point_title,
-                bodyRes = R.string.onboarding_step_pause_point_body,
+                titleKey = StringKey.Onboarding.stepPausePointTitle,
+                bodyKey = StringKey.Onboarding.stepPausePointBody,
                 route = FEATURES_ROUTE,
                 targetId = "features.pause_point"
             ),
             GuideStep(
                 id = "the_pause.reels_shield",
                 chapterId = "the_pause",
-                titleRes = R.string.onboarding_step_reels_title,
-                bodyRes = R.string.onboarding_step_reels_body,
+                titleKey = StringKey.Onboarding.stepReelsTitle,
+                bodyKey = StringKey.Onboarding.stepReelsBody,
                 route = FEATURES_ROUTE,
                 targetId = "features.reels_shield"
             ),
             GuideStep(
                 id = "the_pause.early_kick",
                 chapterId = "the_pause",
-                titleRes = R.string.onboarding_step_early_kick_title,
-                bodyRes = R.string.onboarding_step_early_kick_body,
+                titleKey = StringKey.Onboarding.stepEarlyKickTitle,
+                bodyKey = StringKey.Onboarding.stepEarlyKickBody,
                 route = FEATURES_ROUTE,
                 targetId = "features.early_kick"
             ),
             GuideStep(
                 id = "the_pause.eye_care",
                 chapterId = "the_pause",
-                titleRes = R.string.onboarding_step_eye_care_title,
-                bodyRes = R.string.onboarding_step_eye_care_body,
+                titleKey = StringKey.Onboarding.stepEyeCareTitle,
+                bodyKey = StringKey.Onboarding.stepEyeCareBody,
                 route = FEATURES_ROUTE,
                 targetId = "features.eye_care"
             )
         ),
-        closingMessageRes = R.string.onboarding_chapter_pause_close,
-        closingAlsoRes = R.string.onboarding_chapter_pause_also,
+        closingMessageKey = StringKey.Onboarding.chapterPauseClose,
+        closingAlsoKey = StringKey.Onboarding.chapterPauseAlso,
         nextChapterId = "the_clock"
     ),
     GuideChapter(
         id = "the_clock",
         order = 4,
-        titleRes = R.string.onboarding_chapter_clock,
-        subtitleRes = R.string.onboarding_chapter_clock_sub,
-        badgeNameRes = R.string.onboarding_chapter_clock_badge,
+        titleKey = StringKey.Onboarding.chapterClock,
+        subtitleKey = StringKey.Onboarding.chapterClockSub,
+        badgeNameKey = StringKey.Onboarding.chapterClockBadge,
         tier = ProfileTier.L,
         steps = listOf(
             GuideStep(
                 id = "the_clock.bedtime",
                 chapterId = "the_clock",
-                titleRes = R.string.onboarding_step_bedtime_title,
-                bodyRes = R.string.onboarding_step_bedtime_body,
+                titleKey = StringKey.Onboarding.stepBedtimeTitle,
+                bodyKey = StringKey.Onboarding.stepBedtimeBody,
                 route = Screen.Bedtime.route,
                 targetId = "bedtime.hero"
             ),
             GuideStep(
                 id = "the_clock.pomodoro",
                 chapterId = "the_clock",
-                titleRes = R.string.onboarding_step_pomodoro_title,
-                bodyRes = R.string.onboarding_step_pomodoro_body,
+                titleKey = StringKey.Onboarding.stepPomodoroTitle,
+                bodyKey = StringKey.Onboarding.stepPomodoroBody,
                 route = FEATURES_ROUTE,
                 targetId = "features.pomodoro"
             ),
             GuideStep(
                 id = "the_clock.grace",
                 chapterId = "the_clock",
-                titleRes = R.string.onboarding_step_grace_title,
-                bodyRes = R.string.onboarding_step_grace_body,
+                titleKey = StringKey.Onboarding.stepGraceTitle,
+                bodyKey = StringKey.Onboarding.stepGraceBody,
                 route = FEATURES_ROUTE,
                 targetId = "features.grace_period"
             ),
             GuideStep(
                 id = "the_clock.lockdown",
                 chapterId = "the_clock",
-                titleRes = R.string.onboarding_step_lockdown_title,
-                bodyRes = R.string.onboarding_step_lockdown_body,
+                titleKey = StringKey.Onboarding.stepLockdownTitle,
+                bodyKey = StringKey.Onboarding.stepLockdownBody,
                 route = FEATURES_ROUTE,
                 targetId = "features.lockdown"
             ),
             GuideStep(
                 id = "the_clock.alarm",
                 chapterId = "the_clock",
-                titleRes = R.string.onboarding_step_alarm_title,
-                bodyRes = R.string.onboarding_step_alarm_body,
+                titleKey = StringKey.Onboarding.stepAlarmTitle,
+                bodyKey = StringKey.Onboarding.stepAlarmBody,
                 route = Screen.Alarm.route,
                 targetId = "alarm.master_switch"
             )
         ),
-        closingMessageRes = R.string.onboarding_chapter_clock_close,
-        closingAlsoRes = R.string.onboarding_chapter_clock_also,
+        closingMessageKey = StringKey.Onboarding.chapterClockClose,
+        closingAlsoKey = StringKey.Onboarding.chapterClockAlso,
         nextChapterId = "the_mirror"
     ),
     GuideChapter(
         id = "the_mirror",
         order = 5,
-        titleRes = R.string.onboarding_chapter_mirror,
-        subtitleRes = R.string.onboarding_chapter_mirror_sub,
-        badgeNameRes = R.string.onboarding_chapter_mirror_badge,
+        titleKey = StringKey.Onboarding.chapterMirror,
+        subtitleKey = StringKey.Onboarding.chapterMirrorSub,
+        badgeNameKey = StringKey.Onboarding.chapterMirrorBadge,
         tier = ProfileTier.C,
         steps = listOf(
             GuideStep(
                 id = "the_mirror.donut",
                 chapterId = "the_mirror",
-                titleRes = R.string.onboarding_step_donut_title,
-                bodyRes = R.string.onboarding_step_donut_body,
+                titleKey = StringKey.Onboarding.stepDonutTitle,
+                bodyKey = StringKey.Onboarding.stepDonutBody,
                 route = Screen.UsageStats.route,
                 targetId = "usage_stats.donut"
             ),
             GuideStep(
                 id = "the_mirror.heatmap",
                 chapterId = "the_mirror",
-                titleRes = R.string.onboarding_step_heatmap_title,
-                bodyRes = R.string.onboarding_step_heatmap_body,
+                titleKey = StringKey.Onboarding.stepHeatmapTitle,
+                bodyKey = StringKey.Onboarding.stepHeatmapBody,
                 route = Screen.UsageStats.route,
                 targetId = "usage_stats.heatmap"
             ),
             GuideStep(
                 id = "the_mirror.top_apps",
                 chapterId = "the_mirror",
-                titleRes = R.string.onboarding_step_top_apps_title,
-                bodyRes = R.string.onboarding_step_top_apps_body,
+                titleKey = StringKey.Onboarding.stepTopAppsTitle,
+                bodyKey = StringKey.Onboarding.stepTopAppsBody,
                 route = Screen.Home.route,
                 targetId = "home.top_apps",
                 scrollKey = "top_apps"
@@ -258,67 +259,67 @@ val guideChapters: List<GuideChapter> = listOf(
             GuideStep(
                 id = "the_mirror.websites",
                 chapterId = "the_mirror",
-                titleRes = R.string.onboarding_step_websites_title,
-                bodyRes = R.string.onboarding_step_websites_body,
+                titleKey = StringKey.Onboarding.stepWebsitesTitle,
+                bodyKey = StringKey.Onboarding.stepWebsitesBody,
                 route = FEATURES_ROUTE,
                 targetId = "features.website_tracking"
             )
         ),
-        closingMessageRes = R.string.onboarding_chapter_mirror_close,
-        closingAlsoRes = R.string.onboarding_chapter_mirror_also,
+        closingMessageKey = StringKey.Onboarding.chapterMirrorClose,
+        closingAlsoKey = StringKey.Onboarding.chapterMirrorAlso,
         nextChapterId = "the_summit"
     ),
     GuideChapter(
         id = "the_summit",
         order = 6,
-        titleRes = R.string.onboarding_chapter_summit,
-        subtitleRes = R.string.onboarding_chapter_summit_sub,
-        badgeNameRes = R.string.onboarding_chapter_summit_badge,
+        titleKey = StringKey.Onboarding.chapterSummit,
+        subtitleKey = StringKey.Onboarding.chapterSummitSub,
+        badgeNameKey = StringKey.Onboarding.chapterSummitBadge,
         tier = ProfileTier.D,
         steps = listOf(
             GuideStep(
                 id = "the_summit.identity",
                 chapterId = "the_summit",
-                titleRes = R.string.onboarding_step_identity_title,
-                bodyRes = R.string.onboarding_step_identity_body,
+                titleKey = StringKey.Onboarding.stepIdentityTitle,
+                bodyKey = StringKey.Onboarding.stepIdentityBody,
                 route = Screen.Profile.route,
                 targetId = "profile.identity"
             ),
             GuideStep(
                 id = "the_summit.xp",
                 chapterId = "the_summit",
-                titleRes = R.string.onboarding_step_xp_title,
-                bodyRes = R.string.onboarding_step_xp_body,
+                titleKey = StringKey.Onboarding.stepXpTitle,
+                bodyKey = StringKey.Onboarding.stepXpBody,
                 route = Screen.Profile.route,
                 targetId = "profile.xp"
             ),
             GuideStep(
                 id = "the_summit.achievements",
                 chapterId = "the_summit",
-                titleRes = R.string.onboarding_step_achievements_title,
-                bodyRes = R.string.onboarding_step_achievements_body,
+                titleKey = StringKey.Onboarding.stepAchievementsTitle,
+                bodyKey = StringKey.Onboarding.stepAchievementsBody,
                 route = Screen.Profile.route,
                 targetId = "profile.achievements"
             ),
             GuideStep(
                 id = "the_summit.appearance",
                 chapterId = "the_summit",
-                titleRes = R.string.onboarding_step_appearance_title,
-                bodyRes = R.string.onboarding_step_appearance_body,
+                titleKey = StringKey.Onboarding.stepAppearanceTitle,
+                bodyKey = StringKey.Onboarding.stepAppearanceBody,
                 route = APPEARANCE_ROUTE,
                 targetId = "settings.appearance"
             ),
             GuideStep(
                 id = "the_summit.data",
                 chapterId = "the_summit",
-                titleRes = R.string.onboarding_step_data_title,
-                bodyRes = R.string.onboarding_step_data_body,
+                titleKey = StringKey.Onboarding.stepDataTitle,
+                bodyKey = StringKey.Onboarding.stepDataBody,
                 route = DATA_ROUTE,
                 targetId = "settings.data"
             )
         ),
-        closingMessageRes = R.string.onboarding_chapter_summit_close,
-        closingAlsoRes = R.string.onboarding_chapter_summit_also,
+        closingMessageKey = StringKey.Onboarding.chapterSummitClose,
+        closingAlsoKey = StringKey.Onboarding.chapterSummitAlso,
         nextChapterId = null
     )
 )

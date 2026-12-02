@@ -217,7 +217,7 @@ fun AppGoalOverlayContent(
                     )
 
                     Text(
-                        text = "Ready to make some progress?",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.readyToMakeSome),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -285,7 +285,7 @@ fun AppGoalOverlayContent(
                 )
 
                 Text(
-                    text = "Ready to make some progress?",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.readyToMakeSome),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -493,7 +493,7 @@ private fun AppGoalSnoozeButton(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Snooze for 5 minutes",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.snoozeFor5Minutes),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -537,7 +537,7 @@ private fun AppGoalActionGroup(
                 Icon(Icons.Default.CallEnd, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Hang up", 
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.hangUp), 
                     fontWeight = FontWeight.Bold, 
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )

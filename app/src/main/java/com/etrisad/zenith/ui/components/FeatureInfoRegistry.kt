@@ -48,8 +48,8 @@ object FeatureInfoRegistry {
     }
 
     private val home = FeatureInfo(
-        title = "Home",
-        summary = "Your daily dashboard for screen time, streaks, and quick access to everything Zenith offers.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.home),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourDailyDashboardFor),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Shows today's screen time against your daily target with a live progress bar and current streak.",
@@ -70,8 +70,8 @@ object FeatureInfoRegistry {
     )
 
     private val focus = FeatureInfo(
-        title = "Focus",
-        summary = "The central hub for building distraction controls: app & website Shields, usage Goals, and blocking Schedules.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.focus),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.theCentralHubFor),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Shields block or gate chosen apps and websites whenever you try to open them.",
@@ -92,8 +92,8 @@ object FeatureInfoRegistry {
     )
 
     private val settings = FeatureInfo(
-        title = "Settings",
-        summary = "Global preferences and the entry point to every category of Zenith's configuration.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.settings),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.globalPreferencesAndThe),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Controls global behavior: screen-time target, emergency recharge, delay-app duration, day start time, and permissions.",
@@ -114,8 +114,8 @@ object FeatureInfoRegistry {
     )
 
     private val redirectShield = FeatureInfo(
-        title = "Redirect Shield",
-        summary = "Bounce you back to the home screen when a shielded app is opened while a trigger app is active.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.redirectShield),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.bounceYouBackTo),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Opening any shielded app while a trigger app is in the foreground sends you straight back home.",
@@ -134,8 +134,8 @@ object FeatureInfoRegistry {
     )
 
     private val usageStats = FeatureInfo(
-        title = "Usage Stats",
-        summary = "Deep-dive analytics of your screen time by day, hour, app, website, and focus category, plus personal insights.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.usageStats),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.deepDiveAnalyticsOf),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Breaks usage down into Shield / Goal / Other categories and shows where your hours actually go.",
@@ -155,8 +155,8 @@ object FeatureInfoRegistry {
     )
 
     private val bedtime = FeatureInfo(
-        title = "Bedtime",
-        summary = "A nightly mode that keeps you off distracting apps during sleep hours, gamified with streaks.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.bedtime),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aNightlyModeThat),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Blocks non-allowed apps during your bedtime window and counts a streak for every night you respect it.",
@@ -176,8 +176,8 @@ object FeatureInfoRegistry {
     )
 
     private val alarm = FeatureInfo(
-        title = "Alarm",
-        summary = "A full alarm clock built to get you out of bed, integrated with Zenith's anti-oversleep tooling.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.alarm),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aFullAlarmClock),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Fires alarms with rich wake-up enforcement: pause-point dismiss missions, spoken phrases, gradual volume, and snooze limits.",
@@ -197,8 +197,8 @@ object FeatureInfoRegistry {
     )
 
     private val gracePeriod = FeatureInfo(
-        title = "Grace Period",
-        summary = "A scheduled daily window (up to 2 hours) in which every Zenith restriction is lifted, making blocking sustainable instead of absolute.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.gracePeriod),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aScheduledDailyWindow),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "During the window, shields, schedules, and bedtime will not block any app.",
@@ -221,8 +221,8 @@ object FeatureInfoRegistry {
     )
 
     private val eyeCare = FeatureInfo(
-        title = "Eye Care",
-        summary = "Applies the 20-20-20 rule: after a stretch of screen time you get a short, unskippable rest overlay.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.eyeCare),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appliesThe2020),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Tracks continuous usage and forces a brief rest break so your eyes can recover.",
@@ -241,8 +241,8 @@ object FeatureInfoRegistry {
     )
 
     private val reelsShield = FeatureInfo(
-        title = "Reels Shield",
-        summary = "One shared daily limit for short videos, optional per-app limits, and an automatic back-press when a limit is reached. Apps are categorized as fully supported, partial support, or untested based on detection accuracy.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.reelsShield),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.oneSharedDailyLimit),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Counts short videos watched across tracked apps, with every short-video feed sharing the same daily limit.",
@@ -266,8 +266,8 @@ object FeatureInfoRegistry {
     )
 
     private val appDetail = FeatureInfo(
-        title = "App Detail",
-        summary = "Everything about a single app: its usage, streak, limits, and the shield or goal attached to it.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appDetail),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.everythingAboutASingle),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Shows today's usage against this app's limit/goal, yesterday comparison, trend, and streak.",
@@ -287,8 +287,8 @@ object FeatureInfoRegistry {
     )
 
     private val lockdown = FeatureInfo(
-        title = "Lockdown",
-        summary = "Schedule hours during which Focus-screen editing is completely blocked, protecting your controls from your future self.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.lockdown),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleHoursDuringWhich),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "During lockdown hours you cannot add, edit, or delete shields, goals, or schedules.",
@@ -307,8 +307,8 @@ object FeatureInfoRegistry {
     )
 
     private val tamperProtection = FeatureInfo(
-        title = "Tamper Protection",
-        summary = "Anti-uninstall: Zenith becomes a device administrator, so Android asks for an extra step before it can be uninstalled.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.tamperProtection),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.antiUninstallZenithBecomes),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Registers Zenith as a device administrator so Android requires an extra deactivation step before the app can be uninstalled.",
@@ -328,8 +328,8 @@ object FeatureInfoRegistry {
     )
 
     private val pomodoro = FeatureInfo(
-        title = "Pomodoro",
-        summary = "A focus timer that breaks work into sessions separated by short breaks, with optional app lockdown and XP rewards.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.pomodoro),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aFocusTimerThat),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Runs repeating focus/break cycles with configurable lengths, session counts, and long-break cadence.",
@@ -355,8 +355,8 @@ object FeatureInfoRegistry {
     )
 
     private val pausePoint = FeatureInfo(
-        title = "Pause Point",
-        summary = "Requires completing a small task before a block overlay lets you through, a speed bump against mindless unblocking.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.pausePoint),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.requiresCompletingASmall),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "When an interception fires, a random enabled task must be completed before continuing.",
@@ -376,8 +376,8 @@ object FeatureInfoRegistry {
     )
 
     private val profile = FeatureInfo(
-        title = "Profile",
-        summary = "Your identity, lifetime top apps, activity heatmap, streak, XP level, and achievements, all computed offline.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.profile),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourIdentityLifetimeTop),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Shows your banner, photo, name, and bio (tap the edit icons to change them).",
@@ -396,8 +396,8 @@ object FeatureInfoRegistry {
     )
 
     private val achievements = FeatureInfo(
-        title = "Achievements",
-        summary = "Every badge in one place: explorer badges for trying features and tiered accumulation badges with unlock history.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.achievements),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.everyBadgeInOne),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Lists all achievements grouped by Explorer and Accumulation with live progress.",
@@ -414,8 +414,8 @@ object FeatureInfoRegistry {
     )
 
     private val recap = FeatureInfo(
-        title = "Recap",
-        summary = "Your month in focus: personalized Zenith Focus Capsule card, tabbed summaries, and an immersive story playback.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.recap),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourMonthInFocus),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Builds a personalized Focus Capsule card for the current month or earlier periods from recorded usage data.",
@@ -432,8 +432,8 @@ object FeatureInfoRegistry {
     )
 
     private val level = FeatureInfo(
-        title = "Level",
-        summary = "Your XP level, level rewards, and daily XP history.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.level),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourXpLevelLevel),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Tracks total XP and shows progress to the next level, each level needs more XP than the last.",
@@ -459,8 +459,8 @@ object FeatureInfoRegistry {
     )
 
     private val pausePointType = FeatureInfo(
-        title = "Pause Point Task",
-        summary = "Tune exactly how each Pause Point task behaves so the difficulty matches your intent.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.pausePointTask),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.tuneExactlyHowEach),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Sliders and switches let you set the size/duration of each task type independently.",
@@ -481,8 +481,8 @@ object FeatureInfoRegistry {
     )
 
     private val overlayAppearance = FeatureInfo(
-        title = "Overlay Appearance",
-        summary = "Customize how blocking and interception overlays look, with a live preview of the real thing.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.overlayAppearance),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.customizeHowBlockingAnd),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Controls the color theme, transparency, and layout of the bottom-sheet overlays shown when something is blocked."
@@ -500,8 +500,8 @@ object FeatureInfoRegistry {
     )
 
     private val gsFlexCustomizer = FeatureInfo(
-        title = "GS Flex Designer",
-        summary = "Live-tune Zenith's variable Google Sans Flex typography, style by style.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.gsFlexDesigner),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.liveTuneZenithS),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Adjusts font axes (weight, width, etc.) per text style and previews the result instantly."
@@ -518,8 +518,8 @@ object FeatureInfoRegistry {
     )
 
     private val featuresCategory = FeatureInfo(
-        title = "Features",
-        summary = "Toggle Zenith's behavioral modules: interface overlays, notifications, entry control, triggers, and tracking.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.features),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.toggleZenithSBehavioral),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Interface Overlays: total usage pill, session HUD, usage glimpse, and current calendar event.",
@@ -537,8 +537,8 @@ object FeatureInfoRegistry {
     )
 
     private val appearanceCategory = FeatureInfo(
-        title = "Appearance",
-        summary = "Make Zenith yours: theme, fonts, dynamic color, expressive colors, and navigation layout.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appearance),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.makeZenithYoursTheme),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Chooses light/dark theme, app font (including the GS Flex customizer), Dynamic Color on Android 12+, and the expressive color set.",
@@ -555,8 +555,8 @@ object FeatureInfoRegistry {
     )
 
     private val performanceCategory = FeatureInfo(
-        title = "Performance",
-        summary = "Balance responsiveness vs battery: preset profiles, overnight monitoring pauses, and detection tuning.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.performance),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.balanceResponsivenessVsBattery),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Performance Profile sets how aggressively Zenith detects app opens (higher = snappier, more battery).",
@@ -575,8 +575,8 @@ object FeatureInfoRegistry {
     )
 
     private val privacyCategory = FeatureInfo(
-        title = "Privacy & Data",
-        summary = "Decide what Zenith may observe, store, and include in backups, with sensitive apps excluded before processing.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.privacyData),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.decideWhatZenithMay),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Private & Hidden Apps is one sheet with two levels: Private apps are fully ignored and purged; Hidden apps remain monitored but are excluded from stats.",
@@ -599,8 +599,8 @@ object FeatureInfoRegistry {
     )
 
     private val dataManagementCategory = FeatureInfo(
-        title = "Data Management",
-        summary = "Back up and restore your entire Zenith setup so nothing is lost between devices or reinstalls.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dataManagement),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.backUpAndRestore),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Auto Backup saves periodic snapshots (3–24h interval) to a folder you choose.",
@@ -618,8 +618,8 @@ object FeatureInfoRegistry {
     )
 
     private val developerCategory = FeatureInfo(
-        title = "Developer",
-        summary = "Power tools: database editor, repair utilities, live logs, onboarding triggers, and UI test harnesses.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.developer),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.powerToolsDatabaseEditor),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Edits raw records (streaks, global stats), inspects the database, and runs Smart Repair.",
@@ -637,8 +637,8 @@ object FeatureInfoRegistry {
     )
 
     private val databaseDebug = FeatureInfo(
-        title = "Database Records",
-        summary = "Raw view of every recorded daily usage row stored by Zenith.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.databaseRecords),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.rawViewOfEvery),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Lists all daily usage records so you can inspect exactly what the tracker has collected."
@@ -654,8 +654,8 @@ object FeatureInfoRegistry {
     )
 
     private val dataRepairment = FeatureInfo(
-        title = "Data Repairment",
-        summary = "Detects and fixes missing or inconsistent days in your usage history.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dataRepairment),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.detectsAndFixesMissing),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Scans history for gaps or wrong values and walks you through repairing selected days.",
@@ -673,8 +673,8 @@ object FeatureInfoRegistry {
     )
 
     private val systemUsageDebug = FeatureInfo(
-        title = "System Usage Fetch",
-        summary = "Diagnostic ground truth pulled straight from Android's UsageStatsManager using Digital Wellbeing logic.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.systemUsageFetch),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.diagnosticGroundTruthPulled),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Fetches usage events directly from the OS to compare against Zenith's own database."
@@ -690,8 +690,8 @@ object FeatureInfoRegistry {
     )
 
     private val fontTest = FeatureInfo(
-        title = "M3 Expressive Editor",
-        summary = "Variable-font playground for testing type scales, presets, and axis values.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.m3ExpressiveEditor),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.variableFontPlaygroundFor),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Renders sample text and specimens at display size so typography changes can be evaluated quickly."
@@ -707,8 +707,8 @@ object FeatureInfoRegistry {
     )
 
     private val languageSettings = FeatureInfo(
-        title = "Language",
-        summary = "Choose the app language and contribute translations for languages that are not complete yet.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.language),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.chooseTheAppLanguage),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Switches the app between English (the built-in language) and every language installed on this device.",
@@ -728,8 +728,8 @@ object FeatureInfoRegistry {
     )
 
     private val translationLanguages = FeatureInfo(
-        title = "Translations",
-        summary = "Your contributed languages, their progress, and the entry point to continue or submit work.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.translations),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourContributedLanguagesTheir),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Lists every language stored on this device with its completion percentage for the current string catalog.",
@@ -749,8 +749,8 @@ object FeatureInfoRegistry {
     )
 
     private val translationStrings = FeatureInfo(
-        title = "Strings",
-        summary = "Every string of one language, grouped by the screen it appears on.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.strings),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.everyStringOfOne),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Shows the catalog total, translated count, and percentage for the selected language.",
@@ -770,8 +770,8 @@ object FeatureInfoRegistry {
     )
 
     private val appCategories = FeatureInfo(
-        title = "App Categories",
-        summary = "Organize your installed apps and websites into functional categories for clearer insights and streamlined blocking.",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appCategories),
+        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.organizeYourInstalledApps),
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Categorizes apps and websites into built-in categories (Social, Productivity, Games, Entertainment, etc.) or custom user categories.",

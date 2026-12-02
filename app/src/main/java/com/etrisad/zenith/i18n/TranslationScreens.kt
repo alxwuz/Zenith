@@ -4,6 +4,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.MilitaryTech
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.ViewCarousel
+import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Layers
@@ -12,6 +29,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Tune
@@ -170,6 +188,39 @@ object TranslationScreens {
         "overlay" to Icons.Outlined.Layers,
         "notifications" to Icons.Outlined.Notifications,
         "widgets" to Icons.Outlined.Widgets,
+        "recap" to Icons.Outlined.Info,
+        "profile" to Icons.Outlined.Star,
+        "pomodoro" to Icons.Outlined.Timer,
+        "bedtime" to Icons.Outlined.Bedtime,
+        "alarm" to Icons.Outlined.Alarm,
+        "graceperiod" to Icons.Outlined.Lock,
+        "developer" to Icons.Outlined.Build,
+        "performance" to Icons.Outlined.Speed,
+        "overlayappearance" to Icons.Outlined.Palette,
+        "lockdown" to Icons.Outlined.Lock,
+        "tamperprotection" to Icons.Outlined.Security,
+        "eyecare" to Icons.Outlined.Visibility,
+        "datamanagement" to Icons.Outlined.Storage,
+        "reelsshield" to Icons.Outlined.Videocam,
+        "redirectshield" to Icons.Outlined.SwapHoriz,
+        "pausepoint" to Icons.Outlined.Pause,
+        "permission" to Icons.Outlined.Security,
+        "appcategories" to Icons.Outlined.FormatListBulleted,
+        "appexclusions" to Icons.Outlined.Visibility,
+        "websiteblocker" to Icons.Outlined.Public,
+        "whitelist" to Icons.Outlined.Star,
+        "dblog" to Icons.Outlined.Storage,
+        "overlaylog" to Icons.Outlined.Layers,
+        "diagnosticexport" to Icons.Outlined.BugReport,
+        "featuredcarousel" to Icons.Outlined.ViewCarousel,
+        "gsflexcustomizer" to Icons.Outlined.Tune,
+        "systemusagedebug" to Icons.Outlined.Analytics,
+        "datarepairment" to Icons.Outlined.Build,
+        "settingscomponents" to Icons.Outlined.Settings,
+        "settingsscreen" to Icons.Outlined.Settings,
+        "achievements" to Icons.Outlined.EmojiEvents,
+        "level" to Icons.Outlined.MilitaryTech,
+        "xphistory" to Icons.Outlined.History,
         "language_settings" to Icons.Outlined.Translate,
         "language_languages" to Icons.Outlined.Public,
         "language_strings" to Icons.Outlined.FormatListBulleted,

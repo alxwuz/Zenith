@@ -796,7 +796,7 @@ class ZenithService : AccessibilityService() {
             val channel = NotificationChannel(
                 channelId, "Banking App Safety", NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Reminders to turn off Zenith accessibility before using banking apps"
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.remindersTurnOffAccessibility)
             }
             notificationManager.createNotificationChannel(channel)
         }
@@ -833,7 +833,7 @@ class ZenithService : AccessibilityService() {
             val channel = NotificationChannel(
                 channelId, "Banking App Safety", NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Reminders to turn off Zenith accessibility before using banking apps"
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.remindersTurnOffAccessibility)
             }
             notificationManager.createNotificationChannel(channel)
         }
@@ -868,7 +868,7 @@ class ZenithService : AccessibilityService() {
             val channel = NotificationChannel(
                 channelId, "Accessibility Active Warning", NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Persistent reminder when Zenith accessibility service is active"
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.persistentReminderAccessibility)
                 setSound(null, null)
                 enableVibration(false)
             }
@@ -1795,7 +1795,7 @@ class ZenithService : AccessibilityService() {
                 val channel = NotificationChannel(
                     BEDTIME_CHANNEL_ID, "Bedtime & Wind Down", NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "Notifications for bedtime and wind down mode"
+                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsBedtimeWindDown)
                 }
                 notificationManager.createNotificationChannel(channel)
             }

@@ -1,6 +1,7 @@
 package com.etrisad.zenith.crash
 
 import android.app.AlarmManager
+import com.etrisad.zenith.i18n.AppStringsHolder
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -109,10 +110,10 @@ object CrashHandler {
             try {
                 val channel = NotificationChannel(
                     CRASH_CHANNEL_ID,
-                    "Crash reports",
+                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.crashReports),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Shown when Zenith stops unexpectedly"
+                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.shownWhenZenithStopsUnexpectedly)
                 }
                 manager.createNotificationChannel(channel)
             } catch (_: Throwable) {
@@ -125,8 +126,8 @@ object CrashHandler {
             )
             val notification = NotificationCompat.Builder(context, CRASH_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_zenith)
-                .setContentTitle("Zenith stopped unexpectedly")
-                .setContentText("Tap to view the error details and send a report")
+                .setContentTitle(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.zenithStoppedUnexpectedly))
+                .setContentText(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.tapToViewErrorDetails))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pending)

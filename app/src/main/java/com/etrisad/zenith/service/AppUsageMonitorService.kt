@@ -689,7 +689,7 @@ class AppUsageMonitorService : Service() {
                     val channel = NotificationChannel(
                         channelId, "Goal Caller", NotificationManager.IMPORTANCE_HIGH
                     ).apply {
-                        description = "Full-screen goal caller alerts"
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.fullScreenGoalCallerAlerts)
                     }
                     manager.createNotificationChannel(channel)
                 }
@@ -772,7 +772,7 @@ class AppUsageMonitorService : Service() {
                     val channel = NotificationChannel(
                         channelId, "Goal Caller", NotificationManager.IMPORTANCE_HIGH
                     ).apply {
-                        description = "Full-screen goal caller alerts"
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.fullScreenGoalCallerAlerts)
                     }
                     manager.createNotificationChannel(channel)
                 }
@@ -857,7 +857,7 @@ class AppUsageMonitorService : Service() {
                 val channel = NotificationChannel(
                     channelId, "Goal Reminders", NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "Notifies you when you reach your app usage goals"
+                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notifiesAppUsageGoals)
                 }
                 manager.createNotificationChannel(channel)
             }
@@ -1910,7 +1910,7 @@ class AppUsageMonitorService : Service() {
                 val channel = NotificationChannel(
                     BEDTIME_CHANNEL_ID, "Bedtime & Wind Down", NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "Notifications for bedtime and wind down mode"
+                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsBedtimeWindDown)
                 }
                 manager.createNotificationChannel(channel)
             }

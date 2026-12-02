@@ -59,12 +59,12 @@ fun OnboardingUpdateBottomSheet(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Stay Up to Date",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.stayUpToDate),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Keep Zenith updated with the latest features and stability improvements.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.keepZenithUpdatedWith),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -73,8 +73,8 @@ fun OnboardingUpdateBottomSheet(
             Spacer(modifier = Modifier.height(24.dp))
 
             ToggleItemRow(
-                title = "Check update on start",
-                description = "Automatically check for updates when the app starts",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.checkUpdateOnStart),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.automaticallyCheckForUpdates),
                 checked = checkUpdateEnabled,
                 onCheckedChange = { checkUpdateEnabled = it },
                 icon = Icons.Outlined.SystemUpdate
@@ -92,7 +92,7 @@ fun OnboardingUpdateBottomSheet(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                text = "Continue"
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.continueBtn)
             )
         }
     }

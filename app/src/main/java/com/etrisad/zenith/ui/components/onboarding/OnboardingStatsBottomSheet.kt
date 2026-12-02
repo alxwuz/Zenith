@@ -74,13 +74,13 @@ fun OnboardingStatsContent(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Statistic Experience",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.statisticExperience),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Text(
-            text = "Choose how you want to see your usage history starting from today.",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.chooseHowYouWant),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -89,8 +89,8 @@ fun OnboardingStatsContent(
         Spacer(modifier = Modifier.height(24.dp))
 
         OptionCard(
-            title = "Start Fresh (Recommended)",
-            description = "Only show data recorded by Zenith. Previous days will appear empty.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.startFreshRecommended),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.onlyShowDataRecorded),
             pros = listOf("Accurate Zenith tracking", "Clean visualization"),
             cons = listOf("No history for past days", "Needs more usage for better stats"),
             icon = Icons.Outlined.AutoAwesome,
@@ -102,8 +102,8 @@ fun OnboardingStatsContent(
         Spacer(modifier = Modifier.height(4.dp))
 
         OptionCard(
-            title = "Populate with System Data",
-            description = "Use Android system usage to fill history for previous days.",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.populateWithSystemData),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.useAndroidSystemUsage),
             pros = listOf("Instant historical data", "Complete overview"),
             cons = listOf("Might not be accurate", "May include background usage", "Less precise than Zenith"),
             icon = Icons.Outlined.History,
@@ -117,7 +117,7 @@ fun OnboardingStatsContent(
         ZenithButton(
             onClick = {},
             onHoldComplete = onSkip,
-            text = "Hold to Skip",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.holdToSkip),
             type = ZenithButtonType.Hold,
             fillMaxWidth = true,
             holdDuration = 2000L

@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -113,20 +112,20 @@ fun GuidedPathHubBottomSheet(
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = stringResource(R.string.onboarding_open_path),
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.openPath),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = stringResource(R.string.onboarding_path_card_title),
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.pathCardTitle),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = stringResource(
-                                R.string.onboarding_hub_progress,
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(
+                                com.etrisad.zenith.i18n.StringKey.Onboarding.hubProgress,
                                 completedIds.size,
                                 totalChapters
                             ),
@@ -146,15 +145,15 @@ fun GuidedPathHubBottomSheet(
                     ) {
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        PreferenceCategory(title = stringResource(R.string.onboarding_hub_chapters))
+                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.hubChapters))
 
                         guideChapters.forEachIndexed { index, chapter ->
                             if (index > 0) Spacer(modifier = Modifier.height(4.dp))
 
                             val isCompleted = chapter.id in completedIds
-                            val badgeName = stringResource(chapter.badgeNameRes)
-                            val title = stringResource(chapter.titleRes)
-                            val subtitle = stringResource(chapter.subtitleRes)
+                            val badgeName = com.etrisad.zenith.i18n.AppStringsHolder.current.t(chapter.badgeNameKey)
+                            val title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(chapter.titleKey)
+                            val subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(chapter.subtitleKey)
                             val shape = when (index) {
                                 0 -> topShape
                                 guideChapters.lastIndex -> bottomShape
@@ -201,8 +200,8 @@ fun GuidedPathHubBottomSheet(
                                     Spacer(modifier = Modifier.width(16.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = stringResource(
-                                                R.string.onboarding_hub_chapter_title,
+                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(
+                                                com.etrisad.zenith.i18n.StringKey.Onboarding.hubChapterTitle,
                                                 chapter.order,
                                                 title
                                             ),
@@ -210,8 +209,8 @@ fun GuidedPathHubBottomSheet(
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            text = stringResource(
-                                                R.string.onboarding_hub_chapter_summary,
+                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(
+                                                com.etrisad.zenith.i18n.StringKey.Onboarding.hubChapterSummary,
                                                 subtitle,
                                                 badgeName
                                             ),
@@ -226,9 +225,9 @@ fun GuidedPathHubBottomSheet(
                                         } else {
                                             Icons.Outlined.PlayArrow
                                         },
-                                        contentDescription = stringResource(
-                                            if (isCompleted) R.string.onboarding_hub_status_completed
-                                            else R.string.onboarding_hub_status_start
+                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(
+                                            if (isCompleted) com.etrisad.zenith.i18n.StringKey.Onboarding.hubStatusCompleted
+                                            else com.etrisad.zenith.i18n.StringKey.Onboarding.hubStatusStart
                                         ),
                                         tint = if (isCompleted) {
                                             MaterialTheme.colorScheme.primary
@@ -280,7 +279,7 @@ fun GuidedPathHubBottomSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(R.string.onboarding_path_start)
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.pathStart)
                 )
             }
         }

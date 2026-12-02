@@ -71,7 +71,7 @@ fun ConfirmBottomSheet(
                         )
                     }.using(SizeTransform(clip = false))
                 },
-                label = "ConfirmPhaseTransition"
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.confirmphasetransition)
             ) { phase ->
                 when (phase) {
                     1 -> PhaseOnePuzzle(
@@ -127,7 +127,7 @@ fun ConfirmBottomSheet(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                text = "Nevermind",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.nevermind),
                 type = ZenithButtonType.Text,
                 contentColor = MaterialTheme.colorScheme.outline
             )
@@ -246,7 +246,7 @@ fun Lever(isOn: Boolean, onToggle: (Boolean) -> Unit) {
     val knobColor by animateColorAsState(
         targetValue = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "LeverColor"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.levercolor)
     )
 
     LaunchedEffect(isOn) {

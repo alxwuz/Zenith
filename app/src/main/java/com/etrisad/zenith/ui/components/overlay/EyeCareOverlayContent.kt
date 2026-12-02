@@ -89,7 +89,7 @@ fun EyeCareOverlayContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Time to rest your eyes",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.EyeCare.timeToRestYour),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -98,7 +98,7 @@ fun EyeCareOverlayContent(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Look away at something 20 feet away",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.EyeCare.lookAwayAtSomething),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -127,7 +127,7 @@ fun EyeCareOverlayContent(
                         fontWeight = FontWeight.Black
                     )
                     Text(
-                        text = "seconds",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.seconds),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -144,7 +144,7 @@ fun EyeCareOverlayContent(
                 )
             ) {
                 Text(
-                    text = "Your break will end automatically",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.EyeCare.yourBreakWillEnd),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

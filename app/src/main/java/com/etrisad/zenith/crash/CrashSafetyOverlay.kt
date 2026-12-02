@@ -87,12 +87,12 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "SAFE MODE",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.safeMode),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Your saved data is not loaded",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.savedDataNotLoaded),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -102,12 +102,12 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                             SafeMode.restartApp(context)
                         }
                     ) {
-                        Text("Restart", color = MaterialTheme.colorScheme.onErrorContainer)
+                        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.restart), color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                     IconButton(onClick = { safeBannerDismissed = true }) {
                         Icon(
                             Icons.Outlined.Close,
-                            contentDescription = "Dismiss",
+                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dismiss),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -149,7 +149,7 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "App crashed - view report",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appCrashedViewReport),
                         style = MaterialTheme.typography.labelLarge
                     )
                     Spacer(Modifier.width(6.dp))
@@ -162,7 +162,7 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                     ) {
                         Icon(
                             Icons.Outlined.Close,
-                            contentDescription = "Dismiss",
+                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dismiss),
                             modifier = Modifier.size(16.dp)
                         )
                     }

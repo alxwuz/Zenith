@@ -85,7 +85,7 @@ fun PomodoroStatsSection(
             modifier = Modifier.fillMaxWidth()
         ) {
             LongTermSection(
-                title = "Session History",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.sessionHistory),
                 accentColor = MaterialTheme.colorScheme.tertiary,
                 highlightColor = MaterialTheme.colorScheme.primary,
                 selectedRange = selectedRange,

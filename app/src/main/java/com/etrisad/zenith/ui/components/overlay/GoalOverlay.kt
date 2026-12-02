@@ -273,7 +273,7 @@ fun PortraitGoalLayout(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "Goal Pursuit",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalPursuit),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -287,7 +287,7 @@ fun PortraitGoalLayout(
                 )
 
                 Text(
-                    text = "You're working towards your usage goal.",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.youReWorkingTowards),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -297,7 +297,7 @@ fun PortraitGoalLayout(
         }
         ZenithButton(
             onClick = onGoalDismiss,
-            text = "Got it, let's continue",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.gotItLetS),
             icon = Icons.Outlined.CheckCircle,
             fillMaxWidth = true
         )
@@ -386,7 +386,7 @@ fun LandscapeGoalLayout(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Goal Pursuit",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalPursuit),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -395,7 +395,7 @@ fun LandscapeGoalLayout(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "You're working towards your usage goal.",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.youReWorkingTowards),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -487,7 +487,7 @@ private fun GoalProgressHeaderRow(
         )
         TotalUsagePill(totalGlobalUsageToday, userPrefs)
         Text(
-            text = "Target: ${shield.timeLimitMinutes}m",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.targetShieldTimelimitminutesM, shield.timeLimitMinutes),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterEnd)
@@ -587,7 +587,7 @@ private fun GoalEstimatedFinish(remainingMillis: Long) {
     )
     Spacer(modifier = Modifier.height(8.dp))
     Text(
-        text = "Estimated finish",
+        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.estimatedFinish),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.Medium
@@ -629,7 +629,7 @@ private fun GoalFullScreenProgress(
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "used today",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usedToday),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Medium
@@ -644,7 +644,7 @@ private fun GoalFullScreenProgress(
         }
 
         Text(
-            text = "Target: ${shield.timeLimitMinutes}m",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.targetShieldTimelimitminutesM, shield.timeLimitMinutes),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold
@@ -679,7 +679,7 @@ fun GoalProgressMini(shield: ShieldEntity, totalUsageToday: Long, totalGlobalUsa
                 )
                 TotalUsagePill(totalGlobalUsageToday, userPrefs)
                 Text(
-                    text = "${shield.timeLimitMinutes}m",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.minutesShort, shield.timeLimitMinutes),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.CenterEnd)
@@ -727,7 +727,7 @@ private fun GoalFullScreenProgressMini(
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "used today",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usedToday),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Medium
@@ -742,7 +742,7 @@ private fun GoalFullScreenProgressMini(
         }
 
         Text(
-            text = "Target: ${shield.timeLimitMinutes}m",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.targetShieldTimelimitminutesM, shield.timeLimitMinutes),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold
@@ -766,14 +766,14 @@ fun GoalLandscapeContent(onGoalDismiss: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Keep it up!",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.keepItUp),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.weight(1f))
         ZenithButton(
             onClick = onGoalDismiss,
-            text = "Continue",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.continueBtn),
             modifier = Modifier.fillMaxWidth(0.8f)
         )
     }

@@ -141,7 +141,7 @@ private fun WaitingTask(
             trackColor = MaterialTheme.colorScheme.outlineVariant,
         )
         Text(
-            text = "${secondsLeft.value}s",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.secondsLeft, secondsLeft.value),
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.primary
@@ -162,12 +162,12 @@ private fun BreathingTask(
     LaunchedEffect(Unit) {
         for (round in 0 until task.rounds) {
             currentRound = round
-            phase = "Inhale"
+            phase = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.inhale)
             animatable.snapTo(0f)
             animatable.animateTo(1f, animationSpec = tween(4000, easing = LinearEasing))
             phase = "Hold"
             animatable.animateTo(1f, animationSpec = tween(2000, easing = LinearEasing))
-            phase = "Exhale"
+            phase = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.exhale)
             animatable.animateTo(0f, animationSpec = tween(4000, easing = LinearEasing))
         }
         onCompleted()
@@ -208,7 +208,7 @@ private fun BreathingTask(
         }
 
         Text(
-            text = "Round ${currentRound + 1}/${task.rounds}",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.roundProgress, currentRound + 1, task.rounds),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -316,7 +316,7 @@ private fun WalkTask(
         )
 
         Text(
-            text = "$stepsDone / ${task.steps}",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.stepsProgress, stepsDone, task.steps),
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.primary
@@ -378,7 +378,7 @@ private fun QrScanTask(
                 QrScanner(
                     active = true,
                     permissionGranted = cameraGranted,
-                    permissionMessage = "Camera permission is required to scan a saved QR code",
+                    permissionMessage = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.cameraPermissionRequired),
                     onQrDetected = { scanned ->
                         onUserActivity()
                         if (task.acceptAny || scanned.trim() in task.validCodes) {
@@ -399,14 +399,14 @@ private fun QrScanTask(
             )
 
             Text(
-                text = "QR Code: ${task.code}",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.qrCodeTaskCode),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
-                text = "Show this code to your camera\nto simulate scanning",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.showThisCodeTo),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -415,7 +415,7 @@ private fun QrScanTask(
 
         if (showError) {
             Text(
-                text = "Wrong code, scan one of your saved QR codes",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.wrongCodeScanOne),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center
@@ -504,14 +504,14 @@ private fun NfcScanTask(
         when {
             !supported -> {
                 Text(
-                    text = "NFC is not supported on this device",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.nfcIsNotSupported),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Enable another Pause Point type to continue, or register tags on an NFC-capable device.",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.enableAnotherPausePoint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -519,7 +519,7 @@ private fun NfcScanTask(
             }
             !nfcEnabled -> {
                 Text(
-                    text = "NFC is turned off",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.nfcIsTurnedOff),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -527,7 +527,7 @@ private fun NfcScanTask(
                 )
                 ZenithButton(
                     onClick = { openNfcSettings(context) },
-                    text = "Turn On NFC",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.turnOnNfc),
                     icon = Icons.Outlined.Nfc,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
@@ -537,7 +537,7 @@ private fun NfcScanTask(
             else -> {
                 if (normalizedValid.isNotEmpty() && !task.acceptAny) {
                     Text(
-                        text = "${normalizedValid.size} registered tag${if (normalizedValid.size == 1) "" else "s"}, any of them passes",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.registeredTags, normalizedValid.size, if (normalizedValid.size == 1) "" else "s"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -561,14 +561,14 @@ private fun NfcScanTask(
                             } catch (_: Exception) {}
                         }
                     },
-                    text = "Scan NFC Tag",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.scanNfcTag),
                     icon = Icons.Outlined.Nfc,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    text = "Tap to open the scanner, then hold a registered tag near your phone",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.tapToOpenThe),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -578,8 +578,9 @@ private fun NfcScanTask(
 
         if (showError) {
             Text(
-                text = if (wrongTagId != null) "Wrong tag ($wrongTagId), use one of your registered tags"
-                else "Wrong tag, use one of your registered tags",
+                text = wrongTagId?.let { id ->
+                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.wrongTagWithId, id)
+                } ?: com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.wrongTag),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center
@@ -635,7 +636,7 @@ private fun NumberSlideTask(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Moves: $moves",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.movesMoves),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -668,7 +669,7 @@ private fun NumberSlideTask(
                         ) {
                             if (value != 0) {
                                 Text(
-                                    text = "$value",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.value, value),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -682,7 +683,7 @@ private fun NumberSlideTask(
 
         if (solved.value && moves > 0) {
             Text(
-                text = "Puzzle solved in $moves moves!",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.puzzleSolvedInMoves),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -814,7 +815,7 @@ private fun SwitchTask(
 
         if (solved.value) {
             Text(
-                text = "Sequence matched!",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.sequenceMatched),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -899,14 +900,14 @@ private fun CountingTask(
             ) {
                 if (cooling) {
                     Text(
-                        text = "${(cooldownRemainingMs / 1000L) + 1}s",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.cooldownSeconds, (cooldownRemainingMs / 1000L) + 1),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
                     Text(
-                        text = "Tap",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.tap),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -916,7 +917,7 @@ private fun CountingTask(
 
             if (cooling) {
                 Text(
-                    text = "Too fast, wait out the penalty",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.tooFastWaitOut),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center
@@ -1017,7 +1018,7 @@ private fun TypingTask(
 
         if (typedText.isNotEmpty() && !isCorrect) {
             Text(
-                text = "Keep typing...",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.keepTyping),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
@@ -1025,14 +1026,14 @@ private fun TypingTask(
 
         if (isCorrect) {
             Text(
-                text = "Correct!",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.correct),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             ZenithButton(
                 onClick = onCompleted,
-                text = "Continue",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.continueBtn),
                 type = ZenithButtonType.Filled,
                 size = ZenithButtonSize.Large,
                 modifier = Modifier.fillMaxWidth()
@@ -1131,7 +1132,7 @@ private fun MathTask(
 
         if (answer.isNotEmpty() && !isCorrect) {
             Text(
-                text = "Try again",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.tryAgain),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
@@ -1139,14 +1140,14 @@ private fun MathTask(
 
         if (isCorrect) {
             Text(
-                text = "Correct!",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.correct),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             ZenithButton(
                 onClick = { fireOnce() },
-                text = "Continue",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.continueBtn),
                 type = ZenithButtonType.Filled,
                 size = ZenithButtonSize.Large,
                 modifier = Modifier.fillMaxWidth()
@@ -1202,7 +1203,7 @@ private fun OperandCard(value: Int) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "$value",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.value, value),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.primary,
@@ -1322,7 +1323,7 @@ private fun ChooseAppTask(
         }
 
         Text(
-            text = "How about using",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.howAboutUsing),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -1345,7 +1346,7 @@ private fun ChooseAppTask(
             ZenithButton(
                 onClick = { currentOnOpenApp?.invoke(task.suggestedPackage) },
                 icon = Icons.AutoMirrored.Outlined.OpenInNew,
-                text = "Open ${task.suggestedAppName}",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.openTaskSuggestedappname),
                 type = ZenithButtonType.Filled,
                 size = ZenithButtonSize.ExtraLarge,
                 fillMaxWidth = true,

@@ -204,7 +204,7 @@ internal fun PausePointTestButton(
     ZenithButton(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        text = "Test",
+        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.test),
         icon = Icons.Filled.PlayArrow,
         type = ZenithButtonType.Tonal,
         size = ZenithButtonSize.Large
@@ -312,7 +312,7 @@ private fun PausePointVariantCard(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "${index + 1}",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.indexPlusOne, index + 1),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -348,7 +348,7 @@ private fun PausePointVariantCard(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Close,
-                    contentDescription = "Delete sub task",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.deleteSubTask),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -422,7 +422,7 @@ private fun AddVariantEditor(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "Add Sub Task",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.addSubTask),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -438,7 +438,7 @@ private fun AddVariantEditor(
 
             when (taskType) {
                 PausePointTaskType.WAITING -> EditorSlider(
-                    title = "Duration",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.duration),
                     value = sliderValue,
                     valueRange = 5f..60f,
                     steps = 54,
@@ -446,7 +446,7 @@ private fun AddVariantEditor(
                     onValueChange = { sliderValue = it }
                 )
                 PausePointTaskType.BREATHING -> EditorSlider(
-                    title = "Breathing Rounds",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.breathingRounds),
                     value = sliderValue,
                     valueRange = 1f..10f,
                     steps = 8,
@@ -454,7 +454,7 @@ private fun AddVariantEditor(
                     onValueChange = { sliderValue = it }
                 )
                 PausePointTaskType.WALK -> EditorSlider(
-                    title = "Steps",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.steps),
                     value = sliderValue,
                     valueRange = 1f..50f,
                     steps = 48,
@@ -462,7 +462,7 @@ private fun AddVariantEditor(
                     onValueChange = { sliderValue = it }
                 )
                 PausePointTaskType.NUMBER_SLIDE -> EditorSlider(
-                    title = "Grid Size",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.gridSize),
                     value = sliderValue,
                     valueRange = 3f..6f,
                     steps = 3,
@@ -471,7 +471,7 @@ private fun AddVariantEditor(
                 )
                 PausePointTaskType.SWITCH -> {
                     EditorSlider(
-                        title = "Lever Count",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.leverCount),
                         value = sliderValue,
                         valueRange = 2f..8f,
                         steps = 6,
@@ -485,12 +485,12 @@ private fun AddVariantEditor(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Time limit",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.timeLimit),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Reset the puzzle if not solved in time",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.resetPuzzleIfNotSolved),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -543,7 +543,7 @@ private fun AddVariantEditor(
                     if (switchTimeEnabled) {
                         Spacer(modifier = Modifier.height(12.dp))
                         EditorSlider(
-                            title = "Time Limit",
+                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.timeLimitTitle),
                             value = switchTimeValue,
                             valueRange = 5f..60f,
                             steps = 54,
@@ -564,7 +564,7 @@ private fun AddVariantEditor(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     EditorSlider(
-                        title = "Max Operand",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.maxOperand),
                         value = sliderValue,
                         valueRange = 1f..100f,
                         steps = 98,
@@ -579,7 +579,7 @@ private fun AddVariantEditor(
                 }
                 PausePointTaskType.COUNTING -> {
                     EditorSlider(
-                        title = "Target Number",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.targetNumber),
                         value = sliderValue,
                         valueRange = 5f..30f,
                         steps = 24,
@@ -650,7 +650,7 @@ private fun AddVariantEditor(
                     text = ""
                 },
                 modifier = Modifier.fillMaxWidth(),
-                text = "Add Sub Task",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.addSubTask),
                 icon = Icons.Filled.Add,
                 size = ZenithButtonSize.Large,
                 enabled = canAdd
@@ -666,7 +666,7 @@ private fun MathOperatorSelector(
 ) {
     Column {
         Text(
-            text = "Operator",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.operator),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -794,7 +794,7 @@ private fun ChooseAppConfigCard() {
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = "This task suggests one of your goal apps from the Focus tab whenever you pause. No extra settings are needed here.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.suggestsGoalApp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

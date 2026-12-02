@@ -55,7 +55,7 @@ fun UsageHistoryCard(
     showGoalMarkers: Boolean = true,
     shape: Shape = RoundedCornerShape(24.dp),
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    title: String = "History",
+    title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.historyTitle),
     modifier: Modifier = Modifier
 ) {
     var internalSelectedDate by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -104,7 +104,7 @@ fun UsageHistoryCard(
                             .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
                                     slideOutVertically { -it / 2 })
                     },
-                    label = "SelectedUsageAnim",
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectedusageanim),
                     modifier = Modifier.height(24.dp)
                 ) { usage ->
                     if (usage != null) {
@@ -158,12 +158,12 @@ fun WeekStepperIndicator(
     val prevAlpha by animateFloatAsState(
         targetValue = if (showPrevious) 1f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "WeekPrevAlpha"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.weekprevalpha)
     )
     val nextAlpha by animateFloatAsState(
         targetValue = if (showNext) 1f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "WeekNextAlpha"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.weeknextalpha)
     )
     Surface(
         modifier = modifier,
@@ -198,7 +198,7 @@ fun WeekStepperIndicator(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = "Previous week",
+                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.previousWeek),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -219,7 +219,7 @@ fun WeekStepperIndicator(
                             .using(SizeTransform(clip = false))
                     },
                     contentAlignment = Alignment.Center,
-                    label = "WeekRangeLabel"
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.weekrangelabel)
                 ) { label ->
                     Text(
                         text = label.ifEmpty { " " },
@@ -255,7 +255,7 @@ fun WeekStepperIndicator(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = "Next week",
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.nextWeek),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -685,12 +685,12 @@ fun UsageGraph(
             val buttonAlpha by animateFloatAsState(
                 targetValue = if (showTodayButton) 1f else 0f,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = "TodayButtonAlpha"
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.todaybuttonalpha)
             )
             val buttonScale by animateFloatAsState(
                 targetValue = if (showTodayButton) 1f else 0.8f,
                 animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
-                label = "TodayButtonScale"
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.todaybuttonscale)
             )
 
             if (buttonAlpha > 0.01f) {
@@ -730,7 +730,7 @@ fun UsageGraph(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Today,
-                                contentDescription = "Today",
+                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.today),
                                 modifier = Modifier.size(16.dp)
                             )
                             Icon(

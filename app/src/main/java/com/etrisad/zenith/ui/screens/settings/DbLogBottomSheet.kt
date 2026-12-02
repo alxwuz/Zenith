@@ -84,12 +84,12 @@ fun DbLogBottomSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "DB Log Viewer",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.dbLogViewer),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "${entries.size} entries${if (selectedFilter != null) " (filtered: $selectedFilter)" else ""}",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.entries, entries.size, if (selectedFilter != null) " (filtered: $selectedFilter)" else ""),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -119,13 +119,13 @@ fun DbLogBottomSheet(
             ) {
                 ActionButton(
                     icon = Icons.Outlined.ContentCopy,
-                    label = "All",
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.all),
                     onClick = { copyToClipboard(context, DbLogBuffer.copyAll()) },
                     modifier = Modifier.weight(1f)
                 )
                 ActionButton(
                     icon = Icons.Outlined.Refresh,
-                    label = "Refresh",
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.refresh),
                     onClick = {
                         entries = if (selectedFilter != null) {
                             DbLogBuffer.getFiltered(tag = selectedFilter)
@@ -137,7 +137,7 @@ fun DbLogBottomSheet(
                 )
                 ActionButton(
                     icon = Icons.Outlined.Delete,
-                    label = "Clear",
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.clear),
                     onClick = {
                         DbLogBuffer.clear()
                         entries = emptyList()

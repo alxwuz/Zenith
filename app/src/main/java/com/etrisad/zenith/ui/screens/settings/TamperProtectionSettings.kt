@@ -173,14 +173,14 @@ fun TamperProtectionSettings(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "How it works",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.howItWorks),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Unlike Lockdown, this works at the Android level: Android asks you " +
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.unlikeLockdown) +
                             "to deactivate Zenith before it can be uninstalled, and Zenith warns " +
                             "you here if those rights are removed. Your PIN is required to turn " +
                             "protection off.",
@@ -189,7 +189,7 @@ fun TamperProtectionSettings(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Zenith cannot block a factory reset or a change made in Android " +
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.cannotBlockFactoryReset) +
                             "settings, it can only warn you afterwards.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
@@ -215,14 +215,14 @@ fun TamperProtectionSettings(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "If something goes wrong",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.ifSomethingGoesWrong),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Forgotten PIN or a stuck screen? Open Zenith in Android settings " +
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.forgottenPin) +
                             "and switch off the device administrator there. Zenith will notice, " +
                             "and you can turn protection off and pick a new PIN.",
                         style = MaterialTheme.typography.bodySmall,
@@ -239,8 +239,8 @@ fun TamperProtectionSettings(
                 Column {
                     Spacer(modifier = Modifier.height(16.dp))
                     SettingsToggle(
-                        title = "Only outside Lockdown hours",
-                        description = "Optional. When on, protection can only be turned off outside your Lockdown window",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.onlyOutsideLockdownHours),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.optionalWhenOn),
                         checked = preferences.tamperLockToLockdown,
                         onCheckedChange = { enabled ->
                             coroutineScope.launch {
@@ -258,7 +258,7 @@ fun TamperProtectionSettings(
                 adminRevoked -> Column(modifier = Modifier.fillMaxWidth()) {
                     ZenithButton(
                         onClick = { requestAdminActivation() },
-                        text = "Re-activate Device Administrator",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.reActivateDeviceAdmin),
                         icon = Icons.Outlined.AdminPanelSettings,
                         type = ZenithButtonType.Filled,
                         size = ZenithButtonSize.Large,
@@ -272,7 +272,7 @@ fun TamperProtectionSettings(
                             }
                             Toast.makeText(context, "Protection turned off", Toast.LENGTH_SHORT).show()
                         },
-                        text = "Turn Off Protection",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.turnOffProtection),
                         type = ZenithButtonType.Text,
                         size = ZenithButtonSize.Large,
                         contentColor = MaterialTheme.colorScheme.error,
@@ -282,7 +282,7 @@ fun TamperProtectionSettings(
 
                 !protectionActive -> ZenithButton(
                     onClick = { onEnableClick() },
-                    text = "Enable Tamper Protection",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.enableTamperProtection),
                     icon = Icons.Outlined.AdminPanelSettings,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
@@ -291,7 +291,7 @@ fun TamperProtectionSettings(
 
                 else -> ZenithButton(
                     onClick = { onTurnOffClick() },
-                    text = "Turn Off Protection",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.turnOffProtection),
                     icon = Icons.Outlined.Lock,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
@@ -305,7 +305,7 @@ fun TamperProtectionSettings(
                 Spacer(modifier = Modifier.height(12.dp))
                 ZenithButton(
                     onClick = { onChangePinClick() },
-                    text = "Change PIN",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.changePin),
                     type = ZenithButtonType.Text,
                     size = ZenithButtonSize.Large,
                     fillMaxWidth = true
@@ -315,7 +315,7 @@ fun TamperProtectionSettings(
             Spacer(modifier = Modifier.height(12.dp))
             ZenithButton(
                 onClick = { openSystemAppSettings() },
-                text = "Open Zenith in Android Settings",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.openZenithAndroidSettings),
                 type = ZenithButtonType.Text,
                 size = ZenithButtonSize.Large,
                 fillMaxWidth = true

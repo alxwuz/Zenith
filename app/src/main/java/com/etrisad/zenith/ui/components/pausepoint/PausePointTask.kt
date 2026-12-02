@@ -79,7 +79,7 @@ sealed class PausePointTask {
         val size: Int = 3
     ) : PausePointTask() {
         override val type get() = PausePointTaskType.NUMBER_SLIDE
-        override val instruction get() = "Slide the tiles to solve the puzzle"
+        override val instruction get() = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.slideTiles)
     }
 
     data class Switch(
@@ -87,7 +87,7 @@ sealed class PausePointTask {
         val timeoutSeconds: Int? = null
     ) : PausePointTask() {
         override val type get() = PausePointTaskType.SWITCH
-        override val instruction get() = "Match the switch sequence to continue"
+        override val instruction get() = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.matchSwitch)
     }
 
     data class Math(
@@ -95,7 +95,7 @@ sealed class PausePointTask {
         val operator: MathOperator = MathOperator.ADD
     ) : PausePointTask() {
         override val type get() = PausePointTaskType.MATH
-        override val instruction get() = "Solve the math problem to continue"
+        override val instruction get() = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.solveMath)
     }
 
     data class Counting(
@@ -103,14 +103,14 @@ sealed class PausePointTask {
         val label: String = ""
     ) : PausePointTask() {
         override val type get() = PausePointTaskType.COUNTING
-        override val instruction get() = if (label.isNotEmpty()) "Do $targetNumber $label" else "Count to $targetNumber"
+        override val instruction get() = if (label.isNotEmpty()) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.doCount, targetNumber, label) else com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.countTo, targetNumber)
     }
 
     data class Typing(
         val sentence: String = sentencePool.random()
     ) : PausePointTask() {
         override val type get() = PausePointTaskType.TYPING
-        override val instruction get() = "Type the following sentence correctly"
+        override val instruction get() = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.typeSentence)
     }
 
     data class ChooseApp(

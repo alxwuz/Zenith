@@ -85,7 +85,7 @@ class AlarmWatchdogWorker(
                     val channel = NotificationChannel(
                         channelId, "Alarm", NotificationManager.IMPORTANCE_HIGH
                     ).apply {
-                        description = "Alarm alerts"
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.alarmAlerts)
                         setBypassDnd(true)
                         lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                     }

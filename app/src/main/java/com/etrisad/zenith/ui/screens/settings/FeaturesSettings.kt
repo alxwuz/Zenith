@@ -611,12 +611,12 @@ fun ForegroundNotificationStatusSelector(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Status Notification",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.statusNotification),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                     )
                     Text(
-                        text = "Choose what Zenith shows while monitoring is active",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.chooseWhatZenithShows),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -672,7 +672,7 @@ fun HUDAppearanceSettings(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "HUD Appearance",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.hudAppearance),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -692,7 +692,7 @@ fun HUDAppearanceSettings(
                 Icon(Icons.Outlined.PhotoSizeSelectLarge, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                text = "Size: ${localSize.toInt()}%",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.sizeLocalsizeToint),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -712,7 +712,7 @@ fun HUDAppearanceSettings(
                 Icon(Icons.Outlined.Contrast, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                text = "Opacity: ${localOpacity.toInt()}%",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.opacityLocalopacityToint),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -721,7 +721,7 @@ fun HUDAppearanceSettings(
             Spacer(modifier = Modifier.height(24.dp))
             
             Text(
-                text = "Preview",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.preview),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -747,11 +747,11 @@ fun HUDAppearanceSettings(
 
                 val animatedScale by animateFloatAsState(
                     targetValue = localSize / 100f,
-                    label = "HUDScale"
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hudscale)
                 )
                 val animatedOpacity by animateFloatAsState(
                     targetValue = localOpacity / 100f,
-                    label = "HUDOpacity"
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hudopacity)
                 )
 
                 Box(
@@ -885,20 +885,20 @@ fun MindfulGatewayDefaultsBottomSheet(
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Mindful Gateway Defaults",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.mindfulGatewayDefaults),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Default behavior for every mindful pause",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.defaultBehaviorForEvery),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "Zenith ships with these defaults, so nothing changes until you edit them",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.zenithShipsWithThese),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Medium,
@@ -916,7 +916,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                     ) {
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        PreferenceCategory(title = "Limits")
+                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.limits))
 
                         CardGroup(shape = topShape, containerColor = containerColor) {
                             Row(
@@ -941,12 +941,12 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Times of Uses",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.timesOfUses),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Skip allowance per refresh period",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.skipAllowancePerRefresh),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1000,12 +1000,12 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Refresh Period",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.refreshPeriod),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Usage reset interval",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.usageResetInterval),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1044,12 +1044,12 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Emergency Uses",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.emergencyUses),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Emergency access uses",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.emergencyAccessUses),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1080,12 +1080,12 @@ fun MindfulGatewayDefaultsBottomSheet(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        PreferenceCategory(title = "Settings")
+                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.settings))
 
                         CardGroup(shape = topShape, containerColor = containerColor) {
                             SettingsToggle(
-                                title = "Show Reminders",
-                                description = "Get notified before limit is reached",
+                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.showReminders),
+                                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.getNotifiedBeforeLimit),
                                 checked = remindersEnabled,
                                 onCheckedChange = { remindersEnabled = it },
                                 icon = Icons.Outlined.NotificationsActive,
@@ -1097,8 +1097,8 @@ fun MindfulGatewayDefaultsBottomSheet(
 
                         CardGroup(shape = middleShape, containerColor = containerColor) {
                             SettingsToggle(
-                                title = "Strict Mode",
-                                description = "No extensions allowed after limit",
+                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.strictMode),
+                                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.noExtensionsAllowedAfter),
                                 checked = strictModeEnabled,
                                 onCheckedChange = { strictModeEnabled = it },
                                 icon = Icons.Outlined.GppGood,
@@ -1110,8 +1110,8 @@ fun MindfulGatewayDefaultsBottomSheet(
 
                         CardGroup(shape = middleShape, containerColor = containerColor) {
                             SettingsToggle(
-                                title = "Pause Point",
-                                description = "Guard each app open with a Pause Point task",
+                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.pausePoint),
+                                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.guardEachAppOpen),
                                 checked = pausePointEnabled,
                                 onCheckedChange = { pausePointEnabled = it },
                                 icon = Icons.Outlined.PauseCircle,
@@ -1123,8 +1123,8 @@ fun MindfulGatewayDefaultsBottomSheet(
 
                         CardGroup(shape = middleShape, containerColor = containerColor) {
                             SettingsToggle(
-                                title = "End Overlay",
-                                description = "Show shield screen when a session ends",
+                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.endOverlay),
+                                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.showShieldScreenWhen),
                                 checked = endOverlayEnabled,
                                 onCheckedChange = { value ->
                                     endOverlayEnabled = value
@@ -1139,8 +1139,8 @@ fun MindfulGatewayDefaultsBottomSheet(
 
                         CardGroup(shape = bottomShape, containerColor = containerColor) {
                             SettingsToggle(
-                                title = "Auto Quit",
-                                description = "Exit app automatically when session ends",
+                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.autoQuit),
+                                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.exitAppAutomaticallyWhen),
                                 checked = autoQuitEnabled,
                                 onCheckedChange = { value ->
                                     autoQuitEnabled = value
@@ -1203,7 +1203,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 MindfulGatewayDefaults.AUTO_QUIT_ENABLED
                             )
                         },
-                        text = "Reset",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.reset),
                         type = ZenithButtonType.Tonal,
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -1228,7 +1228,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 onDismiss()
                             }
                         },
-                        text = "Save Defaults",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.saveDefaults),
                         weight = 1.5f,
                         isFirst = false,
                         isLast = true,

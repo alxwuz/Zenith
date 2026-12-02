@@ -49,9 +49,9 @@ fun PrivacyInfoBottomSheet(
     val sections = remember {
         listOf(
             PrivacySection(
-                title = "Accessibility Service",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.accessibilityService),
                 icon = Icons.Outlined.AccessibilityNew,
-                summary = "Detects app launches in real time. Standard mode reads window titles and active browser URLs; Limited mode requests app-switch events only.",
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.accessibilityDetectsAppLaunches),
                 details = listOf(
                     "Why it's needed: to detect app launches instantly so Zenith can show mindful messages and shields.",
                     "Standard mode reads window titles and active browser URLs for website monitoring. It never stores what you type or the content of your screen.",
@@ -62,9 +62,9 @@ fun PrivacyInfoBottomSheet(
                 )
             ),
             PrivacySection(
-                title = "Notification Interception",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.notificationInterceptionInfo),
                 icon = Icons.Outlined.NotificationsActive,
-                summary = "Optional. Pauses distracting notifications during focus sessions or schedules and can restore them afterwards.",
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.notificationInterceptionOptional),
                 details = listOf(
                     "Why it's needed: to pause distracting notifications during active schedules or Pomodoro sessions and optionally restore them afterwards.",
                     "Turn Notification Interception off in Privacy settings and Zenith ignores notifications even if Android notification access is still granted.",
@@ -76,9 +76,9 @@ fun PrivacyInfoBottomSheet(
                 )
             ),
             PrivacySection(
-                title = "Local Storage & Cloud Backup",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.localStorageCloudBackup),
                 icon = Icons.Outlined.Storage,
-                summary = "Usage history and notification logs stay on this device. Android cloud backup is blocked; local backups you create include the full database.",
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.usageHistoryLocal),
                 details = listOf(
                     "Local database: your usage history and notification logs live only in Zenith's local database on this device.",
                     "Android Cloud Backup: the system backup rules allow only two local preference files, so zenith_database is never included in Android Auto Backup or device-to-device transfers.",
@@ -90,9 +90,9 @@ fun PrivacyInfoBottomSheet(
                 )
             ),
             PrivacySection(
-                title = "Private & Hidden vs Bypass Restrictions",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.privateHiddenVsBypass),
                 icon = Icons.Outlined.Security,
-                summary = "Private and Hidden control what Zenith sees or counts. Bypass Restrictions only skips blocking.",
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.privateHiddenControl),
                 details = listOf(
                     "Private: fully ignored; stored data is purged.",
                     "Hidden: still monitored, but excluded from usage totals, history, and streaks.",
@@ -136,7 +136,7 @@ fun PrivacyInfoBottomSheet(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Privacy & Data Guarantees",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.privacyDataGuarantees),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
@@ -145,7 +145,7 @@ fun PrivacyInfoBottomSheet(
                         Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
-                            text = "Everything stays on your device. Here is what Zenith can access and where your data lives.",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.everythingStaysOnDevice),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -217,7 +217,7 @@ fun PrivacyInfoBottomSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    text = "Understood",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.understood),
                     size = ZenithButtonSize.ExtraLarge,
                     fillMaxWidth = true
                 )

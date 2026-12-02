@@ -204,7 +204,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                         if (scanned != null && success == null && error == null) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Last read: $scanned",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.lastReadScanned),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -213,7 +213,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                         if (!supported || !enabled) {
                             ZenithButton(
                                 onClick = { openNfcSettings(this@NfcScanActivity) },
-                                text = "Open NFC Settings",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.openNfcSettings),
                                 icon = Icons.Outlined.Nfc,
                                 type = ZenithButtonType.Filled,
                                 size = ZenithButtonSize.Large,
@@ -223,7 +223,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                         }
                         ZenithButton(
                             onClick = { finishAndRemoveTask() },
-                            text = "Cancel",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.cancel),
                             type = ZenithButtonType.Tonal,
                             size = ZenithButtonSize.Large,
                             modifier = Modifier.fillMaxWidth()
@@ -231,7 +231,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                         Spacer(modifier = Modifier.height(24.dp))
                         ZenithButton(
                             onClick = { kickToLauncher() },
-                            text = "Close App",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.closeApp),
                             type = ZenithButtonType.Text,
                             contentColor = MaterialTheme.colorScheme.error,
                             backgroundProgressProvider = { kickP },

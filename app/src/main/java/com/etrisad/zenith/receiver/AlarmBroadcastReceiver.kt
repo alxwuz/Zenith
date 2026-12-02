@@ -683,7 +683,7 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
                 if (existing == null) {
                     manager.createNotificationChannel(
                         NotificationChannel(CHANNEL_ID_FIRING, "Alarm", NotificationManager.IMPORTANCE_HIGH).apply {
-                            description = "Alarm alerts"
+                            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.alarmAlerts)
                             setBypassDnd(true)
                             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                         }
@@ -705,7 +705,7 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
                 if (manager.getNotificationChannel(CHANNEL_ID_INFO) == null) {
                     manager.createNotificationChannel(
                         NotificationChannel(CHANNEL_ID_INFO, "Alarm Info", NotificationManager.IMPORTANCE_LOW).apply {
-                            description = "Silent alarm reminders"
+                            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.silentAlarmReminders)
                             setSound(null, null)
                             enableVibration(false)
                         }

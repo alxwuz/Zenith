@@ -440,8 +440,8 @@ fun ProfileScreen(
                                 shape = RoundedCornerShape(20.dp)
                             ) {
                                 SettingsToggle(
-                                    title = "Show banner on Home",
-                                    description = "Use your profile banner in the Daily Screen Time card",
+                                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.showBannerOnHome),
+                                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.useYourProfileBanner),
                                     checked = preferences.profileBannerOnHome,
                                     onCheckedChange = {
                                         scope.launch {
@@ -467,7 +467,7 @@ fun ProfileScreen(
                     state.achievements.count { it.earnedTier != null }
                 }
                 Column(modifier = Modifier.onboardingAnchor("profile.xp")) {
-                    PreferenceCategory(title = "Progress")
+                    PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.progress))
                     XpCard(
                         level = state.level,
                         levelProgress = state.levelProgress,
@@ -487,7 +487,7 @@ fun ProfileScreen(
                 modifier = Modifier.padding(horizontal = 16.dp)
             ) {
                 Column {
-                    PreferenceCategory(title = "Statistics")
+                    PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.statistics))
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         LifetimeTopAppsCard(
                             topApps = state.topApps,
@@ -548,12 +548,12 @@ fun ProfileScreen(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Guided Path Hub",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.guidedPathHub),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Explore chapters, review badges & mastery",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.exploreChapters),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -579,7 +579,7 @@ fun ProfileScreen(
                         modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                     ) {
                         Text(
-                            text = "Achievements",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.achievements),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
@@ -590,7 +590,7 @@ fun ProfileScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ChevronRight,
-                                contentDescription = "See all achievements",
+                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.seeAllAchievements),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -784,7 +784,7 @@ fun ProfileScreen(
 
     if (showExportRatioSheet) {
         ExportRatioBottomSheet(
-            title = "Share Profile Card",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.shareProfileCard),
             onDismiss = { showExportRatioSheet = false },
             hasBanner = preferences.userBannerUri.isNotBlank(),
             hasBackgroundShape = true,
@@ -874,7 +874,7 @@ fun AchievementUnlockBanner(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Achievement unlocked",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.achievementUnlocked),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -901,7 +901,7 @@ fun AchievementUnlockBanner(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = "Dismiss",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.dismiss),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -984,7 +984,7 @@ private fun EditRevealButton(
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "EditAlpha"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.editalpha)
     )
     val scale by animateFloatAsState(
         targetValue = if (visible) 1f else 0.6f,
@@ -992,7 +992,7 @@ private fun EditRevealButton(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = "EditScale"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.editscale)
     )
     Box(
         modifier = modifier.graphicsLayer {
@@ -1104,7 +1104,7 @@ private fun ProfileHero(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Delete,
-                        contentDescription = "Remove banner",
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.removeBanner),
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.size(20.dp)
                     )
@@ -1117,7 +1117,7 @@ private fun ProfileHero(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Image,
-                        contentDescription = "Change banner",
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.changeBanner),
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
                     )
@@ -1205,7 +1205,7 @@ private fun ProfileHero(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Edit,
-                        contentDescription = "Change photo",
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.changePhoto),
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(16.dp)
                     )
@@ -1219,7 +1219,7 @@ private fun ProfileHero(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Delete,
-                        contentDescription = "Remove photo",
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.removePhoto),
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.size(14.dp)
                     )
@@ -1257,7 +1257,7 @@ private fun ProfileHero(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Edit,
-                            contentDescription = "Edit name",
+                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.editName),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -1275,7 +1275,7 @@ private fun ProfileHero(
                     shape = CircleShape
                 ) {
                     Text(
-                        text = "Level $level",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.level, level),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
@@ -1320,7 +1320,7 @@ private fun ProfileHero(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Edit,
-                        contentDescription = "Edit bio",
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.editBio),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1351,7 +1351,7 @@ private fun LifetimeTopAppsCard(
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Most Used - Lifetime",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.mostUsedLifetime),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
@@ -1373,7 +1373,7 @@ private fun LifetimeTopAppsCard(
             Spacer(modifier = Modifier.height(12.dp))
             if (topApps.isEmpty() && !isLoading) {
                 Text(
-                    text = "No lifetime data yet",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.noLifetimeData),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1563,7 +1563,7 @@ private fun PodiumColumn(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
-                            contentDescription = "Remove ${app.appName} from lifetime stats",
+                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.removeAppAppnameFrom, app.appName),
                             tint = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.size(14.dp)
                         )
@@ -1586,7 +1586,7 @@ private fun PodiumColumn(
             contentAlignment = Alignment.TopCenter
         ) {
             Text(
-                text = "$rank",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.rankValue, rank),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Black,
                 color = onBarColor,
@@ -1631,7 +1631,7 @@ private fun ProfileHeatmapCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         LongTermSection(
-            title = "Activity Heatmap",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.activityHeatmap),
             accentColor = MaterialTheme.colorScheme.primary,
             highlightColor = MaterialTheme.colorScheme.tertiary,
             selectedRange = selectedRange,
@@ -1728,7 +1728,7 @@ private fun XpCard(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = "$level",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.levelValue, level),
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Black,
                                 color = MaterialTheme.colorScheme.onTertiary
@@ -1737,7 +1737,7 @@ private fun XpCard(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "level",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.level),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.secondary
@@ -1746,14 +1746,14 @@ private fun XpCard(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Level Progress",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.levelProgress),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "${formatXp(xpTotal)} XP",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.totalXp, formatXp(xpTotal)),
                         style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -1775,7 +1775,7 @@ private fun XpCard(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "${formatXp(xpToNext)} XP to Lvl ${level + 1} • ${nextReward?.let { (_, name) -> "Next: $name" } ?: "Max level"}",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.xpToNext, formatXp(xpToNext), level + 1, nextReward?.let { (_, name) -> "Next: $name" } ?: "Max level"),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         fontWeight = FontWeight.Medium,
@@ -1786,7 +1786,7 @@ private fun XpCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Open level",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.openLevel),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
@@ -1877,7 +1877,7 @@ private fun AchievementSquareCard(
                 }
             } else {
                 Text(
-                    text = "Locked",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.locked),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,
@@ -1981,7 +1981,7 @@ fun AchievementDetailSheet(
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "${(achievement.progressFraction * 100).toInt()}%",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.achievementProgressPercent, (achievement.progressFraction * 100).toInt()),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.tertiary
@@ -2000,7 +2000,7 @@ fun AchievementDetailSheet(
             )
             Spacer(modifier = Modifier.height(20.dp))
             Text(
-                text = "Tiers",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.tiers),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -2014,7 +2014,7 @@ fun AchievementDetailSheet(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 TierMiniCard(
-                    label = "Before",
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.before),
                     threshold = thresholdAtOrNull(achievement.def, beforeLevel),
                     tierLevel = beforeLevel,
                     tierName = tierDisplayName(achievement.def, beforeLevel)
@@ -2026,7 +2026,7 @@ fun AchievementDetailSheet(
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
                 TierMiniCard(
-                    label = "Current",
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.current),
                     threshold = thresholdAtOrNull(achievement.def, level),
                     tierLevel = level,
                     tierName = tierDisplayName(achievement.def, level)
@@ -2038,7 +2038,7 @@ fun AchievementDetailSheet(
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
                 TierMiniCard(
-                    label = "Next",
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.next),
                     threshold = thresholdAtOrNull(achievement.def, nextLevel),
                     tierLevel = nextLevel,
                     tierName = tierDisplayName(achievement.def, nextLevel),
@@ -2051,7 +2051,7 @@ fun AchievementDetailSheet(
             }
             Spacer(modifier = Modifier.height(20.dp))
             Text(
-                text = "Unlock history",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.unlockHistory),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -2063,7 +2063,7 @@ fun AchievementDetailSheet(
             }.sortedBy { it.first }
             if (history.isEmpty()) {
                 Text(
-                    text = "No tier unlocked yet",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.noTierUnlocked),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -2134,7 +2134,7 @@ fun TierSymbolsRow(
                     dampingRatio = Spring.DampingRatioMediumBouncy,
                     stiffness = Spring.StiffnessMediumLow
                 ),
-                label = "TierPop"
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.tierpop)
             )
             Icon(
                 imageVector = icon,
@@ -2199,7 +2199,7 @@ fun TierCountStrip(
                         maxLines = 1
                     )
                     Text(
-                        text = "$count",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.count, count),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Black,
                         color = if (active) MaterialTheme.colorScheme.onSurface
@@ -2241,7 +2241,7 @@ fun AchievementProgressBanner(
             durationMillis = 1200,
             easing = EaseOutCubic
         ),
-        label = "ProgressBannerBar"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.progressbannerbar)
     )
     val starsAlpha by animateFloatAsState(
         targetValue = if (starsShown) 1f else 0f,
@@ -2249,7 +2249,7 @@ fun AchievementProgressBanner(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = "ProgressStarsAlpha"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.progressstarsalpha)
     )
     val starsScale by animateFloatAsState(
         targetValue = if (starsShown) 1f else 0.6f,
@@ -2257,7 +2257,7 @@ fun AchievementProgressBanner(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = "ProgressStarsScale"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.progressstarsscale)
     )
     Card(
         onClick = onOpen,
@@ -2308,7 +2308,7 @@ fun AchievementProgressBanner(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "$beforeLabel → $afterLabel",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.beforelabelAfterlabel),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1

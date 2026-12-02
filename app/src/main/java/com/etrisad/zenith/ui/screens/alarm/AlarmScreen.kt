@@ -226,12 +226,12 @@ fun AlarmScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "No alarms set",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.noAlarms),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "Tap + to add an alarm",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.tapToAdd),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                             )
@@ -253,7 +253,7 @@ fun AlarmScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Sort by",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.sortBy),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -438,7 +438,7 @@ fun AlarmScreen(
                 ) {
                     Icon(
                         Icons.Filled.Add,
-                        contentDescription = "Add Alarm",
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.addAlarm),
                         modifier = Modifier.size(36.dp)
                     )
                 }
@@ -678,7 +678,7 @@ private fun SelectionTopBar(
         val scale by animateFloatAsState(
             targetValue = if (isPressed) 0.92f else 1f,
             animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
-            label = "SelectScale"
+            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.selectscale)
         )
 
         IconButton(
@@ -691,7 +691,7 @@ private fun SelectionTopBar(
         ) {
             Icon(
                 imageVector = Icons.Outlined.Close,
-                contentDescription = "Close selection",
+                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.closeSelection),
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -699,7 +699,7 @@ private fun SelectionTopBar(
         Spacer(modifier = Modifier.width(8.dp))
 
         Text(
-            text = "$selectedCount selected",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.selectedCount, selectedCount),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f)
@@ -727,7 +727,7 @@ private fun SelectionTopBar(
         ) {
             Icon(
                 imageVector = Icons.Outlined.ContentCopy,
-                contentDescription = "Duplicate selected",
+                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.duplicateSelected),
                 tint = if (selectedCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
             )
         }
@@ -741,7 +741,7 @@ private fun SelectionTopBar(
         ) {
             Icon(
                 imageVector = Icons.Outlined.Delete,
-                contentDescription = "Delete selected",
+                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.deleteSelected),
                 tint = if (selectedCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
             )
         }
@@ -884,7 +884,7 @@ private fun AlarmListItem(
                             val countdownText = if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
                             
                             Text(
-                                text = "In $countdownText",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.inCountdown, countdownText),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer
@@ -946,7 +946,7 @@ private fun AlarmListItem(
                     if (alarm.dismissTaskTypeNames.isNotEmpty() || alarm.mathChallengeEnabled) {
                         Icon(
                             imageVector = Icons.Outlined.Extension,
-                            contentDescription = "Dismiss mission",
+                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Alarm.dismissMission),
                             modifier = Modifier.size(20.dp),
                             tint = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
                                     else MaterialTheme.colorScheme.onSurfaceVariant

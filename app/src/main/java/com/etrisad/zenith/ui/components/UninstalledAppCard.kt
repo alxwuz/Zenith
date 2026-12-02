@@ -54,7 +54,7 @@ fun UninstalledAppCard(
             ZenithGroupedButton(size = ZenithButtonSize.Small) {
                 ZenithButtonWeighted(
                     onClick = onDismissToday,
-                    text = "Remind tomorrow",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.remindTomorrow),
                     icon = Icons.Outlined.Snooze,
                     size = ZenithButtonSize.Small,
                     type = ZenithButtonType.Tonal,
@@ -63,7 +63,7 @@ fun UninstalledAppCard(
                 )
                 ZenithButtonWeighted(
                     onClick = onDelete,
-                    text = "Remove from Zenith",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.removeFromZenith),
                     icon = Icons.Outlined.Delete,
                     size = ZenithButtonSize.Small,
                     type = ZenithButtonType.Tonal,

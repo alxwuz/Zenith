@@ -458,7 +458,7 @@ private fun WindDownHeader(
     Spacer(modifier = Modifier.height(16.dp))
 
     Text(
-        text = "Wind Down",
+        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.windDown),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.Bold
@@ -520,7 +520,7 @@ private fun WindDownActionSection(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "No more sessions available tonight.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.noMoreSessionsTonight),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
                 fontWeight = FontWeight.Bold,
@@ -567,7 +567,7 @@ fun WindDownDelaySection(
                 derivedStateOf { ceil((1f - progressAnimatable.value) * durationSeconds).toInt() }
             }
             Text(
-                text = "${secondsLeft}s",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.secondsLeftS, secondsLeft),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.tertiary
@@ -667,7 +667,7 @@ fun WindDownDurationButton(
         )
     ) {
         Text(
-            text = "$minutes mins",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.minutesMins, minutes),
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.bodyLarge
         )

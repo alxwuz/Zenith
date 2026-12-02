@@ -63,13 +63,13 @@ fun SystemUsageDebugScreen(
             ) {
                 item {
                     Text(
-                        text = "System Usage Fetch (Debug)",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SystemUsageDebug.systemUsageFetchDebug),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     Text(
-                        text = "This screen shows usage history data fetched directly from Android's UsageStatsManager events, specifically processed to match Digital Wellbeing's screen-time calculation logic.",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SystemUsageDebug.systemUsageDesc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -81,7 +81,7 @@ fun SystemUsageDebugScreen(
                         history = historyData,
                         targetMillis = 0L,
                         formatDuration = { viewModel.formatDuration(it) },
-                        title = "System Usage (21 Days)",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SystemUsageDebug.systemUsage21Days),
                         containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
                     )
                     Spacer(modifier = Modifier.height(16.dp))
@@ -105,7 +105,7 @@ fun SystemUsageDebugScreen(
                             )
                             Spacer(modifier = Modifier.width(16.dp))
                             Text(
-                                text = "Zenith's regular history uses a combination of database records and system snapshots. This debug view is 'stateless' and re-processes system events every time.",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SystemUsageDebug.statelessDesc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

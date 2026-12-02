@@ -164,7 +164,7 @@ fun ScheduleSettingsBottomSheet(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Schedule Settings",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleSettings),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.fillMaxWidth(),
@@ -190,7 +190,7 @@ fun ScheduleSettingsBottomSheet(
                             val isBlock = mode == ScheduleMode.BLOCK
                             ZenithButtonWeighted(
                                 onClick = { mode = ScheduleMode.BLOCK },
-                                text = "Block",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.block),
                                 type = if (isBlock) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                                 selected = isBlock,
                                 size = ZenithButtonSize.Medium,
@@ -202,7 +202,7 @@ fun ScheduleSettingsBottomSheet(
                             )
                             ZenithButtonWeighted(
                                 onClick = { mode = ScheduleMode.ALLOW },
-                                text = "Allow",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.allow),
                                 type = if (!isBlock) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                                 selected = !isBlock,
                                 size = ZenithButtonSize.Medium,
@@ -231,7 +231,7 @@ fun ScheduleSettingsBottomSheet(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = "Start Time",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.startTime),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold
@@ -263,7 +263,7 @@ fun ScheduleSettingsBottomSheet(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = "End Time",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.endTime),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold
@@ -319,7 +319,7 @@ fun ScheduleSettingsBottomSheet(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        PreferenceCategory(title = "Limits")
+                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.limits))
 
                         CardGroup(shape = RoundedCornerShape(28.dp), containerColor = containerColor) {
                             Row(
@@ -344,7 +344,7 @@ fun ScheduleSettingsBottomSheet(
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Emergency Uses",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.emergencyUses),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -378,7 +378,7 @@ fun ScheduleSettingsBottomSheet(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        PreferenceCategory(title = "Settings")
+                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.settings))
 
                         CardGroup(
                             shape = topShape,
@@ -386,8 +386,8 @@ fun ScheduleSettingsBottomSheet(
                             enabled = mode == ScheduleMode.BLOCK
                         ) {
                             SettingsToggle(
-                                title = "Intercept Notifications",
-                                description = "Hold notifications until schedule ends",
+                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.interceptNotifications),
+                                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.holdNotificationsUntilSchedule),
                                 checked = if (mode == ScheduleMode.BLOCK) interceptNotifications else false,
                                 onCheckedChange = { 
                                     if (it && !com.etrisad.zenith.util.isNotificationListenerEnabled(context)) {
@@ -407,7 +407,7 @@ fun ScheduleSettingsBottomSheet(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        PreferenceCategory(title = "Goal Unlock")
+                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.goalUnlock))
 
                         CardGroup(shape = RoundedCornerShape(28.dp), containerColor = containerColor) {
                             Row(
@@ -432,12 +432,12 @@ fun ScheduleSettingsBottomSheet(
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Link a Goal",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.linkAGoal),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Apps stay blocked until the goal is completed, even after the window ends",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appsStayBlockedUntil),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -445,7 +445,7 @@ fun ScheduleSettingsBottomSheet(
                                 val goals = uiState.activeGoals
                                 if (goals.isEmpty()) {
                                     Text(
-                                        text = "No goals",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.noGoals),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

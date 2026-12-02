@@ -1384,11 +1384,11 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         setAppCategories(updated)
     }
 
-    suspend fun addCustomCategory(label: String, description: String = "Your custom category", iconKey: String, colorArgb: Int): AppCategory {
+    suspend fun addCustomCategory(label: String, description: String = "", iconKey: String, colorArgb: Int): AppCategory {
         val category = AppCategory(
             id = "custom_${System.currentTimeMillis()}",
-            label = label.trim(),
-            description = description.trim().ifEmpty { "Your custom category" },
+            customLabel = label.trim(),
+            customDescription = description.trim().ifEmpty { com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourCustomCategory) },
             iconKey = iconKey,
             colorArgb = colorArgb,
             isCustom = true
@@ -1405,7 +1405,7 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             val current = parseCustomCategories(preferences[PreferencesKeys.CUSTOM_CATEGORIES])
             val updated = current.map {
                 if (it.id == categoryId) {
-                    it.copy(label = label, description = description, iconKey = iconKey, colorArgb = colorArgb)
+                    it.copy(customLabel = label, customDescription = description, iconKey = iconKey, colorArgb = colorArgb)
                 } else {
                     it
                 }
@@ -1419,8 +1419,8 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences ->
             val current = parseDefaultCategoryOverrides(preferences[PreferencesKeys.DEFAULT_CATEGORY_OVERRIDES])
             val updated = base.copy(
-                label = label.trim().ifEmpty { base.label },
-                description = description.trim(),
+                customLabel = label.trim().ifEmpty { base.label },
+                customDescription = description.trim(),
                 iconKey = iconKey,
                 colorArgb = colorArgb
             )
@@ -2769,13 +2769,13 @@ private fun parseCustomCategories(raw: String?): List<AppCategory> {
                 java.net.URLDecoder.decode(parts[4], "UTF-8")
             }.getOrDefault(parts[4])
         } else {
-            "Your custom category"
+            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourCustomCategory)
         }
         if (id.isBlank() || label.isBlank() || colorArgb == null) null
         else AppCategory(
             id = id,
-            label = label,
-            description = description.ifEmpty { "Your custom category" },
+            customLabel = label,
+            customDescription = description.ifEmpty { com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourCustomCategory) },
             iconKey = iconKey,
             colorArgb = colorArgb,
             isCustom = true
@@ -2804,8 +2804,8 @@ private fun parseDefaultCategoryOverrides(raw: String?): Map<String, AppCategory
         }
         if (label.isBlank()) null
         else base.id to base.copy(
-            label = label,
-            description = description.ifBlank { base.description },
+            customLabel = label,
+            customDescription = description.ifBlank { base.description },
             iconKey = iconKey,
             colorArgb = colorArgb
         )

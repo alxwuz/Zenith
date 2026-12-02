@@ -48,7 +48,7 @@ fun MultiAppPickerBottomSheet(
     onWebsiteSearchChange: ((String) -> Unit)? = null,
     onWebsiteToggled: ((String) -> Unit)? = null,
     showTabs: Boolean = true,
-    title: String = "Select Apps for Schedule",
+    title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.selectAppsForSchedule),
     maxSelection: Int? = null,
     allowEmptySelection: Boolean = false
 ) {
@@ -94,7 +94,7 @@ fun MultiAppPickerBottomSheet(
                         )
                         if (maxSelection != null) {
                             Text(
-                                text = "$selectionCount/$maxSelection",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectionCountMax, selectionCount, maxSelection),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -128,19 +128,19 @@ fun MultiAppPickerBottomSheet(
                             (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
                                 .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
                         },
-                        label = "MultiPickerSearchBar"
+                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.multipickersearchbar)
                     ) { tab ->
                         if (tab == PickerTab.APPS) {
                             ZenithSearchBar(
                                 value = uiState.searchQuery,
                                 onValueChange = onSearchQueryChange,
-                                placeholder = "Search apps..."
+                                placeholder = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.searchApps)
                             )
                         } else {
                             ZenithSearchBar(
                                 value = uiState.websiteSearchQuery,
                                 onValueChange = { onWebsiteSearchChange?.invoke(it) },
-                                placeholder = "Enter website URL...",
+                                placeholder = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.enterWebsiteUrl),
                                 leadingIcon = Icons.Outlined.Language
                             )
                         }
@@ -157,7 +157,7 @@ fun MultiAppPickerBottomSheet(
                             (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
                                 .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
                         },
-                        label = "MultiPickerContent"
+                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.multipickercontent)
                     ) { tab ->
                         if (tab == PickerTab.APPS) {
                             MultiAppsContent(
@@ -192,7 +192,7 @@ fun MultiAppPickerBottomSheet(
             ) {
                 Icon(
                     Icons.AutoMirrored.Outlined.ArrowForward,
-                    contentDescription = "Next",
+                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.next),
                     tint = if (canConfirm) MaterialTheme.colorScheme.onPrimary
                         else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -231,7 +231,7 @@ private fun MultiAppsContent(
                 .map { pkg ->
                     AppInfo(
                         packageName = pkg,
-                        appName = "Deleted App"
+                        appName = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.deletedApp)
                     )
                 }
         }
@@ -270,7 +270,7 @@ private fun MultiAppsContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No apps found for \"${uiState.searchQuery.trim()}\"",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.noAppsFoundFor, uiState.searchQuery.trim()),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -353,7 +353,7 @@ private fun MultiWebsitesContent(
         if (uiState.websiteSearchQuery.isBlank() && recentWebsites.isNotEmpty()) {
             item {
                 Text(
-                    text = "Recently Opened",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.recentlyOpened),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -445,7 +445,7 @@ private fun MultiWebsitesContent(
         if (uiState.websiteSuggestions.isNotEmpty()) {
             item {
                 Text(
-                    text = "Suggestions",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.suggestions),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -552,7 +552,7 @@ private fun MultiWebsitesContent(
             } else if (selectedWebsites.isNotEmpty()) {
             item {
                 Text(
-                    text = "Selected Websites",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.selectedWebsites),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -619,7 +619,7 @@ private fun MultiWebsitesContent(
                         trailingContent = {
                             Icon(
                                 imageVector = Icons.Outlined.Close,
-                                contentDescription = "Remove",
+                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.remove),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         },
@@ -645,7 +645,7 @@ private fun MultiWebsitesContent(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Type a website name to add more",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.typeAWebsiteName),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -667,7 +667,7 @@ private fun MultiWebsitesContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No suggestions found",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.noSuggestionsFound),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -696,7 +696,7 @@ private fun MultiWebsitesContent(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "Type a website name to get suggestions",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.typeAWebsiteName2),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.outline
                             )

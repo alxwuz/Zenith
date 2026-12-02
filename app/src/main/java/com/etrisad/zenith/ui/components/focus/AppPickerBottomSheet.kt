@@ -107,19 +107,19 @@ fun AppPickerBottomSheet(
                             (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
                                 .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
                         },
-                        label = "PickerSearchBar"
+                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pickersearchbar)
                     ) { tab ->
                         if (tab == PickerTab.APPS) {
                             ZenithSearchBar(
                                 value = uiState.searchQuery,
                                 onValueChange = onSearchQueryChange,
-                                placeholder = "Search apps..."
+                                placeholder = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.searchApps)
                             )
                         } else {
                             ZenithSearchBar(
                                 value = uiState.websiteSearchQuery,
                                 onValueChange = { onWebsiteSearchChange?.invoke(it) },
-                                placeholder = "Enter website URL...",
+                                placeholder = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.enterWebsiteUrl),
                                 leadingIcon = Icons.Outlined.Language
                             )
                         }
@@ -136,7 +136,7 @@ fun AppPickerBottomSheet(
                             (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
                                 .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
                         },
-                        label = "PickerContent"
+                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pickercontent)
                     ) { tab ->
                         if (tab == PickerTab.APPS) {
                             AppsContent(uiState = uiState, sheetState = sheetState, scope = scope, onAppSelected = onAppSelected, onSearchQueryChange = onSearchQueryChange)
@@ -176,7 +176,7 @@ private fun AppsContent(
         ) {
             if (uiState.topApps.isNotEmpty() && uiState.searchQuery.isEmpty()) {
                 item {
-                    PickerSectionHeader(title = "Top Used Apps")
+                    PickerSectionHeader(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.topUsedApps))
                     Spacer(modifier = Modifier.height(16.dp))
                 }
 
@@ -235,13 +235,13 @@ private fun AppsContent(
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "No apps found",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.noAppsFound),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.outline
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Core system apps are hidden",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.coreSystemAppsAre),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.outline
                                 )
@@ -311,7 +311,7 @@ private fun WebsitesContent(
             val recentWebsites = uiState.recentWebsites
             if (uiState.websiteSearchQuery.isBlank() && recentWebsites.isNotEmpty()) {
                 item {
-                    PickerSectionHeader(title = "Recently Opened")
+                    PickerSectionHeader(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.recentlyOpened))
                     Spacer(modifier = Modifier.height(16.dp))
                 }
                 itemsIndexed(
@@ -388,7 +388,7 @@ private fun WebsitesContent(
                             trailingContent = {
                                 Icon(
                                     imageVector = Icons.Outlined.Language,
-                                    contentDescription = "Select",
+                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.select),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             },
@@ -403,7 +403,7 @@ private fun WebsitesContent(
 
             if (uiState.websiteSuggestions.isNotEmpty()) {
             item {
-                PickerSectionHeader(title = "Suggestions")
+                PickerSectionHeader(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.suggestions))
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
@@ -545,7 +545,7 @@ private fun WebsitesContent(
                             trailingContent = {
                                 Icon(
                                     imageVector = Icons.Outlined.Search,
-                                    contentDescription = "Open",
+                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.open),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             },
@@ -567,7 +567,7 @@ private fun WebsitesContent(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Type a website domain or URL",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.typeAWebsiteDomain),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -597,13 +597,13 @@ private fun WebsitesContent(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "Type a website name to get suggestions",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.typeAWebsiteName),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.outline
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "e.g. youtube, twitter, notion",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.eGYoutubeTwitter),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline
                             )

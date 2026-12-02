@@ -169,7 +169,7 @@ fun TranslationStringListScreen(
                         wavelength = 24.dp
                     )
                     Text(
-                        text = "${(fraction * 100).toInt()}%",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.fractionPercent, (fraction * 100).toInt()),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -183,7 +183,7 @@ fun TranslationStringListScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${catalog?.translated ?: 0}/${catalog?.total ?: BaseStrings.values.size}",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.translatedTotal, catalog?.translated ?: 0, catalog?.total ?: BaseStrings.values.size),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -341,7 +341,7 @@ fun TranslationStringListScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "$translated/${groupKeys.size}",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.translatedGroupSize, translated, groupKeys.size),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

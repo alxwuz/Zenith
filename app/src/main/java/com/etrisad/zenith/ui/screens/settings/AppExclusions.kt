@@ -36,9 +36,9 @@ internal fun appExclusionSummary(
     val privateCount = privateApps.size
     val usageOnlyCount = (usageOnlyApps - privateApps).size
     return when {
-        privateCount == 0 && usageOnlyCount == 0 -> "All apps tracked normally"
-        usageOnlyCount == 0 -> "$privateCount private ${if (privateCount == 1) "app" else "apps"} (fully ignored)"
-        privateCount == 0 -> "$usageOnlyCount ${if (usageOnlyCount == 1) "app" else "apps"} hidden (still monitored)"
-        else -> "$privateCount private · $usageOnlyCount hidden"
+        privateCount == 0 && usageOnlyCount == 0 -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppExclusions.allAppsTrackedNormally)
+        usageOnlyCount == 0 -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppExclusions.privateAppsFullyIgnored, privateCount, if (privateCount == 1) "app" else "apps")
+        privateCount == 0 -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppExclusions.appsHiddenStillMonitored, usageOnlyCount, if (usageOnlyCount == 1) "app" else "apps")
+        else -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppExclusions.privateHidden, privateCount, usageOnlyCount)
     }
 }

@@ -72,12 +72,12 @@ fun AppGoalSelectionBottomSheet(
                 .navigationBarsPadding()
         ) {
             Text(
-                text = "Select App to Open",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.selectAppToOpen),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "Choose which goal you want to work on right now.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.chooseWhichGoalYou),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

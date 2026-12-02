@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,8 +92,8 @@ fun GeneralSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = stringResource(R.string.onboarding_open_path),
-            summary = stringResource(R.string.onboarding_open_path_summary),
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.openPath),
+            summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.openPathSummary),
             onClick = onOpenGuidedPath,
             icon = Icons.Outlined.Explore,
             shape = RoundedCornerShape(8.dp)
@@ -531,7 +530,7 @@ fun DelayAppBottomSheet(
                     val presets = listOf(15, 30, 60)
                     presets.forEachIndexed { index, preset ->
                         val isSelected = seconds == preset
-                        val label = "${preset}s"
+                        val label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.presetSeconds, preset)
                         val pShape = when (index) {
                             0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
                             presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)

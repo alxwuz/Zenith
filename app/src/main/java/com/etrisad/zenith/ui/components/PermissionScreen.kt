@@ -80,7 +80,7 @@ fun PermissionScreen(
             Spacer(modifier = Modifier.height(24.dp))
             
             Text(
-                text = "Setup Required",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.setupRequired),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -88,7 +88,7 @@ fun PermissionScreen(
             Spacer(modifier = Modifier.height(12.dp))
             
             Text(
-                text = "To help you stay focused, Zenith needs a few permissions to monitor and shield your apps.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.toHelpYouStay),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -98,8 +98,8 @@ fun PermissionScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             PermissionItemCard(
-                title = "Usage Stats",
-                description = "Required to see which apps are being used and track your focus time.",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.usageStats),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.requiredToSeeWhich),
                 isGranted = hasUsageStats,
                 onClick = {
                     context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
@@ -110,8 +110,8 @@ fun PermissionScreen(
             )
 
             PermissionItemCard(
-                title = "System Overlay",
-                description = "Required to show the focus shield over distracting apps.",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.systemOverlay),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.requiredToShowThe),
                 isGranted = hasOverlay,
                 onClick = {
                     val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
@@ -124,8 +124,8 @@ fun PermissionScreen(
             )
 
             PermissionItemCard(
-                title = "Accessibility Service",
-                description = "Required for instant detection and blocking of shielded apps.",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityService),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.requiredForInstantDetection),
                 isGranted = hasAccessibility,
                 onClick = {
                     showBankingWarning = true
@@ -145,7 +145,7 @@ fun PermissionScreen(
                 }
             } else {
                 Text(
-                    text = "Please grant all permissions to continue",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.pleaseGrantAllPermissions),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -205,7 +205,7 @@ private fun PermissionItemCard(
                 if (isGranted) {
                     Icon(
                         Icons.Outlined.CheckCircle,
-                        contentDescription = "Granted",
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.granted),
                         tint = MaterialTheme.colorScheme.primary
                     )
                 } else {

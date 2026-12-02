@@ -38,19 +38,19 @@ fun OnboardingPathCard(
     modifier: Modifier = Modifier
 ) {
     val title = if (mode == PathCardMode.RESUME) {
-        stringResource(R.string.onboarding_resume_title)
+        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.resumeTitle)
     } else {
-        stringResource(R.string.onboarding_path_card_title)
+        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.pathCardTitle)
     }
     val body = if (mode == PathCardMode.RESUME) {
-        stringResource(R.string.onboarding_resume_body)
+        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.resumeBody)
     } else {
-        stringResource(R.string.onboarding_path_card_body)
+        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.pathCardBody)
     }
     val primaryLabel = if (mode == PathCardMode.RESUME) {
-        stringResource(R.string.onboarding_continue)
+        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.continueBtn)
     } else {
-        stringResource(R.string.onboarding_path_start)
+        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.pathStart)
     }
 
     Surface(
@@ -81,7 +81,7 @@ fun OnboardingPathCard(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.onboarding_path_explore),
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.pathExplore),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -99,7 +99,7 @@ fun OnboardingPathCard(
                 if (mode == PathCardMode.INTRO) {
                     ZenithButtonWeighted(
                         onClick = onDismiss,
-                        text = stringResource(R.string.onboarding_path_explore),
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.pathExplore),
                         type = ZenithButtonType.Tonal,
                         size = ZenithButtonSize.Medium,
                         isFirst = true,

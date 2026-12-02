@@ -84,6 +84,7 @@ fun LanguageSettingsScreen(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(StringKey.Language.activeLanguage))
 
+        val needsUpdate = catalogs.values.any { !it.isComplete }
         SettingsActionItem(
             title = strings.t(StringKey.Language.appLanguage),
             summary = activeLabel,
@@ -92,7 +93,16 @@ fun LanguageSettingsScreen(
                 showPicker = true
             },
             icon = Icons.Outlined.Translate,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+            trailing = if (needsUpdate) {
+                {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape)
+                    )
+                }
+            } else null
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -128,6 +138,12 @@ fun LanguageSettingsScreen(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = strings.t(StringKey.Language.contributeSuggest),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

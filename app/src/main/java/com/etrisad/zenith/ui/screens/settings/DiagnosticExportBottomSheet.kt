@@ -129,7 +129,7 @@ fun DiagnosticExportBottomSheet(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "Diagnostic ZIP Saved",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.diagnosticZipSaved),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -137,7 +137,7 @@ fun DiagnosticExportBottomSheet(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Your file is ready. Please attach it to a GitHub issue so it can be investigated.",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.readyAttach),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -164,7 +164,7 @@ fun DiagnosticExportBottomSheet(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Saved file",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.savedFile),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                                     fontWeight = FontWeight.Bold
@@ -193,7 +193,7 @@ fun DiagnosticExportBottomSheet(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "Report a Bug",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.reportBug),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -230,7 +230,7 @@ fun DiagnosticExportBottomSheet(
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "What will be included",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.whatIncluded),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -291,14 +291,14 @@ fun DiagnosticExportBottomSheet(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Never included",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.neverIncluded),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Your name, bio, avatar or banner \u2022 Raw QR / NFC values \u2022 App package names (redacted as <redacted>) \u2022 Raw backup folder URI",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.neverIncludedList),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -367,7 +367,7 @@ fun DiagnosticExportBottomSheet(
                     if (hasTarget) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "You can tap the box above to pick a different file any time.",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.tapBoxDifferentFile),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -411,7 +411,7 @@ fun DiagnosticExportBottomSheet(
                             onClick = {
                                 clipboard.setText(AnnotatedString(targetDisplayName.orEmpty()))
                             },
-                            text = "Copy Name",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.copyName),
                             icon = Icons.Outlined.ContentCopy,
                             type = ZenithButtonType.Outlined,
                             isLast = false,
@@ -419,7 +419,7 @@ fun DiagnosticExportBottomSheet(
                         )
                         ZenithButtonWeighted(
                             onClick = onOpenGitHub,
-                            text = "GitHub Issues",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.githubIssues),
                             icon = Icons.Outlined.OpenInNew,
                             type = ZenithButtonType.Filled,
                             isFirst = false,
@@ -437,7 +437,7 @@ fun DiagnosticExportBottomSheet(
                                     onDismiss()
                                 }
                             },
-                            text = "Done",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.done),
                             type = ZenithButtonType.Text,
                             size = ZenithButtonSize.ExtraLarge
                         )
@@ -473,7 +473,7 @@ fun DiagnosticExportBottomSheet(
                     val surfaceColor by animateColorAsState(
                         targetValue = if (showError) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f) else MaterialTheme.colorScheme.surface,
                         animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f),
-                        label = "errorBg"
+                        label = com.etrisad.zenith.i18n.StringKey.DiagnosticExport.errorBg
                     )
 
                     Surface(
@@ -512,7 +512,7 @@ fun DiagnosticExportBottomSheet(
                         exit = fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f)) + slideOutVertically { it / 2 }
                     ) {
                         Text(
-                            text = "Please choose a save location and check this box before exporting",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.chooseSaveLocation),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(start = 16.dp, top = 4.dp)
@@ -530,7 +530,7 @@ fun DiagnosticExportBottomSheet(
                                     onDismiss()
                                 }
                             },
-                            text = "Back",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.back),
                             type = ZenithButtonType.Outlined,
                             isLast = false,
                             size = ZenithButtonSize.ExtraLarge,

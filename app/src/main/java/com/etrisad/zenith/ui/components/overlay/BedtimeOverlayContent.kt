@@ -322,7 +322,7 @@ private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics
         }
 
         Text(
-            text = "Bedtime Mode",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bedtimeMode),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold
@@ -368,7 +368,7 @@ private fun BedtimeProgress(bedtimeUiState: Triple<Float, String, String>, isSma
                 color = MaterialTheme.colorScheme.tertiary
             )
             Text(
-                text = "Until ${bedtimeUiState.third}",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.untilTime, bedtimeUiState.third),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -380,7 +380,7 @@ private fun BedtimeProgress(bedtimeUiState: Triple<Float, String, String>, isSma
 @Composable
 private fun BedtimeDescription() {
     Text(
-        text = "Rest is productive too. This app is restricted until your bedtime ends.",
+        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.restIsProductive),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,

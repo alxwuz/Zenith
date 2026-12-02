@@ -1,0 +1,79 @@
+name: Language Contribution
+description: Submit a new or updated translation for Zenith
+title: "[LANG] : "
+labels: ["translation", "language"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping translate Zenith!
+
+        **How to export your translation file:**
+        1. Open Zenith → **Settings** → **Appearance**.
+        2. Scroll to the **Language** section and tap **Help translate** (opens Language settings).
+        3. In the language list, tap your language (or **Add language** to create a new one).
+        4. Tap the menu (⋮) on that language and choose **Export JSON** or **Export XML**
+           (or **Compile txt** if the translation is complete, for a submission-ready file).
+        5. Save the file, then attach it below.
+
+        Please fill in the details below and attach the exported file.
+
+  - type: input
+    id: locale
+    attributes:
+      label: Locale code
+      description: e.g. fr-FR, es-ES, de-DE, ja-JP
+      placeholder: fr-FR
+    validations:
+      required: true
+
+  - type: input
+    id: language_name
+    attributes:
+      label: Language name
+      description: The display name of the language (in that language if possible)
+      placeholder: Français
+    validations:
+      required: true
+
+  - type: input
+    id: translator
+    attributes:
+      label: Translator name(s)
+      description: Your name or nickname. Multiple translators can be separated by commas.
+      placeholder: John Doe, Jane Smith
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything reviewers should know (dialect, region, unfinished strings, etc.)
+      placeholder: Optional notes...
+    validations:
+      required: false
+
+  - type: textarea
+    id: attachment
+    attributes:
+      label: Attach exported file
+      description: Drag and drop the exported `.json` or `.xml` file here.
+      placeholder: Drop your file here
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have exported the file from Zenith (Settings → Appearance → Language → Export JSON/XML or Compile txt).
+          required: true
+        - label: The file contains a complete or partial translation.
+          required: true
+        - label: I have searched existing issues for a duplicate submission.
+          required: true
+        - label: I have test the file into Zenith.
+          required: true

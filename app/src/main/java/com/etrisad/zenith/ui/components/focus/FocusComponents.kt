@@ -199,7 +199,7 @@ fun MultiAppIconGroup(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "+${totalCount - 3}",
+                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.moreAppsCount, totalCount - 3),
                                         color = MaterialTheme.colorScheme.onPrimary,
                                         style = androidx.compose.ui.text.TextStyle(fontSize = (size.value * 0.2f).sp),
                                         fontWeight = FontWeight.Bold
@@ -844,13 +844,13 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Accessibility Required",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.accessibilityRequired),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Website blocking requires the Accessibility Service to be enabled.",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.accessibilityRequiredDesc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
@@ -863,7 +863,7 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                 shape = CircleShape
             ) {
                 Text(
-                    text = "Enable",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.enable),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.Bold,

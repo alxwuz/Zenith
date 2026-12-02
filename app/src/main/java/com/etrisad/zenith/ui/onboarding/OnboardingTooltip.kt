@@ -137,10 +137,10 @@ fun OnboardingTooltip(
         label = "guideProgress"
     )
 
-    val paneLabel = stringResource(R.string.onboarding_open_path)
-    val closeLabel = stringResource(R.string.onboarding_close)
-    val backLabel = stringResource(R.string.onboarding_back)
-    val skipLabel = stringResource(R.string.onboarding_skip_chapter)
+    val paneLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.openPath)
+    val closeLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.close)
+    val backLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.back)
+    val skipLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.skipChapter)
 
     Surface(
         modifier = modifier

@@ -406,7 +406,7 @@ fun BedtimeAlertPill(
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 Text(
-                    text = "Finish up soon and continue tomorrow.",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.finishUpSoon),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f),
                     lineHeight = 14.sp
@@ -459,7 +459,7 @@ fun OverlayDragHandleWithIndicators(
             if (hasUses) {
                 ZenithButton(
                     onClick = { },
-                    text = "${(maxUses - currentUses).coerceAtLeast(0)}/$maxUses",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.remainingOverMax, (maxUses - currentUses).coerceAtLeast(0), maxUses),
                     icon = Icons.Outlined.Timer,
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Small,
@@ -522,7 +522,7 @@ fun OverlayDragHandleWithIndicators(
             if (emergencyCount != null) {
                 ZenithButton(
                     onClick = { },
-                    text = "$emergencyCount",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.emergencyCount, emergencyCount),
                     icon = Icons.Outlined.Bolt,
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Small,
@@ -570,7 +570,7 @@ fun TotalUsagePill(totalGlobalUsageToday: Long, userPrefs: UserPreferences, modi
             )
         ) {
             Text(
-                text = "Total",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.total),
                 style = MaterialTheme.typography.labelSmall,
                 color = totalPillContentColor,
                 fontWeight = FontWeight.Bold,
@@ -854,7 +854,7 @@ fun DurationButton(
                 }
             } else {
                 Text(
-                    text = "$minutes mins",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.minutesMins, minutes),
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.bodyLarge
                 )

@@ -86,7 +86,7 @@ fun OverlayAppearanceScreen(
             .padding(top = innerPadding.calculateTopPadding() + 16.dp)
             .verticalScroll(rememberScrollState()),
     ) {
-        PreferenceCategory(title = "Preview")
+        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.preview))
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -128,7 +128,7 @@ fun OverlayAppearanceScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Sheet Customization")
+        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.sheetCustomization))
 
         ColorPaletteSelector(
             palettes = predefinedPalettes,
@@ -166,8 +166,8 @@ fun OverlayAppearanceScreen(
         Spacer(modifier = Modifier.height(4.dp))
 
         SettingsToggle(
-            title = "Full Screen",
-            description = "Sheet fills the entire screen",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.fullScreen),
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.sheetFillsScreen),
             checked = fullScreen,
             onCheckedChange = { scope.launch { repository.setOverlayFullScreen(it) } },
             icon = Icons.Outlined.Fullscreen,
@@ -221,12 +221,12 @@ fun ColorPaletteSelector(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Color Theme",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.colorTheme),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Choose overlay base color palette",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.chooseOverlayBaseColor),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -435,12 +435,12 @@ fun OpacitySelector(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Opacity",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.opacity),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Adjust sheet transparency",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.adjustSheetTransparency),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -470,7 +470,7 @@ fun OpacitySelector(
                 )
             }
             Text(
-                text = "Opacity: ${(opacity * 100).toInt()}%",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.opacityValue, (opacity * 100).toInt()),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -520,12 +520,12 @@ fun HueSelector(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Hue",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.hue),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Adjust custom palette color",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.adjustCustomPalette),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -580,7 +580,7 @@ fun HueSelector(
             }
 
             Text(
-                text = "Hue: ${hue.toInt()}°",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.hueValue, hue.toInt()),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally)

@@ -256,13 +256,13 @@ fun SnapshotInsightCard(
     val animatedAccentColor by animateColorAsState(
         targetValue = accentColor,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "InsightAccentColor"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.insightaccentcolor)
     )
 
     val animatedContainerColor by animateColorAsState(
         targetValue = accentColor.copy(alpha = 0.05f),
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "InsightContainerColor"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.insightcontainercolor)
     )
 
     Card(
@@ -299,7 +299,7 @@ fun SnapshotInsightCard(
                         .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + 
                                      slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 })
                 },
-                label = "InsightMessage",
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.insightmessage),
                 modifier = Modifier.weight(1f)
             ) { msg ->
                 Text(
@@ -326,7 +326,7 @@ fun SnapshotInsightCard(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Add,
-                            contentDescription = "Shield this app",
+                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.shieldThisApp),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -420,7 +420,7 @@ fun SnapshotCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Snapshot",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.snapshot),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -440,7 +440,7 @@ fun SnapshotCard(
                             .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + 
                                          slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 })
                     },
-                    label = "SnapshotDuration"
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.snapshotduration)
                 ) { app ->
                     if (app != null && app.totalTimeVisible > 0) {
                         val appType = remember(app.packageName) { getAppType(app.packageName) }
@@ -457,7 +457,7 @@ fun SnapshotCard(
                         )
                     } else if (isPendingTodaySelected) {
                         Text(
-                            text = "Pending (9 PM)",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.pending9Pm),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
@@ -502,7 +502,7 @@ fun SnapshotCard(
                         val indicatorSize by animateDpAsState(
                             targetValue = targetIndicatorSize,
                             animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
-                            label = "SnapshotIndicatorSize"
+                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.snapshotindicatorsize)
                         )
 
                         val dayShape = when (streak) {

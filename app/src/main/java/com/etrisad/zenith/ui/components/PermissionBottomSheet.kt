@@ -270,12 +270,12 @@ fun PermissionBottomSheet(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Permissions Required",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.permissionsRequired),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Zenith needs these permissions to function properly and help you stay focused.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.zenithNeedsThesePermissions),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -291,15 +291,15 @@ fun PermissionBottomSheet(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Privacy & Data Guarantees",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.privacyDataGuarantees),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
 
             PermissionItemRow(
-                title = "Notifications",
-                description = "For Goal Reminders and status",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.notifications),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.forGoalRemindersAnd),
                 isGranted = hasNotifications,
                 onClick = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -319,8 +319,8 @@ fun PermissionBottomSheet(
             Spacer(modifier = Modifier.height(4.dp))
 
             PermissionItemRow(
-                title = "Usage Stats",
-                description = "To track app usage time",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.usageStats),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.toTrackAppUsage),
                 isGranted = hasUsageStats,
                 onClick = {
                     val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
@@ -335,8 +335,8 @@ fun PermissionBottomSheet(
             Spacer(modifier = Modifier.height(4.dp))
 
             PermissionItemRow(
-                title = "Notification Policy",
-                description = "Required for Bedtime DND",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.notificationPolicy),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.requiredForBedtimeDnd),
                 isGranted = hasNotificationPolicy,
                 onClick = {
                     val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).apply {
@@ -351,7 +351,7 @@ fun PermissionBottomSheet(
             Spacer(modifier = Modifier.height(4.dp))
 
             PermissionItemRow(
-                title = "System Overlay",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.systemOverlay),
                 description = if (isAndroidGo(context)) "Required to show shields. May require ADB on some Go devices." else "To show the shield over apps",
                 isGranted = hasOverlay,
                 onClick = {
@@ -368,8 +368,8 @@ fun PermissionBottomSheet(
             if (preferences.accessibilityRequired) {
                 Spacer(modifier = Modifier.height(4.dp))
                 PermissionItemRow(
-                    title = "Accessibility Service",
-                    description = "To detect app launches instantly",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityService),
+                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.toDetectAppLaunches),
                     isGranted = hasAccessibility,
                     onClick = {
                         if (!preferences.bankingWarningDismissed) {
@@ -387,7 +387,7 @@ fun PermissionBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             CollapsibleSection(
-                title = "Optional Service",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.optionalService),
                 icon = Icons.Outlined.AccessibilityNew,
                 expanded = optionalExpanded,
                 onToggle = { optionalExpanded = !optionalExpanded },
@@ -396,8 +396,8 @@ fun PermissionBottomSheet(
                 Column {
                     if (!preferences.accessibilityRequired) {
                         PermissionItemRow(
-                            title = "Accessibility Service",
-                            description = "To detect app launches instantly",
+                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityService),
+                            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.toDetectAppLaunches),
                             isGranted = hasAccessibility,
                             onClick = {
                                 if (!preferences.bankingWarningDismissed) {
@@ -414,8 +414,8 @@ fun PermissionBottomSheet(
                         Spacer(modifier = Modifier.height(4.dp))
                     }
                     PermissionItemRow(
-                        title = "Intercept Service",
-                        description = "Optional: pause notifications during focus or schedules",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.interceptService),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.optionalPauseNotificationsDuring),
                         isGranted = hasNotificationListener,
                         onClick = {
                             if (!preferences.interceptWarningDismissed) {
@@ -434,8 +434,8 @@ fun PermissionBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     PermissionItemRow(
-                        title = "Calendar Access",
-                        description = "Show current calendar event during app delay",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.calendarAccess),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.showCurrentCalendarEvent),
                         isGranted = hasCalendar,
                         onClick = { openCalendarPermission() },
                         icon = Icons.Outlined.CalendarMonth,
@@ -444,7 +444,7 @@ fun PermissionBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     PermissionItemRow(
-                        title = "Camera",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.camera),
                         description = if (cameraPermanentlyDenied)
                             "Denied. Open Settings to enable for QR scan tasks"
                         else
@@ -457,7 +457,7 @@ fun PermissionBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     PermissionItemRow(
-                        title = "NFC",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.nfc),
                         description = when {
                             !hasNfcSupport -> "Not supported on this device"
                             hasNfcEnabled -> "Ready for NFC tag scan tasks"
@@ -474,7 +474,7 @@ fun PermissionBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             CollapsibleSection(
-                title = "App Stability",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.appStability),
                 icon = Icons.Outlined.AutoGraph,
                 expanded = stabilityExpanded,
                 onToggle = { stabilityExpanded = !stabilityExpanded },
@@ -482,8 +482,8 @@ fun PermissionBottomSheet(
             ) {
                 Column {
                     PermissionItemRow(
-                        title = "Battery Optimization",
-                        description = "Prevent system from killing Zenith",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.batteryOptimization),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.preventSystemFromKilling),
                         isGranted = !isBatteryOptimized,
                         icon = Icons.Outlined.BatteryStd,
                         onClick = {
@@ -505,8 +505,8 @@ fun PermissionBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     PermissionItemRow(
-                        title = "Exact Alarms",
-                        description = "Required for precise reset tasks",
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.exactAlarms),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.requiredForPreciseReset),
                         isGranted = canExactAlarm,
                         icon = Icons.Outlined.Alarm,
                         onClick = {
@@ -555,7 +555,7 @@ fun PermissionBottomSheet(
             ) {
                 if (!allGranted) {
                     Text(
-                        text = "$missingRequiredCount required permission${if (missingRequiredCount == 1) "" else "s"} still missing.",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.missingPerms, missingRequiredCount, if (missingRequiredCount == 1) "" else "s"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -819,7 +819,7 @@ private fun PermissionItemRow(
                         ) {
                             Icon(
                                 Icons.Outlined.Info,
-                                contentDescription = "Info",
+                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.info),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -831,7 +831,7 @@ private fun PermissionItemRow(
                         shape = CircleShape
                     ) {
                         Text(
-                            text = "Grant",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.grant),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold,

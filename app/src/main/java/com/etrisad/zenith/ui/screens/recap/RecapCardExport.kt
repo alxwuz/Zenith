@@ -231,9 +231,9 @@ private fun RecapClassicCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = if (isInProgress) {
-                            "Screen time so far, the period is still going"
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.screenTimeSoFar)
                         } else {
-                            "Screen time across ${daysLabel(stats?.daysActive ?: 0)}"
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.screenTimeAcross, daysLabel(stats?.daysActive ?: 0))
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant,
@@ -313,7 +313,7 @@ private fun RecapClassicCard(
                 }
                 Column(modifier = Modifier.weight(rightWeight)) {
                     Text(
-                        text = "Yearly",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.yearly),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = cs.onSurfaceVariant,
                         maxLines = 1,
@@ -414,9 +414,9 @@ private fun RecapStoryCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = if (isInProgress) {
-                            "Screen time so far, the period is still going"
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.screenTimeSoFar)
                         } else {
-                            "Screen time across ${daysLabel(stats?.daysActive ?: 0)}"
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.screenTimeAcross, daysLabel(stats?.daysActive ?: 0))
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant,
@@ -517,7 +517,7 @@ private fun RecapStoryCard(
                 }
                 Column(modifier = Modifier.weight(rightWeight)) {
                     Text(
-                        text = "Yearly",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.yearly),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = cs.onSurfaceVariant,
                         maxLines = 1,
@@ -601,7 +601,7 @@ private fun ReportFooter(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "Zenith",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.zenith),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.SemiBold
                     ),
@@ -738,7 +738,7 @@ private fun ReportApps(
             }
             if (apps.isEmpty()) {
                 Text(
-                    text = "No app history in this period",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.noAppHistory),
                     style = MaterialTheme.typography.bodyMedium,
                     color = cs.onSurfaceVariant
                 )
@@ -794,7 +794,7 @@ private fun ReportCategories(
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "${(share.fraction * 100).roundToInt()}%",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.sharePercent, (share.fraction * 100).roundToInt()),
                         style = MaterialTheme.typography.labelSmall,
                         color = cs.onSurfaceVariant
                     )
@@ -802,7 +802,7 @@ private fun ReportCategories(
             }
             if (categories.isEmpty()) {
                 Text(
-                    text = "No categories in this period",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.noCategories),
                     style = MaterialTheme.typography.bodyMedium,
                     color = cs.onSurfaceVariant
                 )

@@ -17,9 +17,11 @@ data class TranslationCatalog(
     val locale: String,
     val displayName: String,
     val strings: Map<String, String> = emptyMap(),
-    val author: String = "",
+    val authors: List<String> = emptyList(),
     val notes: String = ""
 ) {
+
+    val author: String get() = authors.joinToString(", ")
 
     val hasMetadata: Boolean get() = displayName.isNotBlank() && author.isNotBlank()
     val total: Int get() = BaseStrings.values.size
@@ -114,7 +116,7 @@ class TranslationRepository(context: Context) {
             val created = TranslationCatalog(
                 locale = tag,
                 displayName = name.trim(),
-                author = author.trim(),
+                authors = author.split(",").map { it.trim() }.filter { it.isNotBlank() },
                 notes = notes.trim(),
                 strings = _catalogs.value[tag]?.strings.orEmpty()
             )
@@ -129,7 +131,7 @@ class TranslationRepository(context: Context) {
             val current = _catalogs.value[locale] ?: return@withContext
             val updated = current.copy(
                 displayName = name.trim().ifBlank { current.displayName },
-                author = author.trim(),
+                authors = author.split(",").map { it.trim() }.filter { it.isNotBlank() }.ifEmpty { current.authors },
                 notes = notes.trim()
             )
             write(updated)
@@ -183,7 +185,7 @@ class TranslationRepository(context: Context) {
                 locale = locale,
                 displayName = name,
                 strings = merged,
-                author = json.optString("author").ifBlank { existing?.author.orEmpty() },
+                authors = (json.optJSONArray("authors")?.let { arr -> (0 until arr.length()).map { arr.optString(it) } } ?: json.optString("author").split(",").map { it.trim() }.filter { it.isNotBlank() }).ifEmpty { existing?.authors ?: emptyList() },
                 notes = json.optString("notes").ifBlank { existing?.notes.orEmpty() }
             )
             write(updated)
@@ -197,7 +199,8 @@ class TranslationRepository(context: Context) {
         val json = JSONObject()
         json.put("locale", catalog.locale)
         json.put("name", catalog.displayName)
-        json.put("author", catalog.author)
+        if (catalog.authors.isNotEmpty()) json.put("authors", org.json.JSONArray(catalog.authors))
+        if (catalog.author.isNotBlank()) json.put("author", catalog.author)
         if (catalog.notes.isNotBlank()) json.put("notes", catalog.notes)
         json.put("version", 1)
         val strings = JSONObject()
@@ -344,6 +347,7 @@ class TranslationRepository(context: Context) {
             val entry = JSONObject()
             entry.put("name", catalog.displayName)
             entry.put("author", catalog.author)
+            if (catalog.authors.size > 1) entry.put("authors", org.json.JSONArray(catalog.authors))
             if (catalog.notes.isNotBlank()) entry.put("notes", catalog.notes)
             val strings = JSONObject()
             catalog.strings.forEach { (key, value) -> strings.put(key, value) }
@@ -360,7 +364,7 @@ class TranslationRepository(context: Context) {
         val header = buildString {
             appendLine("# Zenith translation submission")
             appendLine("# language: ${catalog.displayName} (${catalog.locale})")
-            appendLine("# translator: ${catalog.author}")
+            appendLine("# translators: ${catalog.author}")
             if (catalog.notes.isNotBlank()) appendLine("# notes: ${catalog.notes}")
             appendLine("# progress: ${catalog.translated}/${catalog.total} (100%)")
             appendLine(
@@ -387,9 +391,7 @@ class TranslationRepository(context: Context) {
                 locale = tag,
                 displayName = name,
                 strings = merged,
-                author = entry.optString("author").ifBlank {
-                    _catalogs.value[tag]?.author.orEmpty()
-                },
+                authors = (entry.optJSONArray("authors")?.let { arr -> (0 until arr.length()).map { arr.optString(it) } } ?: entry.optString("author").split(",").map { it.trim() }.filter { it.isNotBlank() }).ifEmpty { _catalogs.value[tag]?.authors ?: emptyList() },
                 notes = entry.optString("notes").ifBlank {
                     _catalogs.value[tag]?.notes.orEmpty()
                 }
@@ -464,7 +466,7 @@ class TranslationRepository(context: Context) {
                         locale = locale,
                         displayName = name,
                         strings = strings,
-                        author = json.optString("author"),
+                        authors = (json.optJSONArray("authors")?.let { arr -> (0 until arr.length()).map { arr.optString(it) } } ?: json.optString("author").split(",").map { it.trim() }.filter { it.isNotBlank() }),
                         notes = json.optString("notes")
                     )
                 }
@@ -477,6 +479,7 @@ class TranslationRepository(context: Context) {
         val json = JSONObject()
         json.put("locale", catalog.locale)
         json.put("name", catalog.displayName)
+        if (catalog.authors.isNotEmpty()) json.put("authors", org.json.JSONArray(catalog.authors))
         json.put("author", catalog.author)
         if (catalog.notes.isNotBlank()) json.put("notes", catalog.notes)
         json.put("version", 1)

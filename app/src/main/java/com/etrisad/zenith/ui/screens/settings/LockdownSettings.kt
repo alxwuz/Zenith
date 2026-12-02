@@ -176,7 +176,7 @@ fun LockdownSettings(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "During lockdown hours, adding, editing, or deleting shields, goals, and schedules is blocked to help you stay focused.",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Lockdown.duringLockdownHours),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -186,7 +186,7 @@ fun LockdownSettings(
                 Spacer(modifier = Modifier.height(16.dp))
                 ZenithButton(
                     onClick = { showDisableSheet = true },
-                    text = "Disable Lockdown",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Lockdown.disableLockdown),
                     icon = Icons.Outlined.Lock,
                     type = ZenithButtonType.Text,
                     size = ZenithButtonSize.Large,
@@ -278,7 +278,7 @@ fun LockdownToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Lockdown",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Lockdown.lockdown),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -405,7 +405,7 @@ fun LockdownStatus(
     val animatedProgress by animateFloatAsState(
         targetValue = progressValue,
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "LockdownProgress"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.lockdownprogress)
     )
 
     val infiniteTransition = rememberInfiniteTransition(label = "lockdown_wavy")

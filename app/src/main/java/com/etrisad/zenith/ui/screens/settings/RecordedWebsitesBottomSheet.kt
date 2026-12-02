@@ -46,13 +46,13 @@ fun RecordedWebsitesBottomSheet(
                 .padding(horizontal = 16.dp)
         ) {
             Text(
-                text = "Recorded Websites",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.recordedWebsites),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Websites Zenith has tracked while you browse. Remove any website you no longer want to keep.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.recordedWebsitesDesc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -79,7 +79,7 @@ fun RecordedWebsitesBottomSheet(
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "No websites recorded yet",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.noWebsitesRecorded),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -157,7 +157,7 @@ fun RecordedWebsitesBottomSheet(
                                     IconButton(onClick = { onDelete(domain) }) {
                                         Icon(
                                             imageVector = Icons.Outlined.Delete,
-                                            contentDescription = "Remove $domain",
+                                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.removeDomain),
                                             tint = MaterialTheme.colorScheme.error
                                         )
                                     }

@@ -113,7 +113,7 @@ fun ReelsShieldPoolCard(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Reels per day",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsPerDay),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -192,7 +192,7 @@ fun ReelsShieldPoolCard(
 
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Each app can be capped below this limit. The stricter limit is the one enforced.",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.eachAppCapped),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp)
@@ -251,13 +251,13 @@ fun ReelsShieldAppsCard(
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Per-app limits",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.perAppLimits),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Today by app · tap an app to set its cap",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.todayByApp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -278,7 +278,7 @@ fun ReelsShieldAppsCard(
 
                 if (packages.isEmpty()) {
                     Text(
-                        text = "No installed tracked apps yet. Pick apps under Tracked Apps first.",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.noInstalledTrackedApps),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
@@ -348,7 +348,7 @@ fun ReelsShieldAppsCard(
                                         color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f)
                                     ) {
                                         Text(
-                                            text = "Untested",
+                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.untested),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
@@ -361,7 +361,7 @@ fun ReelsShieldAppsCard(
                                         color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
                                     ) {
                                         Text(
-                                            text = "Partial",
+                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.partial),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onTertiaryContainer,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
@@ -477,7 +477,7 @@ fun ReelsShieldAppLimitSheet(
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Reels Shield limit",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsShieldLimit),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -506,7 +506,7 @@ fun ReelsShieldAppLimitSheet(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Reels per day",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsPerDay),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
@@ -583,7 +583,7 @@ fun ReelsShieldAppLimitSheet(
 
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Shared limit: $pool per day. Set $pool to use only the shared limit; values are clamped to 1–$pool.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.sharedLimit, pool),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp)
@@ -600,7 +600,7 @@ fun ReelsShieldAppLimitSheet(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                text = "Save Limit",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.saveLimit),
                 enabled = parsed != null
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -704,7 +704,7 @@ fun ReelsShieldHistoryCard(
         showGoalMarkers = false,
         shape = shape,
         containerColor = containerColor,
-        title = "Reels History",
+        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsHistory),
         modifier = modifier
     )
 }
@@ -742,7 +742,7 @@ fun ReelsShieldHistoryDetailHeader(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Apps scrolled · $dateLabel",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.appsScrolledDate, dateLabel),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = accentColor,
@@ -826,7 +826,7 @@ fun ReelsShieldHistoryAppRow(
                             shape = CircleShape
                         ) {
                             Text(
-                                text = "Untested",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.untested),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -840,7 +840,7 @@ fun ReelsShieldHistoryAppRow(
                             shape = CircleShape
                         ) {
                             Text(
-                                text = "Partial",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.partial),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)

@@ -94,11 +94,11 @@ fun DeveloperSettings(
 
     if (preferences.developerModeEnabled) {
         Column {
-            PreferenceCategory(title = "Database Editor")
+            PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.databaseEditor))
 
             SettingsActionItem(
-                title = "Edit App Streak",
-                summary = "Manually override current streak for any shielded app",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editAppStreak),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.overrideStreak),
                 onClick = { showAppPickerForStreak = true },
                 icon = Icons.AutoMirrored.Outlined.TrendingUp,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -106,8 +106,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Edit Global Screen Time",
-                summary = "Override total screen time for today",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editGlobalScreenTime),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.overrideTotalScreenTime),
                 onClick = { showGlobalUsageDialog = true },
                 icon = Icons.Outlined.Public,
                 shape = RoundedCornerShape(8.dp)
@@ -115,8 +115,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Edit App Screen Time",
-                summary = "Override today's usage for a specific app",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editAppScreenTime),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.overrideAppUsage),
                 onClick = { showAppPickerForUsage = true },
                 icon = Icons.Outlined.Smartphone,
                 shape = RoundedCornerShape(8.dp)
@@ -124,8 +124,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Edit Profile Level",
-                summary = "Level ${levelForXp(preferences.userXpTotal)} (${preferences.userXpTotal} XP) - jump to any level; XP achievements stay frozen at pre-debug value",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editProfileLevel),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.levelJump, levelForXp(preferences.userXpTotal), preferences.userXpTotal),
                 onClick = { showProfileLevelDialog = true },
                 icon = Icons.Outlined.EmojiEvents,
                 shape = if (preferences.userXpDebugBase >= 0L) RoundedCornerShape(8.dp)
@@ -134,8 +134,8 @@ fun DeveloperSettings(
             if (preferences.userXpDebugBase >= 0L) {
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
-                    title = "Reset XP Debug Override",
-                    summary = "Restore pre-debug XP (${preferences.userXpDebugBase} XP) and drop the override",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetXpDebugOverride),
+                    summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.restorePreDebugXp, preferences.userXpDebugBase),
                     onClick = onResetXpDebug,
                     icon = Icons.Outlined.RestartAlt,
                     shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
@@ -143,11 +143,11 @@ fun DeveloperSettings(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            PreferenceCategory(title = "Database & Data")
+            PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.databaseData))
 
             SettingsToggle(
-                title = "Database Source Indicator",
-                description = "Show indicator for database records in usage graphs",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.databaseSourceIndicator),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.showDbIndicator),
                 checked = preferences.showDatabaseIndicator,
                 onCheckedChange = onShowDatabaseIndicatorChange,
                 icon = Icons.Outlined.Storage,
@@ -156,8 +156,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsToggle(
-                title = "Smart Repair on Refresh",
-                description = "Enable resetCarryover() when pulling to refresh on dashboard",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.smartRepairOnRefresh),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.enableResetCarryover),
                 checked = preferences.smartRepairOnRefresh,
                 onCheckedChange = onSmartRepairOnRefreshChange,
                 icon = Icons.Outlined.AutoFixHigh,
@@ -166,8 +166,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Database Records",
-                summary = "View and manage all recorded usage data",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.databaseRecords),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.viewRecordedData),
                 onClick = onNavigateToDatabaseDebug,
                 icon = Icons.Outlined.SdStorage,
                 shape = RoundedCornerShape(8.dp)
@@ -175,8 +175,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "View System Usage Fetch",
-                summary = "View 1:1 usage history duplication from system only",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.viewSystemUsageFetch),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.viewUsageDuplication),
                 onClick = onNavigateToSystemUsageDebug,
                 icon = Icons.Outlined.Analytics,
                 shape = RoundedCornerShape(8.dp)
@@ -184,19 +184,19 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Data Repairment",
-                summary = "Fix missing or incorrect usage history",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.dataRepairment),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.fixUsageHistory),
                 onClick = onNavigateToDataRepairment,
                 icon = Icons.Outlined.Build,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-            PreferenceCategory(title = "Logs")
+            PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.logs))
 
             SettingsActionItem(
-                title = "DB Log Viewer",
-                summary = "View database and goal/shield operation logs in real-time",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.dbLogViewer),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.viewDbLogs),
                 onClick = onShowDbLogViewer,
                 icon = Icons.Outlined.BugReport,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -204,19 +204,19 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Overlay Log Viewer",
-                summary = "View overlay show/hide lifecycle and detection logs in real-time",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.overlayLogViewer),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.viewOverlayLogs),
                 onClick = onShowOverlayLogViewer,
                 icon = Icons.Outlined.Visibility,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-            PreferenceCategory(title = "Onboarding Triggers")
+            PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.onboardingTriggers))
 
             SettingsActionItem(
-                title = "Trigger Permission Sheet",
-                summary = "Open the initial permission onboarding sheet",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.triggerPermissionSheet),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.openPermissionOnboarding),
                 onClick = onTriggerOnboardingPermissions,
                 icon = Icons.Outlined.AdminPanelSettings,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -224,8 +224,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Reset & Trigger Stats Onboarding",
-                summary = "Reset flag and show statistic experience choice",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetTriggerStatsOnboarding),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetStatsOnboarding),
                 onClick = onTriggerOnboardingStats,
                 icon = Icons.Outlined.BarChart,
                 shape = RoundedCornerShape(8.dp)
@@ -234,8 +234,8 @@ fun DeveloperSettings(
             if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
-                    title = "Reset & Trigger Update Onboarding",
-                    summary = "Reset flag and show update preference choice",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetTriggerUpdateOnboarding),
+                    summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetUpdateOnboarding),
                     onClick = onTriggerOnboardingUpdate,
                     icon = Icons.Outlined.Update,
                     shape = RoundedCornerShape(8.dp)
@@ -244,8 +244,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Reset Guided Path",
-                summary = "Clear chapter progress, badges and the guide version",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetGuidedPath),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.clearChapterProgress),
                 onClick = onResetOnboardingGuide,
                 icon = Icons.Outlined.Explore,
                 shape = RoundedCornerShape(8.dp)
@@ -253,8 +253,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Reset Bedtime Streak",
-                summary = "Reset current and best bedtime streaks to 0",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetBedtimeStreakTitle),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetBedtimeStreak),
                 onClick = onResetBedtimeStreak,
                 icon = Icons.Outlined.Bedtime,
                 shape = RoundedCornerShape(8.dp)
@@ -262,19 +262,19 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Run Streak Recovery",
-                summary = "Manually verify and restore streaks from system history",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.runStreakRecovery),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.verifyRestoreStreaks),
                 onClick = onResetStreakRecovery,
                 icon = Icons.Outlined.RestartAlt,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-            PreferenceCategory(title = "Recap & Story Testing")
+            PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.recapStoryTesting))
 
             SettingsToggle(
-                title = "Force Unlock Recap",
-                description = "Bypass rules and force monthly/yearly recap to be unlocked and playable",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.forceUnlockRecap),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.bypassRules),
                 checked = preferences.recapDebugForce,
                 onCheckedChange = onSetRecapDebugForce,
                 icon = Icons.Outlined.LockOpen,
@@ -284,8 +284,8 @@ fun DeveloperSettings(
             Spacer(modifier = Modifier.height(4.dp))
             val toastContext = LocalContext.current
             SettingsActionItem(
-                title = "Reset Recap Last Opened",
-                summary = "Clear last opened record so 'Your recap is here' banner appears on HomeScreen (last week test)",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetRecapLastOpened),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.clearRecapLastOpened),
                 onClick = {
                     onResetRecapLastOpened()
                     Toast.makeText(toastContext, "Recap last opened reset", Toast.LENGTH_SHORT).show()
@@ -295,11 +295,11 @@ fun DeveloperSettings(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-            PreferenceCategory(title = "UI & Functional Testing")
+            PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.uiFunctionalTesting))
 
             SettingsActionItem(
-                title = "Test Goal Overlay",
-                summary = "Immediately trigger the full screen caller overlay",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testGoalOverlay),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.triggerCallerOverlay),
                 onClick = onTestGoalOverlay,
                 icon = Icons.Outlined.BugReport,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -307,8 +307,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Test Goal Caller (10 min)",
-                summary = "Schedule a test goal caller alarm to fire after 10 minutes (tests screen-off behavior)",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testGoalCaller),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.scheduleTestGoalAlarm),
                 onClick = onTestGoalCallerDelayed,
                 icon = Icons.Outlined.Alarm,
                 shape = RoundedCornerShape(8.dp)
@@ -316,8 +316,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Test Usage Glimpse",
-                summary = "Show the 5-minute usage glimpse HUD immediately",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testUsageGlimpse),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.showUsageGlimpse),
                 onClick = onTestUsageGlimpse,
                 icon = Icons.Outlined.Visibility,
                 shape = RoundedCornerShape(8.dp)
@@ -325,8 +325,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Test Achievement Banner",
-                summary = "Queue a fake unlock and open Profile to see the in-app notification",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testAchievementBanner),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.queueFakeUnlock),
                 onClick = onTestAchievementBanner,
                 icon = Icons.Outlined.EmojiEvents,
                 shape = RoundedCornerShape(8.dp)
@@ -335,8 +335,8 @@ fun DeveloperSettings(
             if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
-                    title = "Test Update Sheet",
-                    summary = "Immediately trigger the new update bottom sheet",
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testUpdateSheet),
+                    summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.triggerUpdateSheet),
                     onClick = onTestUpdateSheet,
                     icon = Icons.Outlined.NewReleases,
                     shape = RoundedCornerShape(8.dp)
@@ -345,8 +345,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Test Variable Font",
-                summary = "Demo variable axes with Google Sans Flex",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testVariableFont),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.demoVariableAxes),
                 onClick = onNavigateToFontTest,
                 icon = Icons.Outlined.FontDownload,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -354,8 +354,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Test Bottom Sheet Expand",
-                summary = "Interactive test for InterceptBottomSheet expand behavior",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testBottomSheetExpand),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testInterceptBottomSheet),
                 onClick = { showBottomSheetTest = true },
                 icon = Icons.Outlined.OpenInFull,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -363,8 +363,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Test TTS",
-                summary = "Test Text-to-Speech engine with custom text",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testTtsTitle),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testTts),
                 onClick = { showTtsTestSheet = true },
                 icon = Icons.AutoMirrored.Outlined.VolumeUp,
                 shape = RoundedCornerShape(8.dp)
@@ -374,8 +374,8 @@ fun DeveloperSettings(
             var showTestAlarmDialog by remember { mutableStateOf(false) }
 
             SettingsActionItem(
-                title = "Test Alarm Overlay",
-                summary = "Immediately trigger the alarm full screen overlay",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testAlarmOverlay),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.triggerAlarmOverlay),
                 onClick = { showTestAlarmDialog = true },
                 icon = Icons.Outlined.Alarm,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -395,12 +395,12 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            PreferenceCategory(title = "Crash & Safety")
+            PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.crashSafety))
 
             val crashContext = LocalContext.current
             SettingsActionItem(
-                title = "Test Crash (Main Thread)",
-                summary = "Throw an uncaught exception on the UI thread and open the crash screen",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testCrashMain),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.throwCrashMain),
                 onClick = { throw RuntimeException("Zenith test crash (main thread)") },
                 icon = Icons.Outlined.BugReport,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -408,8 +408,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Test Crash (Background Thread)",
-                summary = "Throw an uncaught exception on a worker thread and open the crash screen",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testCrashBg),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.throwCrashBg),
                 onClick = {
                     Thread { throw RuntimeException("Zenith test crash (background thread)") }.start()
                 },
@@ -419,8 +419,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Test Crash (Background, 5s)",
-                summary = "Crashes 5 seconds after you leave the app; verifies the background notification fallback",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testCrashBg5s),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.crash5s),
                 onClick = {
                     Thread {
                         try {
@@ -436,8 +436,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Test Crash (Composition)",
-                summary = "Throw while this screen recomposes and open the crash screen",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testCrashComposition),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.throwCrashComposition),
                 onClick = { triggerComposeCrash = true },
                 icon = Icons.Outlined.Warning,
                 shape = RoundedCornerShape(8.dp)
@@ -445,7 +445,7 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Open Last Crash Report",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.openLastCrashReport),
                 summary = if (com.etrisad.zenith.crash.CrashStore.hasAnyCrash(crashContext)) {
                     "View the most recent crash caught by Zenith"
                 } else {
@@ -465,8 +465,8 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = "Restart in Safe Mode",
-                summary = "Bootstrap without loading user data; useful when the app keeps crashing",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.restartSafeMode),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.bootstrapNoData),
                 onClick = {
                     com.etrisad.zenith.crash.SafeMode.setEnabled(crashContext, true)
                     com.etrisad.zenith.crash.SafeMode.restartApp(crashContext)
@@ -520,13 +520,13 @@ fun DeveloperSettings(
                             )
 
                             Text(
-                                text = "Content B, Shield",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.contentBShield),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
 
                             Text(
-                                text = "This demonstrates content transition.\nTap the button below to toggle.",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.thisDemonstrates),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -539,13 +539,13 @@ fun DeveloperSettings(
                             )
 
                             Text(
-                                text = "Content A, Pause Point",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.contentAPausePoint),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
 
                             Text(
-                                text = "Slide to adjust height.\nBottom stays fixed, top expands.",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.slideAdjustHeight),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -554,7 +554,7 @@ fun DeveloperSettings(
                         Spacer(modifier = Modifier.weight(1f))
 
                         Text(
-                            text = "Height: ${(30 + bottomSheetExpandValue * 60).toInt()}% of screen",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.heightPercent, (30 + bottomSheetExpandValue * 60).toInt()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -603,7 +603,7 @@ fun DeveloperSettings(
     if (showAppPickerForStreak) {
         AppPickerBottomSheet(
             uiState = focusUiState.copy(selectedFocusType = FocusType.SHIELD),
-            title = "Select App for Streak Edit",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.selectAppStreakEdit),
             onDismiss = { showAppPickerForStreak = false },
             onAppSelected = {
                 selectedAppInfo = it
@@ -617,7 +617,7 @@ fun DeveloperSettings(
     if (showAppPickerForUsage) {
         AppPickerBottomSheet(
             uiState = focusUiState.copy(selectedFocusType = FocusType.SHIELD),
-            title = "Select App for Usage Edit",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.selectAppUsageEdit),
             onDismiss = { showAppPickerForUsage = false },
             onAppSelected = {
                 selectedAppInfo = it
@@ -633,7 +633,7 @@ fun DeveloperSettings(
             ?: focusUiState.activeGoals.find { it.packageName == selectedAppInfo!!.packageName }
 
         EditValueBottomSheet(
-            title = "Edit Streak: ${selectedAppInfo!!.appName}",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editStreakApp, selectedAppInfo!!.appName),
             currentValueLabel = "Current Streak",
             currentValue = "${shield?.currentStreak ?: 0} days",
             inputValueLabel = "New Streak (days)",
@@ -650,7 +650,7 @@ fun DeveloperSettings(
         val currentGlobalUsage = preferences.lastKnownDailyUsage
 
         EditValueBottomSheet(
-            title = "Edit Global Screen Time",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editGlobalScreenTime),
             currentValueLabel = "Recorded Today",
             currentValue = formatMillis(currentGlobalUsage),
             inputValueLabel = "New Usage (minutes)",
@@ -667,7 +667,7 @@ fun DeveloperSettings(
     if (showProfileLevelDialog) {
         val currentLevel = levelForXp(preferences.userXpTotal)
         EditValueBottomSheet(
-            title = "Edit Profile Level",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editProfileLevel),
             currentValueLabel = "Current",
             currentValue = "Level $currentLevel (${preferences.userXpTotal} XP)",
             inputValueLabel = "New Level",
@@ -688,7 +688,7 @@ fun DeveloperSettings(
         }
 
         EditValueBottomSheet(
-            title = "Edit Usage: ${selectedAppInfo!!.appName}",
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editUsageApp, selectedAppInfo!!.appName),
             currentValueLabel = "System Recorded",
             currentValue = formatMillis(todayUsage),
             inputValueLabel = "New Usage (minutes)",
@@ -825,12 +825,12 @@ private fun TestAlarmBottomSheet(
                 .navigationBarsPadding()
         ) {
             Text(
-                text = "Debug Alarm Overlay",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.debugAlarmOverlay),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "Configure and trigger a test alarm overlay.",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.configureTestAlarm),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -856,12 +856,12 @@ private fun TestAlarmBottomSheet(
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Math Challenge",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.mathChallenge),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Solve a math problem to dismiss",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.solveMathProblem),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -894,12 +894,12 @@ private fun TestAlarmBottomSheet(
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Gradual Volume",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.gradualVolume),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Ramp up volume over 30 seconds",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.rampUpVolume),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -938,7 +938,7 @@ private fun TestAlarmBottomSheet(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                text = "Test Alarm",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testAlarm),
                 type = ZenithButtonType.Filled,
                 size = ZenithButtonSize.ExtraLarge,
                 fillMaxWidth = true
@@ -954,7 +954,7 @@ private fun TestAlarmBottomSheet(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                text = "Cancel",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.cancel),
                 type = ZenithButtonType.Outlined,
                 size = ZenithButtonSize.ExtraLarge,
                 fillMaxWidth = true
@@ -1029,12 +1029,12 @@ private fun TtsTestBottomSheet(
                 .navigationBarsPadding()
         ) {
             Text(
-                text = "TTS Test",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.ttsTest),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "Test Android Text-to-Speech engine compatibility",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testTtsEngine),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1069,7 +1069,7 @@ private fun TtsTestBottomSheet(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "TTS Engine",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.ttsEngine),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1084,7 +1084,7 @@ private fun TtsTestBottomSheet(
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             modifier = Modifier.padding(horizontal = 16.dp),
-                            text = "Zenith uses your device's built-in Text-to-Speech engine. If a language is missing, consider installing Google Speech Services from the Play Store.",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.ttsInfo),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1111,7 +1111,7 @@ private fun TtsTestBottomSheet(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Open TTS Settings",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.openTtsSettings),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -1217,12 +1217,12 @@ private fun TtsTestBottomSheet(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Voice Language",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.voiceLanguage),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Language for spoken alarm alerts",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.languageSpokenAlerts),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1258,7 +1258,7 @@ private fun TtsTestBottomSheet(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                text = "Close",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.close),
                 type = ZenithButtonType.Outlined,
                 size = ZenithButtonSize.ExtraLarge,
                 fillMaxWidth = true

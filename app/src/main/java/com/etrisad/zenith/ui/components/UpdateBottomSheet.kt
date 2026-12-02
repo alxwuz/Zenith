@@ -152,7 +152,7 @@ fun ChangelogBottomSheet(
     releases: List<GitHubRelease>,
     useExpressiveColors: Boolean,
     isDark: Boolean = isSystemInDarkTheme(),
-    title: String = "Changelog History",
+    title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.changelogHistory),
     subtitle: String = "Updates & Improvements",
     onDismiss: () -> Unit
 ) {
@@ -495,7 +495,7 @@ fun UpdateBottomSheetContent(
                 ZenithButtonWeighted(
                     onClick = { onDismiss() },
                     weight = 1f,
-                    text = "Later",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.later),
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.ExtraLarge,
                     isFirst = true,
@@ -505,7 +505,7 @@ fun UpdateBottomSheetContent(
                 ZenithButtonWeighted(
                     onClick = { onUpdate() },
                     weight = 1.5f,
-                    text = "Update",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.update),
                     icon = Icons.Outlined.Download,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.ExtraLarge,
@@ -550,7 +550,7 @@ private fun UpdateHeaderSection(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "New Version Available",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.newVersionAvailable),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center

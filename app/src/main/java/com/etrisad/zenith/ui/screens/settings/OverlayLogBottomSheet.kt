@@ -83,12 +83,12 @@ fun OverlayLogBottomSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Overlay Log Viewer",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayLog.overlayLogViewer),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "${entries.size} entries${if (selectedFilter != null) " (filtered: $selectedFilter)" else ""}",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayLog.entries, entries.size, if (selectedFilter != null) " (filtered: $selectedFilter)" else ""),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -118,13 +118,13 @@ fun OverlayLogBottomSheet(
             ) {
                 ActionButton(
                     icon = Icons.Outlined.ContentCopy,
-                    label = "All",
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayLog.all),
                     onClick = { copyToClipboard(context, OverlayLogBuffer.copyAll()) },
                     modifier = Modifier.weight(1f)
                 )
                 ActionButton(
                     icon = Icons.Outlined.Refresh,
-                    label = "Refresh",
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayLog.refresh),
                     onClick = {
                         entries = if (selectedFilter != null) {
                             OverlayLogBuffer.getFiltered(tag = selectedFilter)
@@ -136,7 +136,7 @@ fun OverlayLogBottomSheet(
                 )
                 ActionButton(
                     icon = Icons.Outlined.Delete,
-                    label = "Clear",
+                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayLog.clear),
                     onClick = {
                         OverlayLogBuffer.clear()
                         entries = emptyList()

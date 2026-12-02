@@ -442,7 +442,7 @@ fun PortraitScheduleLayout(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Goal-Locked by: ${linkedGoal?.appName ?: "Unknown Goal"}",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalLockedBy, linkedGoal?.appName ?: "Unknown Goal"),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.tertiary,
                             fontWeight = FontWeight.Bold
@@ -456,7 +456,7 @@ fun PortraitScheduleLayout(
                     )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "Goal Progress: ${(goalProgress * 100).toInt()}%",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalProgress, (goalProgress * 100).toInt()),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -472,7 +472,7 @@ fun PortraitScheduleLayout(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Complete the linked goal to unlock this app.",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.completeTheLinkedGoal),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -500,7 +500,7 @@ fun PortraitScheduleLayout(
                 Icon(Icons.Outlined.Timer, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "${schedule.startTime} - ${schedule.endTime}",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeRange, schedule.startTime, schedule.endTime),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -540,7 +540,7 @@ fun PortraitScheduleLayout(
                 }
             } else {
                 Text(
-                    text = "Emergency Use: Select Duration",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.emergencyUseSelectDuration),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -612,7 +612,7 @@ fun LandscapeScheduleLayout(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Emergency: ${schedule.emergencyUseCount}",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.emergencyUses, schedule.emergencyUseCount),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -673,7 +673,7 @@ fun LandscapeScheduleLayout(
                         Icon(Icons.Outlined.Flag, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Goal-Locked: ${linkedGoal?.appName ?: "Unknown"}",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalLocked, linkedGoal?.appName ?: "Unknown"),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.tertiary,
                             fontWeight = FontWeight.Bold
@@ -681,7 +681,7 @@ fun LandscapeScheduleLayout(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Progress: ${(goalProgress * 100).toInt()}%",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.progress, (goalProgress * 100).toInt()),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -705,7 +705,7 @@ fun LandscapeScheduleLayout(
                     Icon(Icons.Outlined.Timer, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "${schedule.startTime} - ${schedule.endTime}",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeRange, schedule.startTime, schedule.endTime),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -745,7 +745,7 @@ fun LandscapeScheduleLayout(
                 Spacer(modifier = Modifier.weight(1f))
                 if (isGoalLocked) {
                     Text(
-                        text = "Goal Not Completed",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalNotCompleted),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -767,7 +767,7 @@ fun LandscapeScheduleLayout(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Complete the linked goal to unlock",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.completeTheLinkedGoal2),
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -789,7 +789,7 @@ fun LandscapeScheduleLayout(
                     }
                 } else {
                     Text(
-                        text = "Emergency Use: Select Duration",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.emergencyUseSelectDuration),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
@@ -834,7 +834,7 @@ private fun ScheduleFullScreenProgress(
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "used today",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usedToday),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Medium
@@ -849,7 +849,7 @@ private fun ScheduleFullScreenProgress(
         }
 
         Text(
-            text = "${schedule.startTime} - ${schedule.endTime}",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeRange, schedule.startTime, schedule.endTime),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold
@@ -886,7 +886,7 @@ private fun ScheduleFullScreenProgressMini(
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "used today",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usedToday),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Medium
@@ -901,7 +901,7 @@ private fun ScheduleFullScreenProgressMini(
         }
 
         Text(
-            text = "${schedule.startTime} - ${schedule.endTime}",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeRange, schedule.startTime, schedule.endTime),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold

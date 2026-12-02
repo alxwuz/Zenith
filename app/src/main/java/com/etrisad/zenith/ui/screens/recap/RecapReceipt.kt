@@ -62,32 +62,31 @@ internal fun Receipt(period: String, stats: RecapStats?, colors: RecapColors, mo
     ) {
         ReceiptLine(dashes)
         ReceiptLine("ZENITH")
-        ReceiptLine("$period recap")
-        ReceiptLine("printed at ${now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))}/${now.format(DateTimeFormatter.ofPattern("HH:mm"))}")
+        ReceiptLine(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.receiptPeriodRecap, period))
+        ReceiptLine(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.receiptPrintedAt, "${now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))}/${now.format(DateTimeFormatter.ofPattern("HH:mm"))}"))
         ReceiptLine(dashes)
         Spacer(Modifier.height(18.dp))
-        ReceiptHeading("Top Apps", ink)
+        ReceiptHeading(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.receiptTopApps), ink)
         stats?.topApps?.take(10)?.forEachIndexed { i, app ->
             ReceiptItem(app, null, "${i + 1}x ${app.appName}", "${formatHoursDecimal(app.totalMs)}h", colors)
         }
         Spacer(Modifier.height(18.dp))
-        ReceiptHeading("Categories", ink)
+        ReceiptHeading(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.categories), ink)
         stats?.categories?.forEach { share ->
             ReceiptItem(null, share.category, share.category.label, "${(share.fraction * 100).roundToInt()}%", colors)
         }
         Spacer(Modifier.height(18.dp))
-        ReceiptHeading("Highlights", ink)
-        ReceiptLine("longest streak ... ${stats?.longestStreak ?: 0} days")
+        ReceiptHeading(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.receiptHighlights), ink)
+        ReceiptLine(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.receiptLongestStreak, stats?.longestStreak ?: 0))
         ReceiptLine(
-            "busiest day ...... ${stats?.busiestDay?.format(DateTimeFormatter.ofPattern("d MMM")) ?: "-"}" +
-                " (${formatHoursMinutes(stats?.busiestDayMs ?: 0L)})"
+            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.receiptBusiestDay, stats?.busiestDay?.format(DateTimeFormatter.ofPattern("d MMM")) ?: "-", formatHoursMinutes(stats?.busiestDayMs ?: 0L))
         )
-        ReceiptLine("average day ...... ${formatHoursMinutes(stats?.averageActiveDayMs ?: 0L)}")
-        ReceiptLine("goal apps ........ ${formatHoursMinutes(stats?.goalTimeMs ?: 0L)}")
-        ReceiptLine("shielded apps .... ${formatHoursMinutes(stats?.shieldTimeMs ?: 0L)}")
+        ReceiptLine(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.receiptAvgDay, formatHoursMinutes(stats?.averageActiveDayMs ?: 0L)))
+        ReceiptLine(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.receiptGoalApps, formatHoursMinutes(stats?.goalTimeMs ?: 0L)))
+        ReceiptLine(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.receiptShielded, formatHoursMinutes(stats?.shieldTimeMs ?: 0L)))
         Spacer(Modifier.height(36.dp))
         Text(
-            "Total : ${formatHoursMinutes(stats?.totalMs ?: 0L)} screen time",
+            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.receiptTotal, formatHoursMinutes(stats?.totalMs ?: 0L)),
             style = ReceiptMono.copy(textAlign = TextAlign.Start, fontWeight = FontWeight.Bold, color = ink)
         )
         Text(
@@ -96,7 +95,7 @@ internal fun Receipt(period: String, stats: RecapStats?, colors: RecapColors, mo
         )
         Spacer(Modifier.height(10.dp))
         ReceiptLine(dashes)
-        ReceiptLine("END OF LINE")
+        ReceiptLine(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.receiptEndOfLine))
         ReceiptLine(dashes)
     }
 }

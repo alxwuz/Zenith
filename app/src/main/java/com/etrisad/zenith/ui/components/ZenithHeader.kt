@@ -39,12 +39,12 @@ private fun rememberSmoothedHeaderValues(state: TopAppBarState): SmoothedHeaderV
     val alpha = animateFloatAsState(
         targetValue = (1f - state.collapsedFraction).coerceIn(0f, 1f),
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "SmoothedHeaderAlpha"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.smoothedheaderalpha)
     )
     val offset = animateFloatAsState(
         targetValue = state.heightOffset,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "SmoothedHeaderOffset"
+        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.smoothedheaderoffset)
     )
     return SmoothedHeaderValues(alpha, offset)
 }
@@ -143,7 +143,7 @@ fun ZenithHeader(
         val titleBias by animateFloatAsState(
             targetValue = if (isDeepScreen) -1f else 0f,
             animationSpec = spring(stiffness = Spring.StiffnessLow),
-            label = "TitleAlignment"
+            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.titlealignment)
         )
 
         Box(
@@ -165,7 +165,7 @@ fun ZenithHeader(
             val titleXOffset by animateDpAsState(
                 targetValue = if (isDeepScreen) 80.dp else 0.dp,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = "TitleOffset"
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.titleoffset)
             )
 
             val title = when {
@@ -220,7 +220,7 @@ fun ZenithHeader(
                 transitionSpec = {
                     (fadeIn() + scaleIn(initialScale = 0.92f)).togetherWith(fadeOut() + scaleOut(targetScale = 0.92f))
                 },
-                label = "HeaderTitleAnimation",
+                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.headertitleanimation),
                 modifier = Modifier.offset(x = titleXOffset)
             ) { state ->
                 if (state == "home_header") {
@@ -247,7 +247,7 @@ fun ZenithHeader(
                             (fadeIn() + slideInVertically { it / 2 })
                                 .togetherWith(fadeOut() + slideOutVertically { -it / 2 })
                         },
-                        label = "HomeAppNameAnimation"
+                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.homeappnameanimation)
                     ) { currentStage ->
                         Text(
                             text = when (currentStage) {
@@ -416,7 +416,7 @@ fun ZenithHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Info,
-                        contentDescription = "Screen info",
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.screenInfo),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
                     )

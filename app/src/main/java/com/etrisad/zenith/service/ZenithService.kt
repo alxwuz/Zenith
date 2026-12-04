@@ -681,6 +681,7 @@ class ZenithService : AccessibilityService() {
                         }
                     }
                 }
+                var noSiteReadings = 0
                 while (System.currentTimeMillis() - pollStart < maxPollMs) {
                     delay(2000)
                     if (!AppStateHolder.isScreenOn.value) break
@@ -690,6 +691,14 @@ class ZenithService : AccessibilityService() {
                             setCurrentWebsiteDomain(d)
                             packageChangeFlow.tryEmit(browserPackage)
                         }
+                    }
+                    noSiteReadings = if (d == null &&
+                        WebsiteStateHolder.currentWebsiteDomain.value != null &&
+                        websiteUrlTracker.isShowingNoWebsite(browserPackage)
+                    ) noSiteReadings + 1 else 0
+                    if (noSiteReadings >= 2) {
+                        noSiteReadings = 0
+                        withContext(Dispatchers.Main) { clearStaleWebsiteDomain(browserPackage) }
                     }
                 }
             } catch (_: kotlinx.coroutines.CancellationException) {
@@ -728,6 +737,24 @@ class ZenithService : AccessibilityService() {
                 WebsiteStateHolder.recordWebsiteSessionStart(websitePkg)
             }
         }
+    }
+
+    /**
+     * The browser is showing a new tab or blank page, so the tracked site is no longer open.
+     * [setCurrentWebsiteDomain] ignores a null domain while a browser is in front (the URL bar is
+     * often just hidden), which left the old site's limit overlay and timer stuck (#121).
+     */
+    private fun clearStaleWebsiteDomain(browserPackage: String) {
+        val oldDomain = WebsiteStateHolder.currentWebsiteDomain.value ?: return
+        val websitePkg = "zenith-web:$oldDomain"
+        OverlayLogBuffer.d("WebBlocker", "No site in $browserPackage, clearing stale domain $oldDomain")
+        overlayActionHandler.scheduleWebsiteSessionDismiss(websitePkg)
+        overlayActionHandler.restoreBrowserFromWebsite()
+        WebsiteStateHolder.currentWebsiteDomain.value = null
+        WebsiteStateHolder.currentWebsiteIdentifier.value = null
+        lastCheckedWebsiteDomain = null
+        if (InterceptOverlayManager.isShowingFor(websitePkg)) overlayManager.hideOverlay()
+        packageChangeFlow.tryEmit(browserPackage)
     }
 
     private fun resolveWebsiteIdentifier(domain: String): String {

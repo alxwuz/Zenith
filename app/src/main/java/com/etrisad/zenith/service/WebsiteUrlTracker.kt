@@ -401,6 +401,37 @@ class WebsiteUrlTracker(
         return null
     }
 
+    /**
+     * True only when the browser's address bar is found on screen and positively shows no
+     * website (new tab, blank page or placeholder). Returns false if the bar can't be found, so a
+     * hidden toolbar never clears a tracked site.
+     */
+    fun isShowingNoWebsite(packageName: String): Boolean {
+        val root = try { service.rootInActiveWindow } catch (_: Exception) { null } ?: return false
+        try {
+            if (root.packageName?.toString() != packageName) return false
+            var sawUrlBar = false
+            for (id in getUrlBarViewIds(packageName)) {
+                val nodes = try { root.findAccessibilityNodeInfosByViewId(id) } catch (_: Exception) { null } ?: continue
+                var hasSite = false
+                for (node in nodes) {
+                    sawUrlBar = true
+                    val hint = if (android.os.Build.VERSION.SDK_INT >= 26) node.hintText?.toString() else null
+                    if (!com.etrisad.zenith.data.website.NewTabDetector.showsNoWebsite(node.text?.toString(), hint)) {
+                        hasSite = true
+                    }
+                    node.recycle()
+                }
+                if (hasSite) return false
+            }
+            return sawUrlBar
+        } catch (_: Exception) {
+            return false
+        } finally {
+            root.recycle()
+        }
+    }
+
     fun extractFromActiveWindow(packageName: String): String? {
         try {
             val root = service.rootInActiveWindow

@@ -100,6 +100,16 @@ Zenith has no analytics, advertising, crash-reporting, or telemetry SDKs. Websit
 3. Build a flavor: `./gradlew assembleFullRelease` or `./gradlew assembleStoreRelease`. Build one at a time on low-memory machines.
 4. Run the unit tests with `./gradlew testFullDebugUnitTest`.
 
+### Releasing
+
+Releases are published by GitHub Actions ([`release.yml`](.github/workflows/release.yml)):
+
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. Add `release-notes/<versionName>.md` (optional; GitHub writes notes from commits otherwise).
+3. Merge to `master`. The workflow tests, builds, signs and publishes `v<versionName>` with both APKs. If that version is already released, it does nothing.
+
+Signing needs two repository secrets: `SIGNING_KEYSTORE_BASE64` (the keystore, base64-encoded) and `SIGNING_KEYSTORE_PASSWORD`.
+
 ## Required Permissions
 
 To help you stay focused and break mindless habits, Zenith needs a few permissions.

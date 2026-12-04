@@ -7,6 +7,12 @@ plugins {
     alias(libs.plugins.google.devtools.ksp)
 }
 
+// The version name is the only number to manage. The release workflow passes -PappVersionName
+// (auto-bumped), and versionCode is derived from it so newer names always install over older ones.
+val appVersionName = (findProperty("appVersionName") as String?) ?: "1.7.2"
+val appVersionCode = appVersionName.split(".").map(String::toInt)
+    .let { (major, minor, patch) -> major * 10000 + minor * 100 + patch } // shortcut: minor and patch must stay below 100
+
 android {
     namespace = "com.etrisad.zenith"
     compileSdk {
@@ -19,8 +25,8 @@ android {
         applicationId = "com.etrisad.zenith"
         minSdk = 30
         targetSdk = 36
-        versionCode = 26
-        versionName = "1.7.2"
+        versionCode = appVersionCode
+        versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

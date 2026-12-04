@@ -1,6 +1,6 @@
 name: CI
 
-# Runs the unit tests on every pull request so a broken change shows up before merging.
+# Runs the unit tests on every pull request; PRs from this repo then merge themselves and release.
 on:
   pull_request:
     branches: [master]
@@ -17,3 +17,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
         run: bash ./gradlew testFullDebugUnitTest --no-configuration-cache
+
+  # Merges a passing PR from this repository, then starts the release (a merge made with the
+  # workflow token doesn't trigger other workflows by itself). PRs from forks are never merged.
+  automerge:
+    needs: test
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Merge
+        run: gh pr merge ${{ github.event.pull_request.number }} --merge --repo "$GITHUB_REPOSITORY"
+      - name: Start release
+        run: gh workflow run release.yml --ref master --repo "$GITHUB_REPOSITORY"

@@ -8,6 +8,7 @@ on:
       - app/build.gradle.kts
       - app/src/**
       - release-notes/**
+      - .github/workflows/release.yml
   workflow_dispatch:
 
 permissions:
@@ -68,9 +69,14 @@ jobs:
         if: steps.check.outputs.skip == 'false'
         run: bash ./gradlew testFullDebugUnitTest --no-configuration-cache
 
-      - name: Build release APKs
+      # One flavor per Gradle call: compiling both in parallel runs the runner out of memory.
+      - name: Build full APK
         if: steps.check.outputs.skip == 'false'
-        run: bash ./gradlew assembleFullRelease assembleStoreRelease --no-configuration-cache
+        run: bash ./gradlew assembleFullRelease --no-configuration-cache
+
+      - name: Build store APK
+        if: steps.check.outputs.skip == 'false'
+        run: bash ./gradlew assembleStoreRelease --no-configuration-cache
 
       - name: Sign
         if: steps.check.outputs.skip == 'false'

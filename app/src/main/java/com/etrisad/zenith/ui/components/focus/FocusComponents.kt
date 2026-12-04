@@ -226,8 +226,8 @@ fun PreferenceCategory(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp)
     )
 }
 
@@ -235,7 +235,7 @@ fun PreferenceCategory(title: String) {
 fun CardGroup(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(28.dp),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    containerColor: Color = com.etrisad.zenith.ui.theme.flatTileColor,
     enabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -252,6 +252,7 @@ fun CardGroup(
         colors = CardDefaults.cardColors(
             containerColor = containerColor
         ),
+        border = com.etrisad.zenith.ui.theme.hairlineBorder,
         content = content
     )
 }
@@ -283,19 +284,7 @@ fun SettingsToggle(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            com.etrisad.zenith.ui.theme.RowIcon(icon)
 
             Spacer(modifier = Modifier.width(16.dp))
 
@@ -303,7 +292,7 @@ fun SettingsToggle(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 AnimatedContent(

@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.etrisad.zenith.ZenithApplication
-import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -66,11 +65,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 } catch (_: Exception) {}
                 try {
                     if (hasWidgets) {
-                        com.etrisad.zenith.ui.widget.GlobalStreakWidget().updateAll(context)
-                        com.etrisad.zenith.ui.widget.AppStreakWidget().updateAll(context)
-                        com.etrisad.zenith.ui.widget.TotalScreenTimeWidget().updateAll(context)
-                        com.etrisad.zenith.ui.widget.RemainingTargetWidget().updateAll(context)
-                        com.etrisad.zenith.ui.widget.PhoneFreeTimeWidget().updateAll(context)
+                        (context.applicationContext as com.etrisad.zenith.ZenithApplication).updateAllWidgets()
                     }
                 } catch (_: Exception) {}
             } catch (e: Exception) {

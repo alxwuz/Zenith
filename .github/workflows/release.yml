@@ -1,0 +1,107 @@
+name: Release
+
+# Publishes a signed GitHub release whenever master carries a version that has no release yet.
+on:
+  push:
+    branches: [master]
+    paths:
+      - app/build.gradle.kts
+      - app/src/**
+      - release-notes/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(sed -n 's/^\s*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n1)
+          test -n "$VERSION" || { echo "::error::versionName not found in app/build.gradle.kts"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION"
+
+      - name: Skip if already released
+        id: check
+        run: |
+          if gh release view "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
+            echo "Release ${{ steps.version.outputs.tag }} already exists, nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check signing secrets
+        if: steps.check.outputs.skip == 'false'
+        env:
+          KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::Add SIGNING_KEYSTORE_BASE64 and SIGNING_KEYSTORE_PASSWORD in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.skip == 'false'
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.check.outputs.skip == 'false'
+
+      - name: Test
+        if: steps.check.outputs.skip == 'false'
+        run: bash ./gradlew testFullDebugUnitTest --no-configuration-cache
+
+      - name: Build release APKs
+        if: steps.check.outputs.skip == 'false'
+        run: bash ./gradlew assembleFullRelease assembleStoreRelease --no-configuration-cache
+
+      - name: Sign
+        if: steps.check.outputs.skip == 'false'
+        env:
+          KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          KEYSTORE="$RUNNER_TEMP/release.jks"
+          echo "$KS" | base64 -d > "$KEYSTORE"
+          mkdir -p dist
+          for flavor in full store; do
+            name=$([ "$flavor" = full ] && echo "Zenith-$VERSION.apk" || echo "Zenith-store-$VERSION.apk")
+            "$BT/zipalign" -f -p 4 "app/build/outputs/apk/$flavor/release/Zenith-$flavor-$VERSION.apk" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias zenith --ks-pass env:KS_PASS \
+              --out "dist/$name" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" verify --print-certs "dist/$name" | grep "SHA-256"
+          done
+          rm -f dist/*.idsig
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Publish release
+        if: steps.check.outputs.skip == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          NOTES="release-notes/$VERSION.md"
+          if [ -f "$NOTES" ]; then set -- --notes-file "$NOTES"; else set -- --generate-notes; fi
+          gh release create "$TAG" dist/*.apk --target "$GITHUB_SHA" --title "Zenith $VERSION" "$@"

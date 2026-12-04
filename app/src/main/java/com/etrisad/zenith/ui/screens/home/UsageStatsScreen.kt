@@ -2601,7 +2601,8 @@ fun WeeklyStatsDoubleCard(
                 .weight(1f)
                 .fillMaxHeight(),
             shape = shape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -2634,7 +2635,8 @@ fun WeeklyStatsDoubleCard(
                 .weight(1f)
                 .fillMaxHeight(),
             shape = shape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -3264,9 +3266,8 @@ private fun AnalyticsMiniCard(
 ) {
     Card(
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder,
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(16.dp)) {

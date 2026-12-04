@@ -91,9 +91,8 @@ fun OverlayAppearanceScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
+            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
         ) {
             Box(
                 modifier = Modifier
@@ -193,9 +192,8 @@ fun ColorPaletteSelector(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -407,9 +405,8 @@ fun OpacitySelector(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -492,9 +489,8 @@ fun HueSelector(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(

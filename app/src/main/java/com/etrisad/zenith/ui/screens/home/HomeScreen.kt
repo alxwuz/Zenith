@@ -1525,9 +1525,8 @@ fun UsageTrendsRow(
         Card(
             modifier = Modifier.weight(1f),
             shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
+            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -1547,9 +1546,8 @@ fun UsageTrendsRow(
         Card(
             modifier = Modifier.weight(1f),
             shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
+            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -1564,7 +1562,7 @@ fun UsageTrendsRow(
                             imageVector = if (percentageChange >= 0) Icons.AutoMirrored.Outlined.TrendingUp else Icons.AutoMirrored.Outlined.TrendingDown,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
-                            tint = if (percentageChange >= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
+                            tint = if (percentageChange >= 0) MaterialTheme.colorScheme.error else Color(0xFF4CAF50)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         
@@ -1583,7 +1581,7 @@ fun UsageTrendsRow(
                                 text = targetText,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = if (percentageChange >= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
+                                color = if (percentageChange >= 0) MaterialTheme.colorScheme.error else Color(0xFF4CAF50)
                             )
                         }
                     } else {
@@ -1617,9 +1615,8 @@ fun TopAppsSection(
             .clip(shape)
             .clickable { expanded = !expanded },
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -2054,9 +2051,8 @@ fun ShieldItem(
             .clip(shape)
             .clickable { onAppClick(shield.packageName) },
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
             ListItem(

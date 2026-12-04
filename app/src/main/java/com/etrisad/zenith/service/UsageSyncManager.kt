@@ -62,81 +62,15 @@ class UsageSyncManager(
             null
         }
         val event = UsageEvents.Event()
-
-        val activeSessions = mutableMapOf<String, Long>()
-        val hourlyBuckets = mutableMapOf<String, MutableMap<Int, MutableList<UsageChunk>>>()
-
+        val rawEvents = ArrayList<UsageEventLite>()
         while (events?.hasNextEvent() == true) {
             events.getNextEvent(event)
-            val pkg = event.packageName
-            val time = event.timeStamp
-            val type = event.eventType
-
-            when (type) {
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
-                    activeSessions.forEach { (p, start) ->
-                        val segmentStart = maxOf(start, lastSyncTime)
-                        val segmentEnd = minOf(time, currentTime)
-                        if (segmentStart < segmentEnd) {
-                            processSession(p, segmentStart, segmentEnd, hourlyBuckets)
-                        }
-                    }
-                    activeSessions.clear()
-                }
-                UsageEvents.Event.MOVE_TO_FOREGROUND, UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    if (pkg in excludePackages || pkg !in launcherApps) {
-                        activeSessions.forEach { (p, start) ->
-                            val segmentStart = maxOf(start, lastSyncTime)
-                            val segmentEnd = minOf(time, currentTime)
-                            if (segmentStart < segmentEnd) {
-                                processSession(p, segmentStart, segmentEnd, hourlyBuckets)
-                            }
-                        }
-                        activeSessions.clear()
-                    } else {
-                        val className = event.className ?: ""
-                        if (!className.contains("Notification", ignoreCase = true) &&
-                            !className.contains("Toast", ignoreCase = true)) {
-
-                            activeSessions.keys.filter { it != pkg }.forEach { p ->
-                                val start = activeSessions.remove(p) ?: return@forEach
-                                val segmentStart = maxOf(start, lastSyncTime)
-                                val segmentEnd = minOf(time, currentTime)
-                                if (segmentStart < segmentEnd) {
-                                    processSession(p, segmentStart, segmentEnd, hourlyBuckets)
-                                }
-                            }
-
-                            val previousStart = activeSessions[pkg]
-                            if (previousStart != null) {
-                                val segmentStart = maxOf(previousStart, lastSyncTime)
-                                val segmentEnd = minOf(time, currentTime)
-                                if (segmentStart < segmentEnd) {
-                                    processSession(pkg, segmentStart, segmentEnd, hourlyBuckets)
-                                }
-                            }
-                            activeSessions[pkg] = time
-                        }
-                    }
-                }
-                UsageEvents.Event.MOVE_TO_BACKGROUND, UsageEvents.Event.ACTIVITY_PAUSED -> {
-                    val startTime = activeSessions.remove(pkg) ?: continue
-                    val segmentStart = maxOf(startTime, lastSyncTime)
-                    val segmentEnd = minOf(time, currentTime)
-                    if (segmentStart < segmentEnd) {
-                        processSession(pkg, segmentStart, segmentEnd, hourlyBuckets)
-                    }
-                }
-            }
+            rawEvents += UsageEventLite(event.packageName, event.timeStamp, event.eventType, event.className)
         }
 
-        activeSessions.forEach { (pkg, startTime) ->
-            val segmentStart = maxOf(startTime, lastSyncTime)
-            val segmentEnd = currentTime
-            if (segmentStart < segmentEnd) {
-                processSession(pkg, segmentStart, segmentEnd, hourlyBuckets)
-            }
-        }
+        val hourlyBuckets = mutableMapOf<String, MutableMap<Int, MutableList<UsageChunk>>>()
+        foregroundSegments(rawEvents, lastSyncTime, currentTime, carryAllowed = queryStart < lastSyncTime) { pkg -> pkg !in excludePackages && pkg in launcherApps }
+            .forEach { (pkg, start, end) -> processSession(pkg, start, end, hourlyBuckets) }
 
         repository.isShieldsLoaded.first { it }
         val allShields = repository.allShields.first()
@@ -435,4 +369,67 @@ class UsageSyncManager(
         }
     }
 
+}
+
+internal data class UsageEventLite(val pkg: String?, val time: Long, val type: Int, val className: String?)
+
+/**
+ * Turns raw usage events into foreground segments clipped to [lastSyncTime, now].
+ * - Screen-off and the lock screen end every open session (#6, #123).
+ * - An app paused with no resume in this window was already in front at the last sync
+ *   (the previous sync counted it up to then), so it is counted from lastSyncTime instead of
+ *   being dropped (#50), unless the screen went off or another app came forward first.
+ */
+internal fun foregroundSegments(
+    events: List<UsageEventLite>,
+    lastSyncTime: Long,
+    now: Long,
+    carryAllowed: Boolean,
+    isTracked: (String) -> Boolean
+): List<Triple<String, Long, Long>> {
+    val out = ArrayList<Triple<String, Long, Long>>()
+    val active = LinkedHashMap<String, Long>()
+    // Only when the events reach back before the last sync can we tell nothing else happened since.
+    var carriedForegroundPossible = carryAllowed
+    fun emit(pkg: String, start: Long, end: Long) {
+        val s = maxOf(start, lastSyncTime)
+        val e = minOf(end, now)
+        if (s < e) out += Triple(pkg, s, e)
+    }
+    fun closeAll(time: Long) {
+        active.forEach { (p, start) -> emit(p, start, time) }
+        active.clear()
+    }
+    for (ev in events) {
+        val pkg = ev.pkg
+        when (ev.type) {
+            UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.KEYGUARD_SHOWN -> {
+                closeAll(ev.time)
+                carriedForegroundPossible = false
+            }
+            UsageEvents.Event.MOVE_TO_FOREGROUND, UsageEvents.Event.ACTIVITY_RESUMED -> {
+                if (pkg == null) continue
+                val cls = ev.className ?: ""
+                if (cls.contains("Notification", ignoreCase = true) || cls.contains("Toast", ignoreCase = true)) continue
+                if (!isTracked(pkg)) {
+                    closeAll(ev.time)
+                    carriedForegroundPossible = false
+                    continue
+                }
+                active.keys.filter { it != pkg }.forEach { p -> emit(p, active.remove(p)!!, ev.time) }
+                active[pkg]?.let { emit(pkg, it, ev.time) }
+                active[pkg] = ev.time
+                carriedForegroundPossible = false
+            }
+            UsageEvents.Event.MOVE_TO_BACKGROUND, UsageEvents.Event.ACTIVITY_PAUSED -> {
+                if (pkg == null) continue
+                val start = active.remove(pkg)
+                if (start != null) emit(pkg, start, ev.time)
+                else if (carriedForegroundPossible && isTracked(pkg)) emit(pkg, lastSyncTime, ev.time)
+                carriedForegroundPossible = false
+            }
+        }
+    }
+    closeAll(now)
+    return out
 }

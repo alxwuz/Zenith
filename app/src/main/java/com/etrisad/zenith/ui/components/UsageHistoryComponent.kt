@@ -54,7 +54,7 @@ fun UsageHistoryCard(
     axisLabelFormatter: ((Long) -> String)? = null,
     showGoalMarkers: Boolean = true,
     shape: Shape = RoundedCornerShape(24.dp),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    containerColor: Color = com.etrisad.zenith.ui.theme.flatTileColor,
     title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.historyTitle),
     modifier: Modifier = Modifier
 ) {
@@ -81,7 +81,8 @@ fun UsageHistoryCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(

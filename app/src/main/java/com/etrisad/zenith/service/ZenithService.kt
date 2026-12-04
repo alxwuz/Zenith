@@ -1963,6 +1963,8 @@ class ZenithService : AccessibilityService() {
             event.action == android.view.KeyEvent.ACTION_DOWN &&
             InterceptOverlayManager.isShowing
         ) {
+            // Back is swallowed during an eye-care break so it can't reach the app underneath.
+            if (InterceptOverlayManager.isShowingFor(InterceptOverlayManager.EYE_CARE_TAG)) return true
             serviceScope.launch(Dispatchers.Main) {
                 overlayManager.hideOverlay()
                 goToHomeScreen()

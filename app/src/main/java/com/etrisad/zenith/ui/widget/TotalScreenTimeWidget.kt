@@ -105,9 +105,11 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
         val size = LocalSize.current
         val squareSize = minOf(size.width, size.height)
         val scaleFactor = squareSize.value / 100f
+        // Text sits inside a fixed shape, so undo the system font-size setting to keep it from overflowing.
+        val fontScale = androidx.glance.LocalContext.current.resources.configuration.fontScale
 
         val contentPadding = (8 * scaleFactor).dp
-        val containerSize = (40 * scaleFactor).dp
+        val containerSize = (36 * scaleFactor).dp
         val iconSize = (20 * scaleFactor).dp
 
         val hours = totalMillis / 3600000
@@ -115,14 +117,14 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
         val timeText = if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
 
         val mainFontSize = when {
-            timeText.length >= 7 -> (16 * scaleFactor).sp
-            timeText.length == 6 -> (18 * scaleFactor).sp
-            timeText.length == 5 -> (22 * scaleFactor).sp
-            timeText.length == 4 -> (26 * scaleFactor).sp
-            else -> (30 * scaleFactor).sp
+            timeText.length >= 7 -> (16 * scaleFactor / fontScale).sp
+            timeText.length == 6 -> (18 * scaleFactor / fontScale).sp
+            timeText.length == 5 -> (22 * scaleFactor / fontScale).sp
+            timeText.length == 4 -> (26 * scaleFactor / fontScale).sp
+            else -> (26 * scaleFactor / fontScale).sp
         }
 
-        val labelFontSize = (10 * scaleFactor).sp
+        val labelFontSize = (10 * scaleFactor / fontScale).sp
 
         val backgroundColor = GlanceTheme.colors.widgetBackground
 

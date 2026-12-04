@@ -174,6 +174,18 @@ fun FeaturedCarousel(
         
         list.add(
             FeaturedItem(
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.supportDevelopment),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.supportOriginalCreator),
+                icon = Icons.Outlined.Favorite,
+                isTertiary = true,
+                onClick = {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(com.etrisad.zenith.util.ForkLinks.UPSTREAM_KOFI))
+                    context.startActivity(intent)
+                }
+            )
+        )
+        list.add(
+            FeaturedItem(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.starOnGithub),
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.loveZenithStar),
                 icon = Icons.Outlined.Star,

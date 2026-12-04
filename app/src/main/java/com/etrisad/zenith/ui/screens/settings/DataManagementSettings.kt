@@ -271,7 +271,7 @@ fun AutoBackupSettings(
             
             val intervals = listOf(3, 6, 12, 24)
             ZenithToggleButtonGroup(
-                options = intervals.map { ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hours)) },
+                options = intervals.map { ZenithToggleOption(text = "${it}h") },
                 selectedIndices = setOf(intervals.indexOf(intervalHours)),
                 onToggle = { index -> onSetInterval(intervals[index]) },
                 size = ZenithButtonSize.Medium,

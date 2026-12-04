@@ -1631,16 +1631,8 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         val endM = try { prefs.bedtimeEndTime.split(":")[1].toInt() } catch(_: Exception) { 0 }
 
         val (launcherPackage, launcherApps) = withContext(Dispatchers.IO) {
-            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            val lPkg = try {
-                context.packageManager.resolveActivity(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-            } catch (_: Exception) { null }
-            val lApps = try {
-                context.packageManager.queryIntentActivities(
-                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-                ).map { it.activityInfo.packageName }.toSet()
-            } catch (_: Exception) { emptySet() }
-            lPkg to lApps
+            val info = com.etrisad.zenith.util.LauncherAppsRegistry.get(context)
+            info.defaultHomePackage to info.launchableApps
         }
 
         val excludePackages = setOfNotNull(context.packageName, launcherPackage) + prefs.whitelistedPackages + prefs.bedtimeWhitelistedPackages + prefs.excludedFromTrackingPackages + prefs.privatePackages

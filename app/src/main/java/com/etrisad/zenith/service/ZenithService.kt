@@ -178,15 +178,21 @@ class ZenithService : AccessibilityService() {
         }
     }
 
+    private var bankingCountSnapshotAt = -1L
+    private var bankingCountCached = 0
+
+    /**
+     * Installed banking apps, recounted only when the installed-app snapshot changes. This used to
+     * probe every known banking package on each monitor tick, flooding the privacy dashboard with
+     * package queries and draining battery (#126).
+     */
     private fun getBankingAppsCount(): Int {
-        return SharedMonitoringState.FINANCIAL_APPS.count { pkg ->
-            try {
-                packageManager.getPackageInfo(pkg, 0)
-                true
-            } catch (_: Exception) {
-                false
-            }
+        val apps = com.etrisad.zenith.util.LauncherAppsRegistry.get(this)
+        if (apps.loadedAt != bankingCountSnapshotAt) {
+            bankingCountCached = SharedMonitoringState.FINANCIAL_APPS.count { it in apps.launchableApps }
+            bankingCountSnapshotAt = apps.loadedAt
         }
+        return bankingCountCached
     }
 
     private fun checkBankingAppsNotification() {
@@ -1463,19 +1469,12 @@ class ZenithService : AccessibilityService() {
 
     private fun refreshLauncherCache() {
         try {
-            val pm = packageManager
-            SharedMonitoringState.launcherAppsCache = pm.queryIntentActivities(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-            ).map { it.activityInfo.packageName }.toSet()
-
-            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            val launchers = pm.queryIntentActivities(launcherIntent, 0)
-            SharedMonitoringState.launcherPackages = launchers.map { it.activityInfo.packageName }.toSet()
-
-            SharedMonitoringState.defaultLauncherPackage = pm.resolveActivity(launcherIntent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
-                ?.activityInfo?.packageName
-
-            SharedMonitoringState.lastLauncherAppsRefreshTime = System.currentTimeMillis()
+            val apps = com.etrisad.zenith.util.LauncherAppsRegistry.get(this)
+            SharedMonitoringState.launcherAppsCache = apps.launchableApps
+            SharedMonitoringState.launcherPackages = apps.homePackages
+            SharedMonitoringState.defaultLauncherPackage = apps.defaultHomePackage
+            val currentTime = System.currentTimeMillis()
+            SharedMonitoringState.lastLauncherAppsRefreshTime = currentTime
         } catch (_: Exception) {}
     }
 

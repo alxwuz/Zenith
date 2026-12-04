@@ -2232,18 +2232,10 @@ class AppUsageMonitorService : Service() {
 
     private fun refreshLauncherCache() {
         try {
-            val pm = packageManager
-            SharedMonitoringState.launcherAppsCache = pm.queryIntentActivities(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-            ).map { it.activityInfo.packageName }.toSet()
-
-            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            val launchers = pm.queryIntentActivities(launcherIntent, PackageManager.MATCH_ALL)
-            SharedMonitoringState.launcherPackages = launchers.map { it.activityInfo.packageName }.toSet()
-
-            SharedMonitoringState.defaultLauncherPackage = pm.resolveActivity(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)
-                ?.activityInfo?.packageName
-
+            val apps = com.etrisad.zenith.util.LauncherAppsRegistry.get(this)
+            SharedMonitoringState.launcherAppsCache = apps.launchableApps
+            SharedMonitoringState.launcherPackages = apps.homePackages
+            SharedMonitoringState.defaultLauncherPackage = apps.defaultHomePackage
             val currentTime = System.currentTimeMillis()
             SharedMonitoringState.lastLauncherAppsRefreshTime = currentTime
             lastLauncherRefreshTime = currentTime

@@ -19,8 +19,8 @@ android {
         applicationId = "com.etrisad.zenith"
         minSdk = 30
         targetSdk = 36
-        versionCode = 25
-        versionName = "1.7.1"
+        versionCode = 26
+        versionName = "1.7.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -74,6 +74,8 @@ android {
 
 androidComponents {
     onVariants { variant ->
+        // release-notes/<version>.md ship as assets so the app can show "What's new" after an update.
+        variant.sources.assets?.addStaticSourceDirectory(rootProject.file("release-notes").path)
         variant.outputs.forEach { output ->
             val flavor = variant.flavorName ?: ""
             val versionName = android.defaultConfig.versionName

@@ -86,6 +86,7 @@ object StringKey {
         const val active = "general.active"
         const val vsLast = "general.vs_last"
         const val changelogHistory = "general.changelog_history"
+        const val whatsNew = "general.whats_new"
         const val historyTitle = "general.history_title"
         const val screenTimeStreak = "general.screen_time_streak"
         const val bestPersonalStreak = "general.best_personal_streak"

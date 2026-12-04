@@ -86,6 +86,24 @@ class InterceptOverlayManager(
         var lastHiddenPackage: String? = null
         @Volatile
         var lastHiddenTime: Long = 0L
+
+        /** Milliseconds until a recent kick/close/hide of [packageName] stops suppressing checks. */
+        fun suppressionRemainingMs(packageName: String, now: Long = System.currentTimeMillis()): Long =
+            ShieldEnforcementPolicy.suppressionRemainingMs(
+                packageName,
+                now,
+                ShieldEnforcementPolicy.RecentDismissals(
+                    kickedPackage = lastKickedPackage,
+                    kickTime = lastKickTime,
+                    closedPackage = lastClosedPackage,
+                    closedTime = lastClosedTime,
+                    hiddenPackage = lastHiddenPackage,
+                    hiddenTime = lastHiddenTime,
+                )
+            )
+
+        /** True when an overlay is currently covering [packageName]. */
+        fun isShowingFor(packageName: String): Boolean = isShowing && currentPackage == packageName
         private var audioFocusRequest: AudioFocusRequest? = null
         private var focusRequestJob: kotlinx.coroutines.Job? = null
         private val afChangeListener = AudioManager.OnAudioFocusChangeListener { }

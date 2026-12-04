@@ -79,6 +79,7 @@ class ZenithService : AccessibilityService() {
     private var lastKickedPackage: String? = null
 
     private var monitoringJob: kotlinx.coroutines.Job? = null
+    private var deferredRecheckJob: kotlinx.coroutines.Job? = null
     private var bypassCheckRunnable: Runnable? = null
     private val websiteUrlTracker = WebsiteUrlTracker(this)
     private val websiteBlocker = WebsiteBlocker()
@@ -467,6 +468,7 @@ class ZenithService : AccessibilityService() {
                             sessionUsageOverlayManager.ensureSessionHUDActive(currentPkg)
                             try {
                                 checkAndHandleSessionExpiry(currentPkg, currentShieldCache)
+                                enforceShieldIfBypassed(currentPkg)
                             } catch (_: Exception) {}
                         }
                     }
@@ -1003,12 +1005,25 @@ class ZenithService : AccessibilityService() {
                 if (!AppStateHolder.isScreenOn.value) {
                     return@Runnable
                 }
-                if (!InterceptOverlayManager.isShowing) return@Runnable
-                val actualPkg = rootInActiveWindow?.packageName?.toString()
-                if (actualPkg != null && actualPkg != packageName && actualPkg != bypassedPkg && actualPkg != lastForegroundApp) {
-                    AppStateHolder.foregroundApp.value = actualPkg
-                    packageChangeFlow.tryEmit(actualPkg)
-                }
+                val actualPkg = rootInActiveWindow?.packageName?.toString() ?: return@Runnable
+                if (actualPkg == packageName || actualPkg == bypassedPkg) return@Runnable
+                if (InterceptOverlayManager.isShowingFor(actualPkg)) return@Runnable
+                if (shouldBypassBlocking(actualPkg)) return@Runnable
+                // Re-check whatever app is really in front after a launcher/system UI transition,
+                // even when no overlay is showing: swiping to recents and straight back into a
+                // blocked app hides its overlay without producing a fresh window event (#111).
+                // Limited to guarded apps so other foreground trackers don't see spurious changes.
+                val isGuarded = InterceptOverlayManager.isShowing ||
+                    SharedMonitoringState.allShieldsCache.containsKey(actualPkg) ||
+                    actualPkg in SharedMonitoringState.restrictedPackages ||
+                    SharedMonitoringState.appliesMindfulGateway(
+                        actualPkg,
+                        SharedMonitoringState.currentPreferences?.mindfulGatewayEnabled == true,
+                        false
+                    )
+                if (!isGuarded) return@Runnable
+                AppStateHolder.foregroundApp.value = actualPkg
+                packageChangeFlow.tryEmit(actualPkg)
             }
             mainHandler.postDelayed(bypassCheckRunnable!!, 800)
             if (WebsiteRepository.isKnownBrowser(currentApp)) {
@@ -1270,6 +1285,60 @@ class ZenithService : AccessibilityService() {
     private fun getMindfulShield(packageName: String, appName: String): ShieldEntity =
         overlayActionHandler.getMindfulShield(packageName, appName)
 
+    /** Package currently in front, preferring the live accessibility window over cached state. */
+    private suspend fun resolveForegroundPackage(): String? {
+        if (!SharedMonitoringState.accessibilityLimitedMode) {
+            val windowPkg = withContext(Dispatchers.Main) {
+                try { rootInActiveWindow?.packageName?.toString() } catch (_: Exception) { null }
+            }
+            if (windowPkg != null && windowPkg != packageName) return windowPkg
+        }
+        return lastForegroundApp
+    }
+
+    /**
+     * Re-runs the shield check for [targetPackageName] once a suppression window has passed, if
+     * the app is still in front and still uncovered. Fixes reopening an app straight after its
+     * limit overlay was closed or hidden, which otherwise left it usable.
+     */
+    private fun scheduleDeferredShieldRecheck(targetPackageName: String, delayMs: Long) {
+        deferredRecheckJob?.cancel()
+        deferredRecheckJob = serviceScope.launch {
+            delay(delayMs + ShieldEnforcementPolicy.RECHECK_MARGIN_MS)
+            if (!AppStateHolder.isScreenOn.value) return@launch
+            if (resolveForegroundPackage() != targetPackageName) return@launch
+            if (InterceptOverlayManager.isShowingFor(targetPackageName)) return@launch
+            OverlayLogBuffer.d("Zenith_HPC", "Deferred recheck: $targetPackageName")
+            checkBlockingInstant(targetPackageName, SharedMonitoringState.allShieldsCache[targetPackageName])
+        }
+    }
+
+    /**
+     * Safety net run from the periodic monitor: a shielded app in front with no overlay and no
+     * active allowance has escaped its shield (e.g. open limit reached and the overlay was
+     * swiped away). Re-show the overlay.
+     */
+    private suspend fun enforceShieldIfBypassed(currentPkg: String) {
+        if (isOverlayCheckInProgress || InterceptOverlayManager.isShowing) return
+        // A browser's own allowance is parked while a website session runs; leave browsers to
+        // the website logic rather than misreading that as a bypass.
+        if (WebsiteRepository.isKnownBrowser(currentPkg)) return
+        if (resolveForegroundPackage() != currentPkg) return
+        val shield = SharedMonitoringState.allShieldsCache[currentPkg] ?: return
+        val now = System.currentTimeMillis()
+        val bypassed = ShieldEnforcementPolicy.isShieldBypassed(
+            shield = shield,
+            now = now,
+            dayOfWeek = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK),
+            allowedUntil = allowedApps[currentPkg],
+            isOverlayShowingForApp = InterceptOverlayManager.isShowingFor(currentPkg),
+            isPaused = isPaused(shield),
+        )
+        if (!bypassed) return
+        OverlayLogBuffer.d("Zenith_HPC", "Shield bypass detected, re-enforcing: $currentPkg")
+        checkBlockingInstant(currentPkg, shield)
+    }
+
     private suspend fun checkIfAppIsShielded(targetPackageName: String) {
         if (isOverlayCheckInProgress) {
             ShieldLatencyTracker.onCheckSkipped(targetPackageName, "check-in-progress")
@@ -1313,13 +1382,12 @@ class ZenithService : AccessibilityService() {
                 targetPackageName
             }
 
-            if (actualTargetPackage == InterceptOverlayManager.lastKickedPackage && System.currentTimeMillis() - InterceptOverlayManager.lastKickTime < 500) {
-                return
-            }
-            if (actualTargetPackage == InterceptOverlayManager.lastClosedPackage && System.currentTimeMillis() - InterceptOverlayManager.lastClosedTime < 2000) {
-                return
-            }
-            if (actualTargetPackage == InterceptOverlayManager.lastHiddenPackage && System.currentTimeMillis() - InterceptOverlayManager.lastHiddenTime < 2000) {
+            val suppressedForMs = InterceptOverlayManager.suppressionRemainingMs(actualTargetPackage)
+            if (suppressedForMs > 0L) {
+                // The overlay was just closed/hidden for this app. Don't flicker it back now, but
+                // re-check once the window passes: if the user reopened the app meanwhile, it
+                // must be blocked again instead of slipping through.
+                scheduleDeferredShieldRecheck(targetPackageName, suppressedForMs)
                 return
             }
             var shield = SharedMonitoringState.allShieldsCache[actualTargetPackage]

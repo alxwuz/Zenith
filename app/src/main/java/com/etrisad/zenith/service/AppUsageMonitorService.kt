@@ -1953,6 +1953,25 @@ class AppUsageMonitorService : Service() {
 
     private val overlayCheckInProgress = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    private var deferredRecheckJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Re-runs the shield check once a kick/close/hide suppression window has passed, if the app
+     * is still in front. Without this, reopening an app right after its limit overlay closed
+     * left it unblocked until the next foreground change.
+     */
+    private fun scheduleDeferredShieldRecheck(targetPackageName: String, delayMs: Long) {
+        deferredRecheckJob?.cancel()
+        deferredRecheckJob = serviceScope.launch {
+            delay(delayMs + ShieldEnforcementPolicy.RECHECK_MARGIN_MS)
+            if (!AppStateHolder.isScreenOn.value) return@launch
+            val foreground = getForegroundApp() ?: lastForegroundApp
+            if (foreground != targetPackageName) return@launch
+            if (InterceptOverlayManager.isShowingFor(targetPackageName)) return@launch
+            checkIfAppIsShielded(targetPackageName)
+        }
+    }
+
     private suspend fun checkIfAppIsShielded(targetPackageName: String) {
         if (!overlayCheckInProgress.compareAndSet(false, true)) {
             ShieldLatencyTracker.onCheckSkipped(targetPackageName, "check-in-progress")
@@ -1987,9 +2006,11 @@ class AppUsageMonitorService : Service() {
 
         if (InterceptOverlayManager.isShowing && InterceptOverlayManager.currentPackage == actualTargetPackage) return
 
-        if (actualTargetPackage == InterceptOverlayManager.lastKickedPackage && System.currentTimeMillis() - InterceptOverlayManager.lastKickTime < 500) return
-        if (actualTargetPackage == InterceptOverlayManager.lastClosedPackage && System.currentTimeMillis() - InterceptOverlayManager.lastClosedTime < 2000) return
-        if (actualTargetPackage == InterceptOverlayManager.lastHiddenPackage && System.currentTimeMillis() - InterceptOverlayManager.lastHiddenTime < 2000) return
+        val suppressedForMs = InterceptOverlayManager.suppressionRemainingMs(actualTargetPackage)
+        if (suppressedForMs > 0L) {
+            scheduleDeferredShieldRecheck(targetPackageName, suppressedForMs)
+            return
+        }
 
         val currentForeground = getForegroundApp() ?: lastForegroundApp
         if (!isWebsite && actualTargetPackage != currentForeground && actualTargetPackage != lastForegroundApp) return

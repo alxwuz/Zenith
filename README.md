@@ -59,7 +59,6 @@ Signing certificate SHA-256: `b8:5b:40:5c:24:30:32:bc:9f:01:29:46:5f:e9:b2:3f:9a
     <tr style="border: none;">
       <td width="32%" style="border: none; padding: 2px;"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png"></td>
       <td width="32%" style="border: none; padding: 2px;"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png"></td>
-      <td width="32%" style="border: none; padding: 2px;"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png"></td>
     </tr>
   </table>
 </div>

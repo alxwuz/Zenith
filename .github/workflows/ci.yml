@@ -41,7 +41,7 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            ./gradlew connectedFullDebugAndroidTest --no-configuration-cache || touch android-failed
+            bash ./gradlew connectedFullDebugAndroidTest --no-configuration-cache || touch android-failed
             mkdir -p app-screens
             adb pull /sdcard/zenith-screens/. app-screens/ || true
       - name: Upload screenshots and reports

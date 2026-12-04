@@ -257,15 +257,20 @@ class UsageSyncManager(
         preferencesRepository.setLastSyncTimestamp(System.currentTimeMillis())
     }
 
-    private suspend fun syncDailyFromHourly(dates: Set<String>, allShields: List<com.etrisad.zenith.data.local.entity.ShieldEntity>) {
+    private suspend fun syncDailyFromHourly(calendarDates: Set<String>, allShields: List<com.etrisad.zenith.data.local.entity.ShieldEntity>) {
         val now = System.currentTimeMillis()
         val dailyEntities = mutableListOf<com.etrisad.zenith.data.local.entity.DailyUsageEntity>()
+        val prefs = preferencesRepository.userPreferencesFlow.first()
+        // Daily rows follow the app's "day starts at" setting; hourly rows stay in calendar dates.
+        // shortcut: hourly rows have whole-hour resolution, so dayStartMinute is ignored; store minutes per hour to honour it.
+        val dayStartHour = prefs.dayStartHour
+        val dates = calendarDates.flatMap { listOf(dayStartDateOf(it, 23, dayStartHour), dayStartDateOf(it, 0, dayStartHour)) }.toSet()
+        val todayDateStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(now, dayStartHour, 0)
 
         val shieldPkgs = allShields.asSequence().filter { it.type == com.etrisad.zenith.data.local.entity.FocusType.SHIELD }.map { it.packageName }.toSet()
         val goalPkgs = allShields.asSequence().filter { it.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL }.map { it.packageName }.toSet()
 
         dates.forEach { date ->
-            val todayDateStr = dateFormat.format(Date(now))
             val isToday = date == todayDateStr
 
             val existingDaily = repository.getDailyUsagesForDateSync(date)
@@ -275,7 +280,9 @@ class UsageSyncManager(
                 return@forEach
             }
 
-            val hourlyData = repository.getHourlyUsageForDateSync(date)
+            val hourlyData = if (dayStartHour == 0) repository.getHourlyUsageForDateSync(date) else
+                repository.getHourlyUsageForDateSync(date).filter { it.hour >= dayStartHour } +
+                    repository.getHourlyUsageForDateSync(shiftDate(date, 1)).filter { it.hour < dayStartHour }
             if (hourlyData.isEmpty()) return@forEach
 
             val appTotals = hourlyData.filter { it.packageName != "TOTAL" }
@@ -285,12 +292,8 @@ class UsageSyncManager(
 
             var totalTime = appTotals.values.sum()
 
-            val timeSinceMidnight = if (date == todayDateStr) {
-                val cal = Calendar.getInstance().apply { timeInMillis = now }
-                (cal.get(Calendar.HOUR_OF_DAY) * 3600000L) +
-                        (cal.get(Calendar.MINUTE) * 60000L) +
-                        (cal.get(Calendar.SECOND) * 1000L) +
-                        cal.get(Calendar.MILLISECOND)
+            val timeSinceMidnight = if (isToday) {
+                now - com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(now, dayStartHour, 0)
             } else 86400000L
 
             totalTime = totalTime.coerceAtMost(timeSinceMidnight)
@@ -349,9 +352,7 @@ class UsageSyncManager(
         if (dailyEntities.isNotEmpty()) {
             repository.insertAllDailyUsage(dailyEntities)
         }
-        val prefs = preferencesRepository.userPreferencesFlow.first()
         if (prefs.incentiveLockEnabled && !prefs.incentiveLockGoalsMetToday) {
-            val todayDateStr = dateFormat.format(Date(now))
             if (dates.contains(todayDateStr)) {
                 val goals = allShields.filter { it.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL }
                 if (goals.isNotEmpty()) {
@@ -433,3 +434,10 @@ internal fun foregroundSegments(
     closeAll(now)
     return out
 }
+
+/** The app day a calendar (date, hour) belongs to: hours before [dayStartHour] count toward the previous day. */
+internal fun dayStartDateOf(calendarDate: String, hour: Int, dayStartHour: Int): String =
+    if (hour < dayStartHour) shiftDate(calendarDate, -1) else calendarDate
+
+internal fun shiftDate(date: String, days: Int): String =
+    java.time.LocalDate.parse(date).plusDays(days.toLong()).toString()

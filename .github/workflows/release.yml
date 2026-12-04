@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes a signed GitHub release whenever master carries a version that has no release yet.
+# Publishes a signed GitHub release for every master change to the app, bumping the version automatically.
 on:
   push:
     branches: [master]
@@ -26,27 +26,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Read version
+      # Version: the higher of the repo's appVersionName and the last release + 1 patch.
+      - name: Pick version
         id: version
         run: |
-          VERSION=$(sed -n 's/^\s*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n1)
-          test -n "$VERSION" || { echo "::error::versionName not found in app/build.gradle.kts"; exit 1; }
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Version $VERSION"
-
-      - name: Skip if already released
-        id: check
-        run: |
-          if gh release view "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
-            echo "Release ${{ steps.version.outputs.tag }} already exists, nothing to do."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+          BASE=$(sed -n 's/^val appVersionName = .*?: "\([0-9.]*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$BASE" || { echo "::error::appVersionName default not found in app/build.gradle.kts"; exit 1; }
+          LATEST=$(gh release list --limit 100 --exclude-drafts --json tagName --jq '.[].tagName' | sed 's/^v//' | sort -V | tail -n1)
+          SKIP=false
+          if [ -n "$LATEST" ] && [ "$(gh release view "v$LATEST" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA" ]; then
+            echo "This commit is already released as v$LATEST, nothing to do."
+            SKIP=true
           fi
+          if [ -z "$LATEST" ] || { [ "$BASE" != "$LATEST" ] && [ "$(printf '%s\n%s\n' "$BASE" "$LATEST" | sort -V | tail -n1)" = "$BASE" ]; }; then
+            VERSION="$BASE"
+          else
+            IFS=. read -r MA MI PA <<< "$LATEST"
+            VERSION="$MA.$MI.$((PA + 1))"
+          fi
+          echo "Last release: ${LATEST:-none}, repo: $BASE, releasing: $VERSION"
+          {
+            echo "skip=$SKIP"
+            echo "version=$VERSION"
+            echo "tag=v$VERSION"
+            echo "previous=$LATEST"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Check signing secrets
-        if: steps.check.outputs.skip == 'false'
+        if: steps.version.outputs.skip == 'false'
         env:
           KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
@@ -57,29 +64,45 @@ jobs:
           fi
 
       - uses: actions/setup-java@v4
-        if: steps.check.outputs.skip == 'false'
+        if: steps.version.outputs.skip == 'false'
         with:
           distribution: temurin
           java-version: 21
 
       - uses: gradle/actions/setup-gradle@v4
-        if: steps.check.outputs.skip == 'false'
+        if: steps.version.outputs.skip == 'false'
 
       - name: Test
-        if: steps.check.outputs.skip == 'false'
+        if: steps.version.outputs.skip == 'false'
         run: bash ./gradlew testFullDebugUnitTest --no-configuration-cache
+
+      # Use release-notes/<version>.md if it exists; otherwise write notes from the merged PRs.
+      # The file is bundled into the app either way, for the "What's new" sheet.
+      - name: Release notes
+        if: steps.version.outputs.skip == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+        run: |
+          NOTES="release-notes/$VERSION.md"
+          if [ ! -f "$NOTES" ]; then
+            ARGS=(-f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA")
+            [ -n "$PREVIOUS" ] && ARGS+=(-f previous_tag_name="v$PREVIOUS")
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${ARGS[@]}" --jq .body > "$NOTES"
+          fi
+          cat "$NOTES"
 
       # One flavor per Gradle call: compiling both in parallel runs the runner out of memory.
       - name: Build full APK
-        if: steps.check.outputs.skip == 'false'
-        run: bash ./gradlew assembleFullRelease --no-configuration-cache
+        if: steps.version.outputs.skip == 'false'
+        run: bash ./gradlew assembleFullRelease -PappVersionName=${{ steps.version.outputs.version }} --no-configuration-cache
 
       - name: Build store APK
-        if: steps.check.outputs.skip == 'false'
-        run: bash ./gradlew assembleStoreRelease --no-configuration-cache
+        if: steps.version.outputs.skip == 'false'
+        run: bash ./gradlew assembleStoreRelease -PappVersionName=${{ steps.version.outputs.version }} --no-configuration-cache
 
       - name: Sign
-        if: steps.check.outputs.skip == 'false'
+        if: steps.version.outputs.skip == 'false'
         env:
           KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
@@ -103,11 +126,9 @@ jobs:
         run: rm -f "$RUNNER_TEMP/release.jks"
 
       - name: Publish release
-        if: steps.check.outputs.skip == 'false'
+        if: steps.version.outputs.skip == 'false'
         env:
           VERSION: ${{ steps.version.outputs.version }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          NOTES="release-notes/$VERSION.md"
-          if [ -f "$NOTES" ]; then set -- --notes-file "$NOTES"; else set -- --generate-notes; fi
-          gh release create "$TAG" dist/*.apk --target "$GITHUB_SHA" --title "Zenith $VERSION" "$@"
+          gh release create "$TAG" dist/*.apk --target "$GITHUB_SHA" --title "Zenith $VERSION" --notes-file "release-notes/$VERSION.md"

@@ -102,11 +102,13 @@ Zenith has no analytics, advertising, crash-reporting, or telemetry SDKs. Websit
 
 ### Releasing
 
-Releases are published by GitHub Actions ([`release.yml`](.github/workflows/release.yml)):
+Releases are automatic ([`ci.yml`](.github/workflows/ci.yml), [`release.yml`](.github/workflows/release.yml)):
 
-1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. Add `release-notes/<versionName>.md` (optional; GitHub writes notes from commits otherwise).
-3. Merge to `master`. The workflow tests, builds, signs and publishes `v<versionName>` with both APKs. If that version is already released, it does nothing.
+1. Open a pull request. The unit tests run, and if they pass, the PR merges itself.
+2. The merge publishes a signed release with both APKs.
+   - **Version:** the patch number bumps automatically (1.7.2 → 1.7.3). To jump further, raise `appVersionName` in `app/build.gradle.kts`.
+   - **Version code:** derived from the name (`major*10000 + minor*100 + patch`).
+3. Release notes come from `release-notes/<version>.md` if present. Otherwise they're written from the merged pull requests. Either way the app shows them once after updating ("What's new").
 
 Signing needs two repository secrets: `SIGNING_KEYSTORE_BASE64` (the keystore, base64-encoded) and `SIGNING_KEYSTORE_PASSWORD`.
 

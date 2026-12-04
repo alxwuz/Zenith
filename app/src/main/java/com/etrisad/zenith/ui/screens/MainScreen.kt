@@ -122,6 +122,7 @@ import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.ui.components.UpdateBottomSheet
+import com.etrisad.zenith.ui.components.ChangelogBottomSheet
 import com.etrisad.zenith.ui.components.FeatureInfoSheet
 import com.etrisad.zenith.ui.components.FeatureInfoRegistry
 import androidx.compose.ui.res.stringResource
@@ -437,6 +438,19 @@ fun MainScreen(
     var latestRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var showUpdateSheet by remember { mutableStateOf(false) }
 
+    // After an update, show that version's notes once (bundled from release-notes/, so it works offline).
+    var whatsNew by remember { mutableStateOf<GitHubRelease?>(null) }
+    LaunchedEffect(Unit) {
+        val current = com.etrisad.zenith.BuildConfig.VERSION_CODE
+        val previous = userPreferencesRepository.swapLastSeenVersionCode(current)
+        // 0 means the key is new: an update from an older build if onboarding is done, else a fresh install.
+        val updated = previous in 1 until current ||
+            (previous == 0 && userPreferencesRepository.userPreferencesFlow.first().onboardingStatsCompleted)
+        if (updated) {
+            whatsNew = com.etrisad.zenith.util.WhatsNew.load(context)
+        }
+    }
+
     LaunchedEffect(preferences.checkUpdateOnStart) {
         if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES && preferences.checkUpdateOnStart) {
             val result = updateManager.checkForUpdates()
@@ -554,6 +568,16 @@ fun MainScreen(
                     showOnboardingUpdateSheet = true
                 }
             }
+        )
+    }
+
+    whatsNew?.let { release ->
+        ChangelogBottomSheet(
+            releases = listOf(release),
+            useExpressiveColors = preferences.expressiveColors,
+            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.whatsNew),
+            subtitle = release.name,
+            onDismiss = { whatsNew = null }
         )
     }
 

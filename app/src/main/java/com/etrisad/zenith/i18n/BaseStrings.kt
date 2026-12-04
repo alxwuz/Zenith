@@ -188,6 +188,7 @@ object BaseStrings {
         StringKey.PausePoint.solveMath to "Solve the math problem to continue",
         StringKey.PausePoint.typeSentence to "Type the following sentence correctly",
         StringKey.General.changelogHistory to "Changelog History",
+        StringKey.General.whatsNew to "What's new",
         StringKey.General.historyTitle to "History",
         StringKey.General.screenTimeStreak to "Screen Time Streak",
         StringKey.General.bestPersonalStreak to "Best Personal Streak",

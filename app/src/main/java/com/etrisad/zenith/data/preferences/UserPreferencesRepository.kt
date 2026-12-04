@@ -330,6 +330,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val DEVELOPER_MODE_ENABLED = booleanPreferencesKey("developer_mode_enabled")
         val PREFER_SYSTEM_USAGE_HISTORY = booleanPreferencesKey("prefer_system_usage_history")
         val ONBOARDING_STATS_COMPLETED = booleanPreferencesKey("onboarding_stats_completed")
+        val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
         val ONBOARDING_UPDATE_COMPLETED = booleanPreferencesKey("onboarding_update_completed")
         val ONBOARDING_GUIDE_CHAPTERS = stringSetPreferencesKey("onboarding_guide_chapters")
         val ONBOARDING_GUIDE_SKIPPED = stringSetPreferencesKey("onboarding_guide_skipped")
@@ -1996,6 +1997,16 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
 
     suspend fun setPreferSystemUsageHistory(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.PREFER_SYSTEM_USAGE_HISTORY] = enabled }
+    }
+
+    /** Records [versionCode] as seen and returns the previously seen one (0 if never recorded). */
+    suspend fun swapLastSeenVersionCode(versionCode: Int): Int {
+        var previous = 0
+        context.dataStore.edit { preferences ->
+            previous = preferences[PreferencesKeys.LAST_SEEN_VERSION_CODE] ?: 0
+            preferences[PreferencesKeys.LAST_SEEN_VERSION_CODE] = versionCode
+        }
+        return previous
     }
 
     suspend fun setOnboardingStatsCompleted(completed: Boolean) {

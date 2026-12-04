@@ -1886,18 +1886,11 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         const val GRACE_PERIOD_EDIT_COOLDOWN_MILLIS = 7 * 24 * 60 * 60 * 1000L
     }
 
-    fun getGracePeriodDurationMinutes(start: String, end: String): Int {
-        return try {
-            val s = start.split(":").let { it[0].toInt() * 60 + it[1].toInt() }
-            val e = end.split(":").let { it[0].toInt() * 60 + it[1].toInt() }
-            if (e > s) e - s else (24 * 60 - s) + e
-        } catch (_: Exception) { 0 }
-    }
+    fun getGracePeriodDurationMinutes(start: String, end: String): Int =
+        com.etrisad.zenith.util.GracePeriodWindow.durationMinutes(start, end)
 
-    fun isGracePeriodDurationValid(start: String, end: String): Boolean {
-        val dur = getGracePeriodDurationMinutes(start, end)
-        return dur in 1..GRACE_PERIOD_MAX_DURATION_MINUTES
-    }
+    fun isGracePeriodDurationValid(start: String, end: String): Boolean =
+        com.etrisad.zenith.util.GracePeriodWindow.isValid(start, end, GRACE_PERIOD_MAX_DURATION_MINUTES)
 
     suspend fun isGracePeriodEditAllowed(): Boolean {
         val preferences = context.dataStore.data.first()
@@ -1923,23 +1916,34 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.GRACE_PERIOD_EDIT_LOCK_ENABLED] = enabled }
     }
 
-    suspend fun setGracePeriodStartTime(time: String): Boolean {
-        if (!isGracePeriodEditAllowed()) return false
-        val endTime = context.dataStore.data.first()[PreferencesKeys.GRACE_PERIOD_END_TIME] ?: "13:00"
-        if (!isGracePeriodDurationValid(time, endTime)) return false
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.GRACE_PERIOD_START_TIME] = time
-            preferences[PreferencesKeys.GRACE_PERIOD_LAST_EDIT_TIMESTAMP] = System.currentTimeMillis()
+    /** Sets the start time; the end time follows if the window would otherwise be invalid. */
+    suspend fun setGracePeriodStartTime(time: String): Boolean =
+        updateGracePeriodWindow { start, end ->
+            com.etrisad.zenith.util.GracePeriodWindow.withStart(time, start, end, GRACE_PERIOD_MAX_DURATION_MINUTES)
         }
-        return true
-    }
 
-    suspend fun setGracePeriodEndTime(time: String): Boolean {
+    /** Sets the end time; the start time follows if the window would otherwise be invalid. */
+    suspend fun setGracePeriodEndTime(time: String): Boolean =
+        updateGracePeriodWindow { start, end ->
+            com.etrisad.zenith.util.GracePeriodWindow.withEnd(time, start, end, GRACE_PERIOD_MAX_DURATION_MINUTES)
+        }
+
+    private suspend fun updateGracePeriodWindow(
+        compute: (start: String, end: String) -> Pair<String, String>?
+    ): Boolean {
         if (!isGracePeriodEditAllowed()) return false
-        val startTime = context.dataStore.data.first()[PreferencesKeys.GRACE_PERIOD_START_TIME] ?: "12:00"
-        if (!isGracePeriodDurationValid(startTime, time)) return false
+        val current = context.dataStore.data.first()
+        val start = current[PreferencesKeys.GRACE_PERIOD_START_TIME] ?: "12:00"
+        val end = current[PreferencesKeys.GRACE_PERIOD_END_TIME] ?: "13:00"
+        val (newStart, newEnd) = compute(start, end) ?: return false
+        if (!isGracePeriodDurationValid(newStart, newEnd)) return false
+        // With the weekly edit lock on, every save starts the lock. Never move the end the user
+        // didn't pick in that case, or they'd be locked into a window they never chose.
+        val lockEnabled = current[PreferencesKeys.GRACE_PERIOD_EDIT_LOCK_ENABLED] ?: false
+        if (lockEnabled && newStart != start && newEnd != end) return false
         context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.GRACE_PERIOD_END_TIME] = time
+            preferences[PreferencesKeys.GRACE_PERIOD_START_TIME] = newStart
+            preferences[PreferencesKeys.GRACE_PERIOD_END_TIME] = newEnd
             preferences[PreferencesKeys.GRACE_PERIOD_LAST_EDIT_TIMESTAMP] = System.currentTimeMillis()
         }
         return true

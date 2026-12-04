@@ -23,4 +23,8 @@ interface ScheduleDao {
 
     @Query("SELECT * FROM schedules WHERE id = :id")
     suspend fun getScheduleById(id: Long): ScheduleEntity?
+
+    /** Daily refill of schedule emergency uses (schedules have no time-based recharge). */
+    @Query("UPDATE schedules SET emergencyUseCount = maxEmergencyUses WHERE emergencyUseCount < maxEmergencyUses")
+    suspend fun refillEmergencyUses()
 }

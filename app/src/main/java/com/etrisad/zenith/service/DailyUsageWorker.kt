@@ -65,6 +65,7 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         if (minutesSinceDayStart in 0..14) {
             try {
                 database.shieldDao().resetDailyRemainingTimes()
+                database.scheduleDao().refillEmergencyUses()
                 val cal = Calendar.getInstance()
                 if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.MONDAY) {
                     database.shieldDao().resetWeeklyRemainingTimes()

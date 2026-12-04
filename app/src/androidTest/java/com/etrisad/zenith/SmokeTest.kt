@@ -84,7 +84,12 @@ class SmokeTest {
                 Thread.sleep(1500)
             }
         }
-        compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("nav_home")).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("nav_home")).fetchSemanticsNodes().isNotEmpty() }
+        } catch (e: Throwable) {
+            check("stuck") // screenshot and texts of what is actually on screen
+            throw AssertionError("Tab bar never appeared. ${problems.joinToString()}", e)
+        }
         check("home")
         openTab("focus"); check("focus")
         openTab("settings"); check("settings")

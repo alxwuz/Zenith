@@ -1914,6 +1914,7 @@ fun MainScreen(
                                             },
                                             label = { Text(screen.title) },
                                             selected = selected,
+                                            modifier = Modifier.testTag("nav_${screen.route}"),
                                             onClick = {
                                                 if (currentDestination?.route != screen.route) {
                                                     navController.navigate(screen.route) {

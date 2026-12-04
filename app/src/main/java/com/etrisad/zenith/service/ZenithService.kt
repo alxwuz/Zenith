@@ -81,6 +81,7 @@ class ZenithService : AccessibilityService() {
     private var monitoringJob: kotlinx.coroutines.Job? = null
     private var deferredRecheckJob: kotlinx.coroutines.Job? = null
     private var bypassCheckRunnable: Runnable? = null
+    private var bypassRecheckAttempts = 0
     private val websiteUrlTracker = WebsiteUrlTracker(this)
     private val websiteBlocker = WebsiteBlocker()
     private val redirectShield = RedirectShieldController()
@@ -103,6 +104,8 @@ class ZenithService : AccessibilityService() {
     private val periodUsageCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     companion object {
+        private const val BYPASS_RECHECK_INTERVAL_MS = 800L
+        private const val BYPASS_RECHECK_MAX_ATTEMPTS = 15 // about 12s of waiting for the gesture to end
         var isServiceRunning = false
             set(value) { field = value; AppStateHolder.isAccessibilityServiceRunning.value = value }
         @Volatile
@@ -1027,13 +1030,22 @@ class ZenithService : AccessibilityService() {
             }
             val bypassedPkg = currentApp
             bypassCheckRunnable?.let { mainHandler.removeCallbacks(it) }
+            bypassRecheckAttempts = 0
             bypassCheckRunnable = Runnable {
                 if (SharedMonitoringState.accessibilityLimitedMode) return@Runnable
                 if (!AppStateHolder.isScreenOn.value) {
                     return@Runnable
                 }
                 val actualPkg = rootInActiveWindow?.packageName?.toString() ?: return@Runnable
-                if (actualPkg == packageName || actualPkg == bypassedPkg) return@Runnable
+                if (actualPkg == bypassedPkg) {
+                    // Still on the launcher or system UI, e.g. the gesture bar is being held. Keep looking
+                    // for a while: letting go puts the app back without any new window event.
+                    if (++bypassRecheckAttempts <= BYPASS_RECHECK_MAX_ATTEMPTS) {
+                        mainHandler.postDelayed(bypassCheckRunnable!!, BYPASS_RECHECK_INTERVAL_MS)
+                    }
+                    return@Runnable
+                }
+                if (actualPkg == packageName) return@Runnable
                 if (InterceptOverlayManager.isShowingFor(actualPkg)) return@Runnable
                 if (shouldBypassBlocking(actualPkg)) return@Runnable
                 // Re-check whatever app is really in front after a launcher/system UI transition,
@@ -1052,7 +1064,7 @@ class ZenithService : AccessibilityService() {
                 AppStateHolder.foregroundApp.value = actualPkg
                 packageChangeFlow.tryEmit(actualPkg)
             }
-            mainHandler.postDelayed(bypassCheckRunnable!!, 800)
+            mainHandler.postDelayed(bypassCheckRunnable!!, BYPASS_RECHECK_INTERVAL_MS)
             if (WebsiteRepository.isKnownBrowser(currentApp)) {
                 restoreWebsiteHUD()
             }

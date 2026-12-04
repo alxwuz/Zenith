@@ -5,11 +5,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
@@ -78,11 +79,12 @@ class SmokeTest {
         Thread.sleep(3000)
         check("start")
         repeat(3) {
-            if (compose.onAllNodes(hasTestTag("nav_home")).fetchSemanticsNodes().isEmpty()) {
-                runCatching { Espresso.pressBack() }
-                Thread.sleep(1000)
+            if (compose.onAllNodes(hasText("Close for now")).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithText("Close for now").performClick()
+                Thread.sleep(1500)
             }
         }
+        compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("nav_home")).fetchSemanticsNodes().isNotEmpty() }
         check("home")
         openTab("focus"); check("focus")
         openTab("settings"); check("settings")

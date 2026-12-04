@@ -1,6 +1,6 @@
 name: CI
 
-# Runs the unit tests on every pull request; PRs from this repo then merge themselves and release.
+# Runs the unit tests and an emulator smoke test on every pull request; PRs from this repo then merge themselves and release.
 on:
   pull_request:
     branches: [master]
@@ -18,10 +18,49 @@ jobs:
       - name: Unit tests
         run: bash ./gradlew testFullDebugUnitTest --no-configuration-cache
 
+  # Opens the app on an emulator, walks the main tabs and fails on a crash or raw translation keys.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            ./gradlew connectedFullDebugAndroidTest --no-configuration-cache || touch android-failed
+            mkdir -p app-screens
+            adb pull /sdcard/zenith-screens/. app-screens/ || true
+      - name: Upload screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-screens
+          path: |
+            app-screens
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results
+          if-no-files-found: ignore
+      - name: Fail if the tests failed
+        run: test ! -f android-failed
+
   # Merges a passing PR from this repository, then starts the release (a merge made with the
   # workflow token doesn't trigger other workflows by itself). PRs from forks are never merged.
   automerge:
-    needs: test
+    needs: [test, android]
     if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     permissions:

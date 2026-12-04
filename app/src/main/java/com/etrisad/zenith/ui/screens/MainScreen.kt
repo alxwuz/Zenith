@@ -48,6 +48,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -1891,6 +1892,7 @@ fun MainScreen(
                                                     unselectedTextColor = Color.Transparent
                                                 ),
                                                 modifier = Modifier
+                                                    .testTag("nav_${screen.route}")
                                                     .padding(horizontal = 4.dp)
                                                     .fillMaxHeight()
                                             )

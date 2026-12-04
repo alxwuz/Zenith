@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import com.etrisad.zenith.data.preferences.ForegroundNotificationStatusMode
 import com.etrisad.zenith.data.preferences.MindfulGatewayDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
@@ -260,7 +259,7 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.entryControl))
 
-        Box(modifier = Modifier.onboardingAnchor("features.mindful_gateway")) {
+        Box(modifier = Modifier) {
             SettingsToggle(
                 title = strings.t(F.mindfulGateway),
                 description = strings.t(F.mindfulGatewayDesc),
@@ -382,7 +381,7 @@ fun FeaturesSettings(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier.onboardingAnchor("features.grace_period")) {
+        Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.gracePeriod),
                 summary = strings.t(F.gracePeriodDesc),
@@ -393,7 +392,7 @@ fun FeaturesSettings(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier.onboardingAnchor("features.eye_care")) {
+        Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.eyeCare),
                 summary = strings.t(F.eyeCareDesc, preferences.eyeCareWorkMinutes),
@@ -404,7 +403,7 @@ fun FeaturesSettings(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier.onboardingAnchor("features.pomodoro")) {
+        Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.pomodoro),
                 summary = strings.t(F.pomodoroDesc),
@@ -415,7 +414,7 @@ fun FeaturesSettings(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier.onboardingAnchor("features.lockdown")) {
+        Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.lockdown),
                 summary = if (preferences.lockdownEnabled && preferences.isInLockdown()) strings.t(F.lockdownRestricted)
@@ -429,7 +428,7 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.shortVideo))
 
-        Box(modifier = Modifier.onboardingAnchor("features.reels_shield")) {
+        Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.reelsShield),
                 summary = if (preferences.reelsShieldEnabled) {
@@ -472,7 +471,7 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.pausePointSection))
 
-        Box(modifier = Modifier.onboardingAnchor("features.pause_point")) {
+        Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.pausePoint),
                 summary = if (preferences.pausePointEnabled) {
@@ -499,7 +498,7 @@ fun FeaturesSettings(
         )
 
         Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier.onboardingAnchor("features.early_kick")) {
+        Box(modifier = Modifier) {
             SettingsToggle(
                 title = strings.t(F.earlyKick),
                 description = strings.t(F.earlyKickDesc),
@@ -523,7 +522,7 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.website))
 
-        Box(modifier = Modifier.onboardingAnchor("features.website_tracking")) {
+        Box(modifier = Modifier) {
             SettingsToggle(
                 title = strings.t(F.autoTrackWebsites),
                 description = strings.t(F.autoTrackWebsitesDesc),
@@ -692,7 +691,7 @@ fun HUDAppearanceSettings(
                 Icon(Icons.Outlined.PhotoSizeSelectLarge, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.sizeLocalsizeToint),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.sizeLocalsizeToint, localSize.toInt()),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -712,7 +711,7 @@ fun HUDAppearanceSettings(
                 Icon(Icons.Outlined.Contrast, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.opacityLocalopacityToint),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.opacityLocalopacityToint, localOpacity.toInt()),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally)

@@ -1399,7 +1399,7 @@ fun LimitReachedContent(
         }
 
         Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usesLimitReachedNrefresh),
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usesLimitReachedNrefresh, countdownText),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.error,
             fontWeight = FontWeight.Bold,
@@ -1432,7 +1432,7 @@ fun IncentiveBonusUseSection(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalsProgressPercentage),
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalsProgressPercentage, percentage),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,

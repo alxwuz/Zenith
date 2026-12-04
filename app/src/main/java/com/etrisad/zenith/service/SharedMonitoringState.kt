@@ -134,6 +134,16 @@ object SharedMonitoringState {
 
     fun isFinancialApp(packageName: String): Boolean =
         packageName in FINANCIAL_APPS
+
+    /**
+     * True for home-screen apps: known launchers, plus a name-based fallback for launchers the
+     * package query missed (e.g. before the launcher cache is populated).
+     */
+    fun isLauncherPackage(packageName: String): Boolean =
+        packageName in launcherPackages ||
+            packageName == defaultLauncherPackage ||
+            packageName.contains("launcher", ignoreCase = true) ||
+            packageName.contains("home", ignoreCase = true)
     fun isPrivatePackage(packageName: String): Boolean =
         packageName.isNotEmpty() && packageName in privatePackages
 

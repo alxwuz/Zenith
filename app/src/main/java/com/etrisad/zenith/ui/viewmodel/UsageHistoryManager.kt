@@ -67,29 +67,9 @@ class UsageHistoryManager(
     var dayStartHour: Int = 0
     var dayStartMinute: Int = 0
 
-    private var launcherAppsCache: Set<String>? = null
-    private var launcherPackageCache: String? = null
-    private var lastLauncherCheck = 0L
-
     suspend fun getLauncherInfo(): Pair<Set<String>, String?> = withContext(Dispatchers.IO) {
-        val now = System.currentTimeMillis()
-        val cachedApps = launcherAppsCache
-        if (cachedApps != null && now - lastLauncherCheck < 120000) {
-            return@withContext cachedApps to launcherPackageCache
-        }
-        val pm = context.packageManager
-        val apps = pm.queryIntentActivities(
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-        ).map { it.activityInfo.packageName }.toSet()
-
-        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val lPkg = pm.resolveActivity(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)
-            ?.activityInfo?.packageName
-
-        launcherAppsCache = apps
-        launcherPackageCache = lPkg
-        lastLauncherCheck = now
-        apps to lPkg
+        val info = com.etrisad.zenith.util.LauncherAppsRegistry.get(context)
+        info.launchableApps to info.defaultHomePackage
     }
 
     private var midnightCacheTime = 0L

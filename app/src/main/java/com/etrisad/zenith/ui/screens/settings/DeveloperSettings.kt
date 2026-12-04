@@ -32,7 +32,6 @@ import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.ZenithButton
-import com.etrisad.zenith.ui.screens.profile.levelForXp
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.focus.AppPickerBottomSheet
@@ -59,18 +58,14 @@ fun DeveloperSettings(
     onTriggerOnboardingPermissions: () -> Unit,
     onTriggerOnboardingStats: () -> Unit,
     onTriggerOnboardingUpdate: () -> Unit,
-    onResetOnboardingGuide: () -> Unit = {},
     onResetBedtimeStreak: () -> Unit,
     onResetStreakRecovery: () -> Unit,
     onUpdateAppStreak: (String, Int) -> Unit,
     onUpdateGlobalScreenTime: (Long) -> Unit,
     onUpdateAppScreenTime: (String, Long) -> Unit,
-    onUpdateProfileLevel: (Int) -> Unit = {},
-    onResetXpDebug: () -> Unit = {},
     onTestUsageGlimpse: () -> Unit,
     onTestGoalCallerDelayed: () -> Unit,
     onTestAlarmOverlay: () -> Unit,
-    onTestAchievementBanner: () -> Unit = {},
     onShowDbLogViewer: () -> Unit = {},
     onShowOverlayLogViewer: () -> Unit = {},
     onSetRecapDebugForce: (Boolean) -> Unit = {},
@@ -79,7 +74,6 @@ fun DeveloperSettings(
     var showAppPickerForStreak by remember { mutableStateOf(false) }
     var showAppPickerForUsage by remember { mutableStateOf(false) }
     var showGlobalUsageDialog by remember { mutableStateOf(false) }
-    var showProfileLevelDialog by remember { mutableStateOf(false) }
 
     var selectedAppInfo by remember { mutableStateOf<AppInfo?>(null) }
     var showStreakEditSheet by remember { mutableStateOf(false) }
@@ -119,28 +113,8 @@ fun DeveloperSettings(
                 summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.overrideAppUsage),
                 onClick = { showAppPickerForUsage = true },
                 icon = Icons.Outlined.Smartphone,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-            SettingsActionItem(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editProfileLevel),
-                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.levelJump, levelForXp(preferences.userXpTotal), preferences.userXpTotal),
-                onClick = { showProfileLevelDialog = true },
-                icon = Icons.Outlined.EmojiEvents,
-                shape = if (preferences.userXpDebugBase >= 0L) RoundedCornerShape(8.dp)
-                else RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-            )
-            if (preferences.userXpDebugBase >= 0L) {
-                Spacer(modifier = Modifier.height(4.dp))
-                SettingsActionItem(
-                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetXpDebugOverride),
-                    summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.restorePreDebugXp, preferences.userXpDebugBase),
-                    onClick = onResetXpDebug,
-                    icon = Icons.Outlined.RestartAlt,
-                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                )
-            }
 
             Spacer(modifier = Modifier.height(16.dp))
             PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.databaseData))
@@ -244,15 +218,6 @@ fun DeveloperSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetGuidedPath),
-                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.clearChapterProgress),
-                onClick = onResetOnboardingGuide,
-                icon = Icons.Outlined.Explore,
-                shape = RoundedCornerShape(8.dp)
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-            SettingsActionItem(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetBedtimeStreakTitle),
                 summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetBedtimeStreak),
                 onClick = onResetBedtimeStreak,
@@ -320,15 +285,6 @@ fun DeveloperSettings(
                 summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.showUsageGlimpse),
                 onClick = onTestUsageGlimpse,
                 icon = Icons.Outlined.Visibility,
-                shape = RoundedCornerShape(8.dp)
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-            SettingsActionItem(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testAchievementBanner),
-                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.queueFakeUnlock),
-                onClick = onTestAchievementBanner,
-                icon = Icons.Outlined.EmojiEvents,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -664,21 +620,6 @@ fun DeveloperSettings(
         )
     }
 
-    if (showProfileLevelDialog) {
-        val currentLevel = levelForXp(preferences.userXpTotal)
-        EditValueBottomSheet(
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editProfileLevel),
-            currentValueLabel = "Current",
-            currentValue = "Level $currentLevel (${preferences.userXpTotal} XP)",
-            inputValueLabel = "New Level",
-            initialValue = currentLevel.toString(),
-            onDismiss = { showProfileLevelDialog = false },
-            onConfirm = { newValue ->
-                onUpdateProfileLevel((newValue.toIntOrNull() ?: currentLevel).coerceAtLeast(1))
-                showProfileLevelDialog = false
-            }
-        )
-    }
 
     if (showAppUsageEditSheet && selectedAppInfo != null) {
         val context = LocalContext.current

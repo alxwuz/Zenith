@@ -67,12 +67,8 @@ class GracePeriodViewModel(
                 _editError.value = "Grace Period settings are edit-locked (one change per week). ${getCooldownText(prefs)}"
                 return@launch
             }
-            if (!userPreferencesRepository.isGracePeriodDurationValid(time, prefs.gracePeriodEndTime)) {
-                _editError.value = "Grace period cannot exceed ${UserPreferencesRepository.GRACE_PERIOD_MAX_DURATION_MINUTES / 60} hours"
-                return@launch
-            }
             val ok = userPreferencesRepository.setGracePeriodStartTime(time)
-            if (!ok) _editError.value = "Failed to update grace period"
+            if (!ok) _editError.value = windowErrorMessage(prefs, time, prefs.gracePeriodEndTime)
         }
     }
 
@@ -84,14 +80,18 @@ class GracePeriodViewModel(
                 _editError.value = "Grace Period settings are edit-locked (one change per week). ${getCooldownText(prefs)}"
                 return@launch
             }
-            if (!userPreferencesRepository.isGracePeriodDurationValid(prefs.gracePeriodStartTime, time)) {
-                _editError.value = "Grace period cannot exceed ${UserPreferencesRepository.GRACE_PERIOD_MAX_DURATION_MINUTES / 60} hours"
-                return@launch
-            }
             val ok = userPreferencesRepository.setGracePeriodEndTime(time)
-            if (!ok) _editError.value = "Failed to update grace period"
+            if (!ok) _editError.value = windowErrorMessage(prefs, prefs.gracePeriodStartTime, time)
         }
     }
+
+    private fun windowErrorMessage(prefs: UserPreferences, start: String, end: String): String =
+        if (prefs.gracePeriodEditLockEnabled && !userPreferencesRepository.isGracePeriodDurationValid(start, end)) {
+            "With the weekly edit lock on, pick a window up to " +
+                "${UserPreferencesRepository.GRACE_PERIOD_MAX_DURATION_MINUTES / 60} hours long that keeps the other time"
+        } else {
+            "Failed to update grace period"
+        }
 
     fun setGracePeriodDays(days: Set<Int>) {
         viewModelScope.launch {

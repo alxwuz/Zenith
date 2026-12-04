@@ -19,8 +19,8 @@ android {
         applicationId = "com.etrisad.zenith"
         minSdk = 30
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.6.5"
+        versionCode = 21
+        versionName = "1.6.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -66,6 +66,9 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -133,6 +136,9 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.core)
     testImplementation(libs.androidx.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -229,4 +235,13 @@ tasks.configureEach {
             DexTrackingHostPatcher().patchOutputs(outputs.files.files, requiresDex)
         }
     }
+}
+
+// Screenshot tests render real composables under Robolectric; they are slow, so they only run
+// when asked for: ./gradlew testFullDebugUnitTest -Pscreenshots --tests '*ScreenshotTest'
+tasks.withType<Test>().configureEach {
+    if (!project.hasProperty("screenshots")) exclude("**/*ScreenshotTest*")
+    systemProperty("screenshot.dir", rootProject.layout.buildDirectory.dir("screenshots").get().asFile.path)
+    systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+    (project.findProperty("robolectricRepo") as String?)?.let { systemProperty("robolectric.dependency.repo.url", it) }
 }

@@ -94,8 +94,6 @@ fun ZenithHeader(
         currentRoute?.startsWith("app_detail") == true ||
         currentRoute?.startsWith("category_detail") == true ||
         currentRoute == Screen.Profile.route ||
-        currentRoute == Screen.Achievements.route ||
-        currentRoute == Screen.Level.route ||
         currentRoute == Screen.Recap.route
 
     val sideSlotWidth = 68.dp
@@ -191,8 +189,6 @@ fun ZenithHeader(
                 currentRoute == Screen.Pomodoro.route -> "Pomodoro"
                 currentRoute == Screen.PausePoint.route -> "Pause Point"
         currentRoute == Screen.Profile.route -> "Profile"
-        currentRoute == Screen.Achievements.route -> "Achievements"
-        currentRoute == Screen.Level.route -> "Level"
                 currentRoute == Screen.Recap.route -> "Recap"
                 currentRoute?.startsWith("pause_point_type") == true ->
                     pausePointTypeName?.ifEmpty { null } ?: "Pause Point"
@@ -256,7 +252,7 @@ fun ZenithHeader(
                                 else -> "Zenith"
                             },
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = if (currentStage == 2) FontWeight.ExtraBold else FontWeight.Bold,
+                            fontWeight = if (currentStage == 2) FontWeight.Medium else FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                             maxLines = 1
@@ -270,7 +266,7 @@ fun ZenithHeader(
                         Text(
                             text = state,
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
                             maxLines = 1

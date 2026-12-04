@@ -23,9 +23,6 @@ class UsageSyncManager(
         private val syncMutex = Mutex()
         @Volatile
         private var cachedLastSyncTimestamp = 0L
-        private var cachedLauncherPackage: String? = null
-        private var cachedLauncherApps: Set<String>? = null
-        private var lastLauncherRefresh = 0L
     }
 
     private val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
@@ -44,18 +41,9 @@ class UsageSyncManager(
 
         val pm = context.packageManager
         
-        if (currentTime - lastLauncherRefresh > 3600000L || cachedLauncherApps == null) {
-            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            cachedLauncherPackage = pm.resolveActivity(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)
-                ?.activityInfo?.packageName
-            cachedLauncherApps = pm.queryIntentActivities(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-            )?.map { it.activityInfo.packageName }?.toSet() ?: emptySet()
-            lastLauncherRefresh = currentTime
-        }
-
-        val launcherPackage = cachedLauncherPackage
-        val launcherApps = cachedLauncherApps ?: emptySet()
+        val launcherInfo = com.etrisad.zenith.util.LauncherAppsRegistry.get(context)
+        val launcherPackage = launcherInfo.defaultHomePackage
+        val launcherApps = launcherInfo.launchableApps
         val prefs = preferencesRepository.userPreferencesFlow.first()
         val excludedFromTracking = prefs.excludedFromTrackingPackages + prefs.privatePackages
         val excludePackages = setOfNotNull(context.packageName, launcherPackage) + excludedFromTracking

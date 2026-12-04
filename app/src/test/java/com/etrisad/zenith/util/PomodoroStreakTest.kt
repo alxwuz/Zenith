@@ -66,24 +66,4 @@ class PomodoroStreakTest {
         assertEquals(1, PomodoroStreak.daysUntilCap(29))
         assertEquals(0, PomodoroStreak.daysUntilCap(30))
     }
-
-    @Test
-    fun `streak applies to the XP left after the relaxed reduction`() {
-        assertEquals(50, PomodoroXp.xpForSession(25, relaxedMode = false, streakDays = 0))
-        assertEquals(51, PomodoroXp.xpForSession(25, relaxedMode = false, streakDays = 1))
-        assertEquals(65, PomodoroXp.xpForSession(25, relaxedMode = false, streakDays = 30))
-        assertEquals(49, PomodoroXp.xpForSession(25, relaxedMode = true, streakDays = 0))
-        assertEquals(64, PomodoroXp.xpForSession(25, relaxedMode = true, streakDays = 30))
-        assertEquals(260, PomodoroXp.totalXpForPlan(25, 4, relaxedMode = false, streakDays = 30))
-    }
-
-    @Test
-    fun `reward never shrinks as the streak grows`() {
-        var previous = 0
-        (0..40).forEach { streak ->
-            val xp = PomodoroXp.xpForSession(25, relaxedMode = true, streakDays = streak)
-            assertTrue("XP dropped at streak $streak", xp >= previous)
-            previous = xp
-        }
-    }
 }

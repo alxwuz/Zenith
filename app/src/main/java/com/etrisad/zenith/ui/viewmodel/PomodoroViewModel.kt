@@ -10,7 +10,6 @@ import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.PomodoroNotificationHelper
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.service.ZenithNotificationListener
-import com.etrisad.zenith.util.PomodoroXp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -395,15 +394,7 @@ class PomodoroViewModel(
                     focusMillis = focusMillis,
                     sessionNumber = sessionNumber
                 )
-                val streakDays = userPreferencesRepository.recordPomodoroStreak(dateStr)
-                userPreferencesRepository.awardPomodoroXp(
-                    todayDate = dateStr,
-                    xp = PomodoroXp.xpForSession(
-                        focusMinutes = prefs.pomodoroSessionDurationMinutes,
-                        relaxedMode = prefs.pomodoroRelaxedMode,
-                        streakDays = streakDays
-                    )
-                )
+                userPreferencesRepository.recordPomodoroStreak(dateStr)
             } catch (_: Exception) {
             }
         }

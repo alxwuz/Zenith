@@ -577,7 +577,7 @@ class FocusViewModel(
                     endTime = endTime,
                     mode = mode,
                     interceptNotifications = interceptNotifications,
-                    emergencyUseCount = editing.emergencyUseCount,
+                    emergencyUseCount = editing.emergencyUseCount.coerceAtMost(maxEmergencyUses),
                     maxEmergencyUses = maxEmergencyUses,
                     linkedGoalPackageName = linkedGoalPackageName,
                     activeDays = activeDays
@@ -590,7 +590,8 @@ class FocusViewModel(
                     endTime = endTime,
                     mode = mode,
                     interceptNotifications = interceptNotifications,
-                    emergencyUseCount = 0,
+                    // emergencyUseCount is uses *remaining*; new schedules start full (#128).
+                    emergencyUseCount = maxEmergencyUses,
                     maxEmergencyUses = maxEmergencyUses,
                     linkedGoalPackageName = linkedGoalPackageName,
                     activeDays = activeDays

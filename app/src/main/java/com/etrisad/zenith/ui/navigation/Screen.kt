@@ -137,16 +137,6 @@ sealed class Screen(
 
     object Recap :
         Screen("recap", "Recap", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
-
-    object Achievements :
-        Screen("achievements?highlightId={highlightId}", "Achievements", Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents) {
-        fun createRoute(highlightId: String? = null) =
-            if (highlightId.isNullOrBlank()) "achievements"
-            else "achievements?highlightId=$highlightId"
-    }
-
-    object Level :
-        Screen("level", "Level", Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents)
 }
 
 val navItems = listOf(

@@ -866,10 +866,7 @@ class OverlayActionHandler(
             if (packageName in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES) return true
             if (SharedMonitoringState.isBlockingExempt(packageName)) return true
             if (isKeyboardApp(packageName)) return true
-            if (SharedMonitoringState.launcherPackages.contains(packageName) ||
-                SharedMonitoringState.defaultLauncherPackage == packageName ||
-                packageName.contains("launcher", ignoreCase = true) ||
-                packageName.contains("home", ignoreCase = true)) return true
+            if (SharedMonitoringState.isLauncherPackage(packageName)) return true
             if (packageName in SharedMonitoringState.restrictedPackages) return false
             if (SharedMonitoringState.isBlacklistMode) return false
             if (SharedMonitoringState.isPomodoroPaused) {
@@ -910,10 +907,7 @@ class OverlayActionHandler(
 
         if (packageName in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES) return true
 
-        if (SharedMonitoringState.launcherPackages.contains(packageName) ||
-            SharedMonitoringState.defaultLauncherPackage == packageName ||
-            packageName.contains("launcher", ignoreCase = true) ||
-            packageName.contains("home", ignoreCase = true)) return true
+        if (SharedMonitoringState.isLauncherPackage(packageName)) return true
 
         if (packageName in SharedMonitoringState.restrictedPackages) return false
 

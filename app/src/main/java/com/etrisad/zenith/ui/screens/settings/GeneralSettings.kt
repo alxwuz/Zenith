@@ -53,8 +53,7 @@ fun GeneralSettings(
     onShowWhitelistSheetChange: (Boolean) -> Unit,
     onShowAppExclusionsSheetChange: (Boolean) -> Unit,
     onOpenPermissions: () -> Unit,
-    permissionsMissing: Boolean = false,
-    onOpenGuidedPath: () -> Unit = {}
+    permissionsMissing: Boolean = false
 ) {
     var showTargetSheet by remember { mutableStateOf(false) }
     var showEmergencyRechargeSheet by remember { mutableStateOf(false) }
@@ -88,15 +87,6 @@ fun GeneralSettings(
                     )
                 }
             } else null
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsActionItem(
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.openPath),
-            summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Onboarding.openPathSummary),
-            onClick = onOpenGuidedPath,
-            icon = Icons.Outlined.Explore,
-            shape = RoundedCornerShape(8.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))

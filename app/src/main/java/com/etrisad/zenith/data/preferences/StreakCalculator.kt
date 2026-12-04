@@ -199,12 +199,8 @@ class StreakCalculator(
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
         val (launcherApps, launcherPackage) = withContext(Dispatchers.IO) {
-            try {
-                val pm = context.packageManager
-                val apps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.activityInfo.packageName }.toSet()
-                val lPkg = pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-                apps to lPkg
-            } catch (_: Exception) { emptySet<String>() to null }
+            val info = com.etrisad.zenith.util.LauncherAppsRegistry.get(context)
+            info.launchableApps to info.defaultHomePackage
         }
 
         val excludePackages = setOfNotNull(context.packageName, launcherPackage) + prefs.excludedFromTrackingPackages + prefs.privatePackages

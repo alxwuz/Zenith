@@ -65,6 +65,7 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         if (minutesSinceDayStart in 0..14) {
             try {
                 database.shieldDao().resetDailyRemainingTimes()
+                database.scheduleDao().refillEmergencyUses()
                 val cal = Calendar.getInstance()
                 if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.MONDAY) {
                     database.shieldDao().resetWeeklyRemainingTimes()
@@ -94,13 +95,9 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val allShields = database.shieldDao().getAllShields().first()
         val finalAppUsages = mutableMapOf<String, Long>()
 
-        val launcherApps = try {
-            pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-                .map { it.activityInfo.packageName }.toSet()
-        } catch (_: Exception) { emptySet() }
-        val launcherPackage = try {
-            pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-        } catch (_: Exception) { null }
+        val launcherInfo = com.etrisad.zenith.util.LauncherAppsRegistry.get(applicationContext)
+        val launcherApps = launcherInfo.launchableApps
+        val launcherPackage = launcherInfo.defaultHomePackage
         val excludePackages = setOfNotNull(applicationContext.packageName, launcherPackage) + prefs.excludedFromTrackingPackages + prefs.privatePackages
 
         val timeSinceMidnight = if (isDateToday) (System.currentTimeMillis() - startTime).coerceAtLeast(0L) else (24 * 60 * 60 * 1000L)

@@ -1,0 +1,134 @@
+package com.etrisad.zenith.ui
+
+import android.app.Application
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.PermissionBottomSheet
+import com.etrisad.zenith.ui.components.ZenithButton
+import com.etrisad.zenith.ui.components.ZenithButtonSize
+import com.etrisad.zenith.ui.screens.settings.PreferenceCategory
+import com.etrisad.zenith.ui.screens.settings.SettingsActionItem
+import com.etrisad.zenith.ui.screens.settings.SettingsToggle
+import com.etrisad.zenith.ui.theme.ZenithTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Renders real composables with the app theme to PNGs (build/screenshots) for a visual check.
+ * Opt-in: ./gradlew testFullDebugUnitTest -Pscreenshots --tests '*ScreenshotTest'
+ */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], application = Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
+class ThemeScreenshotTest(private val dark: Boolean) {
+
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "dark={0}")
+        fun modes() = listOf(arrayOf<Any>(false), arrayOf<Any>(true))
+    }
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val suffix get() = if (dark) "dark" else "light"
+
+    /** Software-draws every attached window (activity + popups/sheets) onto one bitmap. */
+    private fun renderWindows(): Bitmap {
+        val field = Class.forName("android.view.WindowManagerGlobal").getDeclaredField("mViews").apply { isAccessible = true }
+        val global = Class.forName("android.view.WindowManagerGlobal").getMethod("getInstance").invoke(null)
+        @Suppress("UNCHECKED_CAST")
+        val views = (field.get(global) as List<android.view.View>).filter { it.isAttachedToWindow && it.width > 0 }
+        val base = views.first()
+        val bitmap = Bitmap.createBitmap(base.width, base.height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        views.forEach { view ->
+            val loc = IntArray(2).also { view.getLocationOnScreen(it) }
+            canvas.save(); canvas.translate(loc[0].toFloat(), loc[1].toFloat()); view.draw(canvas); canvas.restore()
+        }
+        return bitmap
+    }
+
+    private fun save(name: String, bitmap: Bitmap) {
+        val dir = File(System.getProperty("screenshot.dir") ?: "build/screenshots").apply { mkdirs() }
+        File(dir, "$name-$suffix.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun permissionSheet() {
+        val repo = UserPreferencesRepository(ApplicationProvider.getApplicationContext())
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ZenithTheme(darkTheme = dark) {
+                PermissionBottomSheet(preferencesRepository = repo, onDismissRequest = {}, onAllPermissionsGranted = {})
+            }
+        }
+        // Infinite animations never go idle, so step the clock instead of waiting.
+        compose.mainClock.advanceTimeBy(3_000)
+        save("permission-sheet", renderWindows())
+    }
+
+    @Test
+    fun settingsSample() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ZenithTheme(darkTheme = dark) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("Good evening", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+                    PreferenceCategory(title = "General")
+                    SettingsActionItem(
+                        title = "Permissions", summary = "All required permissions granted", onClick = {},
+                        icon = Icons.Outlined.Security,
+                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                    )
+                    SettingsActionItem(
+                        title = "Daily target", summary = "2 hours of screen time", onClick = {},
+                        icon = Icons.Outlined.Timer, shape = RoundedCornerShape(8.dp)
+                    )
+                    SettingsToggle(
+                        title = "Bedtime", description = "Wind down from 22:30", checked = true, onCheckedChange = {},
+                        icon = Icons.Outlined.Bedtime,
+                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                    )
+                    ZenithButton(
+                        onClick = {}, text = "Start focus", icon = Icons.Outlined.PlayArrow,
+                        size = ZenithButtonSize.Large, fillMaxWidth = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                    )
+                }
+            }
+        }
+        // Infinite animations never go idle, so step the clock instead of waiting.
+        compose.mainClock.advanceTimeBy(3_000)
+        save("settings-sample", renderWindows())
+    }
+}

@@ -1174,10 +1174,7 @@ class AppUsageMonitorService : Service() {
             return
         }
 
-        val isLauncher = SharedMonitoringState.launcherPackages.contains(currentApp) ||
-            currentApp == packageName ||
-            currentApp.contains("launcher", ignoreCase = true) ||
-            currentApp.contains("home", ignoreCase = true)
+        val isLauncher = SharedMonitoringState.isLauncherPackage(currentApp) || currentApp == packageName
         if (isLauncher) {
             WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                 overlayActionHandler.pauseWebsiteSession("zenith-web:$domain")
@@ -1216,9 +1213,7 @@ class AppUsageMonitorService : Service() {
             if (!WebsiteRepository.isKnownBrowser(currentApp)) {
                 WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                     val websitePkg = "zenith-web:$domain"
-                    val isLauncher = SharedMonitoringState.launcherPackages.contains(currentApp) ||
-                        currentApp.contains("launcher", ignoreCase = true) ||
-                        currentApp.contains("home", ignoreCase = true)
+                    val isLauncher = SharedMonitoringState.isLauncherPackage(currentApp)
                     if (isLauncher) {
                         overlayActionHandler.pauseWebsiteSession(websitePkg)
                     } else {
@@ -1248,9 +1243,7 @@ class AppUsageMonitorService : Service() {
         } else {
             WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                 val websitePkg = "zenith-web:$domain"
-                val isLauncher = SharedMonitoringState.launcherPackages.contains(currentApp) ||
-                    currentApp.contains("launcher", ignoreCase = true) ||
-                    currentApp.contains("home", ignoreCase = true)
+                val isLauncher = SharedMonitoringState.isLauncherPackage(currentApp)
                 if (isLauncher) {
                     overlayActionHandler.pauseWebsiteSession(websitePkg)
                 } else {
@@ -1328,10 +1321,7 @@ class AppUsageMonitorService : Service() {
     private suspend fun monitoringTick(currentApp: String) {
         val currentTime = System.currentTimeMillis()
         if (SharedMonitoringState.isPrivatePackage(currentApp)) return
-        val isLauncher = currentApp == packageName ||
-            SharedMonitoringState.launcherPackages.contains(currentApp) ||
-            currentApp.contains("launcher", ignoreCase = true) ||
-            currentApp.contains("home", ignoreCase = true)
+        val isLauncher = currentApp == packageName || SharedMonitoringState.isLauncherPackage(currentApp)
 
         if (isLauncher) {
             WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
@@ -1963,6 +1953,25 @@ class AppUsageMonitorService : Service() {
 
     private val overlayCheckInProgress = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    private var deferredRecheckJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Re-runs the shield check once a kick/close/hide suppression window has passed, if the app
+     * is still in front. Without this, reopening an app right after its limit overlay closed
+     * left it unblocked until the next foreground change.
+     */
+    private fun scheduleDeferredShieldRecheck(targetPackageName: String, delayMs: Long) {
+        deferredRecheckJob?.cancel()
+        deferredRecheckJob = serviceScope.launch {
+            delay(delayMs + ShieldEnforcementPolicy.RECHECK_MARGIN_MS)
+            if (!AppStateHolder.isScreenOn.value) return@launch
+            val foreground = getForegroundApp() ?: lastForegroundApp
+            if (foreground != targetPackageName) return@launch
+            if (InterceptOverlayManager.isShowingFor(targetPackageName)) return@launch
+            checkIfAppIsShielded(targetPackageName)
+        }
+    }
+
     private suspend fun checkIfAppIsShielded(targetPackageName: String) {
         if (!overlayCheckInProgress.compareAndSet(false, true)) {
             ShieldLatencyTracker.onCheckSkipped(targetPackageName, "check-in-progress")
@@ -1997,9 +2006,11 @@ class AppUsageMonitorService : Service() {
 
         if (InterceptOverlayManager.isShowing && InterceptOverlayManager.currentPackage == actualTargetPackage) return
 
-        if (actualTargetPackage == InterceptOverlayManager.lastKickedPackage && System.currentTimeMillis() - InterceptOverlayManager.lastKickTime < 500) return
-        if (actualTargetPackage == InterceptOverlayManager.lastClosedPackage && System.currentTimeMillis() - InterceptOverlayManager.lastClosedTime < 2000) return
-        if (actualTargetPackage == InterceptOverlayManager.lastHiddenPackage && System.currentTimeMillis() - InterceptOverlayManager.lastHiddenTime < 2000) return
+        val suppressedForMs = InterceptOverlayManager.suppressionRemainingMs(actualTargetPackage)
+        if (suppressedForMs > 0L) {
+            scheduleDeferredShieldRecheck(targetPackageName, suppressedForMs)
+            return
+        }
 
         val currentForeground = getForegroundApp() ?: lastForegroundApp
         if (!isWebsite && actualTargetPackage != currentForeground && actualTargetPackage != lastForegroundApp) return
@@ -2232,18 +2243,10 @@ class AppUsageMonitorService : Service() {
 
     private fun refreshLauncherCache() {
         try {
-            val pm = packageManager
-            SharedMonitoringState.launcherAppsCache = pm.queryIntentActivities(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-            ).map { it.activityInfo.packageName }.toSet()
-
-            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            val launchers = pm.queryIntentActivities(launcherIntent, PackageManager.MATCH_ALL)
-            SharedMonitoringState.launcherPackages = launchers.map { it.activityInfo.packageName }.toSet()
-
-            SharedMonitoringState.defaultLauncherPackage = pm.resolveActivity(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)
-                ?.activityInfo?.packageName
-
+            val apps = com.etrisad.zenith.util.LauncherAppsRegistry.get(this)
+            SharedMonitoringState.launcherAppsCache = apps.launchableApps
+            SharedMonitoringState.launcherPackages = apps.homePackages
+            SharedMonitoringState.defaultLauncherPackage = apps.defaultHomePackage
             val currentTime = System.currentTimeMillis()
             SharedMonitoringState.lastLauncherAppsRefreshTime = currentTime
             lastLauncherRefreshTime = currentTime

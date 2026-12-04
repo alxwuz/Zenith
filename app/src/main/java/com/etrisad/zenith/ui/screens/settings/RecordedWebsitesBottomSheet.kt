@@ -157,7 +157,7 @@ fun RecordedWebsitesBottomSheet(
                                     IconButton(onClick = { onDelete(domain) }) {
                                         Icon(
                                             imageVector = Icons.Outlined.Delete,
-                                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.removeDomain),
+                                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.removeDomain, domain),
                                             tint = MaterialTheme.colorScheme.error
                                         )
                                     }

@@ -716,7 +716,7 @@ fun CategoryBreakdownCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categorizedcountOfVisibleappcountApps),
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categorizedcountOfVisibleappcountApps, categorizedCount, visibleAppCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

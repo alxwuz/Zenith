@@ -128,8 +128,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.flow.MutableStateFlow
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingScroll
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
@@ -225,9 +223,6 @@ fun ProfileScreen(
     preferencesRepository: UserPreferencesRepository,
     innerPadding: PaddingValues,
     onAppClick: (AppClickTarget) -> Unit,
-    onSeeAllAchievements: () -> Unit = {},
-    onOpenLevel: () -> Unit = {},
-    onOpenGuidedPathHub: () -> Unit = {},
     onOpenRecap: () -> Unit = {}
 ) {
     val state by profileViewModel.uiState.collectAsState()
@@ -252,7 +247,6 @@ fun ProfileScreen(
     var isSharing by remember { mutableStateOf(false) }
     var showExportRatioSheet by remember { mutableStateOf(false) }
     var isEditing by rememberSaveable { mutableStateOf(false) }
-    var selectedAchId by remember { mutableStateOf<String?>(null) }
     var installedPackages by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingLifetimeRemoval by remember { mutableStateOf<LifetimeApp?>(null) }
     LaunchedEffect(Unit) {
@@ -299,33 +293,18 @@ fun ProfileScreen(
         }
     }
 
-    val explorer = remember(state.achievements) {
-        state.achievements.filter { it.def.category == AchievementCategory.EXPLORER }
-    }
-    val accumulation = remember(state.achievements) {
-        state.achievements.filter { it.def.category == AchievementCategory.ACCUMULATION }
-    }
-    val symbolCounts = remember(state.achievements) {
-        countTierSymbols(state.achievements)
-    }
-
-    val guideListState = rememberLazyListState()
-    val guideScrollHub = LocalOnboardingScroll.current
-    val guideTopOffsetPx = with(LocalDensity.current) {
-        (innerPadding.calculateTopPadding() + 24.dp).roundToPx()
-    }
+    val listState = rememberLazyListState()
 
     var hasStaggered by rememberSaveable { mutableStateOf(false) }
     var staggerStage by rememberSaveable { mutableIntStateOf(0) }
 
-    val equippedHeroShapeDef = remember(preferences.userHeroShape, state.level) {
-        HERO_SHAPES.find { it.id == preferences.userHeroShape }
-            ?.takeIf { it.requiredLevel <= state.level } ?: HERO_SHAPES.first()
+    val equippedHeroShapeDef = remember(preferences.userHeroShape) {
+        HERO_SHAPES.find { it.id == preferences.userHeroShape } ?: HERO_SHAPES.first()
     }
     val heroShape = equippedHeroShapeDef.resolveShape()
 
-    LaunchedEffect(guideListState.isScrollInProgress) {
-        if (guideListState.isScrollInProgress) {
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) {
             staggerStage = 6
         }
     }
@@ -344,22 +323,10 @@ fun ProfileScreen(
             }
         }
     }
-    androidx.compose.runtime.DisposableEffect(guideScrollHub) {
-        guideScrollHub.register("profile.identity") { guideListState.animateScrollToItem(0) }
-        guideScrollHub.register("profile.xp") { guideListState.animateScrollToItem(1) }
-        guideScrollHub.register("profile.achievements") {
-            guideListState.animateScrollToItem(4, scrollOffset = -guideTopOffsetPx)
-        }
-        onDispose {
-            guideScrollHub.unregister("profile.identity")
-            guideScrollHub.unregister("profile.xp")
-            guideScrollHub.unregister("profile.achievements")
-        }
-    }
 
     Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
-        state = guideListState,
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = 0.dp,
@@ -368,21 +335,15 @@ fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "identity") {
-            val equippedTitle = remember(preferences.userTitle, state.level) {
-                LEVEL_TITLES.find { it.id == preferences.userTitle }
-                    ?.takeIf { it.requiredLevel <= state.level }
-            }
-            val equippedBorder = remember(preferences.userAvatarBorder, state.level) {
+            val equippedBorder = remember(preferences.userAvatarBorder) {
                 AVATAR_BORDERS.find { it.id == preferences.userAvatarBorder }
-                    ?.takeIf { it.requiredLevel <= state.level }
             }
-            val equippedShapeDef = remember(preferences.userProfileShape, state.level) {
-                PROFILE_SHAPES.find { it.id == preferences.userProfileShape }
-                    ?.takeIf { it.requiredLevel <= state.level } ?: PROFILE_SHAPES.first()
+            val equippedShapeDef = remember(preferences.userProfileShape) {
+                PROFILE_SHAPES.find { it.id == preferences.userProfileShape } ?: PROFILE_SHAPES.first()
             }
             val equippedShape = equippedShapeDef.shapeResolver()
             androidx.compose.foundation.layout.Box(
-                modifier = Modifier.onboardingAnchor("profile.identity")
+                modifier = Modifier
             ) {
                 Column {
                     ProfileHero(
@@ -390,8 +351,6 @@ fun ProfileScreen(
                         userBio = preferences.userBio,
                         avatarUri = preferences.userAvatarUri,
                         bannerUri = preferences.userBannerUri,
-                        level = state.level,
-                        equippedTitle = equippedTitle?.name ?: "",
                         equippedBorder = equippedBorder,
                         equippedShape = equippedShape,
                         heroShape = heroShape,
@@ -457,28 +416,6 @@ fun ProfileScreen(
                 }
             }
         }
-        item(key = "xp") {
-            StaggeredItem(
-                index = 0,
-                staggerStage = staggerStage,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            ) {
-                val unlockedBadges = remember(state.achievements) {
-                    state.achievements.count { it.earnedTier != null }
-                }
-                Column(modifier = Modifier.onboardingAnchor("profile.xp")) {
-                    PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.progress))
-                    XpCard(
-                        level = state.level,
-                        levelProgress = state.levelProgress,
-                        xpTotal = state.xpTotal,
-                        unlockedBadges = unlockedBadges,
-                        totalBadges = state.achievements.size,
-                        onClick = onOpenLevel
-                    )
-                }
-            }
-        }
 
         item(key = "stats_group") {
             StaggeredItem(
@@ -521,129 +458,10 @@ fun ProfileScreen(
                 }
             }
         }
-        item(key = "guided_path_card") {
-            StaggeredItem(
-                index = 2,
-                staggerStage = staggerStage,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            ) {
-                Card(
-                    onClick = onOpenGuidedPathHub,
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Outlined.Explore,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(32.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.guidedPathHub),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.exploreChapters),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Outlined.ChevronRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-        item(key = "achievements_section") {
-            StaggeredItem(
-                index = 3,
-                staggerStage = staggerStage,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            ) {
-                Column(modifier = Modifier.onboardingAnchor("profile.achievements")) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
-                    ) {
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.achievements),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(
-                            onClick = onSeeAllAchievements,
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.ChevronRight,
-                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.seeAllAchievements),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TierCountStrip(counts = symbolCounts)
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                        ) {
-                            LazyRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                itemsIndexed(explorer, key = { _, s -> "ach-${s.def.id}" }) { index, ach ->
-                                    AchievementSquareCard(
-                                        achievement = ach,
-                                        index = index,
-                                        total = explorer.size,
-                                        onClick = { selectedAchId = ach.def.id }
-                                    )
-                                }
-                            }
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                        ) {
-                            LazyRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                itemsIndexed(accumulation, key = { _, s -> "ach-${s.def.id}" }) { index, ach ->
-                                    AchievementSquareCard(
-                                        achievement = ach,
-                                        index = index,
-                                        total = accumulation.size,
-                                        onClick = { selectedAchId = ach.def.id }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
 
         item(key = "share") {
             StaggeredItem(
-                index = 4,
+                index = 2,
                 staggerStage = staggerStage,
                 modifier = Modifier.padding(horizontal = 16.dp)
             ) {
@@ -772,15 +590,6 @@ fun ProfileScreen(
         )
     }
 
-    selectedAchId?.let { id ->
-        state.achievements.find { it.def.id == id }?.let { ach ->
-            AchievementDetailSheet(
-                achievement = ach,
-                onDismiss = { selectedAchId = null },
-                onOpenGuidedPathHub = { onOpenGuidedPathHub(); selectedAchId = null }
-            )
-        }
-    }
 
     if (showExportRatioSheet) {
         ExportRatioBottomSheet(
@@ -806,14 +615,9 @@ fun ProfileScreen(
                         typography = shareTypography,
                         shapes = shareShapes,
                         userName = preferences.userName.ifBlank { "User" },
-                        level = state.level,
-                        xpTotal = state.xpTotal,
-                        userTitle = LEVEL_TITLES.find { it.id == preferences.userTitle }
-                            ?.takeIf { it.requiredLevel <= state.level }?.name ?: "",
                         userBio = preferences.userBio,
                         streakBest = state.streakBest,
                         topApps = state.topApps,
-                        achievements = state.achievements,
                         avatarUri = preferences.userAvatarUri,
                         bannerUri = preferences.userBannerUri,
                         profileShapeId = preferences.userProfileShape,
@@ -836,81 +640,7 @@ fun ProfileScreen(
 
 }
 
-@Composable
-fun AchievementUnlockBanner(
-    unlock: PendingUnlock,
-    state: AchievementState?,
-    onOpen: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        onClick = onOpen,
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.tertiaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = state?.def?.icon ?: unlock.fallbackIcon(),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.achievementUnlocked),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = state?.def?.let { tierDisplayName(it, unlock.tierLevel) }
-                        ?: "New badge",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Black,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                TierSymbolsRow(
-                    level = unlock.tierLevel,
-                    iconSize = 12.dp,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    popLast = true
-                )
-            }
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.dismiss),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-    }
-}
 
-private fun PendingUnlock.fallbackIcon() = Icons.Outlined.EmojiEvents
 
 @Composable
 private fun RecapEntryRow(
@@ -1026,8 +756,6 @@ private fun ProfileHero(
     userBio: String,
     avatarUri: String,
     bannerUri: String,
-    level: Int,
-    equippedTitle: String,
     equippedBorder: AvatarBorder?,
     equippedShape: Shape = CircleShape,
     heroShape: Shape,
@@ -1260,38 +988,6 @@ private fun ProfileHero(
                             contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.editName),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    shape = CircleShape
-                ) {
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.level, level),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
-                }
-                if (equippedTitle.isNotBlank()) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f),
-                        contentColor = MaterialTheme.colorScheme.tertiary,
-                        shape = CircleShape
-                    ) {
-                        Text(
-                            text = equippedTitle,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
                 }
@@ -1661,780 +1357,15 @@ private fun ProfileHeatmapCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun XpCard(
-    level: Int,
-    levelProgress: Float,
-    xpTotal: Long,
-    unlockedBadges: Int,
-    totalBadges: Int,
-    onClick: () -> Unit
-) {
-    val xpToNext = xpToNextLevel(xpTotal)
-    val nextReward = remember(level) { nextLevelReward(level) }
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.98f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "scale"
-    )
-
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val shape = RoundedCornerShape(24.dp)
-    val cardKey = remember { levelCardSharedKey() }
-    val badgeKey = remember { levelBadgeSharedKey() }
-    val xpKey = remember { levelXpSharedKey() }
-
-    Card(
-        onClick = onClick,
-        interactionSource = interactionSource,
-        modifier = Modifier
-            .fillMaxWidth()
-            .appSharedBounds(
-                key = cardKey,
-                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
-                animatePlaceholderSize = false,
-                enter = AppSharedTransition.containerEnter,
-                exit = AppSharedTransition.containerExit
-            )
-            .scale(scale)
-            .clip(shape),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor)
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val currentShapeDef = remember(level) {
-                        PROFILE_SHAPES.lastOrNull { level >= it.requiredLevel } ?: PROFILE_SHAPES.first()
-                    }
-                    val progressiveShape = currentShapeDef.shapeResolver()
-                    Surface(
-                        color = MaterialTheme.colorScheme.tertiary,
-                        shape = progressiveShape,
-                        modifier = Modifier
-                            .size(64.dp)
-                            .appSharedBounds(
-                                key = badgeKey,
-                                scaleToBounds = true,
-                                zIndexInOverlay = AppSharedTransition.Z_ICON
-                            )
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.levelValue, level),
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.onTertiary
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.level),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.levelProgress),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.totalXp, formatXp(xpTotal)),
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.appSharedBounds(
-                            key = xpKey,
-                            scaleToBounds = true,
-                            zIndexInOverlay = AppSharedTransition.Z_TITLE
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearWavyProgressIndicator(
-                        progress = { levelProgress.coerceIn(0f, 1f) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.xpToNext, formatXp(xpToNext), level + 1, nextReward?.let { (_, name) -> "Next: $name" } ?: "Max level"),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.openLevel),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-    }
-}
 
 
 
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun AchievementSquareCard(
-    achievement: AchievementState,
-    index: Int,
-    total: Int,
-    onClick: () -> Unit
-) {
-    val earned = achievement.earnedTier != null
-    val shape = when {
-        earned || total == 1 -> RoundedCornerShape(24.dp)
-        index == 0 -> RoundedCornerShape(
-            topStart = 24.dp, bottomStart = 24.dp, topEnd = 8.dp, bottomEnd = 8.dp
-        )
-        index == total - 1 -> RoundedCornerShape(
-            topStart = 8.dp, bottomStart = 8.dp, topEnd = 24.dp, bottomEnd = 24.dp
-        )
-        else -> RoundedCornerShape(8.dp)
-    }
-    Card(
-        onClick = onClick,
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = if (earned) {
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            }
-        ),
-        modifier = Modifier.width(124.dp).aspectRatio(0.78f)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (earned) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = achievement.def.icon,
-                    contentDescription = null,
-                    tint = if (earned) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = if (earned) tierDisplayName(achievement.def, achievement.earnedLevel)
-                else achievement.def.title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = if (earned) MaterialTheme.colorScheme.tertiary
-                else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            if (earned) {
-                Box(
-                    modifier = Modifier.height(20.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    TierSymbolsRow(
-                        level = achievement.earnedLevel,
-                        iconSize = 14.dp,
-                        tint = MaterialTheme.colorScheme.tertiary
-                    )
-                }
-            } else {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.locked),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            LinearProgressIndicator(
-                progress = { achievement.progressFraction },
-                modifier = Modifier.fillMaxWidth().height(4.dp),
-                color = MaterialTheme.colorScheme.tertiary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = achievementProgressLabel(achievement),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun AchievementDetailSheet(
-    achievement: AchievementState,
-    onDismiss: () -> Unit,
-    onOpenGuidedPathHub: (() -> Unit)? = null
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .navigationBarsPadding()
-                .padding(bottom = 32.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = achievement.def.icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = tierDisplayName(achievement.def, achievement.earnedLevel),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text(
-                        text = achievement.def.desc,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            if (achievement.def.id == "onboarding_path" && onOpenGuidedPathHub != null) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = {
-                        scope.launch {
-                            sheetState.hide()
-                            onDismiss()
-                            onOpenGuidedPathHub()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Outlined.Explore, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Open Guided Path Hub")
-                }
-            }
-            Spacer(modifier = Modifier.height(20.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = achievementProgressLabel(achievement),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.achievementProgressPercent, (achievement.progressFraction * 100).toInt()),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.tertiary
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            LinearWavyProgressIndicator(
-                progress = { achievement.progressFraction },
-                modifier = Modifier.fillMaxWidth().height(8.dp),
-                color = MaterialTheme.colorScheme.tertiary,
-                trackColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f),
-                stroke = Stroke(
-                    width = with(LocalDensity.current) { 4.dp.toPx() },
-                    cap = StrokeCap.Round
-                )
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.tiers),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            val level = achievement.earnedLevel
-            val beforeLevel = level - 1
-            val nextLevel = level + 1
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                TierMiniCard(
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.before),
-                    threshold = thresholdAtOrNull(achievement.def, beforeLevel),
-                    tierLevel = beforeLevel,
-                    tierName = tierDisplayName(achievement.def, beforeLevel)
-                        .takeIf { beforeLevel >= 1 },
-                    date = achievement.unlockedDates[historyKeyFor(achievement.def, beforeLevel)],
-                    highlighted = false,
-                    index = 0,
-                    total = 3,
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                )
-                TierMiniCard(
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.current),
-                    threshold = thresholdAtOrNull(achievement.def, level),
-                    tierLevel = level,
-                    tierName = tierDisplayName(achievement.def, level)
-                        .takeIf { level >= 1 },
-                    date = achievement.unlockedDates[historyKeyFor(achievement.def, level)],
-                    highlighted = true,
-                    index = 1,
-                    total = 3,
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                )
-                TierMiniCard(
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.next),
-                    threshold = thresholdAtOrNull(achievement.def, nextLevel),
-                    tierLevel = nextLevel,
-                    tierName = tierDisplayName(achievement.def, nextLevel),
-                    date = null,
-                    highlighted = false,
-                    index = 2,
-                    total = 3,
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                )
-            }
-            Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.unlockHistory),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            val history = achievement.unlockedDates.entries.mapNotNull { (key, date) ->
-                val lvl = levelForHistoryKey(achievement.def, key)
-                if (lvl < 1) null else lvl to date
-            }.sortedBy { it.first }
-            if (history.isEmpty()) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.noTierUnlocked),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    history.forEach { (tierLevel, date) ->
-                        val threshold = thresholdAtOrNull(achievement.def, tierLevel)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Box(modifier = Modifier.width(64.dp)) {
-                                TierSymbolsRow(
-                                    level = tierLevel,
-                                    iconSize = 14.dp,
-                                    tint = MaterialTheme.colorScheme.tertiary
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = tierDisplayName(achievement.def, tierLevel),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = threshold?.requireLabel ?: "",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Text(
-                                text = prettyProfileDate(date),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
-@Composable
-fun TierSymbolsRow(
-    level: Int,
-    iconSize: androidx.compose.ui.unit.Dp,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    popLast: Boolean = false,
-    popKey: Any? = null
-) {
-    val icons = remember(level) { tierIconsForLevel(level) }
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        icons.forEachIndexed { index, icon ->
-            val isPopping = popLast && index == icons.lastIndex
-            var shown by remember(popKey, level, index) { mutableStateOf(!isPopping) }
-            LaunchedEffect(popKey, level, index) { shown = true }
-            val scale by animateFloatAsState(
-                targetValue = if (shown) 1f else 0.2f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.tierpop)
-            )
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(iconSize).graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }
-            )
-        }
-    }
-}
 
-@Composable
-fun TierCountStrip(
-    counts: Map<ProfileTier, Int>,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ProfileTier.entries.forEach { tier ->
-                val count = counts[tier] ?: 0
-                val active = count > 0
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (active) MaterialTheme.colorScheme.tertiaryContainer
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = tier.icon,
-                            contentDescription = tier.title,
-                            tint = if (active) MaterialTheme.colorScheme.onTertiaryContainer
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = tier.title,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (active) MaterialTheme.colorScheme.onSurfaceVariant
-                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        maxLines = 1
-                    )
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.count, count),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Black,
-                        color = if (active) MaterialTheme.colorScheme.onSurface
-                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                    )
-                }
-            }
-        }
-    }
-}
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun AchievementProgressBanner(
-    title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    beforeLabel: String,
-    afterLabel: String,
-    beforeFraction: Float,
-    afterFraction: Float,
-    isFull: Boolean = false,
-    tierSymbols: List<androidx.compose.ui.graphics.vector.ImageVector> = emptyList(),
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var started by remember(title, beforeFraction, afterFraction) { mutableStateOf(false) }
-    var starsShown by remember(title, afterFraction, isFull) { mutableStateOf(!isFull) }
-    LaunchedEffect(title, beforeFraction, afterFraction) {
-        delay(900)
-        started = true
-        if (isFull) {
-            delay(1800)
-            starsShown = true
-        }
-    }
-    val fraction by animateFloatAsState(
-        targetValue = if (started) afterFraction else beforeFraction,
-        animationSpec = tween(
-            durationMillis = 1200,
-            easing = EaseOutCubic
-        ),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.progressbannerbar)
-    )
-    val starsAlpha by animateFloatAsState(
-        targetValue = if (starsShown) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.progressstarsalpha)
-    )
-    val starsScale by animateFloatAsState(
-        targetValue = if (starsShown) 1f else 0.6f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.progressstarsscale)
-    )
-    Card(
-        onClick = onOpen,
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.tertiaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                LinearWavyProgressIndicator(
-                    progress = { fraction },
-                    modifier = Modifier.fillMaxWidth().height(6.dp),
-                    color = MaterialTheme.colorScheme.tertiary,
-                    trackColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f),
-                    stroke = Stroke(
-                        width = with(LocalDensity.current) { 3.dp.toPx() },
-                        cap = StrokeCap.Round
-                    )
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.beforelabelAfterlabel),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
-                if (isFull && tierSymbols.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier.graphicsLayer {
-                            alpha = starsAlpha
-                            scaleX = starsScale
-                            scaleY = starsScale
-                        },
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        tierSymbols.forEach { icon ->
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TierMiniCard(
-    label: String,
-    threshold: TierThreshold?,
-    tierLevel: Int,
-    tierName: String?,
-    date: String?,
-    highlighted: Boolean,
-    index: Int,
-    total: Int,
-    modifier: Modifier = Modifier
-) {
-    val shape = when {
-        total == 1 -> RoundedCornerShape(24.dp)
-        index == 0 -> RoundedCornerShape(
-            topStart = 24.dp, bottomStart = 24.dp, topEnd = 8.dp, bottomEnd = 8.dp
-        )
-        index == total - 1 -> RoundedCornerShape(
-            topStart = 8.dp, bottomStart = 8.dp, topEnd = 24.dp, bottomEnd = 24.dp
-        )
-        else -> RoundedCornerShape(8.dp)
-    }
-    Card(
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = when {
-                threshold == null -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                date != null -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                highlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                else -> MaterialTheme.colorScheme.surfaceContainerLow
-            }
-        ),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = if (threshold == null) Arrangement.Center
-            else Arrangement.Top
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            if (threshold == null) {
-                Text(
-                    text = "-",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                )
-            } else {
-                Icon(
-                    imageVector = threshold.tier.icon,
-                    contentDescription = null,
-                    tint = if (date != null) MaterialTheme.colorScheme.tertiary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(28.dp)
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                TierSymbolsRow(
-                    level = tierLevel.coerceAtLeast(1),
-                    iconSize = 12.dp,
-                    tint = if (date != null) MaterialTheme.colorScheme.tertiary
-                    else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (tierName != null) {
-                    Text(
-                        text = tierName,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Text(
-                    text = threshold.requireLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = date?.let { prettyProfileDate(it) }
-                        ?: if (highlighted) "In progress" else "Locked",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
 
 fun prettyProfileDate(raw: String): String {
     return try {

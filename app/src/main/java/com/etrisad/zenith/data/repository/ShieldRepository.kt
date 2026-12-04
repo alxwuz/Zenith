@@ -360,6 +360,7 @@ class ShieldRepository(
 
     suspend fun resetDailyRemainingTimes() {
         shieldDao.resetDailyRemainingTimes()
+        scheduleDao.refillEmergencyUses()
     }
 
     suspend fun resetWeeklyRemainingTimes() {

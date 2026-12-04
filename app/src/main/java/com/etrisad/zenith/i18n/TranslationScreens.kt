@@ -13,9 +13,6 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.MilitaryTech
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.ViewCarousel
@@ -218,9 +215,6 @@ object TranslationScreens {
         "datarepairment" to Icons.Outlined.Build,
         "settingscomponents" to Icons.Outlined.Settings,
         "settingsscreen" to Icons.Outlined.Settings,
-        "achievements" to Icons.Outlined.EmojiEvents,
-        "level" to Icons.Outlined.MilitaryTech,
-        "xphistory" to Icons.Outlined.History,
         "language_settings" to Icons.Outlined.Translate,
         "language_languages" to Icons.Outlined.Public,
         "language_strings" to Icons.Outlined.FormatListBulleted,

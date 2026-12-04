@@ -1174,10 +1174,7 @@ class AppUsageMonitorService : Service() {
             return
         }
 
-        val isLauncher = SharedMonitoringState.launcherPackages.contains(currentApp) ||
-            currentApp == packageName ||
-            currentApp.contains("launcher", ignoreCase = true) ||
-            currentApp.contains("home", ignoreCase = true)
+        val isLauncher = SharedMonitoringState.isLauncherPackage(currentApp) || currentApp == packageName
         if (isLauncher) {
             WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                 overlayActionHandler.pauseWebsiteSession("zenith-web:$domain")
@@ -1216,9 +1213,7 @@ class AppUsageMonitorService : Service() {
             if (!WebsiteRepository.isKnownBrowser(currentApp)) {
                 WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                     val websitePkg = "zenith-web:$domain"
-                    val isLauncher = SharedMonitoringState.launcherPackages.contains(currentApp) ||
-                        currentApp.contains("launcher", ignoreCase = true) ||
-                        currentApp.contains("home", ignoreCase = true)
+                    val isLauncher = SharedMonitoringState.isLauncherPackage(currentApp)
                     if (isLauncher) {
                         overlayActionHandler.pauseWebsiteSession(websitePkg)
                     } else {
@@ -1248,9 +1243,7 @@ class AppUsageMonitorService : Service() {
         } else {
             WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                 val websitePkg = "zenith-web:$domain"
-                val isLauncher = SharedMonitoringState.launcherPackages.contains(currentApp) ||
-                    currentApp.contains("launcher", ignoreCase = true) ||
-                    currentApp.contains("home", ignoreCase = true)
+                val isLauncher = SharedMonitoringState.isLauncherPackage(currentApp)
                 if (isLauncher) {
                     overlayActionHandler.pauseWebsiteSession(websitePkg)
                 } else {
@@ -1328,10 +1321,7 @@ class AppUsageMonitorService : Service() {
     private suspend fun monitoringTick(currentApp: String) {
         val currentTime = System.currentTimeMillis()
         if (SharedMonitoringState.isPrivatePackage(currentApp)) return
-        val isLauncher = currentApp == packageName ||
-            SharedMonitoringState.launcherPackages.contains(currentApp) ||
-            currentApp.contains("launcher", ignoreCase = true) ||
-            currentApp.contains("home", ignoreCase = true)
+        val isLauncher = currentApp == packageName || SharedMonitoringState.isLauncherPackage(currentApp)
 
         if (isLauncher) {
             WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->

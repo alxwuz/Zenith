@@ -602,10 +602,7 @@ class ZenithService : AccessibilityService() {
             }
             startUrlPolling(packageName)
         } else {
-            val isLauncher = SharedMonitoringState.launcherPackages.contains(packageName) ||
-                SharedMonitoringState.defaultLauncherPackage == packageName ||
-                packageName.contains("launcher", ignoreCase = true) ||
-                packageName.contains("home", ignoreCase = true)
+            val isLauncher = SharedMonitoringState.isLauncherPackage(packageName)
             if (isLauncher) {
                 val domain = WebsiteStateHolder.currentWebsiteDomain.value
                 if (domain != null) {
@@ -970,10 +967,7 @@ class ZenithService : AccessibilityService() {
                 return
             }
 
-            val isLauncher = SharedMonitoringState.launcherPackages.contains(currentApp) ||
-                    SharedMonitoringState.defaultLauncherPackage == currentApp ||
-                    currentApp.contains("launcher", ignoreCase = true) ||
-                    currentApp.contains("home", ignoreCase = true)
+            val isLauncher = SharedMonitoringState.isLauncherPackage(currentApp)
 
             if (isLauncher || currentApp == packageName) {
                 if (System.currentTimeMillis() - InterceptOverlayManager.lastKickTime >= 500) {

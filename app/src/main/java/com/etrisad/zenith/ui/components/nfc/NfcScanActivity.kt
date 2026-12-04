@@ -204,7 +204,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                         if (scanned != null && success == null && error == null) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.lastReadScanned),
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.lastReadScanned, scanned),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -512,7 +512,7 @@ private fun CategoryHourlyChart(
                         dampingRatio = Spring.DampingRatioLowBouncy,
                         stiffness = Spring.StiffnessLow
                     ),
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.categoryhourlybarheightHour)
+                    label = "CategoryHourlyBarHeight_$hour"
                 )
 
                 val barColor = when {

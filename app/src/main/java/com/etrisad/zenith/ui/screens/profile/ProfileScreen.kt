@@ -2308,7 +2308,7 @@ fun AchievementProgressBanner(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.beforelabelAfterlabel),
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.beforelabelAfterlabel, beforeLabel, afterLabel),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1

@@ -491,7 +491,7 @@ fun ActiveShieldCard(
                             if (shield.isStrictModeEnabled) "Strict" else "Normal"
                         }
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.limittextPeriodtextStatustext),
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.limittextPeriodtextStatustext, limitText, periodText, statusText),
                             style = MaterialTheme.typography.bodySmall,
                             color = secondaryColor
                         )
@@ -705,7 +705,7 @@ fun ActiveScheduleCard(
                     }
                     Column {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleStarttimeScheduleEndtime),
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleStarttimeScheduleEndtime, schedule.startTime, schedule.endTime, modeText, statusText, schedule.packageNames.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isEnforcingNow) {
                                 if (isSelected) contentColor else MaterialTheme.colorScheme.primary
@@ -720,7 +720,7 @@ fun ActiveScheduleCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleEmergencyusecountScheduleMaxemer),
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleEmergencyusecountScheduleMaxemer, schedule.emergencyUseCount, schedule.maxEmergencyUses),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = secondaryColor
                             )

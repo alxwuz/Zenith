@@ -222,7 +222,7 @@ fun StaggeredItem(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessLow
         ),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.staggeralphaIndex)
+        label = "StaggerAlpha_$index"
     )
     val translateY by animateDpAsState(
         targetValue = if (isRevealed) 0.dp else 24.dp,
@@ -230,7 +230,7 @@ fun StaggeredItem(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessLow
         ),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.staggertranslateIndex)
+        label = "StaggerTranslate_$index"
     )
 
     Column(

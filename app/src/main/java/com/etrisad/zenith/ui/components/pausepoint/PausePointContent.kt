@@ -399,7 +399,7 @@ private fun QrScanTask(
             )
 
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.qrCodeTaskCode),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.qrCodeTaskCode, task.code),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -636,7 +636,7 @@ private fun NumberSlideTask(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.movesMoves),
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.movesMoves, moves),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -683,7 +683,7 @@ private fun NumberSlideTask(
 
         if (solved.value && moves > 0) {
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.puzzleSolvedInMoves),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.puzzleSolvedInMoves, moves),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -1346,7 +1346,7 @@ private fun ChooseAppTask(
             ZenithButton(
                 onClick = { currentOnOpenApp?.invoke(task.suggestedPackage) },
                 icon = Icons.AutoMirrored.Outlined.OpenInNew,
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.openTaskSuggestedappname),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.openTaskSuggestedappname, task.suggestedAppName),
                 type = ZenithButtonType.Filled,
                 size = ZenithButtonSize.ExtraLarge,
                 fillMaxWidth = true,

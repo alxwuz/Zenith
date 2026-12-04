@@ -1565,7 +1565,7 @@ fun HourlyUsageChart(
                             dampingRatio = Spring.DampingRatioLowBouncy,
                             stiffness = Spring.StiffnessLow
                         ),
-                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hourlybarheightHour)
+                        label = "HourlyBarHeight_$hour"
                     )
                     
                     val isBedtime = isBedtimeHour(hour)

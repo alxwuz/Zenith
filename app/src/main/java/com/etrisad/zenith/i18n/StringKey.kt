@@ -413,8 +413,6 @@ object StringKey {
 
         const val categoryshare = "general.categoryshare"
 
-        const val staggeralphaIndex = "general.staggeralphaIndex"
-        const val staggertranslateIndex = "general.staggertranslateIndex"
 
         const val confirmphasetransition = "general.confirmphasetransition"
         const val levercolor = "general.levercolor"
@@ -991,10 +989,8 @@ object StringKey {
         const val iconalpha = "home.iconalpha"
         const val appusageprogress = "home.appusageprogress"
         const val selectedhourtext = "home.selectedhourtext"
-        const val hourlybarheightHour = "home.hourlybarheightHour"
 
         const val categorydetailshare = "home.categorydetailshare"
-        const val categoryhourlybarheightHour = "home.categoryhourlybarheightHour"
 
         const val weight = "home.weight"
         const val width = "home.width"
@@ -1157,14 +1153,8 @@ object StringKey {
         const val stayFocused = "overlay.stay_focused"
         const val noBonusUses = "overlay.no_bonus_uses"
         const val useWithBonus = "overlay.use_with_bonus"
-        const val goalLockedByLinkedgoal = "overlay.goalLockedByLinkedgoal"
-        const val goalProgressGoalprogress100 = "overlay.goalProgressGoalprogress100"
         const val completeTheLinkedGoal = "overlay.completeTheLinkedGoal"
-        const val scheduleStarttimeScheduleEndtime = "overlay.scheduleStarttimeScheduleEndtime"
         const val emergencyUseSelectDuration = "overlay.emergencyUseSelectDuration"
-        const val emergencyScheduleEmergencyusecount = "overlay.emergencyScheduleEmergencyusecount"
-        const val goalLockedLinkedgoalAppname = "overlay.goalLockedLinkedgoalAppname"
-        const val progressGoalprogress100Toint = "overlay.progressGoalprogress100Toint"
         const val goalNotCompleted = "overlay.goalNotCompleted"
         const val completeTheLinkedGoal2 = "overlay.completeTheLinkedGoal2"
         const val usedToday = "overlay.usedToday"
@@ -1177,14 +1167,9 @@ object StringKey {
         const val keepItUp = "overlay.keepItUp"
         const val continueBtn = "overlay.continue"
 
-        const val maxusesCurrentusesCoerceatleast0 = "overlay.maxusesCurrentusesCoerceatleast0"
-        const val formatmillisRemainingmillisLeftPeriodlab = "overlay.formatmillisRemainingmillisLeftPeriodlab"
-        const val formatmillisRemainingmillisLimitLeft = "overlay.formatmillisRemainingmillisLimitLeft"
-        const val formatmillisRemainingmillisLeft = "overlay.formatmillisRemainingmillisLeft"
         const val youUsedAllYour = "overlay.youUsedAllYour"
         const val usesLimitReachedNrefresh = "overlay.usesLimitReachedNrefresh"
         const val goalsProgressPercentage = "overlay.goalsProgressPercentage"
-        const val youHaveBonususesleftBonus = "overlay.youHaveBonususesleftBonus"
 
         const val pausePoint = "overlay.pausePoint"
         const val tasktypeDisplaynamePassed = "overlay.tasktypeDisplaynamePassed"

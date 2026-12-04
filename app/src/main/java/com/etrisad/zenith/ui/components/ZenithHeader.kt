@@ -116,13 +116,8 @@ fun ZenithHeader(
                         )
                     )
                 } else {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface,
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                            Color.Transparent
-                        )
-                    )
+                    // Solid behind the title so scrolled rows don't show through it.
+                    androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.surface)
                 }
             )
     ) {

@@ -1362,7 +1362,7 @@ fun BedtimeStreakCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bestStreak),
+                    text = "$bestStreak",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface
@@ -1382,7 +1382,7 @@ fun BedtimeStreakCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.currentStreak),
+                            text = "$currentStreak",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.onTertiary

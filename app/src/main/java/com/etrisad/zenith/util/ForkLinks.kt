@@ -7,4 +7,5 @@ object ForkLinks {
     const val LICENSE = "$REPO/blob/master/LICENSE"
     const val MAINTAINER = "https://github.com/alxwuz"
     const val UPSTREAM_AUTHOR = "https://github.com/1372Slash"
+    const val UPSTREAM_KOFI = "https://ko-fi.com/1372slash"
 }

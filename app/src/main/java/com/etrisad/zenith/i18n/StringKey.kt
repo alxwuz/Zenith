@@ -681,6 +681,8 @@ object StringKey {
         const val viewChangelog = "about.view_changelog"
         const val reportBug = "about.report_bug"
         const val creditMaintainer = "about.credit_maintainer"
+        const val createdBy = "about.created_by"
+        const val forkedBy = "about.forked_by"
         const val creditOriginalAuthor = "about.credit_original_author"
         const val creditAssistant = "about.credit_assistant"
         const val viewRepository = "about.view_repository"
@@ -877,7 +879,6 @@ object StringKey {
         // AppDetail
         const val appNameStreak = "home.app_name_streak"
         const val bestStreak = "home.best_streak"
-        const val currentStreak = "home.current_streak"
         const val displayStreak = "home.display_streak"
         const val streakOfDays = "home.streak_of_days"
         const val streakProgress = "home.streak_progress"
@@ -1303,7 +1304,6 @@ object StringKey {
     object Bedtime {
         const val allowedAppsBypass = "bedtime.allowed_apps_bypass"
         const val bestStreak = "bedtime.best_streak"
-        const val currentStreak = "bedtime.current_streak"
         const val allowedApps = "bedtime.allowed_apps"
         const val bedtimeActivity = "bedtime.bedtime_activity"
         const val bedtimeMode = "bedtime.bedtime_mode"
@@ -2118,6 +2118,8 @@ object StringKey {
         const val pomodoroTimer = "featuredcarousel.pomodoro_timer"
         const val sessionOverlay = "featuredcarousel.session_overlay"
         const val smartDataRepair = "featuredcarousel.smart_data_repair"
+        const val supportDevelopment = "featuredcarousel.support_development"
+        const val supportOriginalCreator = "featuredcarousel.support_original_creator"
         const val starOnGithub = "featuredcarousel.star_on_github"
         const val totalUsagePill = "featuredcarousel.total_usage_pill"
         const val updateAvailable = "featuredcarousel.update_available"

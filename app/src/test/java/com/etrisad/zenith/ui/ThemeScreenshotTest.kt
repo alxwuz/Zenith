@@ -148,11 +148,11 @@ class ThemeScreenshotTest(private val dark: Boolean) {
                 ) {
                     PreferenceCategory(title = "Credits")
                     com.etrisad.zenith.ui.screens.settings.DeveloperCard(
-                        name = "alxwuz", role = "Maintainer of this fork", icon = Icons.Outlined.Person,
+                        name = "Forked by alxwuz", role = "Maintainer of this fork", icon = Icons.Outlined.Person,
                         links = listOf(Icons.Outlined.Code to {}), shape = RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp)
                     )
                     com.etrisad.zenith.ui.screens.settings.DeveloperCard(
-                        name = "1372Slash", role = "Original author of Zenith", icon = Icons.Outlined.Person,
+                        name = "Created by 1372Slash", role = "Original author", icon = Icons.Outlined.Person,
                         links = listOf(Icons.Outlined.Code to {}, Icons.Outlined.Language to {}, Icons.Outlined.Chat to {}),
                         shape = RoundedCornerShape(8.dp)
                     )
@@ -165,5 +165,23 @@ class ThemeScreenshotTest(private val dark: Boolean) {
         }
         compose.mainClock.advanceTimeBy(3_000)
         save("about-credits", renderWindows())
+    }
+
+    @Test
+    fun bedtimeStreak() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ZenithTheme(darkTheme = dark) {
+                Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+                    com.etrisad.zenith.ui.screens.bedtime.BedtimeStreakCard(
+                        currentStreak = 4, bestStreak = 12,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(24.dp)
+                    )
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(3_000)
+        save("bedtime-streak", renderWindows())
     }
 }

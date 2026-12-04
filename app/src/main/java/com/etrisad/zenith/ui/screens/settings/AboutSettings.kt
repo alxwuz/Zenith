@@ -93,16 +93,7 @@ fun AboutSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         DeveloperCard(
-            name = "alxwuz",
-            role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditMaintainer),
-            icon = Icons.Outlined.Person,
-            links = listOf(Icons.Outlined.Code to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.etrisad.zenith.util.ForkLinks.MAINTAINER))) }),
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        DeveloperCard(
-            name = "1372Slash",
+            name = strings.t(com.etrisad.zenith.i18n.StringKey.About.createdBy, "1372Slash"),
             role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditOriginalAuthor),
             icon = Icons.Outlined.Person,
             links = listOf(
@@ -110,6 +101,15 @@ fun AboutSettings(
                 Icons.Outlined.Language to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://1372slash.vercel.app"))) },
                 Icons.Outlined.Chat to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"))) }
             ),
+            shape = RoundedCornerShape(8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+        DeveloperCard(
+            name = strings.t(com.etrisad.zenith.i18n.StringKey.About.forkedBy, "alxwuz"),
+            role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditMaintainer),
+            icon = Icons.Outlined.Person,
+            links = listOf(Icons.Outlined.Code to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.etrisad.zenith.util.ForkLinks.MAINTAINER))) }),
             shape = RoundedCornerShape(8.dp)
         )
 

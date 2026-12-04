@@ -1061,7 +1061,7 @@ fun StreakCard(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.bestStreak),
+                        text = "$bestStreak",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
@@ -1081,7 +1081,7 @@ fun StreakCard(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.currentStreak),
+                                text = "$currentStreak",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Black,
                                 color = MaterialTheme.colorScheme.onTertiary

@@ -1564,7 +1564,7 @@ fun UsageTrendsRow(
                             imageVector = if (percentageChange >= 0) Icons.AutoMirrored.Outlined.TrendingUp else Icons.AutoMirrored.Outlined.TrendingDown,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
-                            tint = if (percentageChange >= 0) MaterialTheme.colorScheme.error else Color(0xFF4CAF50)
+                            tint = if (percentageChange >= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         
@@ -1583,7 +1583,7 @@ fun UsageTrendsRow(
                                 text = targetText,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = if (percentageChange >= 0) MaterialTheme.colorScheme.error else Color(0xFF4CAF50)
+                                color = if (percentageChange >= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
                             )
                         }
                     } else {

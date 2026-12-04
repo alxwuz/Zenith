@@ -544,7 +544,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
             themeConfig = ThemeConfig.valueOf(settings[PreferencesKeys.THEME_CONFIG] ?: ThemeConfig.FOLLOW_SYSTEM.name),
             activeLanguageTag = settings[PreferencesKeys.ACTIVE_LANGUAGE_TAG] ?: "",
             fontOption = FontOption.valueOf(settings[PreferencesKeys.FONT_OPTION] ?: FontOption.GOOGLE_SANS_FLEX.name),
-            dynamicColor = settings[PreferencesKeys.DYNAMIC_COLOR] ?: true,
+            dynamicColor = settings[PreferencesKeys.DYNAMIC_COLOR] ?: false,
             accessibilityDisabled = settings[PreferencesKeys.ACCESSIBILITY_DISABLED] ?: false,
             accessibilityRequired = settings[PreferencesKeys.ACCESSIBILITY_REQUIRED] ?: false,
             screenTimeTargetMinutes = settings[PreferencesKeys.SCREEN_TIME_TARGET] ?: 0,
@@ -862,7 +862,7 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
     }.distinctUntilChanged()
     data class AppearancePrefs(
         val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
-        val dynamicColor: Boolean = true,
+        val dynamicColor: Boolean = false,
         val fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
         val expressiveColors: Boolean = false,
         val heroGradientBallsEnabled: Boolean = false,
@@ -2826,7 +2826,7 @@ data class UserPreferences(
     val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
     val activeLanguageTag: String = "",
     val fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
-    val dynamicColor: Boolean = true,
+    val dynamicColor: Boolean = false,
     val accessibilityDisabled: Boolean = false,
     val accessibilityRequired: Boolean = false,
     val screenTimeTargetMinutes: Int = 0,

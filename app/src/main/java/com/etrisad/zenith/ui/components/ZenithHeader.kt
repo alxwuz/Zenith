@@ -252,7 +252,7 @@ fun ZenithHeader(
                                 else -> "Zenith"
                             },
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = if (currentStage == 2) FontWeight.ExtraBold else FontWeight.Bold,
+                            fontWeight = if (currentStage == 2) FontWeight.Medium else FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                             maxLines = 1
@@ -266,7 +266,7 @@ fun ZenithHeader(
                         Text(
                             text = state,
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
                             maxLines = 1

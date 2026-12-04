@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import androidx.documentfile.provider.DocumentFile
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.*
@@ -38,7 +37,7 @@ fun DataManagementSettings(
     onRefreshOnOpenUsageStatsChange: (Boolean) -> Unit,
     onRestore: () -> Unit
 ) {
-    Column(modifier = Modifier.onboardingAnchor("settings.data")) {
+    Column(modifier = Modifier) {
         PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.backupRestore))
 
         SettingsToggle(

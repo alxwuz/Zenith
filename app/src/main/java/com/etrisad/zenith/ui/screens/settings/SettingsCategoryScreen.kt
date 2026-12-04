@@ -33,23 +33,12 @@ import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.service.UsageSyncManager
 import com.etrisad.zenith.ui.navigation.Screen
-import com.etrisad.zenith.ui.onboarding.GuideTokens
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingScroll
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingTargets
-import com.etrisad.zenith.ui.onboarding.guideChapters
-import com.etrisad.zenith.ui.screens.profile.xpForLevel
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.viewmodel.FocusViewModelFactory
 import com.etrisad.zenith.util.BackupUtils
 import com.etrisad.zenith.worker.BackupManager
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-
-private val guideSettingsAnchorIds: List<String> = guideChapters
-    .flatMap { it.steps }
-    .filter { it.route.startsWith("settings_category") }
-    .mapNotNull { it.targetId }
-    .distinct()
 
 @Composable
 fun SettingsCategoryScreen(
@@ -60,8 +49,6 @@ fun SettingsCategoryScreen(
     onOpenPermissions: () -> Unit,
     onTriggerOnboardingStats: () -> Unit,
     onTriggerOnboardingUpdate: () -> Unit,
-    onResetOnboardingGuide: () -> Unit = {},
-    onTestAchievementBanner: () -> Unit = {},
     performanceBackInterceptor: MutableState<() -> Boolean> = remember { mutableStateOf({ false }) }
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
@@ -212,45 +199,10 @@ fun SettingsCategoryScreen(
     }
 
     val categoryScrollState = rememberScrollState()
-    val guideScrollHub = LocalOnboardingScroll.current
-    val guideTargets = LocalOnboardingTargets.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    var viewportTopInWindow by remember { mutableFloatStateOf(0f) }
-    val anchorTopInsetPx = with(density) { GuideTokens.AnchorTopInset.toPx() }
-    DisposableEffect(guideScrollHub, guideTargets) {
-        val handlers = HashMap<String, suspend () -> Unit>()
-        guideSettingsAnchorIds.forEach { key ->
-            handlers[key] = guideAnchor@{
-                val bounds = guideTargets.await(key, timeoutMs = 1_000) ?: return@guideAnchor
-                var frames = 0
-                while (categoryScrollState.maxValue == 0 && frames < 8) {
-                    withFrameNanos { }
-                    frames++
-                }
-                val contentTopPx = with(density) {
-                    viewportTopInWindow + (innerPadding.calculateTopPadding() + 16.dp).toPx()
-                }
-                val delta = bounds.top - (contentTopPx + anchorTopInsetPx)
-                if (kotlin.math.abs(delta) > 1f) {
-                    val next = (categoryScrollState.value + delta)
-                        .roundToInt()
-                        .coerceIn(0, categoryScrollState.maxValue)
-                    if (next != categoryScrollState.value) {
-                        categoryScrollState.animateScrollTo(next)
-                    }
-                }
-            }
-        }
-        handlers.forEach { (key, handler) -> guideScrollHub.register(key, handler) }
-        onDispose { handlers.keys.forEach(guideScrollHub::unregister) }
-    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onGloballyPositioned { coordinates ->
-                viewportTopInWindow = coordinates.localToWindow(Offset.Zero).y
-            }
     ) {
         Column(
             modifier = Modifier
@@ -455,7 +407,6 @@ fun SettingsCategoryScreen(
                         onNavigateToDatabaseDebug = { navController.navigate(Screen.DatabaseDebug.route) },
                         onNavigateToDataRepairment = { navController.navigate(Screen.DataRepairment.route) },
                         onTestGoalOverlay = { showGoalTestSheet = true },
-                        onTestAchievementBanner = onTestAchievementBanner,
                         onTestUpdateSheet = {
                             coroutineScope.launch {
                                 val release = updateManager.fetchLatestRelease()
@@ -470,7 +421,6 @@ fun SettingsCategoryScreen(
                         onNavigateToFontTest = { navController.navigate(Screen.FontTest.route) },
                         onNavigateToSystemUsageDebug = { navController.navigate(Screen.SystemUsageDebug.route) },
                         onTriggerOnboardingPermissions = { onOpenPermissions() },
-                        onResetOnboardingGuide = onResetOnboardingGuide,
                         onTriggerOnboardingStats = {
                             coroutineScope.launch {
                                 preferencesRepository.setOnboardingStatsCompleted(false)
@@ -516,22 +466,6 @@ fun SettingsCategoryScreen(
                             coroutineScope.launch {
                                 val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
                                 app.shieldRepository.insertDailyUsage(com.etrisad.zenith.data.local.entity.DailyUsageEntity(packageName = pkg, date = todayStr, usageTimeMillis = time))
-                            }
-                        },
-                        onUpdateProfileLevel = { level ->
-                            coroutineScope.launch {
-                                preferencesRepository.setUserXpTotal(xpForLevel(level))
-                                Toast.makeText(context, "Profile XP set to level $level (achievements frozen)", Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        onResetXpDebug = {
-                            coroutineScope.launch {
-                                val restored = preferencesRepository.clearXpDebugOverride()
-                                Toast.makeText(
-                                    context,
-                                    if (restored) "Pre-debug XP restored" else "No XP override active",
-                                    Toast.LENGTH_SHORT
-                                ).show()
                             }
                         },
                         onTestGoalCallerDelayed = {

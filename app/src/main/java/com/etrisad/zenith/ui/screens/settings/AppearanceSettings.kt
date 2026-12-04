@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.FontOption
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 
 @Composable
 fun AppearanceSettings(
@@ -45,7 +44,7 @@ fun AppearanceSettings(
     onNavigateToLanguageSettings: () -> Unit = {}
 ) {
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
-    Column(modifier = Modifier.onboardingAnchor("settings.appearance")) {
+    Column(modifier = Modifier) {
         PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.theming))
 
         ThemeSelector(

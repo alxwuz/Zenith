@@ -69,7 +69,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import com.etrisad.zenith.ui.screens.profile.achievementTrackingKey
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -93,28 +92,13 @@ import com.etrisad.zenith.ui.screens.alarm.AlarmScreen
 import com.etrisad.zenith.ui.screens.bedtime.BedtimeScreen
 import com.etrisad.zenith.ui.screens.graceperiod.GracePeriodScreen
 import com.etrisad.zenith.ui.screens.pomodoro.PomodoroScreen
-import com.etrisad.zenith.ui.screens.profile.AchievementProgressBanner
-import com.etrisad.zenith.ui.screens.profile.AchievementUnlockBanner
 import com.etrisad.zenith.ui.screens.profile.AVATAR_BORDERS
 import com.etrisad.zenith.ui.screens.profile.PROFILE_SHAPES
-import com.etrisad.zenith.ui.screens.profile.AchievementsScreen
-import com.etrisad.zenith.ui.screens.profile.LevelScreen
 import com.etrisad.zenith.ui.screens.profile.avatarRing
-import com.etrisad.zenith.ui.screens.profile.PendingUnlock
-import com.etrisad.zenith.ui.screens.profile.ProfileBannerEvent
 import com.etrisad.zenith.ui.screens.profile.ProfileScreen
-import com.etrisad.zenith.ui.screens.profile.AchievementState
 import com.etrisad.zenith.ui.screens.profile.ProfileViewModel
 import com.etrisad.zenith.ui.screens.profile.ProfileViewModelFactory
-import com.etrisad.zenith.ui.screens.profile.formatCompactDuration
-import com.etrisad.zenith.ui.screens.profile.formatProgressNumber
-import com.etrisad.zenith.ui.screens.profile.levelForHistoryKey
-import com.etrisad.zenith.ui.screens.profile.nextThresholdFor
 import com.etrisad.zenith.ui.screens.profile.prettyProfileDate
-import com.etrisad.zenith.ui.screens.profile.requiredFor
-import com.etrisad.zenith.ui.screens.profile.tierCountFor
-import com.etrisad.zenith.ui.screens.profile.tierDisplayName
-import com.etrisad.zenith.ui.screens.profile.tierIconsForLevel
 import com.etrisad.zenith.ui.screens.recap.RecapScreen
 import com.etrisad.zenith.ui.viewmodel.RecapViewModel
 import com.etrisad.zenith.ui.viewmodel.RecapViewModelFactory
@@ -140,19 +124,6 @@ import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.ui.components.UpdateBottomSheet
 import com.etrisad.zenith.ui.components.FeatureInfoSheet
 import com.etrisad.zenith.ui.components.FeatureInfoRegistry
-import com.etrisad.zenith.ui.onboarding.CURRENT_GUIDE_VERSION
-import com.etrisad.zenith.ui.onboarding.GUIDED_PATH_ENABLED
-import com.etrisad.zenith.ui.onboarding.GuideState
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingActions
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingScroll
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingTargets
-import com.etrisad.zenith.ui.onboarding.OnboardingActionHub
-import com.etrisad.zenith.ui.onboarding.OnboardingController
-import com.etrisad.zenith.ui.onboarding.OnboardingOverlayHost
-import com.etrisad.zenith.ui.onboarding.OnboardingPathCard
-import com.etrisad.zenith.ui.onboarding.OnboardingScrollHub
-import com.etrisad.zenith.ui.onboarding.OnboardingTargetRegistry
-import com.etrisad.zenith.ui.onboarding.PathCardMode
 import androidx.compose.ui.res.stringResource
 import com.etrisad.zenith.R
 import com.etrisad.zenith.data.preferences.UserPreferences
@@ -160,7 +131,6 @@ import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 
 private fun NavBackStackEntry.hasSharedSource(): Boolean {
-    if (destination.route == Screen.Level.route) return true
     return !arguments?.getString("origin").isNullOrBlank()
 }
 
@@ -197,27 +167,9 @@ fun MainScreen(
     )
     val navController = rememberNavController()
     LaunchedEffect(Unit) {
-        combine(
-            userPreferencesRepository.userPreferencesFlow
-                .map { it.achievementTrackingKey() }
-                .distinctUntilChanged(),
-            shieldRepository.allShields
-                .map { shields ->
-                    shields.map {
-                        it.packageName + it.type + it.bestStreak + it.timeLimitMinutes +
-                            it.emergencyUseCount + it.isDelayAppEnabled +
-                            it.isStrictModeEnabled + it.isGoalCallerEnabled +
-                            it.isAutoQuitEnabled
-                    }
-                }
-                .distinctUntilChanged(),
-            shieldRepository.allSchedules
-                .map { schedules -> schedules.map { it.id } }
-                .distinctUntilChanged(),
-            shieldRepository.getPomodoroTotalCountFlow()
-                .catch { emit(-1) }
-                .distinctUntilChanged()
-        ) { _, _, _, _ -> Unit }
+        userPreferencesRepository.userPreferencesFlow
+            .map { it.globalCurrentStreak to it.globalBestStreak }
+            .distinctUntilChanged()
             .debounce(800)
             .catch { }
             .collect { profileViewModel.refresh(silent = true) }
@@ -278,8 +230,6 @@ fun MainScreen(
                 currentRoute == Screen.Pomodoro.route ||
                 currentRoute == Screen.Recap.route ||
                 currentRoute == Screen.Profile.route ||
-                currentRoute == Screen.Achievements.route ||
-                currentRoute == Screen.Level.route ||
                 currentRoute == Screen.PausePoint.route ||
                 currentRoute?.startsWith("pause_point_type") == true ||
                 currentRoute == Screen.DatabaseDebug.route ||
@@ -433,23 +383,17 @@ fun MainScreen(
     AppSharedTransition.setSharedRouteActive(
         visibleNavEntries.any { entry ->
             val route = entry.destination.route
-            route?.startsWith("app_detail") == true || route == Screen.Level.route
+            route?.startsWith("app_detail") == true
         }
     )
 
     val focusUiState by focusViewModel.uiState.collectAsState()
     val headerProfile by profileViewModel.uiState.collectAsState()
-    val headerBorder = remember(
-        preferences.userAvatarBorder, headerProfile.level
-    ) {
+    val headerBorder = remember(preferences.userAvatarBorder) {
         AVATAR_BORDERS.find { it.id == preferences.userAvatarBorder }
-            ?.takeIf { it.requiredLevel <= headerProfile.level }
     }
-    val headerShapeDef = remember(
-        preferences.userProfileShape, headerProfile.level
-    ) {
-        PROFILE_SHAPES.find { it.id == preferences.userProfileShape }
-            ?.takeIf { it.requiredLevel <= headerProfile.level } ?: PROFILE_SHAPES.first()
+    val headerShapeDef = remember(preferences.userProfileShape) {
+        PROFILE_SHAPES.find { it.id == preferences.userProfileShape } ?: PROFILE_SHAPES.first()
     }
     val headerShape = headerShapeDef.shapeResolver()
 
@@ -492,88 +436,6 @@ fun MainScreen(
     val updateManager = remember { GitHubUpdateManager(context) }
     var latestRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var showUpdateSheet by remember { mutableStateOf(false) }
-    var showNotifCenter by remember { mutableStateOf(false) }
-
-    val guideTargets = remember { OnboardingTargetRegistry() }
-    val guideActions = remember { OnboardingActionHub() }
-    val guideScroll = remember { OnboardingScrollHub() }
-    val guidePrefsRef = rememberUpdatedState(preferences)
-    fun isCurrentGuideRoute(target: String): Boolean {
-        val entry = navController.currentBackStackEntry ?: return false
-        val destination = entry.destination.route ?: return false
-        if (destination == target) return true
-        return destination.startsWith("settings_category") &&
-            target == Screen.SettingsCategory.createRoute(
-                entry.arguments?.getString("category").orEmpty()
-            )
-    }
-    fun navigateGuideRoute(route: String) {
-        if (isCurrentGuideRoute(route)) return
-        if (route == Screen.Home.route || route == Screen.Focus.route || route == Screen.Settings.route) {
-            navController.navigate(route) {
-                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
-        } else {
-            navController.navigate(route) { launchSingleTop = true }
-        }
-    }
-    val guideController = remember(userPreferencesRepository, navController) {
-        OnboardingController(
-            context = context,
-            repository = userPreferencesRepository,
-            scope = scope,
-            navigateTo = { navigateGuideRoute(it) },
-            prefsProvider = { guidePrefsRef.value },
-            onProgressChanged = { profileViewModel.refresh(silent = true) }
-        )
-    }
-    var showGuideCard by remember { mutableStateOf(false) }
-    var showGuideResumeCard by remember { mutableStateOf(false) }
-    var showGuidedPathHub by remember { mutableStateOf(false) }
-    val guideModalsVisible =
-        showPermissionSheet || showOnboardingStatsSheet || showOnboardingUpdateSheet ||
-            showFeatureInfoSheet || showUpdateSheet
-    val guideFirstRunEligible =
-        GUIDED_PATH_ENABLED &&
-            preferences.onboardingStatsCompleted &&
-            (!com.etrisad.zenith.BuildConfig.SHOW_UPDATES || preferences.onboardingUpdateCompleted) &&
-            !permissionsMissing &&
-            !preferences.isInLockdown() &&
-            preferences.onboardingGuideVersion < CURRENT_GUIDE_VERSION
-
-    LaunchedEffect(guideFirstRunEligible, currentRoute, guideModalsVisible, showGuideCard) {
-        if (!guideFirstRunEligible || showGuideCard) return@LaunchedEffect
-        if (currentRoute != Screen.Home.route) return@LaunchedEffect
-        if (guideModalsVisible) return@LaunchedEffect
-        delay(600)
-        showGuideCard = true
-        userPreferencesRepository.markOnboardingGuideShown(CURRENT_GUIDE_VERSION)
-    }
-
-    LaunchedEffect(Unit) {
-        delay(900)
-        if (preferences.onboardingGuideStep.isNotBlank() &&
-            !preferences.onboardingGuideMastered
-        ) {
-            showGuideResumeCard = true
-        }
-    }
-
-    val guideCardMode = when {
-        showGuideResumeCard -> PathCardMode.RESUME
-        showGuideCard -> PathCardMode.INTRO
-        else -> null
-    }
-    val questCompleted = focusUiState.activeShields.isNotEmpty() || focusUiState.activeGoals.isNotEmpty()
-    val masterySummary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(
-        com.etrisad.zenith.i18n.StringKey.Onboarding.masterySummary,
-        "${preferences.screenTimeTargetMinutes} min",
-        focusUiState.activeShields.size,
-        focusUiState.activeGoals.size,
-        focusUiState.activeSchedules.size
-    )
 
     LaunchedEffect(preferences.checkUpdateOnStart) {
         if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES && preferences.checkUpdateOnStart) {
@@ -719,11 +581,6 @@ fun MainScreen(
             onDismissRequest = { showFeatureInfoSheet = false }
         )
     }
-    CompositionLocalProvider(
-        LocalOnboardingTargets provides guideTargets,
-        LocalOnboardingActions provides guideActions,
-        LocalOnboardingScroll provides guideScroll
-    ) {
     Box(modifier = Modifier.fillMaxSize()) {
     Row(
         modifier = Modifier.fillMaxSize()
@@ -741,8 +598,6 @@ fun MainScreen(
                     currentRoute != Screen.Pomodoro.route &&
                     currentRoute != Screen.Recap.route &&
                     currentRoute != Screen.Profile.route &&
-                    currentRoute != Screen.Achievements.route &&
-                    currentRoute != Screen.Level.route &&
                     currentRoute != Screen.PausePoint.route &&
                     currentRoute?.startsWith("pause_point_type") == false &&
                     currentRoute != Screen.DatabaseDebug.route &&
@@ -1248,9 +1103,7 @@ fun MainScreen(
                                     targetRoute == Screen.TamperProtection.route ||
                                     targetRoute == Screen.Pomodoro.route ||
                                     targetRoute == Screen.Profile.route ||
-                                    targetRoute == Screen.Achievements.route ||
                                     targetRoute == Screen.Recap.route ||
-                            targetRoute == Screen.Level.route ||
                                     targetRoute == Screen.PausePoint.route ||
                                     targetRoute?.startsWith("pause_point_type") == true ||
                                     targetRoute == Screen.DatabaseDebug.route ||
@@ -1277,9 +1130,7 @@ fun MainScreen(
                                     initialRoute == Screen.TamperProtection.route ||
                                     initialRoute == Screen.Pomodoro.route ||
                                     initialRoute == Screen.Profile.route ||
-                                    initialRoute == Screen.Achievements.route ||
                                     initialRoute == Screen.Recap.route ||
-                            initialRoute == Screen.Level.route ||
                                     initialRoute == Screen.PausePoint.route ||
                                     initialRoute?.startsWith("pause_point_type") == true ||
                                     initialRoute == Screen.DatabaseDebug.route ||
@@ -1301,8 +1152,7 @@ fun MainScreen(
                         )
 
                         val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val isSharedRoute = targetRoute?.startsWith("app_detail") == true ||
-                            targetRoute == Screen.Level.route
+                        val isSharedRoute = targetRoute?.startsWith("app_detail") == true
                         val hasSource = targetState.hasSharedSource()
 
                         if (useSharedTransitions && isSharedRoute && hasSource) {
@@ -1350,9 +1200,7 @@ fun MainScreen(
                                     targetRoute == Screen.TamperProtection.route ||
                                     targetRoute == Screen.Pomodoro.route ||
                                     targetRoute == Screen.Profile.route ||
-                                    targetRoute == Screen.Achievements.route ||
                                     targetRoute == Screen.Recap.route ||
-                            targetRoute == Screen.Level.route ||
                                     targetRoute == Screen.PausePoint.route ||
                                     targetRoute?.startsWith("pause_point_type") == true ||
                                     targetRoute == Screen.DatabaseDebug.route ||
@@ -1379,9 +1227,7 @@ fun MainScreen(
                                     initialRoute == Screen.TamperProtection.route ||
                                     initialRoute == Screen.Pomodoro.route ||
                                     initialRoute == Screen.Profile.route ||
-                                    initialRoute == Screen.Achievements.route ||
                                     initialRoute == Screen.Recap.route ||
-                            initialRoute == Screen.Level.route ||
                                     initialRoute == Screen.PausePoint.route ||
                                     initialRoute?.startsWith("pause_point_type") == true ||
                                     initialRoute == Screen.DatabaseDebug.route ||
@@ -1403,8 +1249,7 @@ fun MainScreen(
                         )
 
                         val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val isSharedRoute = targetRoute?.startsWith("app_detail") == true ||
-                            targetRoute == Screen.Level.route
+                        val isSharedRoute = targetRoute?.startsWith("app_detail") == true
                         val hasSource = targetState.hasSharedSource()
 
                         if (useSharedTransitions && isSharedRoute && hasSource) {
@@ -1444,8 +1289,7 @@ fun MainScreen(
                     popEnterTransition = {
                         val useSharedTransitions = preferences.sharedTransitionsEnabled
                         val initialRoute = initialState.destination.route
-                        val isSharedRoute = initialRoute?.startsWith("app_detail") == true ||
-                            initialRoute == Screen.Level.route
+                        val isSharedRoute = initialRoute?.startsWith("app_detail") == true
                         val hasSource = initialState.hasSharedSource()
                         if (useSharedTransitions && isSharedRoute && hasSource) {
                             fadeIn(
@@ -1467,8 +1311,7 @@ fun MainScreen(
                     popExitTransition = {
                         val useSharedTransitions = preferences.sharedTransitionsEnabled
                         val initialRoute = initialState.destination.route
-                        val isSharedRoute = initialRoute?.startsWith("app_detail") == true ||
-                            initialRoute == Screen.Level.route
+                        val isSharedRoute = initialRoute?.startsWith("app_detail") == true
                         val hasSource = initialState.hasSharedSource()
                         if (useSharedTransitions && isSharedRoute && hasSource) {
                             fadeOut(
@@ -1558,10 +1401,7 @@ fun MainScreen(
                             innerPadding = innerPadding,
                             navController = navController,
                             onOpenPermissions = { showPermissionSheet = true },
-                            permissionsMissing = permissionsMissing,
-                            onOpenGuidedPath = {
-                                showGuidedPathHub = true
-                            }
+                            permissionsMissing = permissionsMissing
                         )
                     }
                     composable(Screen.LanguageSettings.route) {
@@ -1679,46 +1519,11 @@ fun MainScreen(
                                         )
                                     )
                                 },
-                                onSeeAllAchievements = {
-                                    navController.navigate(Screen.Achievements.route)
-                                },
-                                onOpenLevel = {
-                                    navController.navigate(Screen.Level.route)
-                                },
                                 onOpenRecap = {
                                     navController.navigate(Screen.Recap.route)
-                                },
-                                onOpenGuidedPathHub = {
-                                    showGuidedPathHub = true
                                 }
                             )
                         }
-                    }
-                    composable(Screen.Level.route) {
-                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            LevelScreen(
-                                profileViewModel = profileViewModel,
-                                preferencesRepository = userPreferencesRepository,
-                                innerPadding = innerPadding
-                            )
-                        }
-                    }
-                    composable(
-                        route = Screen.Achievements.route,
-                        arguments = listOf(
-                            androidx.navigation.navArgument("highlightId") {
-                                type = androidx.navigation.NavType.StringType
-                                nullable = true
-                                defaultValue = null
-                            }
-                        )
-                    ) { backStackEntry ->
-                        val highlightId = backStackEntry.arguments?.getString("highlightId")
-                        AchievementsScreen(
-                            profileViewModel = profileViewModel,
-                            innerPadding = innerPadding,
-                            highlightAchievementId = highlightId
-                        )
                     }
                     composable(Screen.PausePoint.route) {
                         PausePointScreen(
@@ -1921,16 +1726,6 @@ fun MainScreen(
                             onOpenPermissions = { showPermissionSheet = true },
                             onTriggerOnboardingStats = { showOnboardingStatsSheet = true },
                             onTriggerOnboardingUpdate = { showOnboardingUpdateSheet = true },
-                            onResetOnboardingGuide = {
-                                scope.launch { userPreferencesRepository.resetOnboardingGuide() }
-                                showGuideCard = true
-                                showGuideResumeCard = false
-                                Toast.makeText(context, "Guided Path reset", Toast.LENGTH_SHORT).show()
-                            },
-                            onTestAchievementBanner = {
-                                profileViewModel.testUnlockBanner()
-                                navController.navigate(Screen.Profile.route)
-                            },
                             performanceBackInterceptor = performanceBackInterceptor
                         )
                     }
@@ -1958,8 +1753,6 @@ fun MainScreen(
                             currentRoute != Screen.Pomodoro.route &&
                             currentRoute != Screen.Recap.route &&
                             currentRoute != Screen.Profile.route &&
-                            currentRoute != Screen.Achievements.route &&
-                    currentRoute != Screen.Level.route &&
                             currentRoute != Screen.PausePoint.route &&
                             currentRoute?.startsWith("pause_point_type") == false &&
                             currentRoute?.startsWith("settings_category") == false &&
@@ -2113,315 +1906,13 @@ fun MainScreen(
                     }
                 }
 
-                val guideHidesBanners = guideController.state !is GuideState.Idle &&
-                    guideController.state !is GuideState.Dismissed
-                if (!guideHidesBanners) {
-                    GlobalAchievementBanners(
-                        profileViewModel = profileViewModel,
-                        navController = navController,
-                        onOpenCenter = { showNotifCenter = true },
-                        onOpenAchievement = { defId ->
-                            navController.navigate(Screen.Achievements.createRoute(defId))
-                        },
-                        modifier = Modifier.align(Alignment.TopCenter)
-                    )
-                }
-
-                OnboardingOverlayHost(
-                    controller = guideController,
-                    suspended = guideModalsVisible || permissionsMissing || preferences.isInLockdown(),
-                    masterySummary = masterySummary,
-                    questCompleted = questCompleted
-                )
-
-                if (showGuidedPathHub) {
-                    com.etrisad.zenith.ui.onboarding.GuidedPathHubBottomSheet(
-                        controller = guideController,
-                        onDismiss = { showGuidedPathHub = false }
-                    )
-                }
-
-                val cardMode = guideCardMode
-                val overlayIdle = guideController.state is GuideState.Idle ||
-                    guideController.state is GuideState.Dismissed
-                var lastCardMode by remember { mutableStateOf(PathCardMode.INTRO) }
-                LaunchedEffect(cardMode) { if (cardMode != null) lastCardMode = cardMode }
-                GuidePathCardHost(
-                    mode = lastCardMode,
-                    visible = cardMode != null && currentRoute == Screen.Home.route &&
-                        !guideModalsVisible && overlayIdle,
-                    onPrimary = {
-                        if (lastCardMode == PathCardMode.RESUME) guideController.resume()
-                        else guideController.startFirstChapter()
-                        showGuideCard = false
-                        showGuideResumeCard = false
-                    },
-                    onDismiss = {
-                        showGuideCard = false
-                        showGuideResumeCard = false
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 100.dp)
-                )
-
                 CrashSafetyOverlay()
             }
         }
     }
     }
-    run {
-        val centerPending by profileViewModel.pendingBanners.collectAsState()
-        val centerProfile by profileViewModel.uiState.collectAsState()
-        NotificationCenterSheet(
-            visible = showNotifCenter,
-            pending = centerPending,
-            achievements = centerProfile.achievements,
-            onOpenPending = { event ->
-                profileViewModel.consumeBanner(event.key)
-                showNotifCenter = false
-                val defId = when (event) {
-                    is ProfileBannerEvent.Unlock -> event.defId
-                    is ProfileBannerEvent.Progress -> event.defId
-                }
-                navController.navigate(Screen.Achievements.createRoute(defId))
-            },
-                            onDismissOne = { profileViewModel.consumeBanner(it) },
-                            onClearAll = { profileViewModel.clearAllBanners() },
-                            onOpenRecent = {
-                                showNotifCenter = false
-                                navController.navigate(Screen.Achievements.route)
-                            },
-            onDismiss = { showNotifCenter = false }
-        )
-    }
-    }
 }
 
-@Composable
-private fun NotificationCenterSheet(
-    visible: Boolean,
-    pending: List<ProfileBannerEvent>,
-    achievements: List<AchievementState>,
-    onOpenPending: (ProfileBannerEvent) -> Unit,
-    onDismissOne: (String) -> Unit,
-    onClearAll: () -> Unit,
-    onOpenRecent: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val recent = remember(achievements, pending) {
-        val pendingKeys = pending.mapNotNull { event ->
-            (event as? ProfileBannerEvent.Unlock)?.let { it.defId to it.tierValue }
-        }.toSet()
-        achievements.flatMap { state ->
-            state.unlockedDates.mapNotNull { (key, date) ->
-                if (state.def.id to key in pendingKeys) null
-                else {
-                    val level = levelForHistoryKey(state.def, key)
-                    if (level < 1) null else Triple(state.def, level, date)
-                }
-            }
-        }.sortedByDescending { it.third }.take(8)
-    }
-    TopSheet(
-        visible = visible,
-        onDismissRequest = onDismiss
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.notifications),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Black,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(
-                    onClick = onClearAll,
-                    enabled = pending.isNotEmpty()
-                ) { Text("Clear all") }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.new),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            if (pending.isEmpty()) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.youReAllCaught),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    pending.forEachIndexed { index, event ->
-                        val def = achievements.find {
-                            it.def.id == when (event) {
-                                is ProfileBannerEvent.Unlock -> event.defId
-                                is ProfileBannerEvent.Progress -> event.defId
-                            }
-                        }?.def
-                        val (title, subtitle) = when (event) {
-                            is ProfileBannerEvent.Unlock -> {
-                                val name = def?.let { tierDisplayName(it, event.tierLevel) }
-                                    ?: "Achievement unlocked"
-                                name to "Achievement unlocked - ${prettyProfileDate(event.date)}"
-                            }
-                            is ProfileBannerEvent.Progress -> {
-                                val level = def?.let { tierCountFor(it, event.after) } ?: 0
-                                val name = def?.let { tierDisplayName(it, level) } ?: "Progress"
-                                name to "${formatProgressNumber(event.defId, event.before)} → ${
-                                    formatProgressNumber(event.defId, event.after)
-                                }"
-                            }
-                        }
-                        Card(
-                            onClick = { onOpenPending(event) },
-                            shape = notifGroupShape(index, pending.size),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.tertiaryContainer),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = def?.icon ?: Icons.Outlined.EmojiEvents,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { onDismissOne(event.key) },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Close,
-                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.dismiss),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.earlier),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            if (recent.isEmpty()) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.noEarlierNotifications),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    recent.forEachIndexed { index, (def, level, date) ->
-                        Card(
-                            onClick = onOpenRecent,
-                            shape = notifGroupShape(index, recent.size),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = def.icon,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = tierDisplayName(def, level),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1
-                                )
-                                Text(
-                                    text = prettyProfileDate(date),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(40.dp)
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                        )
-                )
-            }
-        }
-    }
-}
 
 private fun notifGroupShape(index: Int, total: Int): RoundedCornerShape = when {
     total == 1 -> RoundedCornerShape(24.dp)
@@ -2434,167 +1925,6 @@ private fun notifGroupShape(index: Int, total: Int): RoundedCornerShape = when {
     else -> RoundedCornerShape(8.dp)
 }
 
-@Composable
-private fun GlobalAchievementBanners(
-    profileViewModel: ProfileViewModel,
-    navController: androidx.navigation.NavController,
-    onOpenCenter: () -> Unit,
-    onOpenAchievement: (String) -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    val pendingBanners by profileViewModel.pendingBanners.collectAsState()
-    val profileUiState by profileViewModel.uiState.collectAsState()
-    val currentBanner = pendingBanners.firstOrNull()
-    var bannerDrag by remember { mutableFloatStateOf(0f) }
-    var bannerReleased by remember { mutableStateOf(true) }
-    val bannerDensity = LocalDensity.current
-    val bannerFollowOffset by animateFloatAsState(
-        targetValue = if (bannerReleased) 0f else bannerDrag,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.bannerdragfollow)
-    )
-    LaunchedEffect(currentBanner) {
-        if (currentBanner != null) {
-            val isFull = (currentBanner as? ProfileBannerEvent.Progress)?.let { banner ->
-                val def = profileUiState.achievements.find { it.def.id == banner.defId }?.def
-                def == null || nextThresholdFor(def, banner.after) == null
-            } ?: false
-            delay(
-                if (currentBanner is ProfileBannerEvent.Progress) {
-                    if (isFull) 5000L else 3200L
-                } else 4500L
-            )
-            profileViewModel.consumeBanner(currentBanner.key)
-        }
-    }
-    AnimatedContent(
-        targetState = currentBanner,
-        modifier = modifier
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(top = 72.dp, start = 16.dp, end = 16.dp)
-            .offset { IntOffset(0, bannerFollowOffset.roundToInt()) }
-            .draggable(
-                state = rememberDraggableState {
-                    bannerReleased = false
-                    bannerDrag += it
-                },
-                orientation = Orientation.Vertical,
-                onDragStopped = {
-                    val threshold = with(bannerDensity) { 56.dp.toPx() }
-                    when {
-                        bannerDrag > threshold -> onOpenCenter()
-                        bannerDrag < -threshold -> profileViewModel.clearAllBanners()
-                    }
-                    bannerDrag = 0f
-                    bannerReleased = true
-                }
-            ),
-        transitionSpec = {
-            val slideBouncy = spring<IntOffset>(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessLow
-            )
-            val fade = spring<Float>(stiffness = Spring.StiffnessMediumLow)
-            if (targetState != null) {
-                (slideInVertically(
-                    initialOffsetY = { -it },
-                    animationSpec = slideBouncy
-                ) + fadeIn(animationSpec = fade) + scaleIn(
-                    initialScale = 0.92f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    )
-                )).togetherWith(
-                    slideOutVertically(
-                        targetOffsetY = { -it },
-                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                    ) + fadeOut(animationSpec = fade)
-                )
-            } else {
-                (fadeIn(animationSpec = fade) + scaleIn(initialScale = 0.92f)).togetherWith(
-                    slideOutVertically(
-                        targetOffsetY = { -it },
-                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                    ) + fadeOut(animationSpec = fade)
-                )
-            }.apply { targetContentZIndex = if (targetState != null) 1f else 0f }
-        },
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.achievementbannerswap)
-    ) { banner ->
-        if (banner == null) {
-            Box(Modifier.fillMaxWidth())
-        } else {
-            val defId = when (banner) {
-                is ProfileBannerEvent.Unlock -> banner.defId
-                is ProfileBannerEvent.Progress -> banner.defId
-            }
-            val bannerState = remember(banner, profileUiState.achievements) {
-                profileUiState.achievements.find { it.def.id == defId }
-            }
-            when (banner) {
-                is ProfileBannerEvent.Unlock -> {
-                    AchievementUnlockBanner(
-                        unlock = PendingUnlock(
-                            banner.defId, banner.tierLevel, banner.tierValue,
-                            banner.date, banner.prevLevel
-                        ),
-                        state = bannerState,
-                        onOpen = {
-                            profileViewModel.consumeBanner(banner.key)
-                            onOpenAchievement(banner.defId)
-                        },
-                        onDismiss = { profileViewModel.consumeBanner(banner.key) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                is ProfileBannerEvent.Progress -> {
-                    val def = bannerState?.def
-                    val levelBefore = def?.let { tierCountFor(it, banner.before) } ?: 0
-                    val levelAfter = def?.let { tierCountFor(it, banner.after) } ?: 0
-                    val isFull: Boolean
-                    val beforeFraction: Float
-                    val afterFraction: Float
-                    val progressTitle: String
-                    val tierSymbols: List<androidx.compose.ui.graphics.vector.ImageVector>
-                    if (def != null && levelAfter > levelBefore) {
-                        val req = requiredFor(def, levelAfter).coerceAtLeast(1L)
-                        beforeFraction = (banner.before.toFloat() / req).coerceIn(0f, 1f)
-                        afterFraction = 1f
-                        progressTitle = tierDisplayName(def, levelAfter)
-                        tierSymbols = tierIconsForLevel(levelAfter)
-                        isFull = true
-                    } else {
-                        progressTitle = def?.let { tierDisplayName(it, levelAfter) } ?: "Progress"
-                        val nextReq = def?.let { nextThresholdFor(it, banner.after) }?.required
-                        beforeFraction = if (nextReq != null && nextReq > 0) (banner.before.toFloat() / nextReq).coerceIn(0f, 1f) else 1f
-                        afterFraction = if (nextReq != null && nextReq > 0) (banner.after.toFloat() / nextReq).coerceIn(0f, 1f) else 1f
-                        tierSymbols = emptyList()
-                        isFull = false
-                    }
-                    AchievementProgressBanner(
-                        title = progressTitle,
-                        icon = bannerState?.def?.icon ?: Icons.Outlined.EmojiEvents,
-                        beforeLabel = formatProgressNumber(banner.defId, banner.before),
-                        afterLabel = formatProgressNumber(banner.defId, banner.after),
-                        beforeFraction = beforeFraction,
-                        afterFraction = afterFraction,
-                        isFull = isFull,
-                        tierSymbols = tierSymbols,
-                        onOpen = {
-                            profileViewModel.consumeBanner(banner.key)
-                            onOpenAchievement(banner.defId)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun HeaderSwitch(
@@ -2646,26 +1976,3 @@ private fun HeaderSwitch(
     )
 }
 
-@Composable
-private fun GuidePathCardHost(
-    mode: com.etrisad.zenith.ui.onboarding.PathCardMode,
-    visible: Boolean,
-    onPrimary: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(220)) +
-            slideInVertically(animationSpec = tween(320)) { height -> height / 3 },
-        exit = fadeOut(tween(140)) +
-            slideOutVertically(animationSpec = tween(180)) { height -> height / 4 },
-        modifier = modifier
-    ) {
-        com.etrisad.zenith.ui.onboarding.OnboardingPathCard(
-            mode = mode,
-            onPrimary = onPrimary,
-            onDismiss = onDismiss
-        )
-    }
-}

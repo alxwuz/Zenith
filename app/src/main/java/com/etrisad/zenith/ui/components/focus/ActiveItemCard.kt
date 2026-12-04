@@ -108,7 +108,6 @@ import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import kotlinx.coroutines.delay
 
 enum class AppTypeTab { APPS, WEBSITES }
@@ -1087,7 +1086,7 @@ fun LazyListScope.activeTypeTabRow(
 ) {
     item(key = "global_tab") {
         androidx.compose.foundation.layout.Box(
-            modifier = Modifier.onboardingAnchor("home.focus_list")
+            modifier = Modifier
         ) {
             AppTypeTabRow(selectedTab = tabValue, onTabChange = onTabChange)
         }

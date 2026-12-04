@@ -28,7 +28,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
@@ -103,20 +102,6 @@ fun FocusScreen(
 
     val isAppPickerOpen = remember { mutableStateOf(false) }
     var isFabMenuExpanded by remember { mutableStateOf(false) }
-
-    val guideActions = com.etrisad.zenith.ui.onboarding.LocalOnboardingActions.current
-    androidx.compose.runtime.DisposableEffect(guideActions) {
-        guideActions.register(com.etrisad.zenith.ui.onboarding.GuideAction.ExpandFocusFab) {
-            isFabMenuExpanded = true
-        }
-        guideActions.register(com.etrisad.zenith.ui.onboarding.GuideAction.CollapseFocusFab) {
-            isFabMenuExpanded = false
-        }
-        onDispose {
-            guideActions.unregister(com.etrisad.zenith.ui.onboarding.GuideAction.ExpandFocusFab)
-            guideActions.unregister(com.etrisad.zenith.ui.onboarding.GuideAction.CollapseFocusFab)
-        }
-    }
 
     var pendingDeleteShield by remember { mutableStateOf<ShieldEntity?>(null) }
     var pendingDeleteSchedule by remember { mutableStateOf<ScheduleEntity?>(null) }
@@ -271,8 +256,7 @@ fun FocusScreen(
                         onCheckedChange = { isFabMenuExpanded = it },
                         modifier = Modifier
                             .size(80.dp)
-                            .offset(x = fabOffset, y = -fabOffset)
-                            .onboardingAnchor("focus.fab"),
+                            .offset(x = fabOffset, y = -fabOffset),
                         containerColor = ToggleFloatingActionButtonDefaults.containerColor(
                             MaterialTheme.colorScheme.primaryContainer,
                             MaterialTheme.colorScheme.primary
@@ -302,7 +286,7 @@ fun FocusScreen(
                     }
                 }
             ) {
-                Box(modifier = Modifier.onboardingAnchor("focus.fab.add_shield")) {
+                Box(modifier = Modifier) {
                     ExpressiveFabMenuItem(
                         onClick = {
                             isFabMenuExpanded = false
@@ -314,7 +298,7 @@ fun FocusScreen(
                     )
                 }
 
-                Box(modifier = Modifier.onboardingAnchor("focus.fab.add_goal")) {
+                Box(modifier = Modifier) {
                     ExpressiveFabMenuItem(
                         onClick = {
                             isFabMenuExpanded = false
@@ -326,7 +310,7 @@ fun FocusScreen(
                     )
                 }
 
-                Box(modifier = Modifier.onboardingAnchor("focus.fab.add_schedule")) {
+                Box(modifier = Modifier) {
                     ExpressiveFabMenuItem(
                         onClick = {
                             isFabMenuExpanded = false
@@ -520,7 +504,7 @@ fun FocusScreenContent(
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + 16.dp))
-        Box(modifier = Modifier.onboardingAnchor("focus.tabs")) {
+        Box(modifier = Modifier) {
             AppTypeTabRow(
                 selectedTab = activeTab,
                 onTabChange = { activeTab = it }

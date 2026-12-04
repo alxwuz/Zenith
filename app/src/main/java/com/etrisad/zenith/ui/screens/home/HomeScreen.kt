@@ -87,9 +87,6 @@ import com.etrisad.zenith.ui.components.focus.AccessibilityWarningCard
 import com.etrisad.zenith.ui.components.focus.rememberAccessibilityServiceEnabled
 import com.etrisad.zenith.ui.components.focus.activeShieldSection
 import com.etrisad.zenith.ui.components.focus.activeTypeTabRow
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingScroll
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingTargets
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
@@ -263,44 +260,6 @@ fun HomeScreenContent(
         onPauseOrDispose { isResumed = false }
     }
     val isHeroVisible by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
-    val guideScrollHub = LocalOnboardingScroll.current
-    val guideTargets = LocalOnboardingTargets.current
-    var guideListTopPx by remember { mutableStateOf(0) }
-    val guideHeaderPx = with(LocalDensity.current) { innerPadding.calculateTopPadding().roundToPx() }
-
-    suspend fun scrollGuideTo(index: Int, anchorId: String) {
-        val viewportHeight = listState.layoutInfo.viewportSize.height
-        if (viewportHeight <= 0) return
-        val visibleTop = maxOf(guideListTopPx, guideHeaderPx)
-        val centreTop = visibleTop + viewportHeight / 2f
-
-        if (guideTargets.bounds(anchorId) == null) {
-            val aim = -(centreTop - guideListTopPx).roundToInt()
-            listState.animateScrollToItem(index, scrollOffset = aim)
-        }
-
-        val anchor = guideTargets.await(anchorId, timeoutMs = 800) ?: return
-        val targetTop = centreTop - anchor.height / 2f
-        val delta = anchor.top - targetTop
-        if (delta > 1f || delta < -1f) listState.animateScrollBy(delta)
-
-        withFrameNanos { }
-        val settled = guideTargets.bounds(anchorId) ?: return
-        val residue = settled.top - (centreTop - settled.height / 2f)
-        if (residue > 1f || residue < -1f) listState.scrollBy(residue)
-    }
-
-    DisposableEffect(guideScrollHub, listState, innerPadding) {
-        guideScrollHub.register("usage_dashboard") { scrollGuideTo(0, "home.dashboard.target") }
-        guideScrollHub.register("usage_trends") { scrollGuideTo(1, "home.trends") }
-        guideScrollHub.register("top_apps") { scrollGuideTo(4, "home.top_apps") }
-        guideScrollHub.register("quick_actions") { scrollGuideTo(5, "home.quick_actions") }
-        guideScrollHub.register("focus_list") { scrollGuideTo(6, "home.focus_list") }
-        onDispose {
-            listOf("usage_dashboard", "usage_trends", "top_apps", "quick_actions", "focus_list")
-                .forEach { guideScrollHub.unregister(it) }
-        }
-    }
     val editorScrollOffsetPx = with(LocalDensity.current) {
         -(innerPadding.calculateTopPadding() + 16.dp).roundToPx()
     }
@@ -397,8 +356,7 @@ fun HomeScreenContent(
             userScrollEnabled = !customizeState.quickEditOpen,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
-                .onGloballyPositioned { guideListTopPx = it.positionInWindow().y.roundToInt() },
+                .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding() + 16.dp,
                 bottom = 150.dp
@@ -437,7 +395,7 @@ fun HomeScreenContent(
             }
 
             item(key = "usage_trends") {
-                Box(modifier = Modifier.onboardingAnchor("home.trends")) {
+                Box(modifier = Modifier) {
                     UsageTrendsRow(
                         yesterdayScreenTime = uiState.yesterdayScreenTime,
                         percentageChange = uiState.percentageChange,
@@ -559,7 +517,7 @@ fun HomeScreenContent(
             }
 
             item(key = "top_apps") {
-                Box(modifier = Modifier.onboardingAnchor("home.top_apps")) {
+                Box(modifier = Modifier) {
                     TopAppsSection(
                         topApps = uiState.topApps,
                         formatDuration = formatDuration,
@@ -581,7 +539,7 @@ fun HomeScreenContent(
             }
 
             item(key = "quick_actions") {
-                Box(modifier = Modifier.onboardingAnchor("home.quick_actions")) {
+                Box(modifier = Modifier) {
                 AnimatedContent(
                     targetState = customizeState.quickEditOpen,
                     transitionSpec = {
@@ -1005,8 +963,7 @@ fun UsageDashboard(
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .onboardingAnchor("home.dashboard.target"),
+                    .fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
                 if (screenTimeTargetMinutes > 0) {

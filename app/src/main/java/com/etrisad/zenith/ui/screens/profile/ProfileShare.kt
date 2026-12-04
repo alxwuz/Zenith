@@ -86,13 +86,9 @@ internal suspend fun shareProfileImage(
     typography: Typography,
     shapes: Shapes,
     userName: String,
-    userTitle: String,
     userBio: String,
-    level: Int,
-    xpTotal: Long,
     streakBest: Int,
     topApps: List<LifetimeApp>,
-    achievements: List<AchievementState>,
     avatarUri: String,
     bannerUri: String,
     profileShapeId: String,
@@ -121,13 +117,9 @@ internal suspend fun shareProfileImage(
             ) {
                 ProfileShareCard(
                     userName = userName,
-                    userTitle = userTitle,
                     userBio = userBio,
-                    level = level,
-                    xpTotal = xpTotal,
                     streakBest = streakBest,
                     topApps = topApps,
-                    achievements = achievements,
                     heatmap = heatmap,
                     avatarUri = avatarUri,
                     bannerUri = bannerUri,
@@ -144,8 +136,7 @@ internal suspend fun shareProfileImage(
     }
     val caption = buildString {
         append(userName)
-        if (userTitle.isNotBlank()) append(" ($userTitle)")
-        append(" - Zenith Level $level (${formatXp(xpTotal)} XP), best streak $streakBest days")
+        append(" - Zenith best streak $streakBest days")
     }
     return sharePng(
         context = context,
@@ -159,13 +150,9 @@ internal suspend fun shareProfileImage(
 @Composable
 private fun ProfileShareCard(
     userName: String,
-    userTitle: String,
     userBio: String,
-    level: Int,
-    xpTotal: Long,
     streakBest: Int,
     topApps: List<LifetimeApp>,
-    achievements: List<AchievementState>,
     heatmap: List<ShareHeatmapDay>,
     avatarUri: String,
     bannerUri: String,
@@ -179,39 +166,17 @@ private fun ProfileShareCard(
 ) {
     val cs = MaterialTheme.colorScheme
     val name = userName.trim().ifBlank { "User" }
-    val unlocked = achievements.count { it.earnedTier != null }
-    val equippedShape = remember(profileShapeId, level) {
-        PROFILE_SHAPES.find { it.id == profileShapeId }
-            ?.takeIf { it.requiredLevel <= level } ?: PROFILE_SHAPES.first()
+    val equippedShape = remember(profileShapeId) {
+        PROFILE_SHAPES.find { it.id == profileShapeId } ?: PROFILE_SHAPES.first()
     }
     val profileShape = equippedShape.resolveShape()
     val avatarBorder = remember(avatarBorderId) {
         AVATAR_BORDERS.find { it.id == avatarBorderId }
     }
-    val heroShape = remember(heroShapeId, level) {
-        HERO_SHAPES.find { it.id == heroShapeId }
-            ?.takeIf { it.requiredLevel <= level } ?: HERO_SHAPES.first()
+    val heroShape = remember(heroShapeId) {
+        HERO_SHAPES.find { it.id == heroShapeId } ?: HERO_SHAPES.first()
     }.resolveShape()
     val apps = topApps.take(3)
-    val achievementCards = remember(achievements) {
-        val earned = achievements.filter { it.earnedTier != null }
-        if (earned.isEmpty()) {
-            achievements.take(3)
-        } else {
-            val highest = earned.maxByOrNull { it.earnedTier?.value ?: 0 }
-            val remaining = earned.filter { it != highest }
-                .sortedByDescending { it.earnedLevel }
-                .take(2)
-            val selected = mutableListOf<AchievementState>()
-            if (highest != null) selected.add(highest)
-            selected.addAll(remaining)
-            if (selected.size < 3) {
-                val others = achievements.filter { it !in selected }.take(3 - selected.size)
-                selected.addAll(others)
-            }
-            selected.take(3)
-        }
-    }
     val decorSeed = remember { System.nanoTime() }
     val baseDensity = LocalDensity.current
     val ui = if (contentScale < 1f) ProfileShareStoryUiBoost else 1f
@@ -364,16 +329,6 @@ private fun ProfileShareCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (userTitle.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = userTitle,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = cs.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
                 if (userBio.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -392,55 +347,11 @@ private fun ProfileShareCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     ShareStatCard(
-                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileLevel),
-                        value = "$level",
-                        shape = statCardShape(0, 3),
-                        modifier = Modifier.weight(1f)
-                    )
-                    ShareStatCard(
-                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileTotalXp),
-                        value = formatXp(xpTotal),
-                        shape = statCardShape(1, 3),
-                        modifier = Modifier.weight(1f)
-                    )
-                    ShareStatCard(
                         label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileBestStreak),
                         value = "$streakBest d",
-                        shape = statCardShape(2, 3),
+                        shape = statCardShape(0, 1),
                         modifier = Modifier.weight(1f)
                     )
-                }
-
-                Spacer(Modifier.weight(16f))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileAchievements),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = cs.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.unlockedOfTotal, unlocked, achievements.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = cs.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.weight(16f))
-                Row(
-                    modifier = Modifier.fillMaxWidth().weight(156f * ui),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    achievementCards.forEachIndexed { index, achievement ->
-                        ShareAchievementCard(
-                            achievement = achievement,
-                            shape = statCardShape(index, achievementCards.size),
-                            ui = ui,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
                 }
 
                 Spacer(Modifier.weight(16f))
@@ -562,74 +473,6 @@ private fun ShareStatCard(
     }
 }
 
-@Composable
-private fun ShareAchievementCard(
-    achievement: AchievementState,
-    shape: Shape,
-    ui: Float = 1f,
-    modifier: Modifier = Modifier
-) {
-    val cs = MaterialTheme.colorScheme
-    val earned = achievement.earnedTier != null
-    Column(
-        modifier = modifier
-            .fillMaxHeight()
-            .clip(shape)
-            .background(
-                if (earned) cs.secondaryContainer.copy(alpha = 0.65f) else cs.surfaceContainerLow
-            )
-            .padding(horizontal = 12.dp, vertical = (16f * ui).dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size((48f * ui).dp)
-                .clip(CircleShape)
-                .background(
-                    if (earned) cs.primary.copy(alpha = 0.18f)
-                    else cs.surfaceVariant.copy(alpha = 0.5f)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = achievement.def.icon,
-                contentDescription = null,
-                tint = if (earned) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size((26f * ui).dp)
-            )
-        }
-        Spacer(Modifier.height((8f * ui).dp))
-        Text(
-            text = if (earned) tierDisplayName(achievement.def, achievement.earnedLevel)
-            else achievement.def.title,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-            color = if (earned) cs.tertiary else cs.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height((10f * ui).dp))
-        if (earned) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                tierIconsForLevel(achievement.earnedLevel).take(4).forEach { icon ->
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = cs.tertiary,
-                        modifier = Modifier.size((16f * ui).dp)
-                    )
-                }
-            }
-        } else {
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.achievementProgressPercent, (achievement.progressFraction * 100).toInt()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = cs.onSurfaceVariant
-            )
-        }
-    }
-}
 
 private fun appsWeight(count: Int): Float =
     if (count == 0) 30f else 70f * count + 6f * (count - 1)

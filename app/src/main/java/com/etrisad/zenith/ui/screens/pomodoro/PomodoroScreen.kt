@@ -40,7 +40,6 @@ import com.etrisad.zenith.ui.components.StreakGauge
 import com.etrisad.zenith.ui.viewmodel.PomodoroUiState
 import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.PomodoroStreak
-import com.etrisad.zenith.util.PomodoroXp
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -278,10 +277,6 @@ fun PomodoroScreen(
             ) { sessionActive ->
                 if (!sessionActive) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        PomodoroXpInfoCard(
-                            uiState = uiState,
-                            preferences = preferences
-                        )
                         ZenithButton(
                             onClick = { startWithPreflight() },
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.startFocus),
@@ -1171,10 +1166,6 @@ fun PomodoroStreakCard(
     val effective = PomodoroStreak.effectiveStreak(currentStreak, lastStreakDate, todayDate)
     val capDays = PomodoroStreak.CAP_DAYS
 
-    val projected = PomodoroStreak.projectedStreak(currentStreak, lastStreakDate, todayDate)
-    val multiplier = PomodoroStreak.multiplierLabel(projected)
-    val bonus = PomodoroStreak.bonusPercent(projected)
-
     StreakCard(
         currentStreak = effective,
         bestStreak = bestStreak,
@@ -1189,133 +1180,9 @@ fun PomodoroStreakCard(
                 streakDays = effective,
                 capDays = capDays
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.tertiaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Bolt,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column {
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.nextSessionBoost),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.bonusXp, bonus),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
-                ) {
-                    Text(
-                        text = multiplier,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
-            }
         }
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun PomodoroXpInfoCard(
-    uiState: PomodoroUiState,
-    preferences: UserPreferences
-) {
-    val todayDate = remember(preferences.dayStartHour, preferences.dayStartMinute) {
-        DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), preferences.dayStartHour, preferences.dayStartMinute)
-    }
-    val projected = PomodoroStreak.projectedStreak(
-        preferences.pomodoroCurrentStreak, preferences.pomodoroLastStreakDate, todayDate
-    )
-    val totalXp = PomodoroXp.totalXpForPlan(
-        uiState.sessionDurationMinutes, uiState.sessionCount, uiState.relaxedMode, projected
-    )
-    val multiplier = PomodoroStreak.multiplierLabel(projected)
-
-    var isXpDetailExpanded by remember { mutableStateOf(false) }
-
-    Card(
-        onClick = { isXpDetailExpanded = !isXpDetailExpanded },
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 4.dp),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.WorkspacePremium,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                AnimatedContent(
-                    targetState = "Earn up to $totalXp XP ($multiplier)",
-                    transitionSpec = {
-                        (fadeIn(animationSpec = tween(220)) + slideInVertically { it / 2 })
-                            .togetherWith(fadeOut(animationSpec = tween(140)) + slideOutVertically { -it / 2 })
-                    },
-                    label = "xpTextAnimation",
-                    modifier = Modifier.weight(1f)
-                ) { text ->
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                Icon(
-                    imageVector = if (isXpDetailExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            AnimatedVisibility(visible = isXpDetailExpanded) {
-                Column {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.completeAllSessions, uiState.sessionCount, uiState.sessionDurationMinutes, multiplier, if (uiState.relaxedMode) "Relaxed" else "Full Focus"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
-}
 
 

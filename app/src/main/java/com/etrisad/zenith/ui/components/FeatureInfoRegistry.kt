@@ -22,8 +22,6 @@ object FeatureInfoRegistry {
         route == Screen.Pomodoro.route -> pomodoro
         route == Screen.PausePoint.route -> pausePoint
         route == Screen.Profile.route -> profile
-        route == Screen.Achievements.route -> achievements
-        route == Screen.Level.route -> level
         route == Screen.Recap.route -> recap
         route?.startsWith("pause_point_type") == true -> pausePointType
         route == Screen.OverlayAppearance.route -> overlayAppearance
@@ -334,13 +332,12 @@ object FeatureInfoRegistry {
             FeatureInfoSections.whatItDoes(
                 "Runs repeating focus/break cycles with configurable lengths, session counts, and long-break cadence.",
                 "Optionally blocks distracting apps for the whole session, enforced behind a puzzle.",
-                "Relaxed Mode skips Pomodoro blocking so only your regular Zenith shields apply, and pays up to 5% less XP.",
-                "Completing a focus session earns XP based on its length.",
-                "Daily Pomodoro streaks add bonus XP: +1% per streak day, capped at +30% on day 30."
+                "Relaxed Mode skips Pomodoro blocking so only your regular Zenith shields apply.",
+                "Completing a focus session on consecutive days builds your Pomodoro streak."
             ),
             FeatureInfoSections.whatYoullSee(
                 "A big wavy circular countdown that changes color between session, break, and paused states.",
-                "A Pomodoro Streak card with your current/best streak and the XP multiplier for your next session.",
+                "A Pomodoro Streak card with your current and best streak.",
                 "Configuration cards for durations, sessions, App Protection toggles, and the Allowed Apps picker.",
                 "Named presets you can save, load, and delete (e.g. 'Work', 'Study')."
             ),
@@ -348,8 +345,7 @@ object FeatureInfoRegistry {
                 "Emptying the allowed-apps selection means every non-system app is blocked during sessions.",
                 "Ending a session early requires the 10-lever confirmation, commit before you start.",
                 "Pause keeps app blocking on but lets notifications through; break has a 30 min cooldown.",
-                "Turn on Relaxed Mode when you only want the timer and XP, not an extra app lockdown.",
-                "Keep your Pomodoro streak alive to grow the XP boost toward its 1.30x cap at 30 days."
+                "Turn on Relaxed Mode when you only want the timer, not an extra app lockdown."
             )
         )
     )
@@ -384,31 +380,8 @@ object FeatureInfoRegistry {
                 "Top 3 lifetime apps come from an incremental snapshot so the full history is never re-summed on every open."
             ),
             FeatureInfoSections.whatYoullSee(
-                "Activity heatmap, screen time streak, and an XP level that rewards staying under shield limits and hitting goal targets.",
-                "Explorer badges for trying Zenith features and tiered accumulation badges (star, moon, sun, comet, crown, diamond, trophy).",
+                "Activity heatmap, screen time streak, and your monthly recap.",
                 "A Share button that renders your profile to an image you can send anywhere."
-            ),
-            FeatureInfoSections.tips(
-                "XP is awarded once per day: shields pay for unused headroom, goals pay for reaching or passing the target.",
-                "Achievement tiers use custom roman numerals, collect higher tiers by growing streaks and saved time."
-            )
-        )
-    )
-
-    private val achievements = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.achievements),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.everyBadgeInOne),
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Lists all achievements grouped by Explorer and Accumulation with live progress.",
-                "Tapping a badge opens its detail: tier ladder (before, current, next) and unlock dates."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Grouped rows with progress bars and numeric targets.",
-                "Custom roman tier icons from star up to trophy."
-            ),
-            FeatureInfoSections.tips(
-                "New unlocks also pop up as a springy banner on the Profile screen."
             )
         )
     )
@@ -427,33 +400,6 @@ object FeatureInfoRegistry {
                 "A personalized Focus Capsule card with your equipped profile shape, custom banner, and period label, accompanied by tabbed summary cards (Time, Apps, Categories, Habits).",
                 "An archive of earlier periods to explore past recaps and insights.",
                 "Share or copy a text summary of the period from the hub, and manage monthly recap notifications in features."
-            )
-        )
-    )
-
-    private val level = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.level),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourXpLevelLevel),
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Tracks total XP and shows progress to the next level, each level needs more XP than the last.",
-                "Level milestones unlock titles, avatar borders, profile shapes, and background shapes you can equip from the card rows.",
-                "Shields earn XP for staying under the limit: less usage means more XP, and going over the limit gives 0.",
-                "Goals earn XP for reaching the target, plus a bonus for going over it.",
-                "Completed Pomodoro focus sessions earn XP based on focus time, Relaxed Mode pays slightly less.",
-                "Finishing onboarding guide steps also grants a one-time XP bonus."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Titles from Initiate up to Infinite, avatar rings growing from 1 solid color to a 5-color gradient, and both profile and background shape tracks.",
-                "The 5th ring of each color group is animated: Rose shines, Lagoon, Candy, Spring, and Eternity spin.",
-                "Unlocked rewards turn primary-colored; locked ones stay neutral until their level is reached.",
-                "Daily XP cards paged by day with date pills, saved screen time per day, the change versus the previous day, and an expandable XP Breakdown showing which shields, goals, and focus sessions earned the XP."
-            ),
-            FeatureInfoSections.tips(
-                "Tap an unlocked reward to equip it, tap again to unequip.",
-                "Swipe the Daily XP cards or tap a date pill to move between days, then expand XP Breakdown to see where that day's XP came from.",
-                "Daily XP keeps the last 30 recorded days, older entries are trimmed automatically.",
-                "Your equipped title also appears on the shared profile card."
             )
         )
     )

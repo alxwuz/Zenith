@@ -27,7 +27,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import com.etrisad.zenith.data.model.AlarmItem
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.receiver.AlarmBroadcastReceiver
@@ -213,8 +212,7 @@ fun AlarmScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 80.dp)
-                            .then(Modifier.onboardingAnchor("alarm.master_switch")),
+                            .padding(vertical = 80.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -332,10 +330,6 @@ fun AlarmScreen(
                                     dampingRatio = 0.8f,
                                     stiffness = Spring.StiffnessLow
                                 )
-                            )
-                            .then(
-                                if (index == 0) Modifier.onboardingAnchor("alarm.master_switch")
-                                else Modifier
                             )
                     ) {
                         SwipeableItemContainer(

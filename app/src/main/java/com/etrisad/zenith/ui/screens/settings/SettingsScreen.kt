@@ -41,8 +41,7 @@ fun SettingsScreen(
     innerPadding: PaddingValues,
     navController: NavController,
     onOpenPermissions: () -> Unit,
-    permissionsMissing: Boolean = false,
-    onOpenGuidedPath: () -> Unit = {}
+    permissionsMissing: Boolean = false
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
@@ -206,7 +205,6 @@ fun SettingsScreen(
 
             item {
                 GeneralSettings(
-                    onOpenGuidedPath = onOpenGuidedPath,
                     preferences = preferences,
                     onSetTarget = { mins -> coroutineScope.launch { preferencesRepository.setScreenTimeTarget(mins) } },
                     onSetEmergencyRecharge = { mins -> coroutineScope.launch { preferencesRepository.setEmergencyRechargeDuration(mins) } },

@@ -164,7 +164,7 @@ class AppUsageMonitorService : Service() {
                         tryStartForeground(createNotification(), cameraTypeActive)
                     } catch (e: Exception) {
                     }
-                    overlayManager.hideOverlay()
+                    overlayManager.hideOverlay(force = true) // the eye-care break was reset at screen-off
                     val currentApp = getForegroundApp()
                     if (currentApp != null) {
                         lastForegroundApp = currentApp
@@ -201,6 +201,7 @@ class AppUsageMonitorService : Service() {
                     usageGlimpseManager?.hide()
                     usageGlimpseJob?.cancel()
                     scheduleScreenOffGoalAlarm()
+                    (applicationContext as com.etrisad.zenith.ZenithApplication).refreshUsageWidgetsAsync()
                     stopSelfIfIdle()
                 }
                     android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> {

@@ -933,7 +933,8 @@ fun MainScreen(
                                                 checked = preferences.bedtimeEnabled,
                                                 onCheckedChange = {
                                                     if (preferences.bedtimeEnabled) {
-                                                        showPauseSheet = true
+                                                        // The puzzle only guards an active bedtime; before it starts, just turn it off (#124).
+                                                        if (com.etrisad.zenith.service.SharedMonitoringState.isBedtimeBlockingActive) showPauseSheet = true else bedtimeViewModel.setBedtimeEnabled(false)
                                                     } else {
                                                         bedtimeViewModel.setBedtimeEnabled(true)
                                                     }
@@ -1058,7 +1059,7 @@ fun MainScreen(
                         showPauseSheet = false
                     },
                     leverCount = 10,
-                    puzzleTimeoutSeconds = 10,
+                    puzzleTimeoutSeconds = 30,
                     showTimeSelection = false
                 )
             }

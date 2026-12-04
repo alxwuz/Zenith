@@ -67,6 +67,9 @@ class InterceptOverlayManager(
 
     companion object {
         private const val TAG = "InterceptOverlayManager"
+        /** currentPackage of the eye-care rest screen; it is not tied to any app. */
+        const val EYE_CARE_TAG = "zenith:eye-care"
+        private var onEyeCareHidden: (() -> Unit)? = null
         @Volatile
         var isShowing = false
         private var overlayView: ComposeView? = null
@@ -287,7 +290,7 @@ class InterceptOverlayManager(
                 return
             }
             
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, force = true)
             
             isShowing = true
             currentPackage = packageName
@@ -369,7 +372,7 @@ class InterceptOverlayManager(
                 return
             }
             
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, force = true)
             
             isShowing = true
             currentPackage = packageName
@@ -437,10 +440,11 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, force = true)
 
             isShowing = true
-            currentPackage = context.packageName
+            currentPackage = EYE_CARE_TAG
+            onEyeCareHidden = onRestComplete
         }
 
         recreateOverlay = {
@@ -478,10 +482,7 @@ class InterceptOverlayManager(
                     ) {
                         EyeCareOverlayContent(
                             restSeconds = durationSeconds,
-                            onRestComplete = {
-                                onRestComplete()
-                                hideOverlay()
-                            },
+                            onRestComplete = { hideOverlay(force = true) },
                             userPrefs = prefs,
                             isLandscape = isLandscape
                         )
@@ -510,7 +511,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, force = true)
 
             isShowing = true
             currentPackage = packageName
@@ -743,7 +744,11 @@ class InterceptOverlayManager(
         hideOverlay()
     }
 
-    fun hideOverlay(animated: Boolean = true) {
+    /**
+     * [force] is needed to remove the eye-care rest screen: leaving the app, pulling the shade or
+     * pressing back must not end a rest break early (#119).
+     */
+    fun hideOverlay(animated: Boolean = true, force: Boolean = false) {
         val viewToRemove: ComposeView?
         val lOwnerToDestroy: MyLifecycleOwner?
         val vStoreToClear: ViewModelStore?
@@ -752,6 +757,11 @@ class InterceptOverlayManager(
             if (!isShowing && overlayView == null) {
                 OverlayLogBuffer.d("OverlayMgr", "hideOverlay SKIP (already hidden)")
                 return
+            }
+            if (currentPackage == EYE_CARE_TAG) {
+                if (!force) return
+                onEyeCareHidden?.invoke()
+                onEyeCareHidden = null
             }
 
             val hiddenPkg = currentPackage
@@ -997,7 +1007,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, force = true)
 
             isShowing = true
             currentPackage = packageName
@@ -1062,7 +1072,7 @@ class InterceptOverlayManager(
     }
 
     fun destroy() {
-        hideOverlay(animated = false)
+        hideOverlay(animated = false, force = true)
         managerScope.cancel()
         synchronized(this) {
             if (activeInstance === this) activeInstance = null

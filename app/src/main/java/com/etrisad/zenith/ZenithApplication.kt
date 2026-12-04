@@ -200,11 +200,30 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         applicationScope.launch {
             try {
                 kotlinx.coroutines.delay(1000)
-                AppStreakWidget().updateAll(this@ZenithApplication)
-                GlobalStreakWidget().updateAll(this@ZenithApplication)
-                TotalScreenTimeWidget().updateAll(this@ZenithApplication)
-                RemainingTargetWidget().updateAll(this@ZenithApplication)
-                PhoneFreeTimeWidget().updateAll(this@ZenithApplication)
+                updateAllWidgets()
+            } catch (_: Exception) {}
+        }
+    }
+
+    suspend fun updateAllWidgets() {
+        AppStreakWidget().updateAll(this)
+        GlobalStreakWidget().updateAll(this)
+        updateUsageWidgets()
+    }
+
+    suspend fun updateUsageWidgets() {
+        TotalScreenTimeWidget().updateAll(this)
+        RemainingTargetWidget().updateAll(this)
+        PhoneFreeTimeWidget().updateAll(this)
+    }
+
+    /** Syncs today's usage into the DB and redraws the usage widgets so they match the app (#113). */
+    fun refreshUsageWidgetsAsync() {
+        if (SafeMode.isEnabled(this)) return
+        applicationScope.launch {
+            try {
+                com.etrisad.zenith.service.UsageSyncManager(this@ZenithApplication, shieldRepository, userPreferencesRepository).syncUsageData()
+                updateUsageWidgets()
             } catch (_: Exception) {}
         }
     }
@@ -252,11 +271,7 @@ class ZenithApplication : Application(), ImageLoaderFactory {
             applicationScope.launch {
                 try {
                     kotlinx.coroutines.delay(300)
-                    AppStreakWidget().updateAll(this@ZenithApplication)
-                    GlobalStreakWidget().updateAll(this@ZenithApplication)
-                    TotalScreenTimeWidget().updateAll(this@ZenithApplication)
-                    RemainingTargetWidget().updateAll(this@ZenithApplication)
-                    PhoneFreeTimeWidget().updateAll(this@ZenithApplication)
+                    updateAllWidgets()
                 } catch (_: Exception) {
                 }
             }

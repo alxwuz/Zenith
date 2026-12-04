@@ -326,6 +326,8 @@ class StreakCalculator(
                 dailyTodayUsage
             }
             var pastStreak = 0
+            var historyMissing = false
+            var carried = false
             val todayCal = Calendar.getInstance()
             todayCal.timeInMillis = todayStart
             val isTodayActive = todayCal.get(Calendar.DAY_OF_WEEK) in shield.activeDays
@@ -358,7 +360,7 @@ class StreakCalculator(
                     val dayOfWeek = c.get(Calendar.DAY_OF_WEEK)
                     if (dayOfWeek !in shield.activeDays) continue
                     val dStr = dateFormat.format(c.time)
-                    if (dStr < creationStr) break
+                    if (dStr < creationStr) { historyMissing = true; break }
                     val usage = resolvePastDayUsage(
                         pkg, dStr, history, totalCoveredDates, null,
                         usageStatsManager, c.timeInMillis, i <= 14
@@ -367,7 +369,13 @@ class StreakCalculator(
                     if (usage != null) {
                         val success = if (shield.type == FocusType.GOAL) usage >= limitMillis else usage <= limitMillis
                         if (success) pastStreak++ else break
-                    } else break
+                    } else { historyMissing = true; break }
+                }
+                // Missing history (cleared data, a manual override) must not shrink a streak (#119);
+                // only a real failed day resets it.
+                if (historyMissing) {
+                    val storedPast = carriedPastStreak(shield.currentStreak, shield.lastStreakUpdateTimestamp, todayStart)
+                    if (storedPast > pastStreak) { pastStreak = storedPast; carried = true }
                 }
             }
 
@@ -446,7 +454,7 @@ class StreakCalculator(
                 } else {
                     if (isSuccessToday) pastStreak + 1 else 0
                 }
-                val currentStreak = rawCurrent.coerceAtMost(
+                val currentStreak = if (carried) rawCurrent else rawCurrent.coerceAtMost(
                     maxPossibleDailyStreak(creationStr, todayStr, shield.activeDays, dateFormat)
                 )
                 var bestStreak = 0
@@ -722,4 +730,12 @@ class StreakCalculator(
         refreshGlobalStreak(shieldRepository)
         refreshAllAppStreaks(shieldRepository)
     }
+
 }
+
+/**
+ * The streak a shield had before today, as last stored. A value written today already counts
+ * today, so one day is taken off.
+ */
+internal fun carriedPastStreak(storedStreak: Int, lastUpdateMs: Long, todayStartMs: Long): Int =
+    (if (lastUpdateMs >= todayStartMs) storedStreak - 1 else storedStreak).coerceAtLeast(0)

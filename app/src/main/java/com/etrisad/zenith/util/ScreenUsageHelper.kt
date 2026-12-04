@@ -153,6 +153,14 @@ object ScreenUsageHelper {
         }
         when (event.eventType) {
             UsageEvents.Event.SCREEN_INTERACTIVE -> currentIsScreenOn = true
+            // Time on the lock screen is not app time (#6, #123).
+            UsageEvents.Event.KEYGUARD_SHOWN -> {
+                currentActivePkg?.let { p ->
+                    commitSegment(p, currentActiveStartTime, time, todayStart, endQuery, zoneId, includeHourly)
+                }
+                currentActivePkg = null
+                currentActiveStartTime = 0L
+            }
             UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
                 currentIsScreenOn = false
                 currentActivePkg?.let { p ->
@@ -376,8 +384,8 @@ object ScreenUsageHelper {
 
             when (event.eventType) {
                 UsageEvents.Event.SCREEN_INTERACTIVE -> isScreenOn = true
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
-                    isScreenOn = false
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.KEYGUARD_SHOWN -> {
+                    if (event.eventType == UsageEvents.Event.SCREEN_NON_INTERACTIVE) isScreenOn = false
                     activePkg?.let { p ->
                         val segmentStart = maxOf(activeStartTime, startTime)
                         val segmentEnd = minOf(time, currentTime)

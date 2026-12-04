@@ -92,4 +92,31 @@ class ShieldEnforcementPolicyTest {
         assertFalse(bypassed(shield = shield(activeDays = setOf(1)), dayOfWeek = 2))
         assertFalse(bypassed(shield = null))
     }
+
+    private fun rebuild(
+        detected: String? = pkg,
+        hasState: Boolean = false,
+        tracked: String? = "com.launcher",
+        guarded: Boolean = true,
+        launcher: Boolean = false,
+    ) = ShieldEnforcementPolicy.shouldRebuildSession(detected, "com.etrisad.zenith", hasState, tracked, guarded, launcher)
+
+    @Test
+    fun gestureHeldAndReleased_rebuildsTheDroppedSession() = assertTrue(rebuild())
+
+    @Test
+    fun sessionStateStillThere_noRebuild() = assertFalse(rebuild(hasState = true))
+
+    @Test
+    fun alreadyTrackedAsForeground_noRebuild() = assertFalse(rebuild(tracked = pkg))
+
+    @Test
+    fun unguardedApp_noRebuild() = assertFalse(rebuild(guarded = false))
+
+    @Test
+    fun launcherOrOwnApp_noRebuild() {
+        assertFalse(rebuild(launcher = true))
+        assertFalse(rebuild(detected = "com.etrisad.zenith"))
+        assertFalse(rebuild(detected = null))
+    }
 }

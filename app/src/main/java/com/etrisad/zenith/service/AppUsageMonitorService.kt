@@ -1022,7 +1022,21 @@ class AppUsageMonitorService : Service() {
                             if (a11yRunning) {
                                 val detectedApp = getForegroundApp()
                                 if (detectedApp != null && detectedApp != lastForegroundApp && detectedApp != packageName) {
-                                    lastForegroundApp = detectedApp
+                                    if (ShieldEnforcementPolicy.shouldRebuildSession(
+                                            detectedApp = detectedApp,
+                                            ownPackage = packageName,
+                                            hasShieldState = currentShieldCache != null,
+                                            trackedForeground = AppStateHolder.foregroundApp.value,
+                                            isGuarded = SharedMonitoringState.allShieldsCache.containsKey(detectedApp),
+                                            isLauncher = SharedMonitoringState.isLauncherPackage(detectedApp),
+                                        )
+                                    ) {
+                                        // Back from a cancelled gesture: run the full foreground-change path so the
+                                        // shield state and usage are rebuilt and the limit is enforced again.
+                                        AppStateHolder.foregroundApp.value = detectedApp
+                                    } else {
+                                        lastForegroundApp = detectedApp
+                                    }
                                 }
                                 lastForegroundApp?.let { app -> monitoringTick(app) }
                             } else {

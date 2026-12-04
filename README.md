@@ -103,7 +103,7 @@ Zenith has no analytics, advertising, crash-reporting, or telemetry SDKs. Websit
 
 Releases are automatic ([`ci.yml`](.github/workflows/ci.yml), [`release.yml`](.github/workflows/release.yml)):
 
-1. Open a pull request. The unit tests run, and if they pass, the PR merges itself.
+1. Open a pull request. The unit tests and an emulator smoke test (opens the app, walks the main tabs, fails on crashes or raw text keys) run, and if they pass, the PR merges itself. Screenshots from the emulator are attached to the run as `app-screens`.
 2. The merge publishes a signed release with both APKs.
    - **Version:** the patch number bumps automatically (1.7.2 → 1.7.3). To jump further, raise `appVersionName` in `app/build.gradle.kts`.
    - **Version code:** derived from the name (`major*10000 + minor*100 + patch`).

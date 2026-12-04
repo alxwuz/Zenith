@@ -72,4 +72,23 @@ object ShieldEnforcementPolicy {
         if (dayOfWeek !in shield.activeDays) return false
         return allowedUntil == null || now >= allowedUntil
     }
+
+    /**
+     * True when a guarded app is in front but the monitor's session state for it was dropped.
+     *
+     * Holding the gesture bar (or swiping toward recents and cancelling) makes the launcher look
+     * like the foreground app, which clears the app's shield state and hides its overlay. Letting
+     * go puts the app back without any new window event, so nothing would rebuild that state and
+     * the limit would never be enforced again (#111 follow-up).
+     */
+    fun shouldRebuildSession(
+        detectedApp: String?,
+        ownPackage: String,
+        hasShieldState: Boolean,
+        trackedForeground: String?,
+        isGuarded: Boolean,
+        isLauncher: Boolean,
+    ): Boolean =
+        detectedApp != null && detectedApp != ownPackage && !hasShieldState &&
+            trackedForeground != detectedApp && isGuarded && !isLauncher
 }

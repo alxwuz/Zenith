@@ -153,15 +153,6 @@ fun FeaturedCarousel(
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.seeMonthsUsage),
                 icon = Icons.Outlined.Insights,
                 onClick = { onNavigate(Screen.UsageStats.route) }
-            ),
-            FeaturedItem(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.joinCommunity),
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.viewDevSneakPeaks),
-                icon = Icons.Outlined.Chat,
-                onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"))
-                    context.startActivity(intent)
-                }
             )
         ).shuffled().take(3)
     }
@@ -183,24 +174,12 @@ fun FeaturedCarousel(
         
         list.add(
             FeaturedItem(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.supportDevelopment),
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.fuelMissionKofi),
-                icon = Icons.Outlined.Favorite,
-                isTertiary = true,
-                onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/1372slash"))
-                    context.startActivity(intent)
-                }
-            )
-        )
-        list.add(
-            FeaturedItem(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.starOnGithub),
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.loveZenithStar),
                 icon = Icons.Outlined.Star,
                 isTertiary = true,
                 onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/1372Slash/Zenith"))
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(com.etrisad.zenith.util.ForkLinks.REPO))
                     context.startActivity(intent)
                 }
             )

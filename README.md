@@ -2,62 +2,50 @@
   <img src="fastlane/metadata/android/en-US/images/icon.png" width="128" height="128">
 </p>
 
-<h1 align="center">Zenith - A Material Design 3 Expressive Digital Wellbeing App</h1>
+<h1 align="center">Zenith (alxwuz fork)</h1>
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Feature Graphic" width="100%">
+  A calmer, bug-fixed fork of <a href="https://github.com/1372Slash/Zenith">Zenith</a>, the Material 3 digital wellbeing app by <a href="https://github.com/1372Slash">1372Slash</a>.
 </p>
 
 <p align="center">
   <img src="https://ziadoua.github.io/m3-Markdown-Badges/badges/Android/android2.svg">&nbsp;&nbsp;
-  <img src="https://ziadoua.github.io/m3-Markdown-Badges/badges/AndroidStudio/androidstudio2.svg">&nbsp;&nbsp;
   <img src="https://ziadoua.github.io/m3-Markdown-Badges/badges/Kotlin/kotlin2.svg">&nbsp;&nbsp;
   <img src="https://ziadoua.github.io/m3-Markdown-Badges/badges/LicenceGPLv3/licencegplv32.svg">
 </p>
 
 <p align="center">
-  <strong>Zenith</strong> is a smart digital wellbeing assistant for Android, built with <strong>Material Design 3 Expressive</strong>. It uses proactive interventions and real-time monitoring to help you break addictive scrolling habits through a fluid, motion-rich experience.
+  <a href="https://github.com/alxwuz/Zenith/releases">
+    <img src="https://img.shields.io/github/v/release/alxwuz/Zenith?label=Download&style=for-the-badge&color=6750A4&logo=android&logoColor=white">
+  </a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/1372Slash/Zenith/releases">
-    <img src="https://img.shields.io/github/v/release/1372Slash/Zenith?label=Download%20Zenith&style=for-the-badge&color=6750A4&logo=android&logoColor=white">
-  </a>&nbsp;&nbsp;
-  <a href="https://github.com/1372Slash/Zenith/releases">
-    <img src="https://img.shields.io/github/downloads/1372Slash/Zenith/total?style=for-the-badge&color=6750A4&logo=github&logoColor=white">
-  </a>
-  <br>
-  <a href="https://ko-fi.com/1372slash">
-    <img src="https://img.shields.io/badge/Support%20me%20on%20Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white">
-  </a>
-  <br><br>
-  <a href="https://trendshift.io/repositories/44401?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-44401" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/44401" alt="1372Slash%2FZenith | Trendshift" width="250" height="55"/></a>&nbsp;&nbsp;
-  <a href="https://trendshift.io/repositories/44401?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-44401" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/44401/daily?language=Kotlin" alt="1372Slash%2FZenith | Trendshift" width="250" height="55"/></a>&nbsp;&nbsp;
-  <a href="https://trendshift.io/repositories/44401?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-44401" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/44401/weekly?language=Kotlin" alt="1372Slash%2FZenith | Trendshift" width="250" height="55"/></a>
-</p>
+## What this fork changes
 
-<div align="center">
+- **Bug fixes from upstream's issue tracker:**
+  - Limits can no longer be bypassed by reopening the app or swiping to recents ([#111](https://github.com/1372Slash/Zenith/issues/111)).
+  - Fixes for widgets ([#113](https://github.com/1372Slash/Zenith/issues/113)), the eye-care break and streaks ([#119](https://github.com/1372Slash/Zenith/issues/119)), the website limit ([#121](https://github.com/1372Slash/Zenith/issues/121)), the bedtime switch ([#124](https://github.com/1372Slash/Zenith/issues/124)), battery drain ([#126](https://github.com/1372Slash/Zenith/issues/126)), the grace period ([#127](https://github.com/1372Slash/Zenith/issues/127)) and group schedules ([#128](https://github.com/1372Slash/Zenith/issues/128)).
+  - Screen time no longer goes wrong the next day or counts lock-screen time ([#6](https://github.com/1372Slash/Zenith/issues/6), [#50](https://github.com/1372Slash/Zenith/issues/50), [#123](https://github.com/1372Slash/Zenith/issues/123)).
+- **No gamification:** achievements, badges, XP, levels and the guided tour are removed. Your existing data and backups still work.
+- **Flatter design:** outlined tiles, plain icons and serif headings, with the original colours and Material You.
+- **No raw text keys:** strings that showed up as code (e.g. `permission.grant`) are fixed, and a test keeps them that way.
+- **Own releases:** APKs are signed with this fork's key, and the in-app update check follows this repo.
 
-<table>
-  <tr>
-    <th align="center">IzzyOnDroid</th>
-    <th align="center">OpenAPK</th>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="https://apt.izzysoft.de/packages/com.etrisad.zenith">
-        <img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroidButtonGreyBorder_nofont.png" height="55" alt="Get it at IzzyOnDroid">
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://www.openapk.net/zenith/com.etrisad.zenith/">
-        <img src="https://www.openapk.net/images/openapk-badge.png" height="80" alt="Get it on OpenAPK">
-      </a>
-    </td>
-  </tr>
-</table>
+## Install
 
-</div>
+Download the latest APK from [Releases](https://github.com/alxwuz/Zenith/releases).
+
+| | `Zenith-<version>.apk` (Full) | `Zenith-store-<version>.apk` (Store) |
+| --- | --- | --- |
+| In-app update check | Yes, from this repo | No |
+| `INTERNET` permission | Yes | No (website icons won't load) |
+
+**Coming from the official Zenith?** The signing keys differ, so the fork can't install over it:
+1. In the official app, go to **Data Management** and make a **Manual Backup** to a file.
+2. Turn off **Tamper Protection** if it's on.
+3. Uninstall the official app, install the fork, then restore your backup.
+
+Signing certificate SHA-256: `b8:5b:40:5c:24:30:32:bc:9f:01:29:46:5f:e9:b2:3f:9a:4f:45:9a:52:be:a8:55:98:83:a4:db:73:76:4d:ed`
 
 ## Screenshots
 
@@ -97,37 +85,20 @@
 - **Early Kick**: Optional reminders or early ejection to help you transition out of apps before your limit expires.
 - **Interactive Widgets**: Keep track of your app streaks and daily focus progress with Material 3 Expressive home screen widgets.
 - **Streak System**: Track global, per-app, per-website, and bedtime streaks with recovery mechanisms.
-- **Level & Achievements**: XP, progressive avatar borders/titles, tiered achievements with global unlock banners.
 - **Notification Insights**: Daily focus recaps, weekly trend comparisons, and milestone celebrations.
 - **Backup & Restore**: Securely save your settings and schedules with automated periodic backups or manual exports.
-- **Expressive Design**: Fully compliant with Material Design 3 Expressive guidelines, featuring fluid motion, adaptive typography (GSFlex), and floating navigation components.
+- **Calm Design**: Material 3 with flat, outlined surfaces, serif headings, adaptive typography (GSFlex) and Material You colours.
 
 ## Privacy
 
 Zenith has no analytics, advertising, crash-reporting, or telemetry SDKs. Website icons are loaded directly from the site you added. no third-party favicon service is used. The Store variant has no `INTERNET` permission at all, so it cannot make network requests. The Full variant only uses the network for the optional GitHub update check and for opening links in your browser.
 
-## Installation Guide
+## Building
 
-1. Clone this repository.
-2. Open it in Android Studio Ladybug (2024.2.1) or a newer version.
-3. Ensure Android SDK 33+ is installed.
-4. Build and run on a physical device (recommended for proper permission handling).
-5. Pick a flavor: `fullRelease` (`Zenith-full-<version>.apk`) or `storeRelease` (`Zenith-store-<version>.apk`).
-
-## Download Variants: Full vs Store
-
-Same app ID (`com.etrisad.zenith`), same features. Only distribution and update flow differ.
-
-| | Full | Store |
-| --- | --- | --- |
-| File | `Zenith-full-<version>.apk` | `Zenith-store-<version>.apk` |
-| Get it at | GitHub Releases | IzzyOnDroid / OpenAPK |
-| `INTERNET` permission | Yes (`app/src/main/AndroidManifest.xml`) | Removed (`app/src/store/AndroidManifest.xml` uses `tools:node="remove"`) |
-| `BuildConfig.SHOW_UPDATES` | `true` (`app/build.gradle.kts`) | `false` |
-| In-app update check (GitHub API via `GitHubUpdateManager`) | Yes: Settings > About > Check for Update, Check update on start, View Changelog, update banner/onboarding | No: all of those are hidden, update via the store instead |
-| External links (View Repository, GitHub profile, website, WhatsApp channel) | Yes | Yes (opened via browser intent, no `INTERNET` needed) |
-
-In short: use Full if you download from GitHub and want self-update; use Store if you download from IzzyOnDroid/OpenAPK and want a fully offline build.
+1. Clone this repository and open it in a recent Android Studio.
+2. Install Android SDK 36.
+3. Build a flavor: `./gradlew assembleFullRelease` or `./gradlew assembleStoreRelease`. Build one at a time on low-memory machines.
+4. Run the unit tests with `./gradlew testFullDebugUnitTest`.
 
 ## Required Permissions
 
@@ -155,30 +126,22 @@ These are optional, but they make Zenith much more reliable and powerful.
 12. **Battery Optimization**: This tells Android not to close Zenith in the background, ensuring your focus time is always tracked accurately.
 13. **Precise Timing (`SCHEDULE_EXACT_ALARM`)**: Makes sure your daily resets, bedtime schedules, and reminders happen exactly when they're supposed to.
 14. **Storage Access (`READ_EXTERNAL_STORAGE`)**: Only used if you want to use the Backup & Restore feature to save or load your settings.
-15. **Internet Access (`INTERNET`)**: Full variant only. Used to check for app updates via GitHub API and to let you visit our GitHub or community pages from the settings. Website icons are fetched directly from the website itself; Zenith does not use a third-party favicon service. The Store variant (`Zenith-store-*.apk` for IzzyOnDroid/OpenAPK) removes this permission and hides the in-app update UI — updates come from the store instead.
+15. **Internet Access (`INTERNET`)**: Full variant only. Used to check this fork's GitHub releases for updates and to open links from the settings. Website icons are fetched directly from the website itself; Zenith does not use a third-party favicon service. The Store variant (`Zenith-store-*.apk`) removes this permission and hides the in-app update UI.
 16. **Calendar Access (`READ_CALENDAR`)**: Enables the "Show Current Event" feature, which displays your current calendar event (title, description, and progress) during the app-opening delay in the intercept overlay.
 17. **Camera (`CAMERA`)**: Only needed if you use QR Scan tasks in Pause Point, so you can scan one of your saved QR codes to continue. You can grant it from Settings > Features > Pause Point > QR Scan, or from the permission sheet under Optional Service.
 18. **NFC (`NFC`)**: Only needed if you use NFC Scan tasks in Pause Point, so you can tap one of your registered NFC tags to continue. Turn on NFC in Android Settings, register tags from Settings > Features > Pause Point > NFC Scan, or check status from the permission sheet under Optional Service.
 
-## Support the Project
+## Credits
 
-If you find Zenith helpful and would like to support its development, you can support me on Ko-fi. Your contribution helps keep the project alive and improving! :)
-
-<p align="left">
-  <a href="https://ko-fi.com/1372slash">
-    <img src="https://img.shields.io/badge/Support%20me%20on%20Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support me on Ko-fi">
-  </a>
-</p>
-
-## Special Thanks
-
-- **[Tomato](https://github.com/nsh07/Tomato)** - Interface and promotional material inspiration.
-- **[Curbox](https://github.com/curbox-app/curbox-android)** - Short-video detection scripts, accessibility-node counting, and website keyword matching adapted from Curbox. Credit to the Curbox contributors.
+- **[alxwuz](https://github.com/alxwuz)**: maintainer of this fork.
+- **[1372Slash](https://github.com/1372Slash)**: original author of [Zenith](https://github.com/1372Slash/Zenith). If you like the app, consider [supporting them on Ko-fi](https://ko-fi.com/1372slash).
+- **Claude (Anthropic)**: development assistant for the fork's fixes and redesign.
+- **[Tomato](https://github.com/nsh07/Tomato)**: interface and promotional material inspiration (upstream).
+- **[Curbox](https://github.com/curbox-app/curbox-android)**: short-video detection scripts, accessibility-node counting and website keyword matching adapted from Curbox (upstream).
 
 ## License
 
-This project is created for learning and self-development purposes.
-[GNU GPL v3.0](LICENSE)
+Licensed under the [GNU GPL v3.0](LICENSE), like the original Zenith. Original work © 1372Slash; fork changes © alxwuz.
 
 ### Bundled font licenses
 

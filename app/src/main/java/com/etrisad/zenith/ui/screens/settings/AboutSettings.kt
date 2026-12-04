@@ -93,19 +93,32 @@ fun AboutSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         DeveloperCard(
+            name = "alxwuz",
+            role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditMaintainer),
+            icon = Icons.Outlined.Person,
+            links = listOf(Icons.Outlined.Code to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.etrisad.zenith.util.ForkLinks.MAINTAINER))) }),
+            shape = RoundedCornerShape(8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+        DeveloperCard(
             name = "1372Slash",
-            onGithubClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/1372Slash"))
-                context.startActivity(intent)
-            },
-            onWebsiteClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://1372slash.vercel.app"))
-                context.startActivity(intent)
-            },
-            onWhatsAppClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"))
-                context.startActivity(intent)
-            },
+            role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditOriginalAuthor),
+            icon = Icons.Outlined.Person,
+            links = listOf(
+                Icons.Outlined.Code to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.etrisad.zenith.util.ForkLinks.UPSTREAM_AUTHOR))) },
+                Icons.Outlined.Language to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://1372slash.vercel.app"))) },
+                Icons.Outlined.Chat to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"))) }
+            ),
+            shape = RoundedCornerShape(8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+        DeveloperCard(
+            name = "Claude (Anthropic)",
+            role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditAssistant),
+            icon = Icons.Outlined.AutoAwesome,
+            links = listOf(Icons.Outlined.Language to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://claude.ai"))) }),
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -123,7 +136,7 @@ fun AboutSettings(
             icon = Icons.Outlined.Code,
             shape = RoundedCornerShape(8.dp),
             onClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/1372Slash/Zenith"))
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.etrisad.zenith.util.ForkLinks.REPO))
                 context.startActivity(intent)
             }
         )
@@ -142,7 +155,7 @@ fun AboutSettings(
             icon = Icons.Outlined.Description,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
             onClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/1372Slash/Zenith/blob/master/LICENSE"))
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.etrisad.zenith.util.ForkLinks.LICENSE))
                 context.startActivity(intent)
             }
         )
@@ -266,19 +279,20 @@ fun AppInfoCard(
     }
 }
 
+/** One credits row: who, their role, and up to three link buttons. */
 @Composable
 fun DeveloperCard(
     name: String,
-    onGithubClick: () -> Unit,
-    onWebsiteClick: () -> Unit,
-    onWhatsAppClick: () -> Unit,
+    role: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    links: List<Pair<androidx.compose.ui.graphics.vector.ImageVector, () -> Unit>>,
     shape: Shape
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
+        border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
         Row(
             modifier = Modifier
@@ -286,51 +300,39 @@ fun DeveloperCard(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        MaterialTheme.colorScheme.primaryContainer,
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Person,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
+            com.etrisad.zenith.ui.theme.RowIcon(icon)
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = role,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            
-            Spacer(modifier = Modifier.width(16.dp))
-            
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.createdByName, name),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                QuickLinkButton(
-                    icon = Icons.Outlined.Code,
-                    shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-                    onClick = onGithubClick
-                )
-                QuickLinkButton(
-                    icon = Icons.Outlined.Language,
-                    shape = RoundedCornerShape(6.dp),
-                    onClick = onWebsiteClick
-                )
-                QuickLinkButton(
-                    icon = Icons.Outlined.Chat,
-                    shape = RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp, topStart = 6.dp, bottomStart = 6.dp),
-                    onClick = onWhatsAppClick
-                )
+                links.forEachIndexed { i, (linkIcon, onClick) ->
+                    val first = i == 0
+                    val last = i == links.lastIndex
+                    QuickLinkButton(
+                        icon = linkIcon,
+                        shape = RoundedCornerShape(
+                            topStart = if (first) 20.dp else 6.dp, bottomStart = if (first) 20.dp else 6.dp,
+                            topEnd = if (last) 20.dp else 6.dp, bottomEnd = if (last) 20.dp else 6.dp
+                        ),
+                        onClick = onClick
+                    )
+                }
             }
         }
     }

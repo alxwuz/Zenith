@@ -10,7 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Timer
@@ -130,5 +135,35 @@ class ThemeScreenshotTest(private val dark: Boolean) {
         // Infinite animations never go idle, so step the clock instead of waiting.
         compose.mainClock.advanceTimeBy(3_000)
         save("settings-sample", renderWindows())
+    }
+
+    @Test
+    fun aboutCredits() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ZenithTheme(darkTheme = dark) {
+                Column(
+                    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    PreferenceCategory(title = "Credits")
+                    com.etrisad.zenith.ui.screens.settings.DeveloperCard(
+                        name = "alxwuz", role = "Maintainer of this fork", icon = Icons.Outlined.Person,
+                        links = listOf(Icons.Outlined.Code to {}), shape = RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp)
+                    )
+                    com.etrisad.zenith.ui.screens.settings.DeveloperCard(
+                        name = "1372Slash", role = "Original author of Zenith", icon = Icons.Outlined.Person,
+                        links = listOf(Icons.Outlined.Code to {}, Icons.Outlined.Language to {}, Icons.Outlined.Chat to {}),
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    com.etrisad.zenith.ui.screens.settings.DeveloperCard(
+                        name = "Claude (Anthropic)", role = "Development assistant", icon = Icons.Outlined.AutoAwesome,
+                        links = listOf(Icons.Outlined.Language to {}), shape = RoundedCornerShape(8.dp, 8.dp, 24.dp, 24.dp)
+                    )
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(3_000)
+        save("about-credits", renderWindows())
     }
 }

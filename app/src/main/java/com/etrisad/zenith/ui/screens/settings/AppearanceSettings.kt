@@ -193,9 +193,8 @@ private fun GlowScaleSliderItem(
 
     Card(
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder,
         modifier = Modifier
             .fillMaxWidth()
             .alpha(cardAlpha)

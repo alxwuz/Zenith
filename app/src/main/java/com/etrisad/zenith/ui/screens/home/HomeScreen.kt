@@ -1525,9 +1525,8 @@ fun UsageTrendsRow(
         Card(
             modifier = Modifier.weight(1f),
             shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
+            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -1547,9 +1546,8 @@ fun UsageTrendsRow(
         Card(
             modifier = Modifier.weight(1f),
             shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
+            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -1617,9 +1615,8 @@ fun TopAppsSection(
             .clip(shape)
             .clickable { expanded = !expanded },
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -2054,9 +2051,8 @@ fun ShieldItem(
             .clip(shape)
             .clickable { onAppClick(shield.packageName) },
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
             ListItem(

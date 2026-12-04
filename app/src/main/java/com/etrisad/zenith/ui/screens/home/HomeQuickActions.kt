@@ -497,8 +497,8 @@ internal fun QuickActionDragLayer(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                tonalElevation = 4.dp,
+                color = com.etrisad.zenith.ui.theme.flatTileColor,
+                border = com.etrisad.zenith.ui.theme.hairlineBorder,
                 modifier = Modifier
                     .width(82.dp * densityScale)
                     .height(60.dp * densityScale)
@@ -724,8 +724,8 @@ internal fun QuickActionCardContent(
                     }
                 ),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 1.dp
+            color = com.etrisad.zenith.ui.theme.flatTileColor,
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (progress != null) {

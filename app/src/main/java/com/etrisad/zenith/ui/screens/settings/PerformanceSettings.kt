@@ -571,7 +571,8 @@ fun PerformanceTuningPanel(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
         Row(
             modifier = Modifier
@@ -625,7 +626,8 @@ fun PerformanceTuningPanel(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Check Interval", Icons.Outlined.Timer)
@@ -643,7 +645,8 @@ fun PerformanceTuningPanel(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Power Saving", Icons.Outlined.BatteryChargingFull)
@@ -661,7 +664,8 @@ fun PerformanceTuningPanel(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Data Refresh", Icons.Outlined.Storage)
@@ -679,7 +683,8 @@ fun PerformanceTuningPanel(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Storage", Icons.Outlined.Save)
@@ -708,7 +713,8 @@ fun PerformanceTuningPanel(
     Card(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = delayBottomCorner, bottomEnd = delayBottomCorner)).clickable { delayExpanded = !delayExpanded },
         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = delayBottomCorner, bottomEnd = delayBottomCorner),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -749,7 +755,8 @@ fun PerformanceTuningPanel(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Power & Overlay", Icons.Outlined.BatteryChargingFull)
@@ -763,7 +770,8 @@ fun PerformanceTuningPanel(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Goal Shield", Icons.Outlined.Flag)
@@ -778,7 +786,8 @@ fun PerformanceTuningPanel(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Regular Shield", Icons.Outlined.Security)
@@ -794,7 +803,8 @@ fun PerformanceTuningPanel(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Default", Icons.Outlined.TouchApp)

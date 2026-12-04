@@ -62,9 +62,8 @@ fun RecordedWebsitesBottomSheet(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
+                    colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
                 ) {
                     Box(
                         modifier = Modifier.padding(32.dp).fillMaxWidth(),
@@ -105,9 +104,8 @@ fun RecordedWebsitesBottomSheet(
                         Card(
                             modifier = Modifier.fillMaxWidth().animateItem(),
                             shape = shape,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                            )
+                            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
+            border = com.etrisad.zenith.ui.theme.hairlineBorder
                         ) {
                             ListItem(
                                 headlineContent = {

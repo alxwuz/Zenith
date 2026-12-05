@@ -420,7 +420,6 @@ class ZenithService : AccessibilityService() {
                         android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
                         android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
                 eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
-                        AccessibilityEvent.TYPE_WINDOWS_CHANGED or
                         AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or
                         AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or scrollEvents
             }
@@ -476,9 +475,6 @@ class ZenithService : AccessibilityService() {
                             } catch (_: Exception) {}
                         }
                     }
-                    if (!InterceptOverlayManager.isShowing) {
-                        try { enforceVisibleShields() } catch (_: Exception) {}
-                    }
                     SharedMonitoringState.performPeriodicCleanup()
                     checkBankingAppsNotification()
                 } catch (_: Exception) {}
@@ -503,14 +499,6 @@ class ZenithService : AccessibilityService() {
         }
 
         val now = System.currentTimeMillis()
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
-            // A floating window appeared or moved; these events carry no package. Debounced.
-            if (now - lastWindowsEventCheck >= 1_500L && !InterceptOverlayManager.isShowing) {
-                lastWindowsEventCheck = now
-                serviceScope.launch { try { enforceVisibleShields() } catch (_: Exception) {} }
-            }
-            return
-        }
         val isWindowState = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         val isScrollEvent = event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED
         if (!isWindowState && !isScrollEvent && now - lastA11yEventProcessedTime < 40) return
@@ -1390,157 +1378,7 @@ class ZenithService : AccessibilityService() {
         checkBlockingInstant(currentPkg, shield)
     }
 
-    private data class VisibleWindow(val pkg: String, val type: Int, val pip: Boolean)
-
-    /** Every window with a readable root, including floating and picture-in-picture ones, focused or not. */
-    private fun visibleWindows(): List<VisibleWindow> = try {
-        windows.mapNotNull { win ->
-            val root = win.root ?: return@mapNotNull null
-            val pkg = root.packageName?.toString()
-            root.recycle()
-            if (pkg == null) null else VisibleWindow(pkg, win.type, win.isInPictureInPictureMode)
-        }
-    } catch (_: Exception) {
-        emptyList()
-    }
-
-    private val visibleEnforceRunning = java.util.concurrent.atomic.AtomicBoolean(false)
-    private var lastVisibleEnforceTime = 0L
-    private var lastWindowLogTime = 0L
-    private var lastWindowsEventCheck = 0L
-
-    /**
-     * A guarded app in a floating window or picture in picture keeps playing while another app has
-     * focus, because every other check follows the focused window. Cover it too.
-     */
-    private suspend fun enforceVisibleShields() {
-        if (SharedMonitoringState.accessibilityLimitedMode || isOverlayCheckInProgress) return
-        if (!visibleEnforceRunning.compareAndSet(false, true)) return
-        try {
-            val all = withContext(Dispatchers.Main) { visibleWindows() }
-            val focused = resolveForegroundPackage()
-            val now = System.currentTimeMillis()
-            if (now - lastWindowLogTime > 30_000L) {
-                lastWindowLogTime = now
-                OverlayLogBuffer.d("Zenith_HPC", "Windows: " + all.joinToString(" | ") {
-                    "type=${it.type}${if (it.pip) "/pip" else ""} shield=${SharedMonitoringState.allShieldsCache.containsKey(it.pkg)} " +
-                        "focused=${it.pkg == focused} allowed=${(allowedApps[it.pkg] ?: 0L) > now}"
-                }.ifEmpty { "none listed" })
-            }
-            val visible = all.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION || it.pip }
-                .map { it.pkg }
-            if (visible.isEmpty()) return
-            val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
-            val target = ShieldEnforcementPolicy.visibleShieldedApps(visible, focused) { pkg ->
-                val shield = SharedMonitoringState.allShieldsCache[pkg]
-                shield != null && !shouldBypassBlocking(pkg) && !WebsiteRepository.isKnownBrowser(pkg) &&
-                    ShieldEnforcementPolicy.isShieldBypassed(
-                        shield = shield,
-                        now = now,
-                        dayOfWeek = day,
-                        allowedUntil = allowedApps[pkg],
-                        isOverlayShowingForApp = InterceptOverlayManager.isShowingFor(pkg),
-                        isPaused = isPaused(shield),
-                    )
-            }.firstOrNull() ?: return
-            // Leave time to close the floating window between kicks, or the phone becomes unusable.
-            if (now - lastVisibleEnforceTime < 8_000L) return
-            lastVisibleEnforceTime = now
-            OverlayLogBuffer.d("Zenith_HPC", "Visible unfocused shielded window, enforcing: $target")
-            if (tryCloseFloatingWindow(target)) return
-            // Home first: the launcher's own window event hides any overlay that is already showing,
-            // so the overlay has to come after it. A floating window can't be closed from here and
-            // stays open; the overlay returns until it is closed or an allowance is granted.
-            withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_HOME) }
-            delay(700)
-            checkIfAppIsShielded(target, windowVerified = true)
-            pauseMediaOf(target)
-        } finally {
-            visibleEnforceRunning.set(false)
-        }
-    }
-
-    private fun windowBoundsOf(pkg: String): android.graphics.Rect? = try {
-        windows.firstOrNull { win ->
-            val root = win.root ?: return@firstOrNull false
-            val match = root.packageName?.toString() == pkg
-            root.recycle()
-            match
-        }?.let { win -> android.graphics.Rect().also { win.getBoundsInScreen(it) } }
-    } catch (_: Exception) {
-        null
-    }
-
-    private fun focusedWindowPackage(): String? = try {
-        windows.firstOrNull { it.isFocused }?.root?.let { root ->
-            root.packageName?.toString().also { root.recycle() }
-        }
-    } catch (_: Exception) {
-        null
-    }
-
-    private suspend fun tap(x: Float, y: Float): Boolean = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
-        val path = android.graphics.Path().apply { moveTo(x, y) }
-        val gesture = android.accessibilityservice.GestureDescription.Builder()
-            .addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, 50))
-            .build()
-        val callback = object : GestureResultCallback() {
-            override fun onCompleted(gestureDescription: android.accessibilityservice.GestureDescription?) {
-                if (cont.isActive) cont.resumeWith(Result.success(true))
-            }
-            override fun onCancelled(gestureDescription: android.accessibilityservice.GestureDescription?) {
-                if (cont.isActive) cont.resumeWith(Result.success(false))
-            }
-        }
-        if (!dispatchGesture(gesture, callback, null) && cont.isActive) cont.resumeWith(Result.success(false))
-    }
-
-    /**
-     * Android has no API to close another app's floating window, so: tap the window's top edge (its
-     * handle, not the content) to give it focus, then press Back while it is the focused window,
-     * at most 3 times. Back is never sent while a different app is focused. Every step is logged so
-     * a bug report shows how far it got on a given phone.
-     */
-    private suspend fun tryCloseFloatingWindow(target: String): Boolean {
-        val bounds = withContext(Dispatchers.Main) { windowBoundsOf(target) } ?: return false
-        val screen = resources.displayMetrics
-        if (bounds.width() >= screen.widthPixels && bounds.height() >= screen.heightPixels * 0.9f) {
-            OverlayLogBuffer.d("Zenith_HPC", "Close window: full-screen, skipping")
-            return false
-        }
-        val tapped = withContext(Dispatchers.Main) { tap(bounds.exactCenterX(), bounds.top + 6f) }
-        OverlayLogBuffer.d("Zenith_HPC", "Close window: focus tap ${if (tapped) "ok" else "failed"} (${bounds.width()}x${bounds.height()})")
-        if (!tapped) return false
-        delay(400)
-        repeat(3) { attempt ->
-            val focused = withContext(Dispatchers.Main) { focusedWindowPackage() }
-            if (focused != target) {
-                OverlayLogBuffer.d("Zenith_HPC", "Close window: not focused before back #${attempt + 1}, stopping")
-                return withContext(Dispatchers.Main) { windowBoundsOf(target) } == null
-            }
-            withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_BACK) }
-            delay(600)
-            if (withContext(Dispatchers.Main) { windowBoundsOf(target) } == null) {
-                OverlayLogBuffer.d("Zenith_HPC", "Close window: closed after ${attempt + 1} back press(es)")
-                return true
-            }
-        }
-        OverlayLogBuffer.d("Zenith_HPC", "Close window: still open after 3 back presses")
-        return false
-    }
-
-    /** Pauses the app's media session, if it has one (needs notification-listener access). */
-    private fun pauseMediaOf(pkg: String) {
-        try {
-            val manager = getSystemService(android.media.session.MediaSessionManager::class.java)
-            manager.getActiveSessions(android.content.ComponentName(this, ZenithNotificationListener::class.java))
-                .filter { it.packageName == pkg }
-                .forEach { it.transportControls.pause() }
-        } catch (_: Exception) {
-        }
-    }
-
-    private suspend fun checkIfAppIsShielded(targetPackageName: String, windowVerified: Boolean = false) {
+    private suspend fun checkIfAppIsShielded(targetPackageName: String) {
         if (isOverlayCheckInProgress) {
             ShieldLatencyTracker.onCheckSkipped(targetPackageName, "check-in-progress")
             return
@@ -1569,7 +1407,7 @@ class ZenithService : AccessibilityService() {
                 if (!websiteIsTargeted) return
             }
 
-            if (!windowVerified && targetPackageName != lastForegroundApp) {
+            if (targetPackageName != lastForegroundApp) {
                 val actualPkg = withContext(Dispatchers.Main) {
                     rootInActiveWindow?.packageName?.toString()
                 }

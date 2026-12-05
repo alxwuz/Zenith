@@ -91,12 +91,4 @@ object ShieldEnforcementPolicy {
     ): Boolean =
         detectedApp != null && detectedApp != ownPackage && !hasShieldState &&
             trackedForeground != detectedApp && isGuarded && !isLauncher
-
-    /**
-     * Guarded apps that are on screen but not focused, e.g. in a floating window or picture in
-     * picture while another app has focus. The focused app is checked by the normal paths; these
-     * would otherwise keep playing until the window is touched.
-     */
-    fun visibleShieldedApps(visible: Collection<String>, focused: String?, isGuarded: (String) -> Boolean): List<String> =
-        visible.distinct().filter { it != focused && isGuarded(it) }
 }

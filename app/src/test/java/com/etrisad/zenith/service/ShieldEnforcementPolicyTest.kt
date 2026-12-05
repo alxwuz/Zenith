@@ -119,19 +119,4 @@ class ShieldEnforcementPolicyTest {
         assertFalse(rebuild(detected = "com.etrisad.zenith"))
         assertFalse(rebuild(detected = null))
     }
-
-    @Test
-    fun floatingGuardedApp_isReturned() =
-        assertEquals(listOf("insta"), ShieldEnforcementPolicy.visibleShieldedApps(listOf("claude", "insta"), "claude") { it == "insta" })
-
-    @Test
-    fun focusedAppIsLeftToTheNormalPath() =
-        assertEquals(emptyList<String>(), ShieldEnforcementPolicy.visibleShieldedApps(listOf("insta"), "insta") { true })
-
-    @Test
-    fun unguardedAndDuplicateWindows() {
-        assertEquals(emptyList<String>(), ShieldEnforcementPolicy.visibleShieldedApps(listOf("claude", "notes"), "claude") { false })
-        assertEquals(listOf("insta"), ShieldEnforcementPolicy.visibleShieldedApps(listOf("insta", "insta", "claude"), "claude") { it == "insta" })
-        assertEquals(emptyList<String>(), ShieldEnforcementPolicy.visibleShieldedApps(emptyList(), null) { true })
-    }
 }

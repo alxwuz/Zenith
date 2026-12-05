@@ -1447,6 +1447,7 @@ class ZenithService : AccessibilityService() {
             if (now - lastVisibleEnforceTime < 8_000L) return
             lastVisibleEnforceTime = now
             OverlayLogBuffer.d("Zenith_HPC", "Visible unfocused shielded window, enforcing: $target")
+            if (tryCloseFloatingWindow(target)) return
             // Home first: the launcher's own window event hides any overlay that is already showing,
             // so the overlay has to come after it. A floating window can't be closed from here and
             // stays open; the overlay returns until it is closed or an allowance is granted.
@@ -1457,6 +1458,75 @@ class ZenithService : AccessibilityService() {
         } finally {
             visibleEnforceRunning.set(false)
         }
+    }
+
+    private fun windowBoundsOf(pkg: String): android.graphics.Rect? = try {
+        windows.firstOrNull { win ->
+            val root = win.root ?: return@firstOrNull false
+            val match = root.packageName?.toString() == pkg
+            root.recycle()
+            match
+        }?.let { win -> android.graphics.Rect().also { win.getBoundsInScreen(it) } }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun focusedWindowPackage(): String? = try {
+        windows.firstOrNull { it.isFocused }?.root?.let { root ->
+            root.packageName?.toString().also { root.recycle() }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun tap(x: Float, y: Float): Boolean = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+        val path = android.graphics.Path().apply { moveTo(x, y) }
+        val gesture = android.accessibilityservice.GestureDescription.Builder()
+            .addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, 50))
+            .build()
+        val callback = object : GestureResultCallback() {
+            override fun onCompleted(gestureDescription: android.accessibilityservice.GestureDescription?) {
+                if (cont.isActive) cont.resumeWith(Result.success(true))
+            }
+            override fun onCancelled(gestureDescription: android.accessibilityservice.GestureDescription?) {
+                if (cont.isActive) cont.resumeWith(Result.success(false))
+            }
+        }
+        if (!dispatchGesture(gesture, callback, null) && cont.isActive) cont.resumeWith(Result.success(false))
+    }
+
+    /**
+     * Android has no API to close another app's floating window, so: tap the window's top edge (its
+     * handle, not the content) to give it focus, then press Back while it is the focused window,
+     * at most 3 times. Back is never sent while a different app is focused. Every step is logged so
+     * a bug report shows how far it got on a given phone.
+     */
+    private suspend fun tryCloseFloatingWindow(target: String): Boolean {
+        val bounds = withContext(Dispatchers.Main) { windowBoundsOf(target) } ?: return false
+        val screen = resources.displayMetrics
+        if (bounds.width() >= screen.widthPixels && bounds.height() >= screen.heightPixels * 0.9f) {
+            OverlayLogBuffer.d("Zenith_HPC", "Close window: full-screen, skipping")
+            return false
+        }
+        val tapped = withContext(Dispatchers.Main) { tap(bounds.exactCenterX(), bounds.top + 6f) }
+        OverlayLogBuffer.d("Zenith_HPC", "Close window: focus tap ${if (tapped) "ok" else "failed"} (${bounds.width()}x${bounds.height()})")
+        if (!tapped) return false
+        delay(400)
+        repeat(3) { attempt ->
+            val focused = withContext(Dispatchers.Main) { focusedWindowPackage() }
+            if (focused != target) {
+                OverlayLogBuffer.d("Zenith_HPC", "Close window: not focused before back #${attempt + 1}, stopping")
+                return withContext(Dispatchers.Main) { windowBoundsOf(target) } == null
+            }
+            withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_BACK) }
+            delay(600)
+            if (withContext(Dispatchers.Main) { windowBoundsOf(target) } == null) {
+                OverlayLogBuffer.d("Zenith_HPC", "Close window: closed after ${attempt + 1} back press(es)")
+                return true
+            }
+        }
+        OverlayLogBuffer.d("Zenith_HPC", "Close window: still open after 3 back presses")
+        return false
     }
 
     /** Pauses the app's media session, if it has one (needs notification-listener access). */

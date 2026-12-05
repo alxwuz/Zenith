@@ -1418,7 +1418,24 @@ class ZenithService : AccessibilityService() {
                 )
         }.firstOrNull() ?: return
         OverlayLogBuffer.d("Zenith_HPC", "Visible unfocused shielded window, enforcing: $target")
+        // Home first: the launcher's own window event hides any overlay that is already showing,
+        // so the overlay has to come after it. A floating window can't be closed from here and
+        // stays open; the overlay returns until it is closed or an allowance is granted.
+        withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_HOME) }
+        delay(700)
         checkIfAppIsShielded(target, windowVerified = true)
+        pauseMediaOf(target)
+    }
+
+    /** Pauses the app's media session, if it has one (needs notification-listener access). */
+    private fun pauseMediaOf(pkg: String) {
+        try {
+            val manager = getSystemService(android.media.session.MediaSessionManager::class.java)
+            manager.getActiveSessions(android.content.ComponentName(this, ZenithNotificationListener::class.java))
+                .filter { it.packageName == pkg }
+                .forEach { it.transportControls.pause() }
+        } catch (_: Exception) {
+        }
     }
 
     private suspend fun checkIfAppIsShielded(targetPackageName: String, windowVerified: Boolean = false) {

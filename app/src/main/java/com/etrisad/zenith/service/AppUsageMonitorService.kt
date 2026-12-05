@@ -1179,7 +1179,7 @@ class AppUsageMonitorService : Service() {
             WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                 overlayActionHandler.scheduleWebsiteSessionDismiss("zenith-web:$domain")
             }
-            overlayManager.hideOverlay()
+            if (!ZenithService.isServiceRunning) overlayManager.hideOverlay()
             sessionUsageOverlayManager.pauseAllSessions()
             currentShieldCache = null
             currentSessionPackage = currentApp
@@ -1198,7 +1198,10 @@ class AppUsageMonitorService : Service() {
                 InterceptOverlayManager.lastKickTime = 0L
                 InterceptOverlayManager.lastKickedPackage = null
             }
-            overlayManager.hideOverlay()
+            // With accessibility on, ZenithService hides the overlay itself, after checking which window is
+            // really in front. This signal can be a stale launcher event that arrives just after an app
+            // opened from recents, and hiding here would leave that app uncovered.
+            if (!ZenithService.isServiceRunning) overlayManager.hideOverlay()
             sessionUsageOverlayManager.pauseAllSessions()
             sessionUsageOverlayManager.updateForegroundApp(currentApp)
             lastForegroundApp?.let { prevPkg ->

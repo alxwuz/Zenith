@@ -770,7 +770,9 @@ class InterceptOverlayManager(
             lastHiddenTime = System.currentTimeMillis()
             currentPackage = null
 
-            OverlayLogBuffer.d("OverlayMgr", "hideOverlay: $hiddenPkg")
+            // Names the caller (no package names) so a diagnostic report shows what closed an overlay.
+            val caller = Throwable().stackTrace.firstOrNull { it.className != javaClass.name && !it.className.startsWith("java.") }
+            OverlayLogBuffer.d("OverlayMgr", "hideOverlay: $hiddenPkg (by ${caller?.className?.substringAfterLast('.')}.${caller?.methodName}:${caller?.lineNumber})")
 
             resumeMedia()
 

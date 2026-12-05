@@ -420,6 +420,7 @@ class ZenithService : AccessibilityService() {
                         android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
                         android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
                 eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
+                        AccessibilityEvent.TYPE_WINDOWS_CHANGED or
                         AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or
                         AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or scrollEvents
             }
@@ -502,6 +503,14 @@ class ZenithService : AccessibilityService() {
         }
 
         val now = System.currentTimeMillis()
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            // A floating window appeared or moved; these events carry no package. Debounced.
+            if (now - lastWindowsEventCheck >= 1_500L && !InterceptOverlayManager.isShowing) {
+                lastWindowsEventCheck = now
+                serviceScope.launch { try { enforceVisibleShields() } catch (_: Exception) {} }
+            }
+            return
+        }
         val isWindowState = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         val isScrollEvent = event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED
         if (!isWindowState && !isScrollEvent && now - lastA11yEventProcessedTime < 40) return
@@ -1381,18 +1390,24 @@ class ZenithService : AccessibilityService() {
         checkBlockingInstant(currentPkg, shield)
     }
 
-    /** Application windows on screen, including floating and picture-in-picture ones, focused or not. */
-    private fun visibleAppPackages(): List<String> = try {
-        windows.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
-            .mapNotNull { win ->
-                val root = win.root ?: return@mapNotNull null
-                val pkg = root.packageName?.toString()
-                root.recycle()
-                pkg
-            }
+    private data class VisibleWindow(val pkg: String, val type: Int, val pip: Boolean)
+
+    /** Every window with a readable root, including floating and picture-in-picture ones, focused or not. */
+    private fun visibleWindows(): List<VisibleWindow> = try {
+        windows.mapNotNull { win ->
+            val root = win.root ?: return@mapNotNull null
+            val pkg = root.packageName?.toString()
+            root.recycle()
+            if (pkg == null) null else VisibleWindow(pkg, win.type, win.isInPictureInPictureMode)
+        }
     } catch (_: Exception) {
         emptyList()
     }
+
+    private val visibleEnforceRunning = java.util.concurrent.atomic.AtomicBoolean(false)
+    private var lastVisibleEnforceTime = 0L
+    private var lastWindowLogTime = 0L
+    private var lastWindowsEventCheck = 0L
 
     /**
      * A guarded app in a floating window or picture in picture keeps playing while another app has
@@ -1400,31 +1415,48 @@ class ZenithService : AccessibilityService() {
      */
     private suspend fun enforceVisibleShields() {
         if (SharedMonitoringState.accessibilityLimitedMode || isOverlayCheckInProgress) return
-        val visible = withContext(Dispatchers.Main) { visibleAppPackages() }
-        if (visible.isEmpty()) return
-        val focused = resolveForegroundPackage()
-        val now = System.currentTimeMillis()
-        val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
-        val target = ShieldEnforcementPolicy.visibleShieldedApps(visible, focused) { pkg ->
-            val shield = SharedMonitoringState.allShieldsCache[pkg]
-            shield != null && !shouldBypassBlocking(pkg) && !WebsiteRepository.isKnownBrowser(pkg) &&
-                ShieldEnforcementPolicy.isShieldBypassed(
-                    shield = shield,
-                    now = now,
-                    dayOfWeek = day,
-                    allowedUntil = allowedApps[pkg],
-                    isOverlayShowingForApp = InterceptOverlayManager.isShowingFor(pkg),
-                    isPaused = isPaused(shield),
-                )
-        }.firstOrNull() ?: return
-        OverlayLogBuffer.d("Zenith_HPC", "Visible unfocused shielded window, enforcing: $target")
-        // Home first: the launcher's own window event hides any overlay that is already showing,
-        // so the overlay has to come after it. A floating window can't be closed from here and
-        // stays open; the overlay returns until it is closed or an allowance is granted.
-        withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_HOME) }
-        delay(700)
-        checkIfAppIsShielded(target, windowVerified = true)
-        pauseMediaOf(target)
+        if (!visibleEnforceRunning.compareAndSet(false, true)) return
+        try {
+            val all = withContext(Dispatchers.Main) { visibleWindows() }
+            val focused = resolveForegroundPackage()
+            val now = System.currentTimeMillis()
+            if (now - lastWindowLogTime > 30_000L) {
+                lastWindowLogTime = now
+                OverlayLogBuffer.d("Zenith_HPC", "Windows: " + all.joinToString(" | ") {
+                    "type=${it.type}${if (it.pip) "/pip" else ""} shield=${SharedMonitoringState.allShieldsCache.containsKey(it.pkg)} " +
+                        "focused=${it.pkg == focused} allowed=${(allowedApps[it.pkg] ?: 0L) > now}"
+                }.ifEmpty { "none listed" })
+            }
+            val visible = all.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION || it.pip }
+                .map { it.pkg }
+            if (visible.isEmpty()) return
+            val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
+            val target = ShieldEnforcementPolicy.visibleShieldedApps(visible, focused) { pkg ->
+                val shield = SharedMonitoringState.allShieldsCache[pkg]
+                shield != null && !shouldBypassBlocking(pkg) && !WebsiteRepository.isKnownBrowser(pkg) &&
+                    ShieldEnforcementPolicy.isShieldBypassed(
+                        shield = shield,
+                        now = now,
+                        dayOfWeek = day,
+                        allowedUntil = allowedApps[pkg],
+                        isOverlayShowingForApp = InterceptOverlayManager.isShowingFor(pkg),
+                        isPaused = isPaused(shield),
+                    )
+            }.firstOrNull() ?: return
+            // Leave time to close the floating window between kicks, or the phone becomes unusable.
+            if (now - lastVisibleEnforceTime < 8_000L) return
+            lastVisibleEnforceTime = now
+            OverlayLogBuffer.d("Zenith_HPC", "Visible unfocused shielded window, enforcing: $target")
+            // Home first: the launcher's own window event hides any overlay that is already showing,
+            // so the overlay has to come after it. A floating window can't be closed from here and
+            // stays open; the overlay returns until it is closed or an allowance is granted.
+            withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_HOME) }
+            delay(700)
+            checkIfAppIsShielded(target, windowVerified = true)
+            pauseMediaOf(target)
+        } finally {
+            visibleEnforceRunning.set(false)
+        }
     }
 
     /** Pauses the app's media session, if it has one (needs notification-listener access). */

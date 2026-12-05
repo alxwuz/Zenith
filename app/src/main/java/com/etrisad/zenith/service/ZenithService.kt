@@ -475,6 +475,9 @@ class ZenithService : AccessibilityService() {
                             } catch (_: Exception) {}
                         }
                     }
+                    if (!InterceptOverlayManager.isShowing) {
+                        try { enforceVisibleShields() } catch (_: Exception) {}
+                    }
                     SharedMonitoringState.performPeriodicCleanup()
                     checkBankingAppsNotification()
                 } catch (_: Exception) {}
@@ -1378,7 +1381,47 @@ class ZenithService : AccessibilityService() {
         checkBlockingInstant(currentPkg, shield)
     }
 
-    private suspend fun checkIfAppIsShielded(targetPackageName: String) {
+    /** Application windows on screen, including floating and picture-in-picture ones, focused or not. */
+    private fun visibleAppPackages(): List<String> = try {
+        windows.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+            .mapNotNull { win ->
+                val root = win.root ?: return@mapNotNull null
+                val pkg = root.packageName?.toString()
+                root.recycle()
+                pkg
+            }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    /**
+     * A guarded app in a floating window or picture in picture keeps playing while another app has
+     * focus, because every other check follows the focused window. Cover it too.
+     */
+    private suspend fun enforceVisibleShields() {
+        if (SharedMonitoringState.accessibilityLimitedMode || isOverlayCheckInProgress) return
+        val visible = withContext(Dispatchers.Main) { visibleAppPackages() }
+        if (visible.isEmpty()) return
+        val focused = resolveForegroundPackage()
+        val now = System.currentTimeMillis()
+        val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
+        val target = ShieldEnforcementPolicy.visibleShieldedApps(visible, focused) { pkg ->
+            val shield = SharedMonitoringState.allShieldsCache[pkg]
+            shield != null && !shouldBypassBlocking(pkg) && !WebsiteRepository.isKnownBrowser(pkg) &&
+                ShieldEnforcementPolicy.isShieldBypassed(
+                    shield = shield,
+                    now = now,
+                    dayOfWeek = day,
+                    allowedUntil = allowedApps[pkg],
+                    isOverlayShowingForApp = InterceptOverlayManager.isShowingFor(pkg),
+                    isPaused = isPaused(shield),
+                )
+        }.firstOrNull() ?: return
+        OverlayLogBuffer.d("Zenith_HPC", "Visible unfocused shielded window, enforcing: $target")
+        checkIfAppIsShielded(target, windowVerified = true)
+    }
+
+    private suspend fun checkIfAppIsShielded(targetPackageName: String, windowVerified: Boolean = false) {
         if (isOverlayCheckInProgress) {
             ShieldLatencyTracker.onCheckSkipped(targetPackageName, "check-in-progress")
             return
@@ -1407,7 +1450,7 @@ class ZenithService : AccessibilityService() {
                 if (!websiteIsTargeted) return
             }
 
-            if (targetPackageName != lastForegroundApp) {
+            if (!windowVerified && targetPackageName != lastForegroundApp) {
                 val actualPkg = withContext(Dispatchers.Main) {
                     rootInActiveWindow?.packageName?.toString()
                 }

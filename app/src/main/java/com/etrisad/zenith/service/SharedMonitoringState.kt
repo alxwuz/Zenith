@@ -17,7 +17,20 @@ class ParsedSchedule(
     val mode: ScheduleMode,
     val packageNames: Set<String>,
     val activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
-)
+) {
+    val window = com.etrisad.zenith.util.TimeWindow(startMinutes, endMinutes, activeDays)
+
+    companion object {
+        fun from(s: com.etrisad.zenith.data.local.entity.ScheduleEntity) = ParsedSchedule(
+            id = s.id,
+            startMinutes = com.etrisad.zenith.util.TimeWindow.parseMinutes(s.startTime),
+            endMinutes = com.etrisad.zenith.util.TimeWindow.parseMinutes(s.endTime),
+            mode = s.mode,
+            packageNames = s.packageNames.toSet(),
+            activeDays = s.activeDays
+        )
+    }
+}
 
 object SharedMonitoringState {
     @Volatile var allShieldsCache = emptyMap<String, ShieldEntity>()
@@ -66,6 +79,24 @@ object SharedMonitoringState {
     val notifiedGoals = ConcurrentHashMap.newKeySet<String>()
     val lastKnownPackageUsage = ConcurrentHashMap<String, Long>()
     @Volatile var activeSchedules = listOf<com.etrisad.zenith.data.local.entity.ScheduleEntity>()
+
+    /** Re-reads the launcher and launchable-app lists (cached by LauncherAppsRegistry). */
+    fun refreshLauncherCache(context: android.content.Context) {
+        try {
+            val apps = com.etrisad.zenith.util.LauncherAppsRegistry.get(context)
+            launcherAppsCache = apps.launchableApps
+            launcherPackages = apps.homePackages
+            defaultLauncherPackage = apps.defaultHomePackage
+            lastLauncherAppsRefreshTime = System.currentTimeMillis()
+        } catch (_: Exception) {}
+    }
+
+    /** Stores the enabled schedules, parsed once for the blocking checks. */
+    fun setSchedules(schedules: List<com.etrisad.zenith.data.local.entity.ScheduleEntity>) {
+        activeSchedules = schedules.filter { it.isActive }
+        parsedSchedulesCache = activeSchedules.map(ParsedSchedule::from)
+        updateRestrictedPackages()
+    }
     @Volatile var performanceLevel: PerformanceLevel = PerformanceLevel.BALANCED
     @Volatile var performanceConfig: PerformanceConfig = PerformanceConfig()
 

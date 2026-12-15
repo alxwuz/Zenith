@@ -91,4 +91,48 @@ object ShieldEnforcementPolicy {
     ): Boolean =
         detectedApp != null && detectedApp != ownPackage && !hasShieldState &&
             trackedForeground != detectedApp && isGuarded && !isLauncher
+
+    /** What a shield check settled on, after allowances, active days, Mindful Gateway and goals. */
+    sealed interface Target {
+        /** Nothing to show. [websiteSession] is set when a website allowance is still running. */
+        data class Skip(val websiteSession: String? = null) : Target
+
+        /** Show the overlay for [pkg]; [shield] is null for Mindful Gateway (the caller builds it). */
+        data class Show(val pkg: String, val shield: ShieldEntity?, val isMindfulGateway: Boolean) : Target
+    }
+
+    /**
+     * The decision both monitoring services share. [initialTarget] is "zenith-web:<domain>" when a
+     * browser shows a tracked site, otherwise [appPackage]; a site without its own shield falls back
+     * to the browser's shield.
+     */
+    fun resolveTarget(
+        appPackage: String,
+        initialTarget: String,
+        isWebsite: Boolean,
+        now: Long,
+        dayOfWeek: Int,
+        shieldOf: (String) -> ShieldEntity?,
+        allowedUntil: (String) -> Long,
+        gatewayApplies: (String) -> Boolean,
+        goalAlreadyReached: (String) -> Boolean,
+    ): Target {
+        var target = initialTarget
+        var shield = shieldOf(target)
+        if (shield != null && isWebsite && target.startsWith("zenith-web:") && now < allowedUntil(target)) {
+            return Target.Skip(websiteSession = target)
+        }
+        if (shield == null && isWebsite) {
+            if (now < allowedUntil(appPackage)) return Target.Skip()
+            target = appPackage
+            shield = shieldOf(appPackage)
+        }
+        if (shield != null && dayOfWeek !in shield.activeDays) return Target.Skip()
+        if (now < allowedUntil(target)) return Target.Skip()
+        if (shield?.type == FocusType.GOAL && (goalAlreadyReached(target) || !shield.isGoalOverlayEnabled)) {
+            return Target.Skip()
+        }
+        if (shield != null) return Target.Show(target, shield, isMindfulGateway = false)
+        return if (gatewayApplies(target)) Target.Show(target, null, isMindfulGateway = true) else Target.Skip()
+    }
 }

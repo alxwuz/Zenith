@@ -1062,19 +1062,14 @@ class OverlayActionHandler(
             }
 
             for (ps in schedules) {
-                if (currentDayOfWeek !in ps.activeDays) continue
-
-                val isInInterval = if (ps.startMinutes <= ps.endMinutes) {
-                    currentTotalMinutes in ps.startMinutes until ps.endMinutes
-                } else {
-                    currentTotalMinutes >= ps.startMinutes || currentTotalMinutes < ps.endMinutes
-                }
+                // After midnight, an overnight schedule still belongs to the day it started.
+                val isInInterval = ps.window.isActive(currentDayOfWeek, currentTotalMinutes)
 
                 val originalSchedule = SharedMonitoringState.activeSchedules.find { it.id == ps.id }
                 val linkedGoalPkg = originalSchedule?.linkedGoalPackageName
                 val isGoalStillLinked = linkedGoalPkg != null &&
                     SharedMonitoringState.allShieldsCache[linkedGoalPkg]?.type == FocusType.GOAL
-                val isExtendedGoalLock = !isInInterval && isGoalStillLinked &&
+                val isExtendedGoalLock = !isInInterval && isGoalStillLinked && currentDayOfWeek in ps.activeDays &&
                     DateTimeUtils.isPastScheduleEnd(ps.startMinutes, ps.endMinutes, currentTotalMinutes)
 
                 if (!isInInterval && !isExtendedGoalLock) continue

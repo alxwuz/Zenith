@@ -53,7 +53,6 @@ class ZenithService : AccessibilityService() {
     private lateinit var overlayActionHandler: OverlayActionHandler
     private val usageStatsManager by lazy { getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager }
     private val notificationManager by lazy { getSystemService(NotificationManager::class.java) }
-    private val reusableCalendar = Calendar.getInstance()
     private val ownActivityClasses: Set<String> by lazy {
         try {
             packageManager.getPackageInfo(
@@ -145,25 +144,10 @@ class ZenithService : AccessibilityService() {
                 SharedMonitoringState.allShieldsCache = shieldRepository.allShields.first().associateBy { it.packageName }
 
                 val schedules = shieldRepository.allSchedules.first()
-                SharedMonitoringState.activeSchedules = schedules.filter { it.isActive }
-                SharedMonitoringState.parsedSchedulesCache = SharedMonitoringState.activeSchedules.map { s ->
-                    val startParts = s.startTime.split(":")
-                    val endParts = s.endTime.split(":")
-                    ParsedSchedule(
-                        id = s.id,
-                        startMinutes = (startParts.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (startParts.getOrNull(1)?.toIntOrNull() ?: 0),
-                        endMinutes = (endParts.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (endParts.getOrNull(1)?.toIntOrNull() ?: 0),
-                        mode = s.mode,
-                        packageNames = s.packageNames.toSet(),
-                        activeDays = s.activeDays
-                    )
-                }
+                SharedMonitoringState.setSchedules(schedules)
 
                 SharedMonitoringState.updateRestrictedPackages()
-                val gpStart = prefs.gracePeriodStartTime.split(":")
-                val gpEnd = prefs.gracePeriodEndTime.split(":")
-                SharedMonitoringState.cachedGracePeriodStartMinutes = (gpStart.getOrNull(0)?.toIntOrNull() ?: 12) * 60 + (gpStart.getOrNull(1)?.toIntOrNull() ?: 0)
-                SharedMonitoringState.cachedGracePeriodEndMinutes = (gpEnd.getOrNull(0)?.toIntOrNull() ?: 13) * 60 + (gpEnd.getOrNull(1)?.toIntOrNull() ?: 0)
+                ModeStatus.cacheTimes(prefs)
                 updateBedtimeStatus(prefs)
                 updateGracePeriodStatus(prefs)
                 updatePomodoroStatus(prefs)
@@ -268,20 +252,7 @@ class ZenithService : AccessibilityService() {
         serviceScope.launch {
             shieldRepository.isShieldsLoaded.first { it }
             shieldRepository.allSchedules.collect { schedules ->
-                SharedMonitoringState.activeSchedules = schedules.filter { it.isActive }
-                SharedMonitoringState.parsedSchedulesCache = SharedMonitoringState.activeSchedules.map { s ->
-                    val startParts = s.startTime.split(":")
-                    val endParts = s.endTime.split(":")
-                    ParsedSchedule(
-                        id = s.id,
-                        startMinutes = (startParts.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (startParts.getOrNull(1)?.toIntOrNull() ?: 0),
-                        endMinutes = (endParts.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (endParts.getOrNull(1)?.toIntOrNull() ?: 0),
-                        mode = s.mode,
-                        packageNames = s.packageNames.toSet(),
-                        activeDays = s.activeDays
-                    )
-                }
-                SharedMonitoringState.updateRestrictedPackages()
+                SharedMonitoringState.setSchedules(schedules)
             }
         }
 
@@ -335,15 +306,7 @@ class ZenithService : AccessibilityService() {
                     }
                 }
 
-                val startParts = preferences.bedtimeStartTime.split(":")
-                val endParts = preferences.bedtimeEndTime.split(":")
-                SharedMonitoringState.cachedBedtimeStartMinutes = (startParts.getOrNull(0)?.toIntOrNull() ?: 22) * 60 + (startParts.getOrNull(1)?.toIntOrNull() ?: 0)
-                SharedMonitoringState.cachedBedtimeEndMinutes = (endParts.getOrNull(0)?.toIntOrNull() ?: 7) * 60 + (endParts.getOrNull(1)?.toIntOrNull() ?: 0)
-
-                val gpStart = preferences.gracePeriodStartTime.split(":")
-                val gpEnd = preferences.gracePeriodEndTime.split(":")
-                SharedMonitoringState.cachedGracePeriodStartMinutes = (gpStart.getOrNull(0)?.toIntOrNull() ?: 12) * 60 + (gpStart.getOrNull(1)?.toIntOrNull() ?: 0)
-                SharedMonitoringState.cachedGracePeriodEndMinutes = (gpEnd.getOrNull(0)?.toIntOrNull() ?: 13) * 60 + (gpEnd.getOrNull(1)?.toIntOrNull() ?: 0)
+                ModeStatus.cacheTimes(preferences)
 
                 updateBedtimeStatus(preferences)
                 updateGracePeriodStatus(preferences)
@@ -1429,53 +1392,29 @@ class ZenithService : AccessibilityService() {
                 scheduleDeferredShieldRecheck(targetPackageName, suppressedForMs)
                 return
             }
-            var shield = SharedMonitoringState.allShieldsCache[actualTargetPackage]
-                ?: currentShieldCache?.takeIf { it.packageName == actualTargetPackage }
-
-            if (shield != null && isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
-                val websiteAllowedUntil = allowedApps[actualTargetPackage] ?: 0L
-                if (System.currentTimeMillis() < websiteAllowedUntil) {
-                    sessionUsageOverlayManager.ensureSessionHUDActive(actualTargetPackage)
-                    return
-                }
-            }
-            if (shield == null && isWebsite) {
-                val browserAllowedUntil = allowedApps[targetPackageName] ?: 0L
-                if (System.currentTimeMillis() < browserAllowedUntil) return
-                actualTargetPackage = targetPackageName
-                shield = SharedMonitoringState.allShieldsCache[targetPackageName]
-            }
-            if (isWebsite && actualTargetPackage == targetPackageName) {
-                val browserAllowedUntil = allowedApps[targetPackageName] ?: 0L
-                if (System.currentTimeMillis() < browserAllowedUntil) {
-                    return
-                }
-            }
-            if (shield != null) {
-                val todayCal = java.util.Calendar.getInstance()
-                val currentDayOfWeek = todayCal.get(java.util.Calendar.DAY_OF_WEEK)
-                if (currentDayOfWeek !in shield.activeDays) return
-            }
-            val activeAllowedUntil = allowedApps[actualTargetPackage] ?: 0L
-            if (System.currentTimeMillis() < activeAllowedUntil) return
-
             val prefs = SharedMonitoringState.currentPreferences ?: return
-            val isMindfulGateway = shield == null && SharedMonitoringState.appliesMindfulGateway(
-                actualTargetPackage,
-                prefs.mindfulGatewayEnabled,
-                shouldBypassBlocking(actualTargetPackage)
+            val target = ShieldEnforcementPolicy.resolveTarget(
+                appPackage = targetPackageName,
+                initialTarget = actualTargetPackage,
+                isWebsite = isWebsite,
+                now = System.currentTimeMillis(),
+                dayOfWeek = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK),
+                shieldOf = { pkg -> SharedMonitoringState.allShieldsCache[pkg] ?: currentShieldCache?.takeIf { it.packageName == pkg } },
+                allowedUntil = { pkg -> allowedApps[pkg] ?: 0L },
+                gatewayApplies = { pkg -> SharedMonitoringState.appliesMindfulGateway(pkg, prefs.mindfulGatewayEnabled, shouldBypassBlocking(pkg)) },
+                goalAlreadyReached = { pkg -> SharedMonitoringState.notifiedGoals.contains(pkg) },
             )
-            val appName = shield?.appName ?: overlayActionHandler.getAppName(actualTargetPackage)
-            val effectiveShield = if (isMindfulGateway) overlayActionHandler.getMindfulShield(actualTargetPackage, appName) else shield
-
-            if (effectiveShield?.type == FocusType.GOAL && SharedMonitoringState.notifiedGoals.contains(actualTargetPackage)) {
+            if (target is ShieldEnforcementPolicy.Target.Skip) {
+                target.websiteSession?.let { sessionUsageOverlayManager.ensureSessionHUDActive(it) }
                 return
             }
-            if (effectiveShield?.type == FocusType.GOAL && !effectiveShield.isGoalOverlayEnabled) {
-                return
-            }
+            target as ShieldEnforcementPolicy.Target.Show
+            actualTargetPackage = target.pkg
+            val isMindfulGateway = target.isMindfulGateway
+            val effectiveShield = target.shield
+                ?: overlayActionHandler.getMindfulShield(target.pkg, overlayActionHandler.getAppName(target.pkg))
 
-            if (effectiveShield != null && (!InterceptOverlayManager.isShowing || InterceptOverlayManager.currentPackage != actualTargetPackage)) {
+            if (!InterceptOverlayManager.isShowing || InterceptOverlayManager.currentPackage != actualTargetPackage) {
                 if (isWebsite && effectiveShield.isAutoQuitEnabled) {
                     if (!SharedMonitoringState.earlyKickManager.wasKicked(actualTargetPackage)) {
                         SharedMonitoringState.earlyKickManager.markKicked(actualTargetPackage)
@@ -1568,16 +1507,7 @@ class ZenithService : AccessibilityService() {
         }
     }
 
-    private fun refreshLauncherCache() {
-        try {
-            val apps = com.etrisad.zenith.util.LauncherAppsRegistry.get(this)
-            SharedMonitoringState.launcherAppsCache = apps.launchableApps
-            SharedMonitoringState.launcherPackages = apps.homePackages
-            SharedMonitoringState.defaultLauncherPackage = apps.defaultHomePackage
-            val currentTime = System.currentTimeMillis()
-            SharedMonitoringState.lastLauncherAppsRefreshTime = currentTime
-        } catch (_: Exception) {}
-    }
+    private fun refreshLauncherCache() = SharedMonitoringState.refreshLauncherCache(this)
 
     private fun getWebsiteGlobalUsageToday(): Long {
         val now = System.currentTimeMillis()
@@ -1773,121 +1703,17 @@ class ZenithService : AccessibilityService() {
     }
 
     private fun updateBedtimeStatus(prefs: UserPreferences) {
-        val currentTime = System.currentTimeMillis()
-        val currentDay: Int
-        val currentMinutes: Int
-        val yesterdayDay: Int
-
-        synchronized(reusableCalendar) {
-            reusableCalendar.timeInMillis = currentTime
-            currentDay = reusableCalendar.get(Calendar.DAY_OF_WEEK)
-            currentMinutes = reusableCalendar.get(Calendar.HOUR_OF_DAY) * 60 + reusableCalendar.get(Calendar.MINUTE)
-            reusableCalendar.add(Calendar.DAY_OF_YEAR, -1)
-            yesterdayDay = reusableCalendar.get(Calendar.DAY_OF_WEEK)
-        }
-
-        val startMinutes = SharedMonitoringState.cachedBedtimeStartMinutes
-        val endMinutes = SharedMonitoringState.cachedBedtimeEndMinutes
-
-        var active = false
-        var windDownActive = false
-
-        if (prefs.bedtimeEnabled) {
-            if (startMinutes <= endMinutes) {
-                if (currentDay in prefs.bedtimeDays) {
-                    active = currentMinutes in startMinutes until endMinutes
-                }
-            } else {
-                if (currentDay in prefs.bedtimeDays && currentMinutes >= startMinutes) {
-                    active = true
-                } else if (yesterdayDay in prefs.bedtimeDays && currentMinutes < endMinutes) {
-                    active = true
-                }
-            }
-
-            if (!active) {
-                val windDownStartMinutes = (startMinutes - 30 + 1440) % 1440
-                if (windDownStartMinutes < startMinutes) {
-                    if (currentDay in prefs.bedtimeDays) {
-                        windDownActive = currentMinutes in windDownStartMinutes until startMinutes
-                    }
-                } else {
-                    if (currentDay in prefs.bedtimeDays && currentMinutes >= windDownStartMinutes) {
-                        windDownActive = true
-                    } else if (yesterdayDay in prefs.bedtimeDays && currentMinutes < startMinutes) {
-                        windDownActive = true
-                    }
-                }
-            }
-        }
-
-        val wasWindDownActive = SharedMonitoringState.isWindDownActive
-        if (windDownActive && !wasWindDownActive) {
-            SharedMonitoringState.windDownUsedPackages.clear()
-            if (prefs.bedtimeNotificationEnabled) {
-                sendWindDownNotification()
-            }
-        }
-
-        SharedMonitoringState.isBedtimeActive = active
-        SharedMonitoringState.isWindDownActive = windDownActive
-        SharedMonitoringState.isBedtimeBlockingActive = active || (windDownActive && prefs.bedtimeWindDownEnabled)
-
+        if (ModeStatus.updateBedtime(prefs) && prefs.bedtimeNotificationEnabled) sendWindDownNotification()
+        val active = SharedMonitoringState.isBedtimeActive
         updateDndAndWindDown(
             active && prefs.bedtimeDndEnabled,
-            (active || windDownActive) && prefs.bedtimeWindDownEnabled
+            (active || SharedMonitoringState.isWindDownActive) && prefs.bedtimeWindDownEnabled
         )
     }
 
-    private fun updateGracePeriodStatus(prefs: UserPreferences) {
-        val currentTime = System.currentTimeMillis()
-        val currentDay: Int
-        val currentMinutes: Int
-        val yesterdayDay: Int
+    private fun updateGracePeriodStatus(prefs: UserPreferences) = ModeStatus.updateGracePeriod(prefs)
 
-        synchronized(reusableCalendar) {
-            reusableCalendar.timeInMillis = currentTime
-            currentDay = reusableCalendar.get(Calendar.DAY_OF_WEEK)
-            currentMinutes = reusableCalendar.get(Calendar.HOUR_OF_DAY) * 60 + reusableCalendar.get(Calendar.MINUTE)
-            reusableCalendar.add(Calendar.DAY_OF_YEAR, -1)
-            yesterdayDay = reusableCalendar.get(Calendar.DAY_OF_WEEK)
-        }
-
-        val startMinutes = SharedMonitoringState.cachedGracePeriodStartMinutes
-        val endMinutes = SharedMonitoringState.cachedGracePeriodEndMinutes
-
-        var active = false
-
-        if (prefs.gracePeriodEnabled) {
-            if (startMinutes <= endMinutes) {
-                if (currentDay in prefs.gracePeriodDays) {
-                    active = currentMinutes in startMinutes until endMinutes
-                }
-            } else {
-                if (currentDay in prefs.gracePeriodDays && currentMinutes >= startMinutes) {
-                    active = true
-                } else if (yesterdayDay in prefs.gracePeriodDays && currentMinutes < endMinutes) {
-                    active = true
-                }
-            }
-        }
-
-        SharedMonitoringState.isGracePeriodActive = active
-    }
-
-    private fun updatePomodoroStatus(prefs: UserPreferences) {
-        val now = System.currentTimeMillis()
-        val isActive = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
-        val isBreak = isActive && prefs.pomodoroBreakEndTimestamp > now
-        val isPaused = SharedMonitoringState.isPomodoroPaused
-
-        SharedMonitoringState.isPomodoroActive = isActive
-        SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused && !prefs.pomodoroRelaxedMode
-        SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
-        SharedMonitoringState.isPomodoroBreakActive = isBreak
-        SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
-        SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
-    }
+    private fun updatePomodoroStatus(prefs: UserPreferences) = ModeStatus.updatePomodoro(prefs)
 
     private fun createBedtimeNotificationChannel() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {

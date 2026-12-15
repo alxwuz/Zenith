@@ -2,7 +2,6 @@ package com.etrisad.zenith.service
 
 import android.app.NotificationManager
 import android.content.Context
-import java.util.Calendar
 
 object DndStateManager {
     private const val PREFS = "zenith_dnd_state"
@@ -103,30 +102,7 @@ object DndStateManager {
         nowMillis: Long = System.currentTimeMillis()
     ): Boolean {
         if (!bedtimeEnabled || !bedtimeDndEnabled) return false
-        return try {
-            val cal = Calendar.getInstance()
-            cal.timeInMillis = nowMillis
-            val day = cal.get(Calendar.DAY_OF_WEEK)
-            val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-            val sp = startTime.split(":")
-            val ep = endTime.split(":")
-            val startMinutes = sp[0].toInt() * 60 + sp[1].toInt()
-            val endMinutes = ep[0].toInt() * 60 + ep[1].toInt()
-            if (endMinutes > startMinutes) {
-                day in days && nowMinutes in startMinutes until endMinutes
-            } else {
-                if (nowMinutes >= startMinutes) {
-                    day in days
-                } else if (nowMinutes < endMinutes) {
-                    cal.add(Calendar.DATE, -1)
-                    cal.get(Calendar.DAY_OF_WEEK) in days
-                } else {
-                    false
-                }
-            }
-        } catch (_: Exception) {
-            false
-        }
+        return com.etrisad.zenith.util.TimeWindow.of(startTime, endTime, days, 22 * 60, 7 * 60).isActiveNow(nowMillis)
     }
 
     @Synchronized

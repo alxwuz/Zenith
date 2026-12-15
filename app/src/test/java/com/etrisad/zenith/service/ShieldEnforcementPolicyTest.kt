@@ -119,4 +119,37 @@ class ShieldEnforcementPolicyTest {
         assertFalse(rebuild(detected = "com.etrisad.zenith"))
         assertFalse(rebuild(detected = null))
     }
+
+    private fun shieldFor(p: String, type: FocusType = FocusType.SHIELD, days: Set<Int> = (1..7).toSet(), goalOverlay: Boolean = true) =
+        ShieldEntity(packageName = p, appName = p, type = type, timeLimitMinutes = 30, activeDays = days, isGoalOverlayEnabled = goalOverlay)
+
+    private fun resolve(
+        app: String = "browser", initial: String = app, isWebsite: Boolean = false, day: Int = 2,
+        shields: Map<String, ShieldEntity> = emptyMap(), allowed: Map<String, Long> = emptyMap(),
+        gateway: Boolean = false, reached: Set<String> = emptySet(),
+    ) = ShieldEnforcementPolicy.resolveTarget(app, initial, isWebsite, 1_000L, day, { shields[it] }, { allowed[it] ?: 0L }, { gateway }, { it in reached })
+
+    @Test fun shieldedAppIsShown() =
+        assertEquals(ShieldEnforcementPolicy.Target.Show("browser", shieldFor("browser"), false), resolve(shields = mapOf("browser" to shieldFor("browser"))))
+
+    @Test fun allowanceSkips() =
+        assertTrue(resolve(shields = mapOf("browser" to shieldFor("browser")), allowed = mapOf("browser" to 2_000L)) is ShieldEnforcementPolicy.Target.Skip)
+
+    @Test fun inactiveDaySkips() =
+        assertTrue(resolve(shields = mapOf("browser" to shieldFor("browser", days = setOf(1))), day = 2) is ShieldEnforcementPolicy.Target.Skip)
+
+    @Test fun websiteSessionReportsItself() =
+        assertEquals(ShieldEnforcementPolicy.Target.Skip("zenith-web:x.com"),
+            resolve(initial = "zenith-web:x.com", isWebsite = true, shields = mapOf("zenith-web:x.com" to shieldFor("zenith-web:x.com")), allowed = mapOf("zenith-web:x.com" to 5_000L)))
+
+    @Test fun unshieldedSiteFallsBackToBrowserShield() =
+        assertEquals("browser", (resolve(initial = "zenith-web:x.com", isWebsite = true, shields = mapOf("browser" to shieldFor("browser"))) as ShieldEnforcementPolicy.Target.Show).pkg)
+
+    @Test fun mindfulGatewayWhenNoShield() {
+        assertEquals(ShieldEnforcementPolicy.Target.Show("browser", null, true), resolve(gateway = true))
+        assertTrue(resolve(gateway = false) is ShieldEnforcementPolicy.Target.Skip)
+    }
+
+    @Test fun reachedGoalSkips() =
+        assertTrue(resolve(shields = mapOf("browser" to shieldFor("browser", type = FocusType.GOAL)), reached = setOf("browser")) is ShieldEnforcementPolicy.Target.Skip)
 }

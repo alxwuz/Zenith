@@ -607,7 +607,7 @@ fun ActiveScheduleCard(
 ) {
     val haptic = LocalHapticFeedback.current
 
-    val (isActiveNow, progress, isPastEndNow) = remember(schedule.startTime, schedule.endTime, schedule.isActive, nowMillis) {
+    val (isActiveNow, progress, isPastEndNow) = remember(schedule.startTime, schedule.endTime, schedule.activeDays, schedule.isActive, nowMillis) {
         if (!schedule.isActive) {
             Triple(false, 0f, false)
         } else {
@@ -629,13 +629,13 @@ fun ActiveScheduleCard(
 
             val pastEnd = DateTimeUtils.isPastScheduleEnd(startMinutes, endMinutes, currentMinutes)
 
+            // Same rule the blocker uses, including the schedule's days.
+            val isActive = com.etrisad.zenith.util.TimeWindow(startMinutes, endMinutes, schedule.activeDays).isActive(calendar)
             if (startMinutes <= endMinutes) {
-                val isActive = currentMinutes in startMinutes until endMinutes
                 val total = (endSeconds - startSeconds).coerceAtLeast(1)
                 val elapsed = ((currentMinutes * 60) - startSeconds).coerceIn(0, total)
                 Triple(isActive, elapsed.toFloat() / total, pastEnd)
             } else {
-                val isActive = currentMinutes >= startMinutes || currentMinutes < endMinutes
                 val total = (24 * 3600 - startSeconds + endSeconds).coerceAtLeast(1)
                 val elapsed = if (currentMinutes * 60 >= startSeconds) {
                     (currentMinutes * 60) - startSeconds

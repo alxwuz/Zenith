@@ -569,6 +569,12 @@ fun SettingsCategoryScreen(
                     pendingRestoreUri = null
                 },
                 onConfirm = {
+                    // A restore replaces every shield and turns Lockdown off, so it waits until Lockdown ends.
+                    if (preferences.isInLockdown()) {
+                        Toast.makeText(context, "Backups can only be restored outside Lockdown hours", Toast.LENGTH_SHORT).show()
+                        showRestoreSheet = false
+                        return@RestoreConfirmationBottomSheet
+                    }
                     coroutineScope.launch {
                         val currentBackupUri = preferences.backupDirectoryUri
                         val currentBackupInterval = preferences.backupIntervalHours

@@ -27,6 +27,7 @@
   - Fixes for widgets ([#113](https://github.com/1372Slash/Zenith/issues/113)), the eye-care break and streaks ([#119](https://github.com/1372Slash/Zenith/issues/119)), the website limit ([#121](https://github.com/1372Slash/Zenith/issues/121)), the bedtime switch ([#124](https://github.com/1372Slash/Zenith/issues/124)), battery drain ([#126](https://github.com/1372Slash/Zenith/issues/126)), the grace period ([#127](https://github.com/1372Slash/Zenith/issues/127)) and group schedules ([#128](https://github.com/1372Slash/Zenith/issues/128)).
   - Screen time no longer goes wrong the next day or counts lock-screen time ([#6](https://github.com/1372Slash/Zenith/issues/6), [#50](https://github.com/1372Slash/Zenith/issues/50), [#123](https://github.com/1372Slash/Zenith/issues/123)).
 - **No gamification:** achievements, badges, XP, levels and the guided tour are removed. Your existing data and backups still work.
+- **Harder Lockdown:** during its hours Lockdown can no longer be switched off, and a backup can no longer be restored to undo it.
 - **No alarm clock:** the alarm feature is removed; use your phone's clock app. Alarms set in older versions stop ringing after you update.
 - **Flatter design:** outlined tiles, plain icons and serif headings, with the original colours and Material You.
 - **No raw text keys:** strings that showed up as code (e.g. `permission.grant`) are fixed, and a test keeps them that way.

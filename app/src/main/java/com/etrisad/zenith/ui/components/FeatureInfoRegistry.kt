@@ -268,7 +268,7 @@ object FeatureInfoRegistry {
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "During lockdown hours you cannot add, edit, or delete shields, goals, or schedules.",
-                "Disabling lockdown mid-session deliberately requires the hardest confirmation."
+                "Lockdown cannot be turned off, and backups cannot be restored, until the window ends."
             ),
             FeatureInfoSections.whatYoullSee(
                 "A toggle card and a large countdown ring ('Lockdown starts in…' / red 'ends in…' while active).",
@@ -276,7 +276,7 @@ object FeatureInfoRegistry {
             ),
             FeatureInfoSections.tips(
                 "Set lockdown for your most impulsive hours (e.g. late night).",
-                "Turning it on is easy on purpose; disabling takes 10 levers within 10 seconds, and time/days cannot be changed while active.",
+                "Turning it on is easy on purpose; outside its hours, disabling takes 10 levers within 10 seconds, and time/days cannot be changed while active.",
                 "Combine with Grace Period so breaks stay planned, not improvised."
             )
         )

@@ -14,7 +14,9 @@ class AppStrings(
         return try {
             String.format(Locale.getDefault(), template, *args)
         } catch (_: Exception) {
-            template
+            // A translation with broken placeholders falls back to English instead of showing raw %1$s.
+            val english = BaseStrings.values[key] ?: return template
+            try { String.format(Locale.getDefault(), english, *args) } catch (_: Exception) { english }
         }
     }
 

@@ -53,7 +53,9 @@ class TranslationRepository(context: Context) {
 
     private val appContext = context.applicationContext
     private val directory = File(appContext.filesDir, "translations")
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // One thread for every read-modify-write: parallel saves of two strings would each drop the other's change.
+    private val io = Dispatchers.IO.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + io)
 
     private val _catalogs = MutableStateFlow<Map<String, TranslationCatalog>>(emptyMap())
     val catalogs: StateFlow<Map<String, TranslationCatalog>> = _catalogs.asStateFlow()
@@ -65,7 +67,7 @@ class TranslationRepository(context: Context) {
         }
     }
 
-    private suspend fun seedBundledCatalogs() = withContext(Dispatchers.IO) {
+    private suspend fun seedBundledCatalogs() = withContext(io) {
         runCatching {
             val assets = appContext.assets.list("translations")?.filter { it.endsWith(".json") }
                 ?: return@runCatching
@@ -82,7 +84,7 @@ class TranslationRepository(context: Context) {
         }
     }
 
-    suspend fun refresh() = withContext(Dispatchers.IO) {
+    suspend fun refresh() = withContext(io) {
         _catalogs.value = readCatalogs()
     }
 
@@ -91,7 +93,7 @@ class TranslationRepository(context: Context) {
     fun displayNameOf(locale: String): String = displayNameFor(locale)
 
     suspend fun ensureCatalog(locale: String): TranslationCatalog? =
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             val tag = locale.trim()
             if (tag.isEmpty()) return@withContext null
             _catalogs.value[tag]?.let { return@withContext it }
@@ -106,7 +108,7 @@ class TranslationRepository(context: Context) {
         name: String,
         author: String,
         notes: String = ""
-    ): Result<TranslationCatalog> = withContext(Dispatchers.IO) {
+    ): Result<TranslationCatalog> = withContext(io) {
         runCatching {
             val tag = locale.trim()
             require(isValidLocaleTag(tag)) { "Invalid locale tag" }
@@ -127,7 +129,7 @@ class TranslationRepository(context: Context) {
     }
 
     suspend fun updateMetadata(locale: String, name: String, author: String, notes: String) =
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             val current = _catalogs.value[locale] ?: return@withContext
             val updated = current.copy(
                 displayName = name.trim().ifBlank { current.displayName },
@@ -144,33 +146,33 @@ class TranslationRepository(context: Context) {
         scope.launch { setString(locale, key, value) }
     }
 
-    suspend fun setString(locale: String, key: String, value: String) = withContext(Dispatchers.IO) {
+    suspend fun setString(locale: String, key: String, value: String) = withContext(io) {
         val current = _catalogs.value[locale] ?: return@withContext
         val updated = current.copy(strings = current.strings + (key to value))
         write(updated)
         _catalogs.value = _catalogs.value + (locale to updated)
     }
 
-    suspend fun resetString(locale: String, key: String) = withContext(Dispatchers.IO) {
+    suspend fun resetString(locale: String, key: String) = withContext(io) {
         val current = _catalogs.value[locale] ?: return@withContext
         val updated = current.copy(strings = current.strings - key)
         write(updated)
         _catalogs.value = _catalogs.value + (locale to updated)
     }
 
-    suspend fun renameCatalog(locale: String, newName: String) = withContext(Dispatchers.IO) {
+    suspend fun renameCatalog(locale: String, newName: String) = withContext(io) {
         val current = _catalogs.value[locale] ?: return@withContext
         val updated = current.copy(displayName = newName.trim().ifBlank { displayNameFor(locale) })
         write(updated)
         _catalogs.value = _catalogs.value + (locale to updated)
     }
 
-    suspend fun deleteCatalog(locale: String) = withContext(Dispatchers.IO) {
+    suspend fun deleteCatalog(locale: String) = withContext(io) {
         runCatching { fileFor(locale).delete() }
         _catalogs.value = _catalogs.value - locale
     }
 
-    suspend fun importJson(text: String): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun importJson(text: String): Result<String> = withContext(io) {
         runCatching {
             val json = extractJsonObject(text) ?: error("Unsupported file format")
             val locale = json.optString("locale").trim()
@@ -267,7 +269,7 @@ class TranslationRepository(context: Context) {
     }
 
     suspend fun restoreFromText(locale: String, text: String): Result<Int> =
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             runCatching {
                 val body = stripHeaderComments(text).trim()
                 require(body.isNotEmpty()) { "Empty file" }
@@ -327,7 +329,7 @@ class TranslationRepository(context: Context) {
         return tag.takeIf { isValidLocaleTag(it) }
     }
 
-    suspend fun importBundleText(text: String): Result<Int> = withContext(Dispatchers.IO) {
+    suspend fun importBundleText(text: String): Result<Int> = withContext(io) {
         runCatching {
             val body = stripHeaderComments(text).trim()
             val json = JSONObject(body)
@@ -490,7 +492,7 @@ class TranslationRepository(context: Context) {
         val target = fileFor(catalog.locale)
         val temp = File(target.parentFile, "${target.name}.tmp")
         temp.writeText(json.toString(2))
-        if (target.exists()) target.delete()
+        // rename replaces the old file in one step; deleting first would lose it on a crash in between
         temp.renameTo(target)
     }
 

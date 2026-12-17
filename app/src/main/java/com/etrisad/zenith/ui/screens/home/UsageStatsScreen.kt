@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.home
 
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -91,7 +92,6 @@ import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.HourlySortType
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
-import androidx.compose.material.icons.outlined.Sort
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import java.time.Instant
@@ -343,14 +343,9 @@ fun UsageStatsScreen(
                 val selectedDayTotal = uiState.totalScreenTime
                 UsageBreakdownDashboard(
                     totalTime = selectedDayTotal,
-                    targetTime = uiState.targetMillis,
-                    yesterdayTime = uiState.yesterdayScreenTime,
                     shieldUsage = shieldUsage,
                     goalUsage = goalUsage,
                     otherUsage = otherUsage,
-                    topApp = uiState.topApps.firstOrNull(),
-                    activeGoalsCount = uiState.activeGoals.size,
-                    activeShieldsCount = uiState.activeShields.size,
                     formatDuration = viewModel::formatDuration,
                     highlightedCategory = highlightedCategory,
                     onCategoryClick = { highlightedCategory = if (highlightedCategory == it) null else it },
@@ -423,7 +418,7 @@ fun UsageStatsScreen(
                             )
                             ZenithToggleButtonGroup(
                                 options = listOf(
-                                    ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usage), icon = Icons.Outlined.Sort),
+                                    ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usage), icon = Icons.AutoMirrored.Outlined.Sort),
                                     ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.recent), icon = Icons.Outlined.Schedule)
                                 ),
                                 selectedIndices = setOf(if (uiState.hourlySortType == HourlySortType.USAGE_TIME) 0 else 1),
@@ -1325,14 +1320,9 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
 @Composable
 private fun UsageBreakdownDashboard(
     totalTime: Long,
-    targetTime: Long,
-    yesterdayTime: Long,
     shieldUsage: Long,
     goalUsage: Long,
     otherUsage: Long,
-    topApp: AppUsageInfo?,
-    activeGoalsCount: Int,
-    activeShieldsCount: Int,
     formatDuration: (Long) -> String,
     highlightedCategory: String?,
     onCategoryClick: (String) -> Unit,
@@ -1365,14 +1355,9 @@ private fun UsageBreakdownDashboard(
             if (mode == 0) {
                 ZenithDashboard(
                     totalTime = totalTime,
-                    targetTime = targetTime,
-                    yesterdayTime = yesterdayTime,
                     shieldUsage = shieldUsage,
                     goalUsage = goalUsage,
                     otherUsage = otherUsage,
-                    topApp = topApp,
-                    activeGoalsCount = activeGoalsCount,
-                    activeShieldsCount = activeShieldsCount,
                     formatDuration = formatDuration,
                     highlightedCategory = highlightedCategory,
                     onCategoryClick = onCategoryClick
@@ -1726,14 +1711,9 @@ private fun CategoryLegendRow(
 @Composable
 fun ZenithDashboard(
     totalTime: Long,
-    targetTime: Long,
-    yesterdayTime: Long,
     shieldUsage: Long,
     goalUsage: Long,
     otherUsage: Long,
-    topApp: AppUsageInfo?,
-    activeGoalsCount: Int,
-    activeShieldsCount: Int,
     formatDuration: (Long) -> String,
     highlightedCategory: String?,
     onCategoryClick: (String) -> Unit

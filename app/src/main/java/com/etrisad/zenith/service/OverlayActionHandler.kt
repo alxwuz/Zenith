@@ -313,7 +313,7 @@ class OverlayActionHandler(
         val currentTimeOnAllow = System.currentTimeMillis()
         val endTime = currentTimeOnAllow + (minutes * 60 * 1000L)
         allowedApps[targetPackageName] = endTime
-        postSessionTimer(targetPackageName, endTime, minutes * 60 * 1000L)
+        postSessionTimer(targetPackageName, minutes * 60 * 1000L)
         if (targetPackageName.startsWith("zenith-web:")) {
             cancelWebsiteSessionDismiss(targetPackageName)
             val browserPkg = WebsiteStateHolder.lastBrowserPackage
@@ -400,14 +400,14 @@ class OverlayActionHandler(
         }
     }
 
-    private fun postSessionTimer(packageName: String, endTime: Long, delayMs: Long) {
+    private fun postSessionTimer(packageName: String, delayMs: Long) {
         allowedSessionHandlers[packageName]?.let { mainHandler.removeCallbacks(it) }
-        val runnable = createSessionTimerRunnable(packageName, endTime)
+        val runnable = createSessionTimerRunnable(packageName)
         mainHandler.postDelayed(runnable, delayMs)
         allowedSessionHandlers[packageName] = runnable
     }
 
-    private fun createSessionTimerRunnable(packageName: String, expectedEndTime: Long): Runnable {
+    private fun createSessionTimerRunnable(packageName: String): Runnable {
         return Runnable {
             if (!AppStateHolder.isScreenOn.value) {
                 return@Runnable
@@ -496,7 +496,7 @@ class OverlayActionHandler(
         if (remaining <= 0) return false
         val savedEndTime = System.currentTimeMillis() + remaining
         allowedApps[browserPackage] = savedEndTime
-        postSessionTimer(browserPackage, savedEndTime, remaining)
+        postSessionTimer(browserPackage, remaining)
         scope.launch(Dispatchers.Main) {
             if (sessionUsageOverlayManager.hasActiveSession(browserPackage)) {
                 sessionUsageOverlayManager.resumeSessionTimer(browserPackage)
@@ -593,12 +593,48 @@ class OverlayActionHandler(
             WebsiteStateHolder.recordWebsiteSessionStart(websitePkg)
             val endTime = System.currentTimeMillis() + remaining
             allowedApps[websitePkg] = endTime
-            postSessionTimer(websitePkg, endTime, remaining)
+            postSessionTimer(websitePkg, remaining)
             mainHandler.post {
                 sessionUsageOverlayManager.resumeSessionTimer(websitePkg)
                 sessionUsageOverlayManager.updateForegroundApp(websitePkg)
             }
         }
+    }
+
+    @Volatile private var cachedWebsiteGlobalUsage = 0L
+    @Volatile private var lastWebsiteGlobalFetch = 0L
+    private val websiteDomainUsageCache = ConcurrentHashMap<String, Long>()
+    private val websiteDomainFetchTime = ConcurrentHashMap<String, Long>()
+
+    private fun todayDate() = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+
+    /** Today's total website time; refreshed in the background at most once a minute. */
+    fun websiteGlobalUsageToday(): Long {
+        val now = System.currentTimeMillis()
+        if (now - lastWebsiteGlobalFetch > 60_000L) {
+            lastWebsiteGlobalFetch = now
+            scope.launch {
+                try {
+                    cachedWebsiteGlobalUsage = shieldRepository.getWebsiteUsageListForDate(todayDate()).sumOf { it.usageTimeMillis }
+                } catch (_: Exception) { }
+            }
+        }
+        return cachedWebsiteGlobalUsage
+    }
+
+    /** Today's time on [domain]; refreshed in the background at most once a minute. */
+    fun websiteUsageToday(domain: String): Long {
+        val now = System.currentTimeMillis()
+        val cached = websiteDomainUsageCache[domain]
+        if (cached != null && now - (websiteDomainFetchTime[domain] ?: 0L) < 60_000L) return cached
+        websiteDomainFetchTime[domain] = now
+        scope.launch {
+            try {
+                val usage = shieldRepository.getWebsiteUsage(todayDate(), domain)
+                if (usage != null) websiteDomainUsageCache[domain] = usage.usageTimeMillis
+            } catch (_: Exception) { }
+        }
+        return cached ?: 0L
     }
 
     fun saveWebsiteSessionUsage(websitePkg: String): Long {
@@ -858,6 +894,14 @@ class OverlayActionHandler(
         }
     }
 
+    private fun isSystemApp(packageName: String): Boolean =
+        SharedMonitoringState.systemAppCache.getOrPut(packageName) {
+            try {
+                val flags = packageManager.getApplicationInfo(packageName, 0).flags
+                (flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+            } catch (_: Exception) { false }
+        }
+
     fun shouldBypassBlocking(packageName: String): Boolean {
         if (packageName == contextPkg) return true
         if (SharedMonitoringState.isPrivatePackage(packageName)) return true
@@ -871,25 +915,14 @@ class OverlayActionHandler(
             if (SharedMonitoringState.isBlacklistMode) return false
             if (SharedMonitoringState.isPomodoroPaused) {
                 if (packageName in SharedMonitoringState.pomodoroAllowedPackages) return true
-                val isSystem = SharedMonitoringState.systemAppCache.getOrPut(packageName) {
-                    try {
-                        val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                        (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                    } catch (_: Exception) { false }
-                }
-                return isSystem
+                return isSystemApp(packageName)
             }
             if (packageName in SharedMonitoringState.pomodoroAllowedPackages) {
                 if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) return false
                 return true
             }
             if (SharedMonitoringState.isPomodoroBreakActive) return false
-            val isSystem = SharedMonitoringState.systemAppCache.getOrPut(packageName) {
-                try {
-                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                    (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                } catch (_: Exception) { false }
-            }
+            val isSystem = isSystemApp(packageName)
             return if (isSystem) {
                 packageName !in SharedMonitoringState.restrictedPackages
             } else false
@@ -913,12 +946,7 @@ class OverlayActionHandler(
 
         if (SharedMonitoringState.isBlacklistMode) return false
 
-        val isSystem = SharedMonitoringState.systemAppCache.getOrPut(packageName) {
-            try {
-                val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-            } catch (_: Exception) { false }
-        }
+        val isSystem = isSystemApp(packageName)
 
         return if (isSystem) {
             if (packageName.contains("car.mode", ignoreCase = true)) true

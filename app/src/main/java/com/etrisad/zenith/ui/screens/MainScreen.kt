@@ -683,14 +683,11 @@ fun MainScreen(
                 ZenithHeader(
                     currentRoute = currentRoute,
                     scrollBehavior = scrollBehavior,
-                    isNavRailVisible = useNavigationRail && !isDeepScreen,
                     overMedia = currentRoute == Screen.Profile.route,
                     userName = preferences.userName,
                     categoryName = navBackStackEntry?.arguments?.getString("category"),
                     pausePointTypeName = navBackStackEntry?.arguments?.getString("type")
                         ?.let { runCatching { PausePointTaskType.valueOf(it).displayName }.getOrNull() },
-                    categoryDetailName = navBackStackEntry?.arguments?.getString("category")
-                        ?.let { com.etrisad.zenith.data.model.CategoryCatalog(preferences).get(it).label },
                     onBack = {
                         val intercepted = when {
                             currentRoute?.startsWith("settings_category") == true ->

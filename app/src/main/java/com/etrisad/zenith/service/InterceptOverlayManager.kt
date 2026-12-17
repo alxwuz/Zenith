@@ -150,21 +150,6 @@ class InterceptOverlayManager(
         }
     }
 
-    private fun updateOverlayContent(
-        packageName: String,
-        appName: String,
-        shield: com.etrisad.zenith.data.local.entity.ShieldEntity?,
-        totalUsageToday: Long,
-        totalGlobalUsageToday: Long,
-        delayDurationSeconds: Int = 0,
-        forcedTaskType: PausePointTaskType? = null,
-        onAllowUse: (Int, Boolean) -> Unit,
-        onCloseApp: () -> Unit,
-        onGoalDismiss: () -> Unit
-    ) {
-        overlayUsageState?.value = Pair(totalUsageToday, totalGlobalUsageToday)
-    }
-
     fun showOverlay(
         packageName: String,
         appName: String,
@@ -188,12 +173,10 @@ class InterceptOverlayManager(
             }
 
             if (overlayView != null) {
-                OverlayLogBuffer.d("OverlayMgr", "updateOverlayContent: $packageName")
-                updateOverlayContent(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
-                ShieldLatencyTracker.onShown(packageName, shield?.type?.name)
-                isShowing = true
-                currentPackage = packageName
-                return
+                // An eye-care rest stays up; any other overlay belongs to another app, so replace it
+                // rather than reuse it (reuse kept that app's shield and its allow/close callbacks).
+                if (currentPackage == EYE_CARE_TAG) return
+                hideOverlay(animated = false)
             }
 
             isShowing = true

@@ -740,7 +740,7 @@ fun SessionUsageHUD(
         val tooltipState = rememberTooltipState(isPersistent = true)
 
         LaunchedEffect(userPrefs?.hudHideFeatureLearned) {
-            if (userPrefs?.hudHideFeatureLearned == false && userPrefs != null) {
+            if (userPrefs?.hudHideFeatureLearned == false) {
                 delay(3000)
                 tooltipState.show()
                 delay(8000)

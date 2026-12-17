@@ -116,7 +116,6 @@ class MainActivity : ComponentActivity() {
                 com.etrisad.zenith.data.preferences.ThemeConfig.FOLLOW_SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
                 com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
                 com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
 
             ZenithTheme(

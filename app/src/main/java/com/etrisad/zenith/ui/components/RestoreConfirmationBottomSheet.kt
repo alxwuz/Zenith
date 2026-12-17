@@ -446,8 +446,6 @@ private fun HourlyDetail(preferences: UserPreferences, metadata: BackupUtils.Bac
             
             HourlyStatsContent(
                 hourlyUsage = hourlyUsage,
-                selectedHour = null,
-                onHourClick = {},
                 formatDuration = { formatDuration(it) },
                 bedtimeEnabled = false,
                 bedtimeStartTime = "22:00",
@@ -496,14 +494,9 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
             )
             ZenithDashboard(
                 totalTime = metadata.latestUsageMillis ?: 0L,
-                targetTime = 0L,
-                yesterdayTime = 0L,
                 shieldUsage = metadata.latestShieldUsage,
                 goalUsage = metadata.latestGoalUsage,
                 otherUsage = metadata.latestOtherUsage,
-                topApp = null,
-                activeGoalsCount = 0,
-                activeShieldsCount = 0,
                 formatDuration = { formatDuration(it) },
                 highlightedCategory = null,
                 onCategoryClick = {}
@@ -563,8 +556,6 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
 @Composable
 fun HourlyStatsContent(
     hourlyUsage: List<HourlyUsageInfo>,
-    selectedHour: Int?,
-    onHourClick: (Int) -> Unit,
     formatDuration: (Long) -> String,
     bedtimeEnabled: Boolean,
     bedtimeStartTime: String,
@@ -668,14 +659,9 @@ fun HourlyStatsContent(
 @Composable
 fun ZenithDashboard(
     totalTime: Long,
-    targetTime: Long,
-    yesterdayTime: Long,
     shieldUsage: Long,
     goalUsage: Long,
     otherUsage: Long,
-    topApp: AppUsageInfo?,
-    activeGoalsCount: Int,
-    activeShieldsCount: Int,
     formatDuration: (Long) -> String,
     highlightedCategory: String?,
     onCategoryClick: (String) -> Unit

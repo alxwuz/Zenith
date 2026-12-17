@@ -128,7 +128,6 @@ fun FocusScreen(
             uiState = uiState,
             innerPadding = innerPadding,
             scrollBehavior = scrollBehavior,
-            isInLockdown = isInLockdown,
             onEditShield = { shield ->
                 if (!isInLockdown) onEditShield(shield)
                 else lockdownShakeTrigger++
@@ -463,7 +462,6 @@ fun FocusScreenContent(
     uiState: FocusUiState,
     innerPadding: PaddingValues,
     scrollBehavior: TopAppBarScrollBehavior,
-    isInLockdown: Boolean = false,
     onEditShield: (ShieldEntity) -> Unit,
     onDeleteShield: (ShieldEntity) -> Unit,
     onEditSchedule: (ScheduleEntity) -> Unit,

@@ -1,9 +1,9 @@
 package com.etrisad.zenith.i18n
 
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Security
@@ -202,7 +202,7 @@ object TranslationScreens {
         "redirectshield" to Icons.Outlined.SwapHoriz,
         "pausepoint" to Icons.Outlined.Pause,
         "permission" to Icons.Outlined.Security,
-        "appcategories" to Icons.Outlined.FormatListBulleted,
+        "appcategories" to Icons.AutoMirrored.Outlined.FormatListBulleted,
         "appexclusions" to Icons.Outlined.Visibility,
         "websiteblocker" to Icons.Outlined.Public,
         "whitelist" to Icons.Outlined.Star,
@@ -217,7 +217,7 @@ object TranslationScreens {
         "settingsscreen" to Icons.Outlined.Settings,
         "language_settings" to Icons.Outlined.Translate,
         "language_languages" to Icons.Outlined.Public,
-        "language_strings" to Icons.Outlined.FormatListBulleted,
+        "language_strings" to Icons.AutoMirrored.Outlined.FormatListBulleted,
         "language_editor" to Icons.Outlined.Edit
     )
 

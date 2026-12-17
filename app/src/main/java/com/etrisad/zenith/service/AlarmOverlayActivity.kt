@@ -314,7 +314,7 @@ class AlarmOverlayActivity : ComponentActivity() {
             AlarmBroadcastReceiver.recordAlarmDismiss(this@AlarmOverlayActivity, wantTime)
             AlarmBroadcastReceiver.cancelFiringNotification(this@AlarmOverlayActivity)
             AlarmBroadcastReceiver.cancelReTrigger(this@AlarmOverlayActivity, wantTime, resolvedId)
-            if (isRecurring && currentAlarm != null) {
+            if (isRecurring) {
                 AlarmBroadcastReceiver.scheduleAlarm(
                     this@AlarmOverlayActivity, currentAlarm.timeString, currentAlarm.days, currentAlarm.id
                 )
@@ -362,7 +362,7 @@ class AlarmOverlayActivity : ComponentActivity() {
             AlarmBroadcastReceiver.recordAlarmDismiss(this@AlarmOverlayActivity, wantTime)
             AlarmBroadcastReceiver.cancelSmartChain(this@AlarmOverlayActivity, wantTime, resolvedId)
 
-            if (!isOnce && currentAlarm != null) {
+            if (!isOnce) {
                 AlarmBroadcastReceiver.scheduleAlarm(
                     this@AlarmOverlayActivity, currentAlarm.timeString, currentAlarm.days, currentAlarm.id
                 )

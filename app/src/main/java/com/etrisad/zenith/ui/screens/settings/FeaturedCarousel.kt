@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.ExitToApp
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.*
@@ -73,7 +75,7 @@ fun FeaturedCarousel(
             FeaturedItem(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.audioFocusIntercept),
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.autoPauseMusic),
-                icon = Icons.Outlined.VolumeUp,
+                icon = Icons.AutoMirrored.Outlined.VolumeUp,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
@@ -91,7 +93,7 @@ fun FeaturedCarousel(
             FeaturedItem(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.earlyKick),
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.buildMindfulness),
-                icon = Icons.Outlined.ExitToApp,
+                icon = Icons.AutoMirrored.Outlined.ExitToApp,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(

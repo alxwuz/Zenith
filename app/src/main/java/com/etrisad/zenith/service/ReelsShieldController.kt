@@ -864,7 +864,6 @@ class ReelsShieldController(
             parents.forEach { parent -> try { parent.recycle() } catch (_: Exception) {} }
         }
         if (video && (!sheetOpen || videoDepth <= 1)) return ScrollSource.VIDEO
-        if (trusted && !sheetOpen && source == null) return ScrollSource.VIDEO
         if (text) return ScrollSource.TEXT
         if (!trusted && !sheetOpen && (isSurfaceTabBacked(pkg) || isStructuralPagerBacked(pkg))) {
             return ScrollSource.VIDEO

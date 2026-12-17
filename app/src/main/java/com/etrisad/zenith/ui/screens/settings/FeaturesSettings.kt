@@ -504,7 +504,7 @@ fun FeaturesSettings(
                 description = strings.t(F.earlyKickDesc),
                 checked = preferences.earlyKickEnabled,
                 onCheckedChange = onEarlyKickEnabledChange,
-                icon = Icons.Outlined.ExitToApp,
+                icon = Icons.AutoMirrored.Outlined.ExitToApp,
                 shape = RoundedCornerShape(8.dp)
             )
         }

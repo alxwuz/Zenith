@@ -428,7 +428,6 @@ fun GoalProgressSection(shield: ShieldEntity, totalUsageToday: Long, totalGlobal
     if (userPrefs.overlayFullScreen) {
         GoalFullScreenProgress(
             totalUsageToday = totalUsageToday,
-            targetLimitMillis = targetLimitMillis,
             progress = progress,
             shield = shield
         )
@@ -604,7 +603,6 @@ private fun GoalEstimatedFinish(remainingMillis: Long) {
 @Composable
 private fun GoalFullScreenProgress(
     totalUsageToday: Long,
-    targetLimitMillis: Long,
     progress: Float,
     shield: ShieldEntity
 ) {

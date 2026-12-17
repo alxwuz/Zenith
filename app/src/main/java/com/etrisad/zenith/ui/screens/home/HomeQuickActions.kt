@@ -445,9 +445,7 @@ internal fun QuickActionsEditSheet(
 @Composable
 internal fun QuickActionDragLayer(
     dragState: QuickActionDragState,
-    actions: List<String>,
-    bedtimeStatus: BedtimeStatus,
-    pomodoroStatus: PomodoroStatus
+    actions: List<String>
 ) {
     val dragging = dragState.source ?: return
     val type = when (dragging) {

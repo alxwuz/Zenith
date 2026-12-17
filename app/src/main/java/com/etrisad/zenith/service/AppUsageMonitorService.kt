@@ -137,12 +137,6 @@ class AppUsageMonitorService : Service() {
     private var cachedBypassPackage: String? = null
     private var cachedBypassResult = false
     private var cachedBypassTime = 0L
-    @Volatile
-    private var cachedWebsiteGlobalUsage = 0L
-    @Volatile
-    private var lastWebsiteGlobalFetch = 0L
-    private val websiteDomainUsageCache = ConcurrentHashMap<String, Long>()
-    private val websiteDomainFetchTime = ConcurrentHashMap<String, Long>()
 
     private var monitoringLoopActive = false
     private var lastLoopTick = 0L
@@ -505,8 +499,8 @@ class AppUsageMonitorService : Service() {
         usageGlimpseManager = UsageGlimpseOverlayManager(this)
 
         launchCollectors()
-        createGoalNotificationChannel()
-        createBedtimeNotificationChannel()
+        ZenithNotifications.ensureGoalChannel(this)
+        ZenithNotifications.ensureBedtimeChannel(this)
 
         val filter = android.content.IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
@@ -611,7 +605,7 @@ class AppUsageMonitorService : Service() {
 
     private fun sendGoalSuggestionNotification(goal: ShieldEntity) {
         try {
-            val channelId = "zenith_goal_channel"
+            val channelId = ZenithNotifications.GOAL_CHANNEL_ID
             val manager = getSystemService(NotificationManager::class.java)
 
             val intent = packageManager.getLaunchIntentForPackage(goal.packageName)
@@ -834,23 +828,6 @@ class AppUsageMonitorService : Service() {
         } catch (e: Exception) {
         }
     }
-
-    private fun createGoalNotificationChannel() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            val channelId = "zenith_goal_channel"
-            val manager = getSystemService(NotificationManager::class.java)
-            if (manager.getNotificationChannel(channelId) == null) {
-                val channel = NotificationChannel(
-                    channelId, "Goal Reminders", NotificationManager.IMPORTANCE_DEFAULT
-                ).apply {
-                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notifiesAppUsageGoals)
-                }
-                manager.createNotificationChannel(channel)
-            }
-        }
-    }
-
-
 
     private var startMonitoringCount = 0
 
@@ -1367,7 +1344,7 @@ class AppUsageMonitorService : Service() {
                 val wsGrant = allowedApps[wsPkg]
                 if (wsShield != null && wsShield.type != FocusType.GOAL && !isPaused(wsShield)) {
                     val wsLimit = wsShield.timeLimitMinutes * 60 * 1000L
-                    val wsUsage = getWebsiteUsageToday(wsDomain)
+                    val wsUsage = overlayActionHandler.websiteUsageToday(wsDomain)
                     val wsRemaining = (wsLimit - wsUsage).coerceAtLeast(0L)
                     val wsAllowedExpired = wsGrant != null && wsGrant > 0L && currentTime > wsGrant
                     if (wsAllowedExpired || (wsRemaining <= 0L && (wsGrant == null || currentTime > wsGrant))) {
@@ -1400,7 +1377,7 @@ class AppUsageMonitorService : Service() {
             prefs = prefs,
             isOverlayShowing = isOverlayShowing,
             isAppPaused = this::isPaused,
-            getWebsiteUsageToday = this::getWebsiteUsageToday,
+            getWebsiteUsageToday = { overlayActionHandler.websiteUsageToday(it) },
             websiteDomainProvider = { WebsiteStateHolder.currentWebsiteDomain.value },
             isKnownBrowser = WebsiteRepository::isKnownBrowser,
             allShieldsCache = SharedMonitoringState.allShieldsCache
@@ -1629,7 +1606,7 @@ class AppUsageMonitorService : Service() {
             var isScheduled = checkSchedules(currentApp)
             val websiteDomain = WebsiteStateHolder.currentWebsiteDomain.value
             val isBrowserWithDomain = WebsiteRepository.isKnownBrowser(currentApp) && websiteDomain != null
-            if (!isScheduled && isBrowserWithDomain && websiteDomain != null) {
+            if (!isScheduled && isBrowserWithDomain) {
                 isScheduled = checkSchedules("zenith-web:$websiteDomain")
             }
             if (isScheduled) return
@@ -1853,69 +1830,19 @@ class AppUsageMonitorService : Service() {
 
             if (shield.type == FocusType.GOAL && !isPaused(shield)) {
                 if (cachedTotalUsage >= limitMillis && !SharedMonitoringState.notifiedGoals.contains(shield.packageName)) {
-                    sendGoalReachedNotification(shield.appName, shield.packageName)
+                    ZenithNotifications.sendGoalReached(this, shield.appName, shield.packageName)
                     SharedMonitoringState.notifiedGoals.add(shield.packageName)
                 }
             }
         }
     }
 
-    private fun sendGoalReachedNotification(appName: String, packageName: String) {
-        val channelId = "zenith_goal_channel"
-        val manager = getSystemService(NotificationManager::class.java)
-
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Goal Achieved!")
-            .setContentText("You've reached your target usage for $appName. Keep it up!")
-            .setSmallIcon(R.drawable.ic_flag)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .build()
-
-        manager.notify(packageName.hashCode(), notification)
-    }
-
-    private fun createBedtimeNotificationChannel() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            val manager = getSystemService(NotificationManager::class.java)
-            if (manager.getNotificationChannel(BEDTIME_CHANNEL_ID) == null) {
-                val channel = NotificationChannel(
-                    BEDTIME_CHANNEL_ID, "Bedtime & Wind Down", NotificationManager.IMPORTANCE_DEFAULT
-                ).apply {
-                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsBedtimeWindDown)
-                }
-                manager.createNotificationChannel(channel)
-            }
-        }
-    }
-
-    private fun sendWindDownNotification() {
-        val manager = getSystemService(NotificationManager::class.java)
-
-        val intent = packageManager.getLaunchIntentForPackage(packageName)
-        val pendingIntent = PendingIntent.getActivity(
-            this, 0, intent, PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(this, BEDTIME_CHANNEL_ID)
-            .setContentTitle("Time for Wind Down")
-            .setContentText("Bedtime is in 30 minutes. Prepare and get ready for bed.")
-            .setSmallIcon(R.drawable.ic_fire_department_outlined)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .setGroup("zenith_bedtime")
-            .build()
-
-        manager.notify(WIND_DOWN_NOTIFICATION_ID, notification)
-    }
-
     fun sendTestNotification() {
-        val channelId = "zenith_goal_channel"
+        val channelId = ZenithNotifications.GOAL_CHANNEL_ID
         val manager = getSystemService(NotificationManager::class.java)
 
         val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Test Notification âœ…")
+            .setContentTitle("Test Notification ✅")
             .setContentText("Notifications are working correctly!")
             .setSmallIcon(R.drawable.ic_check)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -1971,7 +1898,7 @@ class AppUsageMonitorService : Service() {
         val isWebsite = WebsiteRepository.isKnownBrowser(targetPackageName) && websiteDomain != null
 
         if (SharedMonitoringState.isBlockingExempt(targetPackageName)) {
-            val websiteIsTargeted = SharedMonitoringState.isBlacklistMode && isWebsite && websiteDomain != null &&
+            val websiteIsTargeted = SharedMonitoringState.isBlacklistMode && isWebsite &&
                 !SharedMonitoringState.isBlockingExempt("zenith-web:$websiteDomain")
             if (!websiteIsTargeted) return
         }
@@ -1980,7 +1907,7 @@ class AppUsageMonitorService : Service() {
             if (System.currentTimeMillis() < allowedUntil) return
         }
 
-        var actualTargetPackage = if (isWebsite && websiteDomain != null) {
+        var actualTargetPackage = if (isWebsite) {
             "zenith-web:$websiteDomain"
         } else {
             targetPackageName
@@ -2030,7 +1957,7 @@ class AppUsageMonitorService : Service() {
             }
             var totalUsageToday = if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
                 val domain = WebsiteRepository.extractDomainFromPackageName(actualTargetPackage)
-                getWebsiteUsageToday(domain)
+                overlayActionHandler.websiteUsageToday(domain)
             } else {
                 getTotalUsageToday(targetPackageName)
             }
@@ -2092,7 +2019,7 @@ class AppUsageMonitorService : Service() {
                         Long.MAX_VALUE
                     } else if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
                         val domain = WebsiteRepository.extractDomainFromPackageName(actualTargetPackage)
-                        getWebsiteUsageToday(domain)
+                        overlayActionHandler.websiteUsageToday(domain)
                     } else {
                         updateUsageTime(targetPackageName)
                         com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
@@ -2157,22 +2084,8 @@ class AppUsageMonitorService : Service() {
     private fun getSystemGlobalUsageToday(): Long {
         val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute)
         val appTotal = getFilteredGlobalUsage(detailedUsage.appUsageMap)
-        val websiteTotal = getWebsiteGlobalUsageToday()
+        val websiteTotal = overlayActionHandler.websiteGlobalUsageToday()
         return appTotal + websiteTotal
-    }
-
-    private fun getWebsiteGlobalUsageToday(): Long {
-        val now = System.currentTimeMillis()
-        if (now - lastWebsiteGlobalFetch > 60_000L) {
-            lastWebsiteGlobalFetch = now
-            serviceScope.launch {
-                try {
-                    val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                    cachedWebsiteGlobalUsage = shieldRepository.getWebsiteUsageListForDate(todayDate).sumOf { it.usageTimeMillis }
-                } catch (_: Exception) { }
-            }
-        }
-        return cachedWebsiteGlobalUsage
     }
 
     private fun getFilteredGlobalUsage(appUsageMap: Map<String, Long>): Long {
@@ -2204,25 +2117,10 @@ class AppUsageMonitorService : Service() {
         lastLauncherRefreshTime = SharedMonitoringState.lastLauncherAppsRefreshTime
     }
 
-    private fun getWebsiteUsageToday(domain: String): Long {
-        val now = System.currentTimeMillis()
-        val cached = websiteDomainUsageCache[domain]
-        if (cached != null && now - (websiteDomainFetchTime[domain] ?: 0L) < 60_000L) return cached
-        websiteDomainFetchTime[domain] = now
-        serviceScope.launch {
-            try {
-                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                val usage = shieldRepository.getWebsiteUsage(todayDate, domain)
-                if (usage != null) websiteDomainUsageCache[domain] = usage.usageTimeMillis
-            } catch (_: Exception) { }
-        }
-        return cached ?: 0L
-    }
-
     private fun getTotalUsageToday(packageName: String): Long {
         if (WebsiteRepository.isWebsitePackageName(packageName)) {
             val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-            return getWebsiteUsageToday(domain)
+            return overlayActionHandler.websiteUsageToday(domain)
         }
         if (packageName == currentSessionPackage && cachedTotalUsage > 0) {
             return cachedTotalUsage
@@ -2295,16 +2193,8 @@ class AppUsageMonitorService : Service() {
     }
 
     private fun updateBedtimeStatus(prefs: UserPreferences) {
-        if (ModeStatus.updateBedtime(prefs) && prefs.bedtimeNotificationEnabled) sendWindDownNotification()
-        val active = SharedMonitoringState.isBedtimeActive
-        updateDndAndWindDown(
-            active && prefs.bedtimeDndEnabled,
-            (active || SharedMonitoringState.isWindDownActive) && prefs.bedtimeWindDownEnabled
-        )
-    }
-
-    private fun updateDndAndWindDown(dnd: Boolean, windDown: Boolean) {
-        DndStateManager.applyBedtimeDnd(this, notificationManager, dnd)
+        if (ModeStatus.updateBedtime(prefs) && prefs.bedtimeNotificationEnabled) ZenithNotifications.sendWindDown(this)
+        DndStateManager.applyBedtimeDnd(this, notificationManager, SharedMonitoringState.isBedtimeActive && prefs.bedtimeDndEnabled)
     }
 
     private fun updateGracePeriodStatus(prefs: UserPreferences) = ModeStatus.updateGracePeriod(prefs)
@@ -2587,8 +2477,6 @@ class AppUsageMonitorService : Service() {
     companion object {
         private const val NOTIFICATION_ID = 101
         private const val NOTIFICATION_UPDATE_INTERVAL = 60000L
-        private const val BEDTIME_CHANNEL_ID = "zenith_bedtime_channel"
-        private const val WIND_DOWN_NOTIFICATION_ID = 2006
 
         const val ACTION_ENSURE_CAMERA_FGS = "com.etrisad.zenith.action.ENSURE_CAMERA_FGS"
         @Volatile

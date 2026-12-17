@@ -94,12 +94,6 @@ class ZenithService : AccessibilityService() {
 
     private var cachedTotalGlobalUsage: Long = 0L
     private var lastGlobalUsageCacheTime: Long = 0L
-    @Volatile
-    private var cachedWebsiteGlobalUsage: Long = 0L
-    @Volatile
-    private var lastWebsiteGlobalFetch: Long = 0L
-    private val websiteDomainUsageCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private val websiteDomainFetchTime = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val periodUsageCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     companion object {
@@ -110,8 +104,6 @@ class ZenithService : AccessibilityService() {
         @Volatile
         var lastEventTime = 0L
         private var instance: ZenithService? = null
-        const val BEDTIME_CHANNEL_ID = "zenith_bedtime_channel"
-        const val WIND_DOWN_NOTIFICATION_ID = 2006
         private const val WEBSITE_BLOCK_COOLDOWN_MS = 2_000L
     }
 
@@ -230,7 +222,7 @@ class ZenithService : AccessibilityService() {
             preferencesRepository = preferencesRepository,
         )
 
-        createBedtimeNotificationChannel()
+        ZenithNotifications.ensureBedtimeChannel(this)
 
         refreshLauncherCache()
 
@@ -1170,7 +1162,7 @@ class ZenithService : AccessibilityService() {
                 val isBrowserWithDomain = WebsiteRepository.isKnownBrowser(currentApp) && websiteDomain != null
                 if (isBrowserWithDomain || !InterceptOverlayManager.isShowing) {
                     var isScheduled = checkSchedules(currentApp)
-                    if (!isScheduled && isBrowserWithDomain && websiteDomain != null) {
+                    if (!isScheduled && isBrowserWithDomain) {
                         isScheduled = checkSchedules("zenith-web:$websiteDomain")
                     }
                     val prefs = SharedMonitoringState.currentPreferences ?: return
@@ -1253,35 +1245,11 @@ class ZenithService : AccessibilityService() {
 
             if (shield.type == FocusType.GOAL && !isPaused(shield)) {
                 if (currentTotalUsage >= limitMillis && !SharedMonitoringState.notifiedGoals.contains(packageName)) {
-                    sendGoalReachedNotification(shield.appName, packageName)
+                    ZenithNotifications.sendGoalReached(this, shield.appName, packageName)
                     SharedMonitoringState.notifiedGoals.add(packageName)
                 }
             }
         }
-    }
-
-    private fun sendGoalReachedNotification(appName: String, packageName: String) {
-        val channelId = "zenith_goal_channel"
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (manager.getNotificationChannel(channelId) == null) {
-            val channel = NotificationChannel(
-                channelId, "Goal Reminders", NotificationManager.IMPORTANCE_DEFAULT
-            )
-            manager.createNotificationChannel(channel)
-        }
-
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Goal Achieved!")
-            .setContentText("You've reached your target usage for $appName. Keep it up!")
-            .setSmallIcon(R.drawable.ic_flag)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .build()
-
-        try {
-            manager.notify(packageName.hashCode(), notification)
-        } catch (_: Exception) {}
     }
 
     private fun getMindfulShield(packageName: String, appName: String): ShieldEntity =
@@ -1378,7 +1346,7 @@ class ZenithService : AccessibilityService() {
             }
 
             val isWebsite = isBrowser && websiteDomain != null
-            var actualTargetPackage = if (isWebsite && websiteDomain != null) {
+            var actualTargetPackage = if (isWebsite) {
                 "zenith-web:$websiteDomain"
             } else {
                 targetPackageName
@@ -1432,7 +1400,7 @@ class ZenithService : AccessibilityService() {
                 }
                 var totalUsageToday = if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
                     val domain = WebsiteRepository.extractDomainFromPackageName(actualTargetPackage)
-                    getWebsiteUsageToday(domain)
+                    overlayActionHandler.websiteUsageToday(domain)
                 } else {
                     getTotalUsageToday(targetPackageName)
                 }
@@ -1492,7 +1460,7 @@ class ZenithService : AccessibilityService() {
                             Long.MAX_VALUE
                         } else if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
                             val domain = WebsiteRepository.extractDomainFromPackageName(actualTargetPackage)
-                            getWebsiteUsageToday(domain)
+                            overlayActionHandler.websiteUsageToday(domain)
                         } else {
                             com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
                             lastUsageCacheTime = 0L
@@ -1508,20 +1476,6 @@ class ZenithService : AccessibilityService() {
     }
 
     private fun refreshLauncherCache() = SharedMonitoringState.refreshLauncherCache(this)
-
-    private fun getWebsiteGlobalUsageToday(): Long {
-        val now = System.currentTimeMillis()
-        if (now - lastWebsiteGlobalFetch > 60_000L) {
-            lastWebsiteGlobalFetch = now
-            serviceScope.launch {
-                try {
-                    val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                    cachedWebsiteGlobalUsage = shieldRepository.getWebsiteUsageListForDate(todayDate).sumOf { it.usageTimeMillis }
-                } catch (_: Exception) { }
-            }
-        }
-        return cachedWebsiteGlobalUsage
-    }
 
     private fun getTotalGlobalUsageToday(): Long {
         val currentTime = System.currentTimeMillis()
@@ -1551,7 +1505,7 @@ class ZenithService : AccessibilityService() {
             }
         }
 
-        val websiteTotal = getWebsiteGlobalUsageToday()
+        val websiteTotal = overlayActionHandler.websiteGlobalUsageToday()
         totalToday += websiteTotal
 
         cachedTotalGlobalUsage = totalToday.coerceAtMost(currentTime - SharedMonitoringState.getStartOfDay())
@@ -1559,25 +1513,10 @@ class ZenithService : AccessibilityService() {
         return cachedTotalGlobalUsage
     }
 
-    private fun getWebsiteUsageToday(domain: String): Long {
-        val now = System.currentTimeMillis()
-        val cached = websiteDomainUsageCache[domain]
-        if (cached != null && now - (websiteDomainFetchTime[domain] ?: 0L) < 60_000L) return cached
-        websiteDomainFetchTime[domain] = now
-        serviceScope.launch {
-            try {
-                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                val usage = shieldRepository.getWebsiteUsage(todayDate, domain)
-                if (usage != null) websiteDomainUsageCache[domain] = usage.usageTimeMillis
-            } catch (_: Exception) { }
-        }
-        return cached ?: 0L
-    }
-
     private fun getTotalUsageToday(packageName: String): Long {
         if (WebsiteRepository.isWebsitePackageName(packageName)) {
             val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-            return getWebsiteUsageToday(domain)
+            return overlayActionHandler.websiteUsageToday(domain)
         }
         val saved = SharedMonitoringState.lastKnownPackageUsage[packageName]
         if (saved != null && saved > 0L) return saved
@@ -1703,53 +1642,13 @@ class ZenithService : AccessibilityService() {
     }
 
     private fun updateBedtimeStatus(prefs: UserPreferences) {
-        if (ModeStatus.updateBedtime(prefs) && prefs.bedtimeNotificationEnabled) sendWindDownNotification()
-        val active = SharedMonitoringState.isBedtimeActive
-        updateDndAndWindDown(
-            active && prefs.bedtimeDndEnabled,
-            (active || SharedMonitoringState.isWindDownActive) && prefs.bedtimeWindDownEnabled
-        )
+        if (ModeStatus.updateBedtime(prefs) && prefs.bedtimeNotificationEnabled) ZenithNotifications.sendWindDown(this)
+        DndStateManager.applyBedtimeDnd(this, notificationManager, SharedMonitoringState.isBedtimeActive && prefs.bedtimeDndEnabled)
     }
 
     private fun updateGracePeriodStatus(prefs: UserPreferences) = ModeStatus.updateGracePeriod(prefs)
 
     private fun updatePomodoroStatus(prefs: UserPreferences) = ModeStatus.updatePomodoro(prefs)
-
-    private fun createBedtimeNotificationChannel() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            if (notificationManager.getNotificationChannel(BEDTIME_CHANNEL_ID) == null) {
-                val channel = NotificationChannel(
-                    BEDTIME_CHANNEL_ID, "Bedtime & Wind Down", NotificationManager.IMPORTANCE_DEFAULT
-                ).apply {
-                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsBedtimeWindDown)
-                }
-                notificationManager.createNotificationChannel(channel)
-            }
-        }
-    }
-
-    private fun sendWindDownNotification() {
-        val intent = packageManager.getLaunchIntentForPackage(packageName)
-        val pendingIntent = PendingIntent.getActivity(
-            this, 0, intent, PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(this, BEDTIME_CHANNEL_ID)
-            .setContentTitle("Time for Wind Down")
-            .setContentText("Bedtime is in 30 minutes. Prepare and get ready for bed.")
-            .setSmallIcon(R.drawable.ic_fire_department_outlined)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .setGroup("zenith_bedtime")
-            .build()
-
-        notificationManager.notify(WIND_DOWN_NOTIFICATION_ID, notification)
-    }
-
-    private fun updateDndAndWindDown(dnd: Boolean, windDown: Boolean) {
-        DndStateManager.applyBedtimeDnd(this, notificationManager, dnd)
-    }
 
     private fun checkSchedules(packageName: String): Boolean {
         return overlayActionHandler.checkSchedules(

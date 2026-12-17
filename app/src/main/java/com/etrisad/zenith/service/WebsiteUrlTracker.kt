@@ -291,7 +291,7 @@ class WebsiteUrlTracker(
             }
         }
         val domain = WebsiteRepository.extractDomain(urlText)
-        if (domain == null || !domain.contains(".") || domain.endsWith(".")) return null
+        if (!domain.contains(".") || domain.endsWith(".")) return null
 
         val parts = domain.split(".")
         val tld = parts.lastOrNull() ?: ""

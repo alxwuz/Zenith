@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -34,7 +35,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -420,7 +420,7 @@ fun DiagnosticExportBottomSheet(
                         ZenithButtonWeighted(
                             onClick = onOpenGitHub,
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.githubIssues),
-                            icon = Icons.Outlined.OpenInNew,
+                            icon = Icons.AutoMirrored.Outlined.OpenInNew,
                             type = ZenithButtonType.Filled,
                             isFirst = false,
                             size = ZenithButtonSize.ExtraLarge

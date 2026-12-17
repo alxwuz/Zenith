@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import android.widget.Toast
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -99,7 +100,7 @@ fun AboutSettings(
             links = listOf(
                 Icons.Outlined.Code to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.etrisad.zenith.util.ForkLinks.UPSTREAM_AUTHOR))) },
                 Icons.Outlined.Language to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://1372slash.vercel.app"))) },
-                Icons.Outlined.Chat to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"))) }
+                Icons.AutoMirrored.Outlined.Chat to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"))) }
             ),
             shape = RoundedCornerShape(8.dp)
         )

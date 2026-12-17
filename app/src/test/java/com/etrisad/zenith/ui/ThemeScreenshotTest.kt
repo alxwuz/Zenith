@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui
 
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
@@ -12,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Person
@@ -153,7 +153,7 @@ class ThemeScreenshotTest(private val dark: Boolean) {
                     )
                     com.etrisad.zenith.ui.screens.settings.DeveloperCard(
                         name = "Created by 1372Slash", role = "Original author", icon = Icons.Outlined.Person,
-                        links = listOf(Icons.Outlined.Code to {}, Icons.Outlined.Language to {}, Icons.Outlined.Chat to {}),
+                        links = listOf(Icons.Outlined.Code to {}, Icons.Outlined.Language to {}, Icons.AutoMirrored.Outlined.Chat to {}),
                         shape = RoundedCornerShape(8.dp)
                     )
                     com.etrisad.zenith.ui.screens.settings.DeveloperCard(

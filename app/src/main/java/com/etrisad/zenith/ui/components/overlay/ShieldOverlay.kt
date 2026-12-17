@@ -314,7 +314,7 @@ fun ShieldOverlaySheetContent(
     val isDelayEnabled = currentShield != null && currentShield.isDelayAppEnabled && currentShield.type == FocusType.SHIELD
 
     val initialProgress = remember(packageName, delayDurationSeconds) {
-        if (isDelayEnabled && currentShield != null && currentShield.lastDelayStartTimestamp > 0 && delayDurationSeconds > 0) {
+        if (isDelayEnabled && currentShield.lastDelayStartTimestamp > 0 && delayDurationSeconds > 0) {
             val elapsed = System.currentTimeMillis() - currentShield.lastDelayStartTimestamp
             (elapsed.toFloat() / (delayDurationSeconds * 1000f)).coerceIn(0f, 1f)
         } else {
@@ -324,7 +324,7 @@ fun ShieldOverlaySheetContent(
 
     val delayProgressAnimatable = remember(packageName) { Animatable(initialProgress) }
     var isDelaying by remember(packageName) {
-        mutableStateOf(isDelayEnabled && currentShield != null && currentShield.lastDelayStartTimestamp != 0L && initialProgress < 1f)
+        mutableStateOf(isDelayEnabled && currentShield.lastDelayStartTimestamp != 0L && initialProgress < 1f)
     }
 
     val isPeriodExpired = remember(currentShield) {
@@ -540,8 +540,6 @@ fun ShieldOverlaySheetContent(
             isUsesExceeded = isUsesExceeded,
             isTimeLimitReached = isTimeLimitReached,
             refreshTimeLeftMillis = refreshTimeLeftMillis,
-            currentUses = currentUses,
-            maxUses = maxUses,
             incentiveTier = incentiveTier,
             bonusUsesLeft = bonusUsesLeft,
             incentiveProgress = incentiveProgress,
@@ -578,8 +576,6 @@ fun PortraitInterceptLayout(
     isUsesExceeded: Boolean,
     isTimeLimitReached: Boolean,
     refreshTimeLeftMillis: Long,
-    currentUses: Int,
-    maxUses: Int,
     incentiveTier: IncentiveTier? = null,
     bonusUsesLeft: Int = 0,
     incentiveProgress: Float = 0f,
@@ -695,16 +691,13 @@ fun PortraitInterceptLayout(
                     bonusUsesLeft = bonusUsesLeft,
                     incentiveProgress = incentiveProgress,
                     isIncentiveBlocked = isIncentiveBlocked,
-                    bonusConsumedThisSession = bonusConsumedThisSession,
                     currentEvent = currentEvent,
-                    onConsumeBonusUse = onConsumeBonusUse,
                     onEmergencyClick = onEmergencyClick,
                     onEmergencyHoldingChange = onEmergencyHoldingChange
                 )
             } else {
                 if (incentiveTier != null && !incentiveTier.isUnlocked && incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft > 0 && !bonusConsumedThisSession) {
                     IncentiveBonusUseSection(
-                        incentiveTier = incentiveTier,
                         bonusUsesLeft = bonusUsesLeft,
                         incentiveProgress = incentiveProgress,
                         onConsumeBonusUse = onConsumeBonusUse
@@ -1229,8 +1222,6 @@ fun ShieldLandscapeContent(
                 bonusUsesLeft = bonusUsesLeft,
                 incentiveProgress = incentiveProgress,
                 isIncentiveBlocked = isIncentiveBlocked,
-                bonusConsumedThisSession = bonusConsumedThisSession,
-                onConsumeBonusUse = onConsumeBonusUse,
                 limitPeriod = shield?.limitPeriod ?: LimitPeriod.DAILY
             )
             if (shield != null && shield.emergencyUseCount > 0) {
@@ -1243,7 +1234,6 @@ fun ShieldLandscapeContent(
     } else {
         if (incentiveTier != null && !incentiveTier.isUnlocked && incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft > 0 && !bonusConsumedThisSession) {
             IncentiveBonusUseSection(
-                incentiveTier = incentiveTier,
                 bonusUsesLeft = bonusUsesLeft,
                 incentiveProgress = incentiveProgress,
                 onConsumeBonusUse = onConsumeBonusUse
@@ -1289,9 +1279,7 @@ fun LimitReachedSection(
     bonusUsesLeft: Int = 0,
     incentiveProgress: Float = 0f,
     isIncentiveBlocked: Boolean = false,
-    bonusConsumedThisSession: Boolean = false,
     currentEvent: CurrentCalendarEvent? = null,
-    onConsumeBonusUse: () -> Unit = {},
     onEmergencyClick: () -> Unit,
     onEmergencyHoldingChange: (Boolean) -> Unit = {}
 ) {
@@ -1308,8 +1296,6 @@ fun LimitReachedSection(
         bonusUsesLeft = bonusUsesLeft,
         incentiveProgress = incentiveProgress,
         isIncentiveBlocked = isIncentiveBlocked,
-        bonusConsumedThisSession = bonusConsumedThisSession,
-        onConsumeBonusUse = onConsumeBonusUse,
         limitPeriod = shield?.limitPeriod ?: LimitPeriod.DAILY
     )
     if (shield != null && shield.emergencyUseCount > 0) {
@@ -1328,8 +1314,6 @@ fun LimitReachedContent(
     bonusUsesLeft: Int = 0,
     incentiveProgress: Float = 0f,
     isIncentiveBlocked: Boolean = false,
-    bonusConsumedThisSession: Boolean = false,
-    onConsumeBonusUse: () -> Unit = {},
     limitPeriod: LimitPeriod = LimitPeriod.DAILY
 ) {
     if (isIncentiveBlocked && incentiveTier != null) {
@@ -1419,7 +1403,6 @@ fun LimitReachedContent(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IncentiveBonusUseSection(
-    incentiveTier: IncentiveTier,
     bonusUsesLeft: Int,
     incentiveProgress: Float,
     onConsumeBonusUse: () -> Unit

@@ -55,13 +55,19 @@ object WebsiteKeywordMatcher {
         return Regex(prefix + escaped + suffix, RegexOption.IGNORE_CASE)
     }
 
-    fun normalize(value: String): String = value
-        .trim()
-        .lowercase(Locale.ROOT)
-        .removePrefix("https://")
-        .removePrefix("http://")
-        .removePrefix("www.")
-        .trimEnd('/')
+    fun normalize(value: String): String {
+        val url = value
+            .trim()
+            .lowercase(Locale.ROOT)
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .removePrefix("www.")
+            .trimEnd('/')
+        val hostEnd = url.indexOfFirst { it == '/' || it == '?' || it == '#' }.let { if (it < 0) url.length else it }
+        // "site.com." and "site.com:443" open the same site as "site.com", so they must match the same rules.
+        val host = url.substring(0, hostEnd).let { if (it.startsWith("[")) it else it.substringBefore(':') }.trimEnd('.')
+        return host + url.substring(hostEnd)
+    }
 
     private fun matchesLiteral(keyword: String, urlIdentifier: String): Boolean {
         val url = normalize(urlIdentifier)

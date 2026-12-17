@@ -40,6 +40,7 @@ import com.etrisad.zenith.ui.components.StreakGauge
 import com.etrisad.zenith.ui.viewmodel.PomodoroUiState
 import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.PomodoroStreak
+import com.etrisad.zenith.util.StreakBonus
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -1164,7 +1165,7 @@ fun PomodoroStreakCard(
         DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), dayStartHour, dayStartMinute)
     }
     val effective = PomodoroStreak.effectiveStreak(currentStreak, lastStreakDate, todayDate)
-    val capDays = PomodoroStreak.CAP_DAYS
+    val capDays = StreakBonus.CAP_DAYS
 
     StreakCard(
         currentStreak = effective,

@@ -3,10 +3,6 @@ package com.etrisad.zenith.util
 import java.time.LocalDate
 
 object PomodoroStreak {
-    const val CAP_DAYS = StreakBonus.CAP_DAYS
-    const val BONUS_PERCENT_PER_DAY = StreakBonus.BONUS_PERCENT_PER_DAY
-    const val MAX_BONUS_PERCENT = StreakBonus.MAX_BONUS_PERCENT
-
     fun nextStreak(currentStreak: Int, lastStreakDate: String, todayDate: String): Int {
         val current = currentStreak.coerceAtLeast(0)
         if (todayDate.isBlank()) return current
@@ -31,17 +27,4 @@ object PomodoroStreak {
         if (lastStreakDate == todayDate) return currentStreak.coerceAtLeast(0)
         return nextStreak(currentStreak, lastStreakDate, todayDate)
     }
-
-    fun bonusPercent(streakDays: Int): Int = StreakBonus.bonusPercent(streakDays)
-
-    fun multiplier(streakDays: Int): Float = StreakBonus.multiplier(streakDays)
-
-    fun multiplierLabel(streakDays: Int): String = StreakBonus.multiplierLabel(streakDays)
-
-    fun applyMultiplier(baseXp: Int, streakDays: Int): Int =
-        StreakBonus.applyMultiplier(baseXp, streakDays)
-
-    fun isAtCap(streakDays: Int): Boolean = StreakBonus.isAtCap(streakDays)
-
-    fun daysUntilCap(streakDays: Int): Int = StreakBonus.daysUntilCap(streakDays)
 }

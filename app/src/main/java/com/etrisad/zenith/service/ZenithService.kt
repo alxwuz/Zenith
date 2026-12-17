@@ -72,7 +72,6 @@ class ZenithService : AccessibilityService() {
     private val allowedApps get() = shieldRepository.allowedApps
     @Volatile
     private var usageStatsCache: List<UsageStats>? = null
-    private var lastUsageCacheTime = 0L
 
     private var lastKickTime = 0L
     private var lastKickedPackage: String? = null
@@ -153,7 +152,6 @@ class ZenithService : AccessibilityService() {
                 updatePomodoroStatus(prefs)
 
                 usageStatsCache = null
-                lastUsageCacheTime = 0L
                 lastUsageFetchTime = 0L
                 SharedMonitoringState.dailyUsageCache.clear()
 
@@ -1426,7 +1424,6 @@ class ZenithService : AccessibilityService() {
                 if (effectiveShield.type == FocusType.GOAL && !isWebsite) {
                     if (!SharedMonitoringState.notifiedGoals.contains(actualTargetPackage)) {
                         com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
-                        lastUsageCacheTime = 0L
                         SharedMonitoringState.lastDailyUsageFetchTime = 0L
                     }
                 }
@@ -1495,7 +1492,6 @@ class ZenithService : AccessibilityService() {
                             getWebsiteUsageToday(domain)
                         } else {
                             com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
-                            lastUsageCacheTime = 0L
                             SharedMonitoringState.lastDailyUsageFetchTime = 0L
                             getTotalUsageToday(targetPackageName)
                         }
@@ -1592,33 +1588,12 @@ class ZenithService : AccessibilityService() {
                     if (loaded > 0) periodUsageCache[packageName] = loaded
                 } catch (_: Exception) { }
             }
-            return systemNow
         }
-
-        val currentTime = System.currentTimeMillis()
-        val cfg = SharedMonitoringState.performanceConfig
-        val cacheDuration = cfg.usageStatsCacheMs.coerceIn(30000L, 3600000L)
-
-        if (currentTime - lastUsageCacheTime > cacheDuration && currentTime - SharedMonitoringState.lastDailyUsageFetchTime > cacheDuration) {
-            val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute)
-            val tempMap = detailedUsage.appUsageMap
-
-            SharedMonitoringState.dailyUsageCache.clear()
-            val todayStart = SharedMonitoringState.getStartOfDay()
-            val timeSinceMidnight = currentTime - todayStart
-
-            tempMap.forEach { (pkg, time) ->
-                val cappedTime = if (time > timeSinceMidnight) timeSinceMidnight else time
-                if (cappedTime > 0) SharedMonitoringState.dailyUsageCache[pkg] = cappedTime
-            }
-            lastUsageCacheTime = currentTime
-            SharedMonitoringState.lastDailyUsageFetchTime = currentTime
-        }
-
-        return SharedMonitoringState.dailyUsageCache[packageName] ?: 0L
+        return systemNow
     }
 
     private fun getSystemUsageToday(packageName: String): Long {
+        SharedMonitoringState.refreshDailyUsageCache(usageStatsManager)
         return SharedMonitoringState.dailyUsageCache[packageName] ?: 0L
     }
 
@@ -1820,7 +1795,6 @@ class ZenithService : AccessibilityService() {
             currentShieldCache = null
             lastUsageFetchTime = 0L
             usageStatsCache = null
-            lastUsageCacheTime = 0L
             SharedMonitoringState.systemAppCache.clear()
             serviceScope.launch {
                 try {

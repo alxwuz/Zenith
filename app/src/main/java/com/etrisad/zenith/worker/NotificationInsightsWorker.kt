@@ -218,12 +218,12 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                     }
                     MILESTONE_STREAK -> {
                         val streakDays = value
-                        title = "Streak Achievement!"
+                        title = "New Best Streak"
                         message = "New best streak: $streakDays days! Keep the momentum going!"
                     }
                     MILESTONE_FOCUS_HOURS -> {
                         val hours = value
-                        title = "Focus Achievement!"
+                        title = "Focus Milestone"
                         message = "You've accumulated $hours hours of focused time this week!"
                     }
                     else -> return Result.success()

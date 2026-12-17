@@ -14,7 +14,7 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.reels.ReelAppConfig
 import com.etrisad.zenith.service.reels.ReelCountTracker
-import com.etrisad.zenith.service.reels.ReelScriptRunner
+import com.etrisad.zenith.service.reels.ReelDetector
 import com.etrisad.zenith.ui.components.overlay.ReelsShieldOverlayManager
 import com.etrisad.zenith.util.DateTimeUtils
 import kotlinx.coroutines.CoroutineScope
@@ -45,7 +45,7 @@ class ReelsShieldController(
         CoroutineScope(Dispatchers.Default.limitedParallelism(1) + SupervisorJob())
     private val reelEventQueue =
         Channel<AccessibilityEvent>(Channel.CONFLATED) { event -> recycleEvent(event) }
-    private val reelScriptRunner = ReelScriptRunner(service).also { it.setup() }
+    private val reelDetector = ReelDetector(service).also { it.setup() }
     private val reelCountTracker = ReelCountTracker { pkg -> runOnMain { onScriptReelCounted(pkg) } }
     private var pendingReelSettleEvent: AccessibilityEvent? = null
     private val reelSettleRecheck = Runnable {
@@ -528,9 +528,9 @@ class ReelsShieldController(
             return
         }
 
-        val detection = reelScriptRunner.detect(event)
-        Log.d("ZenithReelsDebug", "processReelScriptEvent detect result pkg=$pkg detection=${detection?.let { "comparator=" + it.comparator + " isNull=" + (it.comparator.isNullOrEmpty()) } }")
-        reelCountTracker.onEvent(event, detection?.comparator)
+        val detection = reelDetector.detect(event)
+        Log.d("ZenithReelsDebug", "processReelScriptEvent detect result pkg=$pkg comparator=$detection")
+        reelCountTracker.onEvent(event, detection)
 
         runOnMain {
             Log.d("ZenithReelsDebug", "processReelScriptEvent runOnMain pkg=$pkg enabled=$enabled adopted=$adopted tracked=${trackedPackages.contains(pkg)} screenOn=${AppStateHolder.isScreenOn.value} detectionNull=${detection == null}")

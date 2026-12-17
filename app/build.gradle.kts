@@ -73,6 +73,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // MigrationTestHelper reads the exported Room schemas from assets; Robolectric only sees the variant's own, so debug carries them (release doesn't).
+    sourceSets.getByName("debug").assets.directories += "$projectDir/schemas"
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
@@ -145,6 +147,7 @@ dependencies {
     testImplementation(libs.androidx.core)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.room.testing)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)

@@ -50,7 +50,6 @@ import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.*
 
-private const val ONBOARDING_MASTERY_XP_KEY = "mastery"
 
 private class SafeAwarePreferencesDelegate(
     private val normalFileName: String,
@@ -319,11 +318,6 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val INFO_VISITED_ROUTES = stringPreferencesKey("info_visited_routes")
         val LIFETIME_SNAPSHOT = stringPreferencesKey("lifetime_snapshot")
         val LIFETIME_LAST_SYNC_DATE = stringPreferencesKey("lifetime_last_sync_date")
-        val ACHIEVEMENT_HISTORY = stringPreferencesKey("achievement_history")
-        val USER_XP_HISTORY = stringPreferencesKey("user_xp_history")
-        val ACHIEVEMENT_LAST_VALUES = stringPreferencesKey("achievement_last_values")
-        val ACHIEVEMENT_DAILY_COUNTS = stringPreferencesKey("achievement_daily_counts")
-val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val EARLY_KICK_ENABLED = booleanPreferencesKey("early_kick_enabled")
         val INTERCEPT_AUDIO_FOCUS_ENABLED = booleanPreferencesKey("intercept_audio_focus_enabled")
         val SHOW_DATABASE_INDICATOR = booleanPreferencesKey("show_database_indicator")
@@ -332,13 +326,6 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val ONBOARDING_STATS_COMPLETED = booleanPreferencesKey("onboarding_stats_completed")
         val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
         val ONBOARDING_UPDATE_COMPLETED = booleanPreferencesKey("onboarding_update_completed")
-        val ONBOARDING_GUIDE_CHAPTERS = stringSetPreferencesKey("onboarding_guide_chapters")
-        val ONBOARDING_GUIDE_SKIPPED = stringSetPreferencesKey("onboarding_guide_skipped")
-        val ONBOARDING_GUIDE_XP_CLAIMED = stringSetPreferencesKey("onboarding_guide_xp_claimed")
-        val ONBOARDING_GUIDE_MASTERED = booleanPreferencesKey("onboarding_guide_mastered")
-        val ONBOARDING_GUIDE_STEP = stringPreferencesKey("onboarding_guide_step")
-        val ONBOARDING_GUIDE_VERSION = intPreferencesKey("onboarding_guide_version")
-        val ONBOARDING_GUIDE_LAST_SEEN = longPreferencesKey("onboarding_guide_last_seen")
         val HUD_HIDE_FEATURE_LEARNED = booleanPreferencesKey("hud_hide_feature_learned")
         val SMART_REPAIR_ON_REFRESH = booleanPreferencesKey("smart_repair_on_refresh")
         val ALLOW_REPAIR_NON_UNAVAILABLE = booleanPreferencesKey("allow_repair_non_unavailable")
@@ -531,10 +518,6 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val POMODORO_CURRENT_STREAK = intPreferencesKey("pomodoro_current_streak")
         val POMODORO_BEST_STREAK = intPreferencesKey("pomodoro_best_streak")
         val POMODORO_LAST_STREAK_DATE = stringPreferencesKey("pomodoro_last_streak_date")
-        val USER_XP_TOTAL = longPreferencesKey("user_xp_total")
-        val USER_XP_DEBUG_BASE = longPreferencesKey("user_xp_debug_base")
-        val USER_XP_LAST_AWARD_DATE = stringPreferencesKey("user_xp_last_award_date")
-        val USER_TOTAL_SAVED_MILLIS = longPreferencesKey("user_total_saved_millis")
     }
 
     val userPreferencesFlow: Flow<UserPreferences> = combine(
@@ -623,15 +606,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                 ?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
             lifetimeSnapshot = settings[PreferencesKeys.LIFETIME_SNAPSHOT] ?: "",
             lifetimeLastSyncDate = settings[PreferencesKeys.LIFETIME_LAST_SYNC_DATE] ?: "",
-            achievementHistory = settings[PreferencesKeys.ACHIEVEMENT_HISTORY] ?: "",
-            achievementLastValues = settings[PreferencesKeys.ACHIEVEMENT_LAST_VALUES] ?: "",
-            achievementDailyCounts = settings[PreferencesKeys.ACHIEVEMENT_DAILY_COUNTS] ?: "",
-achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "",
-            userXpTotal = runtime[RuntimeKeys.USER_XP_TOTAL] ?: 0L,
-            userXpDebugBase = runtime[RuntimeKeys.USER_XP_DEBUG_BASE] ?: -1L,
-            userXpLastAwardDate = runtime[RuntimeKeys.USER_XP_LAST_AWARD_DATE] ?: "",
-            userTotalSavedMillis = runtime[RuntimeKeys.USER_TOTAL_SAVED_MILLIS] ?: 0L,
-            userXpHistory = settings[PreferencesKeys.USER_XP_HISTORY] ?: "",
             earlyKickEnabled = settings[PreferencesKeys.EARLY_KICK_ENABLED] ?: false,
             interceptAudioFocusEnabled = settings[PreferencesKeys.INTERCEPT_AUDIO_FOCUS_ENABLED] ?: true,
             showDatabaseIndicator = settings[PreferencesKeys.SHOW_DATABASE_INDICATOR] ?: false,
@@ -640,13 +614,6 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             preferSystemUsageHistory = settings[PreferencesKeys.PREFER_SYSTEM_USAGE_HISTORY] ?: true,
             onboardingStatsCompleted = settings[PreferencesKeys.ONBOARDING_STATS_COMPLETED] ?: false,
             onboardingUpdateCompleted = settings[PreferencesKeys.ONBOARDING_UPDATE_COMPLETED] ?: false,
-            onboardingGuideChapters = settings[PreferencesKeys.ONBOARDING_GUIDE_CHAPTERS] ?: emptySet(),
-            onboardingGuideSkipped = settings[PreferencesKeys.ONBOARDING_GUIDE_SKIPPED] ?: emptySet(),
-            onboardingGuideXpClaimed = settings[PreferencesKeys.ONBOARDING_GUIDE_XP_CLAIMED] ?: emptySet(),
-            onboardingGuideMastered = settings[PreferencesKeys.ONBOARDING_GUIDE_MASTERED] ?: false,
-            onboardingGuideStep = settings[PreferencesKeys.ONBOARDING_GUIDE_STEP] ?: "",
-            onboardingGuideVersion = settings[PreferencesKeys.ONBOARDING_GUIDE_VERSION] ?: 0,
-            onboardingGuideLastSeen = settings[PreferencesKeys.ONBOARDING_GUIDE_LAST_SEEN] ?: 0L,
             whitelistInitialized = runtime[RuntimeKeys.WHITELIST_INITIALIZED] ?: false,
             hudHideFeatureLearned = settings[PreferencesKeys.HUD_HIDE_FEATURE_LEARNED] ?: false,
             smartRepairOnRefresh = settings[PreferencesKeys.SMART_REPAIR_ON_REFRESH] ?: false,
@@ -1066,228 +1033,6 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             preferences[PreferencesKeys.LIFETIME_SNAPSHOT] = snapshot
             preferences[PreferencesKeys.LIFETIME_LAST_SYNC_DATE] = lastSyncDate
         }
-    }
-
-    suspend fun setAchievementHistory(history: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACHIEVEMENT_HISTORY] = history }
-    }
-
-    suspend fun setAchievementLastValues(values: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACHIEVEMENT_LAST_VALUES] = values }
-    }
-
-    suspend fun setAchievementDailyCounts(counts: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACHIEVEMENT_DAILY_COUNTS] = counts }
-    }
-
-    suspend fun setAchievementBannersSeen(seen: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] = seen }
-    }
-
-    suspend fun awardDailyXp(
-        todayDate: String,
-        xp: Int,
-        savedMillis: Long,
-        breakdown: Map<String, Int> = emptyMap()
-    ) {
-        context.runtimeDataStore.edit { preferences ->
-            preferences[RuntimeKeys.USER_XP_TOTAL] = (preferences[RuntimeKeys.USER_XP_TOTAL] ?: 0L) + xp
-            preferences[RuntimeKeys.USER_XP_LAST_AWARD_DATE] = todayDate
-            preferences[RuntimeKeys.USER_TOTAL_SAVED_MILLIS] =
-                (preferences[RuntimeKeys.USER_TOTAL_SAVED_MILLIS] ?: 0L) + savedMillis
-        }
-        writeXpHistory(todayDate, xp, savedMillis, breakdown)
-    }
-
-    private suspend fun writeXpHistory(
-        todayDate: String,
-        deltaXp: Int,
-        deltaSavedMillis: Long,
-        deltaBreakdown: Map<String, Int>
-    ) {
-        context.dataStore.edit { preferences ->
-            val raw = preferences[PreferencesKeys.USER_XP_HISTORY] ?: ""
-            val lines = raw.lines().filter { it.isNotBlank() }.toMutableList()
-            val index = lines.indexOfFirst { it.substringBefore('\t') == todayDate }
-            val existing = if (index >= 0) parseXpHistoryLine(lines[index]) else null
-
-            val breakdown = linkedMapOf<String, Int>()
-            existing?.third?.forEach { (label, value) -> breakdown[label] = value }
-            deltaBreakdown.forEach { (label, value) ->
-                if (value != 0) {
-                    val key = sanitizeXpSourceLabel(label)
-                    breakdown[key] = (breakdown[key] ?: 0) + value
-                }
-            }
-
-            val totalXp = (existing?.first ?: 0) + deltaXp
-            val totalSaved = (existing?.second ?: 0L) + deltaSavedMillis
-            val line = buildString {
-                append(todayDate).append('\t').append(totalXp).append('\t').append(totalSaved)
-                if (breakdown.isNotEmpty()) {
-                    append('\t')
-                    append(breakdown.entries.joinToString(";") { "${it.key}=${it.value}" })
-                }
-            }
-            if (index >= 0) lines[index] = line else lines.add(0, line)
-            preferences[PreferencesKeys.USER_XP_HISTORY] = lines.take(30).joinToString("\n")
-        }
-    }
-
-    private fun parseXpHistoryLine(line: String): Triple<Int, Long, Map<String, Int>>? {
-        val parts = line.split('\t')
-        if (parts.size < 3) return null
-        val xp = parts[1].toIntOrNull() ?: return null
-        val saved = parts[2].toLongOrNull() ?: return null
-        val breakdown = parts.getOrNull(3)?.let { decodeXpBreakdown(it) } ?: emptyMap()
-        return Triple(xp, saved, breakdown)
-    }
-
-    private fun decodeXpBreakdown(raw: String): Map<String, Int> {
-        if (raw.isBlank()) return emptyMap()
-        return buildMap {
-            raw.split(';').forEach { entry ->
-                val label = entry.substringBeforeLast('=').trim()
-                val value = entry.substringAfterLast('=', "").toIntOrNull() ?: return@forEach
-                if (label.isNotEmpty() && value != 0) put(label, value)
-            }
-        }
-    }
-
-    private fun sanitizeXpSourceLabel(label: String): String =
-        label.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
-            .replace(';', ' ').replace('=', ' ')
-            .trim().take(48).ifBlank { "XP" }
-
-    suspend fun awardPomodoroXp(todayDate: String, xp: Int) {
-        if (xp <= 0) return
-        context.runtimeDataStore.edit { preferences ->
-            if ((preferences[RuntimeKeys.USER_XP_DEBUG_BASE] ?: -1L) < 0L) {
-                preferences[RuntimeKeys.USER_XP_TOTAL] =
-                    (preferences[RuntimeKeys.USER_XP_TOTAL] ?: 0L) + xp
-            }
-        }
-        writeXpHistory(todayDate, xp, 0L, mapOf("Pomodoro focus" to xp))
-    }
-    suspend fun markOnboardingGuideShown(version: Int) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_VERSION] = version
-        }
-    }
-
-    suspend fun saveOnboardingGuideStep(chapterId: String, stepIndex: Int) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_STEP] = "$chapterId:$stepIndex"
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_LAST_SEEN] = System.currentTimeMillis()
-        }
-    }
-
-    suspend fun clearOnboardingGuideStep() {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_STEP] = ""
-        }
-    }
-
-    suspend fun completeOnboardingChapter(
-        chapterId: String,
-        xp: Int,
-        todayDate: String,
-        now: Long = System.currentTimeMillis()
-    ) {
-        var awardXp = 0
-        context.dataStore.edit { preferences ->
-            val completed = preferences[PreferencesKeys.ONBOARDING_GUIDE_CHAPTERS].orEmpty()
-            val claimed = preferences[PreferencesKeys.ONBOARDING_GUIDE_XP_CLAIMED].orEmpty().toMutableSet()
-            if (chapterId !in completed) {
-                preferences[PreferencesKeys.ONBOARDING_GUIDE_CHAPTERS] = completed + chapterId
-                preferences[PreferencesKeys.ONBOARDING_GUIDE_SKIPPED] =
-                    preferences[PreferencesKeys.ONBOARDING_GUIDE_SKIPPED].orEmpty() - chapterId
-            }
-            if (xp > 0 && claimed.add(chapterId)) {
-                preferences[PreferencesKeys.ONBOARDING_GUIDE_XP_CLAIMED] = claimed
-                awardXp = xp
-            }
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_STEP] = ""
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_LAST_SEEN] = now
-        }
-        if (awardXp > 0) addOnboardingBonusXp(todayDate, awardXp)
-    }
-
-    suspend fun skipOnboardingChapter(chapterId: String) {
-        context.dataStore.edit { preferences ->
-            if (chapterId !in preferences[PreferencesKeys.ONBOARDING_GUIDE_CHAPTERS].orEmpty()) {
-                preferences[PreferencesKeys.ONBOARDING_GUIDE_SKIPPED] =
-                    preferences[PreferencesKeys.ONBOARDING_GUIDE_SKIPPED].orEmpty() + chapterId
-            }
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_STEP] = ""
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_LAST_SEEN] = System.currentTimeMillis()
-        }
-    }
-
-    suspend fun claimOnboardingMastery(
-        xp: Int,
-        todayDate: String,
-        now: Long = System.currentTimeMillis()
-    ) {
-        var awardXp = 0
-        context.dataStore.edit { preferences ->
-            val alreadyMastered = preferences[PreferencesKeys.ONBOARDING_GUIDE_MASTERED] ?: false
-            if (!alreadyMastered) {
-                preferences[PreferencesKeys.ONBOARDING_GUIDE_MASTERED] = true
-            }
-            val claimed = preferences[PreferencesKeys.ONBOARDING_GUIDE_XP_CLAIMED].orEmpty().toMutableSet()
-            if (xp > 0 && claimed.add(ONBOARDING_MASTERY_XP_KEY)) {
-                preferences[PreferencesKeys.ONBOARDING_GUIDE_XP_CLAIMED] = claimed
-                awardXp = xp
-            }
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_STEP] = ""
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_LAST_SEEN] = now
-        }
-        if (awardXp > 0) addOnboardingBonusXp(todayDate, awardXp)
-    }
-
-    suspend fun resetOnboardingGuide() {
-        context.dataStore.edit { preferences ->
-            preferences.remove(PreferencesKeys.ONBOARDING_GUIDE_CHAPTERS)
-            preferences.remove(PreferencesKeys.ONBOARDING_GUIDE_SKIPPED)
-            preferences.remove(PreferencesKeys.ONBOARDING_GUIDE_XP_CLAIMED)
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_MASTERED] = false
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_STEP] = ""
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_VERSION] = 0
-            preferences[PreferencesKeys.ONBOARDING_GUIDE_LAST_SEEN] = 0L
-        }
-    }
-
-    private suspend fun addOnboardingBonusXp(todayDate: String, xp: Int) {
-        context.runtimeDataStore.edit { preferences ->
-            if ((preferences[RuntimeKeys.USER_XP_DEBUG_BASE] ?: -1L) < 0L) {
-                preferences[RuntimeKeys.USER_XP_TOTAL] =
-                    (preferences[RuntimeKeys.USER_XP_TOTAL] ?: 0L) + xp
-            }
-        }
-        writeXpHistory(todayDate, xp, 0L, mapOf("Onboarding guide" to xp))
-    }
-
-    suspend fun setUserXpTotal(xp: Long) {
-        context.runtimeDataStore.edit { preferences ->
-            if ((preferences[RuntimeKeys.USER_XP_DEBUG_BASE] ?: -1L) < 0L) {
-                preferences[RuntimeKeys.USER_XP_DEBUG_BASE] =
-                    preferences[RuntimeKeys.USER_XP_TOTAL] ?: 0L
-            }
-            preferences[RuntimeKeys.USER_XP_TOTAL] = xp.coerceAtLeast(0L)
-        }
-    }
-    suspend fun clearXpDebugOverride(): Boolean {
-        var hadOverride = false
-        context.runtimeDataStore.edit { preferences ->
-            val base = preferences[RuntimeKeys.USER_XP_DEBUG_BASE]
-            if (base != null) {
-                preferences[RuntimeKeys.USER_XP_TOTAL] = base
-                preferences.remove(RuntimeKeys.USER_XP_DEBUG_BASE)
-                hadOverride = true
-            }
-        }
-        return hadOverride
     }
 
     suspend fun setThemeConfig(themeConfig: ThemeConfig) {
@@ -2546,23 +2291,30 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
     }
     private val alarmsMutex = kotlinx.coroutines.sync.Mutex()
 
+    // A stored list that no longer parses is left untouched: writing back parseAlarms' empty fallback would erase every alarm.
+    private fun androidx.datastore.preferences.core.MutablePreferences.editAlarms(change: (List<AlarmItem>) -> List<AlarmItem>?) {
+        val json = this[PreferencesKeys.ALARMS_JSON] ?: "[]"
+        val current = try {
+            alarmsAdapter.fromJson(json) ?: emptyList()
+        } catch (e: Exception) {
+            android.util.Log.e("UserPreferences", "Stored alarms can't be read; not overwriting them", e)
+            return
+        }
+        change(current)?.let { this[PreferencesKeys.ALARMS_JSON] = serializeAlarms(it) }
+    }
+
     suspend fun addAlarm(alarm: AlarmItem) {
         alarmsMutex.withLock {
-            context.dataStore.edit { prefs ->
-                val current = parseAlarms(prefs[PreferencesKeys.ALARMS_JSON] ?: "[]")
-                prefs[PreferencesKeys.ALARMS_JSON] = serializeAlarms(current + alarm)
-            }
+            context.dataStore.edit { prefs -> prefs.editAlarms { it + alarm } }
         }
     }
 
     suspend fun updateAlarm(alarm: AlarmItem) {
         alarmsMutex.withLock {
             context.dataStore.edit { prefs ->
-                val current = parseAlarms(prefs[PreferencesKeys.ALARMS_JSON] ?: "[]").toMutableList()
-                val index = current.indexOfFirst { it.id == alarm.id }
-                if (index >= 0) {
-                    current[index] = alarm
-                    prefs[PreferencesKeys.ALARMS_JSON] = serializeAlarms(current)
+                prefs.editAlarms { current ->
+                    if (current.none { it.id == alarm.id }) null
+                    else current.map { if (it.id == alarm.id) alarm else it }
                 }
             }
         }
@@ -2570,11 +2322,7 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
 
     suspend fun deleteAlarm(alarmId: Long) {
         alarmsMutex.withLock {
-            context.dataStore.edit { prefs ->
-                val current = parseAlarms(prefs[PreferencesKeys.ALARMS_JSON] ?: "[]").toMutableList()
-                current.removeAll { it.id == alarmId }
-                prefs[PreferencesKeys.ALARMS_JSON] = serializeAlarms(current)
-            }
+            context.dataStore.edit { prefs -> prefs.editAlarms { current -> current.filter { it.id != alarmId } } }
         }
     }
 
@@ -2910,15 +2658,6 @@ data class UserPreferences(
     val infoVisitedRoutes: Set<String> = emptySet(),
     val lifetimeSnapshot: String = "",
     val lifetimeLastSyncDate: String = "",
-    val achievementHistory: String = "",
-    val achievementLastValues: String = "",
-    val achievementDailyCounts: String = "",
-    val achievementBannersSeen: String = "",
-    val userXpTotal: Long = 0L,
-    val userXpDebugBase: Long = -1L,
-    val userXpLastAwardDate: String = "",
-    val userTotalSavedMillis: Long = 0L,
-    val userXpHistory: String = "",
     val earlyKickEnabled: Boolean = false,
     val interceptAudioFocusEnabled: Boolean = true,
     val showDatabaseIndicator: Boolean = false,
@@ -2927,13 +2666,6 @@ data class UserPreferences(
     val preferSystemUsageHistory: Boolean = true,
     val onboardingStatsCompleted: Boolean = false,
     val onboardingUpdateCompleted: Boolean = false,
-    val onboardingGuideChapters: Set<String> = emptySet(),
-    val onboardingGuideSkipped: Set<String> = emptySet(),
-    val onboardingGuideXpClaimed: Set<String> = emptySet(),
-    val onboardingGuideMastered: Boolean = false,
-    val onboardingGuideStep: String = "",
-    val onboardingGuideVersion: Int = 0,
-    val onboardingGuideLastSeen: Long = 0L,
     val whitelistInitialized: Boolean = false,
     val hudHideFeatureLearned: Boolean = false,
     val smartRepairOnRefresh: Boolean = false,

@@ -41,6 +41,10 @@ object DateTimeUtils {
         return getDateFormat().format(Date(dayStart))
     }
 
+    /** Monday of the week that [appDay] (yyyy-MM-dd) falls in. */
+    fun weekStartOf(appDay: String): String =
+        java.time.LocalDate.parse(appDay).with(java.time.DayOfWeek.MONDAY).toString()
+
     fun isBeforeDayStart(
         now: Long = System.currentTimeMillis(),
         dayStartHour: Int = 0,

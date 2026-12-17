@@ -1,8 +1,6 @@
 package com.etrisad.zenith.util
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PomodoroStreakTest {
@@ -48,22 +46,5 @@ class PomodoroStreakTest {
         assertEquals(5, PomodoroStreak.projectedStreak(5, "2026-11-13", "2026-11-13"))
         assertEquals(1, PomodoroStreak.projectedStreak(5, "2026-11-10", "2026-11-13"))
         assertEquals(1, PomodoroStreak.projectedStreak(0, "", "2026-11-13"))
-    }
-
-    @Test
-    fun `multiplier grows one percent per day and caps at thirty`() {
-        assertEquals(0, PomodoroStreak.bonusPercent(0))
-        assertEquals(1, PomodoroStreak.bonusPercent(1))
-        assertEquals(7, PomodoroStreak.bonusPercent(7))
-        assertEquals(30, PomodoroStreak.bonusPercent(30))
-        assertEquals(30, PomodoroStreak.bonusPercent(99))
-        assertEquals("1.00x", PomodoroStreak.multiplierLabel(0))
-        assertEquals("1.07x", PomodoroStreak.multiplierLabel(7))
-        assertEquals("1.30x", PomodoroStreak.multiplierLabel(30))
-        assertFalse(PomodoroStreak.isAtCap(29))
-        assertTrue(PomodoroStreak.isAtCap(30))
-        assertEquals(30, PomodoroStreak.daysUntilCap(0))
-        assertEquals(1, PomodoroStreak.daysUntilCap(29))
-        assertEquals(0, PomodoroStreak.daysUntilCap(30))
     }
 }

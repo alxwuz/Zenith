@@ -125,6 +125,25 @@ object SharedMonitoringState {
         return result
     }
 
+    /** Reloads [dailyUsageCache] from the system when it is empty or older than the usage-cache window, whichever service asks. */
+    fun refreshDailyUsageCache(usageStatsManager: android.app.usage.UsageStatsManager) {
+        val now = System.currentTimeMillis()
+        val window = performanceConfig.usageStatsCacheMs.coerceIn(30000L, 3600000L)
+        if (now - lastDailyUsageFetchTime < window && dailyUsageCache.isNotEmpty()) return
+        val sinceDayStart = now - getStartOfDay()
+        try {
+            val usage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(
+                usageStatsManager, dayStartHour = cachedDayStartHour, dayStartMinute = cachedDayStartMinute
+            ).appUsageMap
+            dailyUsageCache.clear()
+            usage.forEach { (pkg, time) ->
+                val capped = minOf(time, sinceDayStart)
+                if (capped > 0) dailyUsageCache[pkg] = capped
+            }
+        } catch (_: Exception) { }
+        lastDailyUsageFetchTime = now
+    }
+
     fun clearDailyCaches() {
         dailyUsageCache.clear()
         notifiedGoals.clear()

@@ -685,7 +685,6 @@ object BaseStrings {
         StringKey.Home.streakProgress to "Streak Progress",
         StringKey.Home.lastReset to "Last: %1\$s",
         StringKey.Home.usesExhausted to "Uses Exhausted • Reset in %1\$dm",
-        StringKey.Home.xpMultiplier to "XP Multiplier",
         StringKey.Home.daysToday to "days today",
         StringKey.Home.heatmapForApp to "Heatmap for this app",
         StringKey.Home.history to "History",

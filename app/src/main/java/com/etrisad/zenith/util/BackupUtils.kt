@@ -4,7 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import com.etrisad.zenith.data.local.database.ZenithDatabase
+import com.etrisad.zenith.data.preferences.dataStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
@@ -43,31 +46,19 @@ object BackupUtils {
     }
 
     suspend fun backupDatabase(context: Context, targetUri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        // VACUUM INTO writes one consistent snapshot, even while the services keep writing.
+        val snapshot = File(context.cacheDir, "backup_snapshot.db")
         try {
-            val dbFile = context.getDatabasePath(DATABASE_NAME)
-            val dbWal = File("${dbFile.path}-wal")
-            val dbShm = File("${dbFile.path}-shm")
             val prefsFile = File(context.filesDir, "datastore/$PREFS_FILE_NAME")
-            try {
-                ZenithDatabase.getDatabase(context).openHelper.writableDatabase
-                    .execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
-            } catch (e: Exception) {
-                com.etrisad.zenith.data.local.database.DbLogBuffer.w(
-                    "ZenithDB", "BACKUP_CHECKPOINT_FAILED: ${e.message} (continuing anyway)"
-                )
-            }
+            snapshot.delete()
+            ZenithDatabase.getDatabase(context).openHelper.writableDatabase
+                .execSQL("VACUUM INTO '${snapshot.path.replace("'", "''")}'")
 
-            context.contentResolver.openOutputStream(targetUri)?.use { outputStream ->
+            val out = context.contentResolver.openOutputStream(targetUri)
+                ?: return@withContext Result.failure(IllegalStateException("Cannot open backup target"))
+            out.use { outputStream ->
                 ZipOutputStream(outputStream).use { zipOut ->
-                    if (dbFile.exists()) {
-                        addToZip(zipOut, dbFile, DATABASE_NAME)
-                    }
-                    if (dbWal.exists()) {
-                        addToZip(zipOut, dbWal, "$DATABASE_NAME-wal")
-                    }
-                    if (dbShm.exists()) {
-                        addToZip(zipOut, dbShm, "$DATABASE_NAME-shm")
-                    }
+                    addToZip(zipOut, snapshot, DATABASE_NAME)
                     if (prefsFile.exists()) {
                         addToZip(zipOut, prefsFile, PREFS_FILE_NAME)
                     }
@@ -76,63 +67,114 @@ object BackupUtils {
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
+        } finally {
+            snapshot.delete()
         }
     }
 
+    /**
+     * Checks the backup in a temp folder first and only then replaces live data, so a broken,
+     * partial or newer-version backup fails instead of wiping the current database.
+     */
     suspend fun restoreDatabase(context: Context, sourceUri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        val work = File(context.cacheDir, "restore_work").apply { deleteRecursively(); mkdirs() }
         try {
-            ZenithDatabase.closeDatabase()
-
-            context.contentResolver.openInputStream(sourceUri)?.use { inputStream ->
+            val tempDb = File(work, "restore.db")
+            // DataStore only opens files ending in .preferences_pb.
+            val tempPrefs = File(work, "restore.preferences_pb")
+            val resolver = context.contentResolver
+            resolver.openInputStream(sourceUri)?.use { inputStream ->
                 ZipInputStream(inputStream).use { zipIn ->
                     var entry: ZipEntry? = zipIn.nextEntry
                     while (entry != null) {
-                        when {
-                            entry.name == DATABASE_NAME -> {
-                                val dbFile = context.getDatabasePath(DATABASE_NAME)
-                                dbFile.parentFile?.mkdirs()
-                                FileOutputStream(dbFile).use { zipIn.copyTo(it) }
-                            }
-                            entry.name == "$DATABASE_NAME-wal" -> {
-                                val walFile = File("${context.getDatabasePath(DATABASE_NAME).path}-wal")
-                                walFile.parentFile?.mkdirs()
-                                FileOutputStream(walFile).use { zipIn.copyTo(it) }
-                            }
-                            entry.name == "$DATABASE_NAME-shm" -> {
-                                val shmFile = File("${context.getDatabasePath(DATABASE_NAME).path}-shm")
-                                shmFile.parentFile?.mkdirs()
-                                FileOutputStream(shmFile).use { zipIn.copyTo(it) }
-                            }
-                            entry.name == PREFS_FILE_NAME -> {
-                                val prefsFile = File(context.filesDir, "datastore/$PREFS_FILE_NAME")
-                                prefsFile.parentFile?.mkdirs()
-                                FileOutputStream(prefsFile).use { zipIn.copyTo(it) }
-                            }
+                        val target = when (entry.name) {
+                            DATABASE_NAME -> tempDb
+                            "$DATABASE_NAME-wal" -> File("${tempDb.path}-wal")
+                            PREFS_FILE_NAME -> tempPrefs
+                            else -> null // -shm is rebuilt by SQLite
                         }
+                        target?.let { FileOutputStream(it).use { out -> zipIn.copyTo(out) } }
                         zipIn.closeEntry()
                         entry = zipIn.nextEntry
                     }
                 }
-            }
-            val dbPath = context.getDatabasePath(DATABASE_NAME).path
-            context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                ZipInputStream(input).use { zipIn ->
-                    var hasWal = false
-                    var entry = zipIn.nextEntry
-                    while (entry != null) {
-                        if (entry.name.endsWith("-wal")) hasWal = true
-                        entry = zipIn.nextEntry
-                    }
-                    if (!hasWal) {
-                        File("$dbPath-wal").delete()
-                        File("$dbPath-shm").delete()
-                    }
+            } ?: return@withContext Result.failure(IllegalStateException("Cannot open backup file"))
+
+            // Older backups can be a bare SQLite file instead of a zip.
+            if (!tempDb.exists() && !tempPrefs.exists()) {
+                resolver.openInputStream(sourceUri)?.use { input ->
+                    FileOutputStream(tempDb).use { input.copyTo(it) }
                 }
             }
+            if (!tempDb.exists() && !tempPrefs.exists()) {
+                return@withContext Result.failure(IllegalArgumentException("Backup contains no Zenith data"))
+            }
+
+            if (tempDb.exists()) {
+                val currentVersion = ZenithDatabase.getDatabase(context).openHelper.readableDatabase.version
+                checkBackupDatabase(tempDb, currentVersion)?.let { problem ->
+                    return@withContext Result.failure(IllegalArgumentException(problem))
+                }
+            }
+
+            if (tempDb.exists()) {
+                val dbFile = context.getDatabasePath(DATABASE_NAME)
+                dbFile.parentFile?.mkdirs()
+                val staged = File("${dbFile.path}.restore")
+                tempDb.copyTo(staged, overwrite = true)
+                ZenithDatabase.closeDatabase()
+                File("${dbFile.path}-wal").delete()
+                File("${dbFile.path}-shm").delete()
+                if (!staged.renameTo(dbFile)) {
+                    staged.delete()
+                    return@withContext Result.failure(IllegalStateException("Could not replace the database file"))
+                }
+            }
+
+            if (tempPrefs.exists()) restorePreferences(context, tempPrefs)
 
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
+        } finally {
+            work.deleteRecursively()
+        }
+    }
+
+    /** Returns why [file] can't be restored, or null when it is a healthy Zenith database this app can open. */
+    internal fun checkBackupDatabase(file: File, currentVersion: Int): String? = try {
+        android.database.sqlite.SQLiteDatabase.openDatabase(
+            file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE
+        ).use { db ->
+            val version = db.version
+            val integrity = db.rawQuery("PRAGMA integrity_check", null).use {
+                if (it.moveToFirst()) it.getString(0) else null
+            }
+            // Fold a WAL from older backups into the main file so it is restored as one file.
+            db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
+            when {
+                version <= 0 -> "Not a Zenith database"
+                version < ZenithDatabase.OLDEST_MIGRATABLE_VERSION -> "Backup is from a Zenith version too old to restore"
+                version > currentVersion ->
+                    "Backup is from a newer version of Zenith (database $version, this app $currentVersion). Update the app first."
+                integrity != "ok" -> "Backup database is damaged ($integrity)"
+                else -> null
+            }
+        }
+    } catch (e: Exception) {
+        "Backup database can't be opened: ${e.message}"
+    }
+
+    // Goes through the live DataStore: writing its file directly would be undone by its in-memory copy.
+    private suspend fun restorePreferences(context: Context, file: File) {
+        val scope = kotlinx.coroutines.CoroutineScope(Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
+        try {
+            val restored = androidx.datastore.preferences.core.PreferenceDataStoreFactory
+                .create(scope = scope, produceFile = { file })
+                .data.first()
+            context.dataStore.updateData { restored.toMutablePreferences() }
+        } finally {
+            scope.cancel()
         }
     }
 

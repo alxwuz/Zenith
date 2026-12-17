@@ -885,7 +885,6 @@ object StringKey {
         const val streakProgress = "home.streak_progress"
         const val lastReset = "home.last_reset"
         const val usesExhausted = "home.uses_exhausted"
-        const val xpMultiplier = "home.xp_multiplier"
         const val daysToday = "home.days_today"
         const val heatmapForApp = "home.heatmap_for_app"
         const val history = "home.history"

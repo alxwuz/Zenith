@@ -94,7 +94,7 @@ fun GoalOverlay(
         totalGlobalUsageToday
     ) {
         val usm = context.getSystemService(android.content.Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
-        com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
+        com.etrisad.zenith.util.ScreenUsageHelper.refresh()
         val dayStartHour = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartHour
         val dayStartMinute = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartMinute
         var lastOfDay = 0L

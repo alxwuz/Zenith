@@ -227,7 +227,7 @@ class OverlayActionHandler(
                         val isGoal = shieldWithTimestamp.type == FocusType.GOAL
                         val limitMillis = (shieldWithTimestamp.timeLimitMinutes) * 60 * 1000L
                         if (isGoal) {
-                            ScreenUsageHelper.clearCache()
+                            ScreenUsageHelper.refresh()
                             SharedMonitoringState.lastDailyUsageFetchTime = 0L
                         }
                         val currentUsage = getTotalUsageTodayFn()
@@ -368,7 +368,7 @@ class OverlayActionHandler(
                 val isGoal = shieldWithTimestamp.type == FocusType.GOAL
                 val limitMillis = (shieldWithTimestamp.timeLimitMinutes) * 60 * 1000L
                 if (isGoal) {
-                    ScreenUsageHelper.clearCache()
+                    ScreenUsageHelper.refresh()
                     SharedMonitoringState.lastDailyUsageFetchTime = 0L
                 }
                 val currentUsage = getTotalUsageTodayFn()

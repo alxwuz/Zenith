@@ -3,7 +3,6 @@ package com.etrisad.zenith.data.local.database
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.CopyOnWriteArrayList
 
 data class UsageGraphLogEntry(
     val timestamp: Long = System.currentTimeMillis(),
@@ -21,7 +20,7 @@ data class UsageGraphLogEntry(
 
 object UsageGraphLogBuffer {
     private const val MAX_ENTRIES = 500
-    private val entries = CopyOnWriteArrayList<UsageGraphLogEntry>()
+    private val entries = BoundedLog<UsageGraphLogEntry>(MAX_ENTRIES)
 
     fun d(tag: String, message: String) {
         add(UsageGraphLogEntry(level = UsageGraphLogEntry.Level.D, tag = tag, message = message))
@@ -35,18 +34,12 @@ object UsageGraphLogBuffer {
         add(UsageGraphLogEntry(level = UsageGraphLogEntry.Level.E, tag = tag, message = message))
     }
 
-    private fun add(entry: UsageGraphLogEntry) {
-        entries.add(entry)
-        if (entries.size > MAX_ENTRIES) {
-            val toRemove = entries.size - MAX_ENTRIES
-            repeat(toRemove) { entries.removeAt(0) }
-        }
-    }
+    private fun add(entry: UsageGraphLogEntry) = entries.add(entry)
 
-    fun getAll(): List<UsageGraphLogEntry> = entries.toList()
+    fun getAll(): List<UsageGraphLogEntry> = entries.snapshot()
 
     fun getFiltered(tag: String? = null, level: UsageGraphLogEntry.Level? = null): List<UsageGraphLogEntry> {
-        return entries.filter { e ->
+        return entries.snapshot().filter { e ->
             (tag == null || e.tag == tag) && (level == null || e.level == level)
         }
     }
@@ -57,11 +50,12 @@ object UsageGraphLogBuffer {
         val sb = StringBuilder()
         sb.appendLine("=== Zenith Usage Graph Log Dump ===")
         sb.appendLine("Date: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())}")
-        sb.appendLine("Entries: ${entries.size}")
+        val all = entries.snapshot()
+        sb.appendLine("Entries: ${all.size}")
         sb.appendLine("Legend: <date>:t=<shown bar total>,db=<database TOTAL or ->,sys=<system TOTAL or ->")
         sb.appendLine("        ,ZERO_BUT_SYS marks a bar showing 0 while system usage has data for that day")
         sb.appendLine("===================================")
-        entries.forEach { sb.appendLine(it.format()) }
+        all.forEach { sb.appendLine(it.format()) }
         return sb.toString()
     }
 }

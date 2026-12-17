@@ -94,7 +94,7 @@ class ShieldRepository(
             shieldDao.getAllShields().collect {
                 _allShieldsCache.value = it
                 _isShieldsLoaded.value = true
-                DbLogBuffer.d("ZenithGoalShield", "DB_LOADED: ${it.size} shields from DB [${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.SHIELD }.size} shields, ${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL }.size} goals]")
+                DbLogBuffer.d("ZenithGoalShield", "DB_LOADED: ${it.size} items, ${it.count { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL }} goals")
             }
         }
     }

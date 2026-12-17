@@ -33,6 +33,9 @@ object ScreenUsageHelper {
     private const val SESSION_MIN_DURATION = 4000L
     private const val MIN_SEGMENT_DURATION = 100L
     private const val SESSION_TIMEOUT_MS = 60000L
+    // Events can become queryable a moment after their timestamp, so incremental reads stop this far
+    // short of now; reading up to now could skip such an event for good.
+    private const val EVENT_SETTLE_MS = 2000L
 
     private val accumulatedUsageMap = mutableMapOf<String, Long>()
     private val accumulatedHourlyMap = SparseArray<HashMap<String, Long>>()
@@ -77,10 +80,11 @@ object ScreenUsageHelper {
 
             val startQuery = if (lastParsedTimestamp == 0L) todayStart - MIDNIGHT_LOOKBACK_MS else lastParsedTimestamp
             val endQuery = currentTime
+            val eventsEnd = currentTime - EVENT_SETTLE_MS
 
-            if (endQuery > startQuery) {
+            if (eventsEnd > startQuery) {
                 val events = try {
-                    usageStatsManager.queryEvents(startQuery, endQuery)
+                    usageStatsManager.queryEvents(startQuery, eventsEnd)
                 } catch (e: Exception) {
                     null
                 }
@@ -89,12 +93,12 @@ object ScreenUsageHelper {
                 while (events?.hasNextEvent() == true) {
                     events.getNextEvent(event)
                     val pkg = event.packageName
-                    val time = event.timeStamp.coerceAtMost(endQuery)
+                    val time = event.timeStamp.coerceAtMost(eventsEnd)
                     if (time < lastParsedTimestamp) continue
-                    processEvent(event, pkg, time, todayStart, endQuery, zoneId, true)
+                    processEvent(event, pkg, time, todayStart, eventsEnd, zoneId, true)
                     lastParsedTimestamp = time
                 }
-                lastParsedTimestamp = maxOf(lastParsedTimestamp, endQuery)
+                lastParsedTimestamp = maxOf(lastParsedTimestamp, eventsEnd)
             }
 
             val aggregatedStats = try {
@@ -437,6 +441,15 @@ object ScreenUsageHelper {
         return usageMap.filterKeys { !SharedMonitoringState.isPrivatePackage(it) }
     }
 
+    /** Forces the next read to fetch new events, without re-reading the whole day. */
+    fun refresh() {
+        synchronized(refreshLock) {
+            lastResult = null
+            lastQueryTime = 0L
+        }
+    }
+
+    /** Re-reads the whole day on the next fetch; only needed when the rules change (day start, excluded apps). */
     fun clearCache() {
         synchronized(refreshLock) {
             clearIncrementalState()

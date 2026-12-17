@@ -2,7 +2,6 @@ package com.etrisad.zenith.data.local.database
 
 import java.text.SimpleDateFormat
 import java.util.*
-import java.util.concurrent.CopyOnWriteArrayList
 
 data class DbLogEntry(
     val timestamp: Long = System.currentTimeMillis(),
@@ -20,7 +19,7 @@ data class DbLogEntry(
 
 object DbLogBuffer {
     private const val MAX_ENTRIES = 2_000
-    private val entries = CopyOnWriteArrayList<DbLogEntry>()
+    private val entries = BoundedLog<DbLogEntry>(MAX_ENTRIES)
 
     fun d(tag: String, message: String) {
         add(DbLogEntry(level = DbLogEntry.Level.D, tag = tag, message = message))
@@ -34,18 +33,12 @@ object DbLogBuffer {
         add(DbLogEntry(level = DbLogEntry.Level.E, tag = tag, message = message))
     }
 
-    private fun add(entry: DbLogEntry) {
-        entries.add(entry)
-        if (entries.size > MAX_ENTRIES) {
-            val toRemove = entries.size - MAX_ENTRIES
-            repeat(toRemove) { entries.removeAt(0) }
-        }
-    }
+    private fun add(entry: DbLogEntry) = entries.add(entry)
 
-    fun getAll(): List<DbLogEntry> = entries.toList()
+    fun getAll(): List<DbLogEntry> = entries.snapshot()
 
     fun getFiltered(tag: String? = null, level: DbLogEntry.Level? = null): List<DbLogEntry> {
-        return entries.filter { e ->
+        return entries.snapshot().filter { e ->
             (tag == null || e.tag == tag) && (level == null || e.level == level)
         }
     }
@@ -56,9 +49,10 @@ object DbLogBuffer {
         val sb = StringBuilder()
         sb.appendLine("=== Zenith DB Log Dump ===")
         sb.appendLine("Date: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())}")
-        sb.appendLine("Entries: ${entries.size}")
+        val all = entries.snapshot()
+        sb.appendLine("Entries: ${all.size}")
         sb.appendLine("==========================")
-        entries.forEach { sb.appendLine(it.format()) }
+        all.forEach { sb.appendLine(it.format()) }
         return sb.toString()
     }
 

@@ -1393,7 +1393,7 @@ class ZenithService : AccessibilityService() {
                 }
                 if (effectiveShield.type == FocusType.GOAL && !isWebsite) {
                     if (!SharedMonitoringState.notifiedGoals.contains(actualTargetPackage)) {
-                        com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
+                        com.etrisad.zenith.util.ScreenUsageHelper.refresh()
                         lastUsageCacheTime = 0L
                         SharedMonitoringState.lastDailyUsageFetchTime = 0L
                     }
@@ -1462,7 +1462,7 @@ class ZenithService : AccessibilityService() {
                             val domain = WebsiteRepository.extractDomainFromPackageName(actualTargetPackage)
                             overlayActionHandler.websiteUsageToday(domain)
                         } else {
-                            com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
+                            com.etrisad.zenith.util.ScreenUsageHelper.refresh()
                             lastUsageCacheTime = 0L
                             SharedMonitoringState.lastDailyUsageFetchTime = 0L
                             getTotalUsageToday(targetPackageName)

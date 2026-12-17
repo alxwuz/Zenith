@@ -204,7 +204,7 @@ class AppUsageMonitorService : Service() {
                 Intent.ACTION_POWER_DISCONNECTED -> {
                     serviceScope.launch {
                         preferencesRepository.updateLastChargeTimestamp(System.currentTimeMillis())
-                        com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
+                        com.etrisad.zenith.util.ScreenUsageHelper.refresh()
                         refreshData()
                     }
                 }
@@ -1407,7 +1407,7 @@ class AppUsageMonitorService : Service() {
 
                 val limitMillis = (sh?.timeLimitMinutes ?: 0) * 60 * 1000L
                 if (isGoal) {
-                    com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
+                    com.etrisad.zenith.util.ScreenUsageHelper.refresh()
                     SharedMonitoringState.lastDailyUsageFetchTime = 0L
                 }
                 val currentUsage = if (isGoal) getTotalUsageToday(currentApp) else cachedTotalUsage
@@ -1950,7 +1950,7 @@ class AppUsageMonitorService : Service() {
             if (effectiveShield.type == FocusType.GOAL && !isWebsite) {
                 if (!SharedMonitoringState.notifiedGoals.contains(targetPackageName)) {
                     updateUsageTime(targetPackageName)
-                    com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
+                    com.etrisad.zenith.util.ScreenUsageHelper.refresh()
                     lastUsageCacheTime = 0L
                     SharedMonitoringState.lastDailyUsageFetchTime = 0L
                 }
@@ -2022,7 +2022,7 @@ class AppUsageMonitorService : Service() {
                         overlayActionHandler.websiteUsageToday(domain)
                     } else {
                         updateUsageTime(targetPackageName)
-                        com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
+                        com.etrisad.zenith.util.ScreenUsageHelper.refresh()
                         lastUsageCacheTime = 0L
                         SharedMonitoringState.lastDailyUsageFetchTime = 0L
                         getTotalUsageToday(targetPackageName)

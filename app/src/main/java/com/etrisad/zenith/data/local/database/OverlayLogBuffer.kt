@@ -2,7 +2,6 @@ package com.etrisad.zenith.data.local.database
 
 import java.text.SimpleDateFormat
 import java.util.*
-import java.util.concurrent.CopyOnWriteArrayList
 
 data class OverlayLogEntry(
     val timestamp: Long = System.currentTimeMillis(),
@@ -20,7 +19,7 @@ data class OverlayLogEntry(
 
 object OverlayLogBuffer {
     private const val MAX_ENTRIES = 500
-    private val entries = CopyOnWriteArrayList<OverlayLogEntry>()
+    private val entries = BoundedLog<OverlayLogEntry>(MAX_ENTRIES)
 
     fun d(tag: String, message: String) {
         add(OverlayLogEntry(level = OverlayLogEntry.Level.D, tag = tag, message = message))
@@ -34,18 +33,12 @@ object OverlayLogBuffer {
         add(OverlayLogEntry(level = OverlayLogEntry.Level.E, tag = tag, message = message))
     }
 
-    private fun add(entry: OverlayLogEntry) {
-        entries.add(entry)
-        if (entries.size > MAX_ENTRIES) {
-            val toRemove = entries.size - MAX_ENTRIES
-            repeat(toRemove) { entries.removeAt(0) }
-        }
-    }
+    private fun add(entry: OverlayLogEntry) = entries.add(entry)
 
-    fun getAll(): List<OverlayLogEntry> = entries.toList()
+    fun getAll(): List<OverlayLogEntry> = entries.snapshot()
 
     fun getFiltered(tag: String? = null, level: OverlayLogEntry.Level? = null): List<OverlayLogEntry> {
-        return entries.filter { e ->
+        return entries.snapshot().filter { e ->
             (tag == null || e.tag == tag) && (level == null || e.level == level)
         }
     }
@@ -56,9 +49,10 @@ object OverlayLogBuffer {
         val sb = StringBuilder()
         sb.appendLine("=== Zenith Overlay Log Dump ===")
         sb.appendLine("Date: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())}")
-        sb.appendLine("Entries: ${entries.size}")
+        val all = entries.snapshot()
+        sb.appendLine("Entries: ${all.size}")
         sb.appendLine("================================")
-        entries.forEach { sb.appendLine(it.format()) }
+        all.forEach { sb.appendLine(it.format()) }
         return sb.toString()
     }
 

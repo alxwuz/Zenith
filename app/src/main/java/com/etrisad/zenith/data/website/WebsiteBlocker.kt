@@ -41,21 +41,17 @@ class WebsiteBlocker {
 
     private fun isInternalBrowserPage(url: String): Boolean {
         val lower = url.lowercase()
-        return lower.startsWith("chrome://") ||
-            lower.startsWith("chrome-native://") ||
-            lower.startsWith("about:") ||
-            lower.startsWith("file://") ||
-            lower.startsWith("data:") ||
-            lower.startsWith("edge://") ||
-            lower.startsWith("brave://") ||
-            lower.startsWith("opera://") ||
-            lower.startsWith("vivaldi://") ||
-            lower.contains("newtab") ||
-            lower.contains("new-tab") ||
-            !lower.contains('.')
+        if (INTERNAL_SCHEMES.any { lower.startsWith(it) }) return true
+        // Only the host decides: "site.com/?newtab" must still be checked.
+        val host = lower.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
+        return host.contains("newtab") || host.contains("new-tab") || !host.contains('.')
     }
 
     companion object {
+        private val INTERNAL_SCHEMES = listOf(
+            "chrome://", "chrome-native://", "about:", "file://", "data:",
+            "edge://", "brave://", "opera://", "vivaldi://"
+        )
         const val REASON_ADULT = "adult"
         const val REASON_KEYWORD = "keyword"
     }

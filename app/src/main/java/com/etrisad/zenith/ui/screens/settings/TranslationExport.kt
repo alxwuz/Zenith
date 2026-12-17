@@ -76,7 +76,7 @@ internal fun rememberTranslationRestoreAction(
         if (uri == null || locale == null) return@rememberLauncherForActivityResult
         scope.launch {
             val text = runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }
             }.getOrNull()
             if (text == null) {
                 Toast.makeText(

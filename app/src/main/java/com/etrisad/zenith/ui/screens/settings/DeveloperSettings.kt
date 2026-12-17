@@ -65,7 +65,6 @@ fun DeveloperSettings(
     onUpdateAppScreenTime: (String, Long) -> Unit,
     onTestUsageGlimpse: () -> Unit,
     onTestGoalCallerDelayed: () -> Unit,
-    onTestAlarmOverlay: () -> Unit,
     onShowDbLogViewer: () -> Unit = {},
     onShowOverlayLogViewer: () -> Unit = {},
     onSetRecapDebugForce: (Boolean) -> Unit = {},
@@ -325,23 +324,6 @@ fun DeveloperSettings(
                 icon = Icons.AutoMirrored.Outlined.VolumeUp,
                 shape = RoundedCornerShape(8.dp)
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-            var showTestAlarmDialog by remember { mutableStateOf(false) }
-
-            SettingsActionItem(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testAlarmOverlay),
-                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.triggerAlarmOverlay),
-                onClick = { showTestAlarmDialog = true },
-                icon = Icons.Outlined.Alarm,
-                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-            )
-
-            if (showTestAlarmDialog) {
-                TestAlarmBottomSheet(
-                    onDismiss = { showTestAlarmDialog = false }
-                )
-            }
 
             if (showTtsTestSheet) {
                 TtsTestBottomSheet(
@@ -731,175 +713,6 @@ fun EditValueBottomSheet(
             ) {
                 Text("Update Data", fontWeight = FontWeight.Bold)
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TestAlarmBottomSheet(
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    var mathChallengeEnabled by remember { mutableStateOf(false) }
-    var gradualVolumeEnabled by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-
-    val containerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.surfaceContainerHigh,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "containerColor"
-    )
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp)
-                .navigationBarsPadding()
-        ) {
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.debugAlarmOverlay),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.configureTestAlarm),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Surface(
-                onClick = { mathChallengeEnabled = !mathChallengeEnabled },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
-                color = containerColor
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Calculate,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.mathChallenge),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.solveMathProblem),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Switch(
-                        checked = mathChallengeEnabled,
-                        onCheckedChange = { mathChallengeEnabled = it }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Surface(
-                onClick = { gradualVolumeEnabled = !gradualVolumeEnabled },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
-                color = containerColor
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.gradualVolume),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.rampUpVolume),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Switch(
-                        checked = gradualVolumeEnabled,
-                        onCheckedChange = { gradualVolumeEnabled = it }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            ZenithButton(
-                onClick = {
-                    scope.launch {
-                        val intent = android.content.Intent(
-                            context,
-                            com.etrisad.zenith.service.AlarmOverlayActivity::class.java
-                        ).apply {
-                            putExtra(
-                                com.etrisad.zenith.service.AlarmOverlayActivity.EXTRA_TEST_MATH_CHALLENGE,
-                                mathChallengeEnabled
-                            )
-                            putExtra(
-                                com.etrisad.zenith.service.AlarmOverlayActivity.EXTRA_TEST_GRADUAL_VOLUME,
-                                gradualVolumeEnabled
-                            )
-                        }
-                        try {
-                            sheetState.hide()
-                        } catch (_: Exception) {
-                        }
-                        context.startActivity(intent)
-                        onDismiss()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testAlarm),
-                type = ZenithButtonType.Filled,
-                size = ZenithButtonSize.ExtraLarge,
-                fillMaxWidth = true
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            ZenithButton(
-                onClick = {
-                    scope.launch {
-                        sheetState.hide()
-                        onDismiss()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.cancel),
-                type = ZenithButtonType.Outlined,
-                size = ZenithButtonSize.ExtraLarge,
-                fillMaxWidth = true
-            )
         }
     }
 }

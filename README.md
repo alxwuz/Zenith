@@ -27,6 +27,8 @@
   - Fixes for widgets ([#113](https://github.com/1372Slash/Zenith/issues/113)), the eye-care break and streaks ([#119](https://github.com/1372Slash/Zenith/issues/119)), the website limit ([#121](https://github.com/1372Slash/Zenith/issues/121)), the bedtime switch ([#124](https://github.com/1372Slash/Zenith/issues/124)), battery drain ([#126](https://github.com/1372Slash/Zenith/issues/126)), the grace period ([#127](https://github.com/1372Slash/Zenith/issues/127)) and group schedules ([#128](https://github.com/1372Slash/Zenith/issues/128)).
   - Screen time no longer goes wrong the next day or counts lock-screen time ([#6](https://github.com/1372Slash/Zenith/issues/6), [#50](https://github.com/1372Slash/Zenith/issues/50), [#123](https://github.com/1372Slash/Zenith/issues/123)).
 - **No gamification:** achievements, badges, XP, levels and the guided tour are removed. Your existing data and backups still work.
+- **Harder Lockdown:** during its hours Lockdown can no longer be switched off, and a backup can no longer be restored to undo it.
+- **No alarm clock:** the alarm feature is removed; use your phone's clock app. Alarms set in older versions stop ringing after you update.
 - **Flatter design:** outlined tiles, plain icons and serif headings, with the original colours and Material You.
 - **No raw text keys:** strings that showed up as code (e.g. `permission.grant`) are fixed, and a test keeps them that way.
 - **Own releases:** APKs are signed with this fork's key, and the in-app update check follows this repo.
@@ -76,7 +78,6 @@ Signing certificate SHA-256: `b8:5b:40:5c:24:30:32:bc:9f:01:29:46:5f:e9:b2:3f:9a
 - **Pause Point**: Mindful tasks before opening apps — waiting, breathing, walk, QR/NFC scan, number slide, switch, math, counting, typing, goal-app choice.
 - **Heatmap & History**: Long-term weekly/monthly/yearly summaries, per-app breakdown, week detail with delta, unlimited swipe-back history.
 - **Website Tracking & Shielding**: Track time spent on specific websites and apply shields to domains across 12+ browsers.
-- **Alarm System**: Multi-alarm with custom sounds, TTS, Pause Point dismiss missions, gradual volume, and wake-up app launching.
 - **Eye Care**: 20-20-20 rule reminders with configurable work/rest durations.
 - **Grace Period**: Time windows where all apps become unblocked.
 - **Incentive Lock**: Progressively unlock shields as you complete goals through five tiers.
@@ -124,10 +125,10 @@ Without these, Zenith won't be able to track your usage or help you stay mindful
 3. **App List (`QUERY_ALL_PACKAGES`)**: Zenith needs this to show you a list of your apps so you can choose which ones you want to track or block.
 4. **Notifications (`POST_NOTIFICATIONS`)**: Used to send you goal reminders and keep you updated on your focus progress throughout the day.
 5. **Do Not Disturb (`ACCESS_NOTIFICATION_POLICY`)**: This allows Bedtime Mode to automatically silence your phone so you can get a better night's sleep.
-6. **Foreground Service (`FOREGROUND_SERVICE`)**: Required for the AppUsageMonitorService that continuously tracks your app usage, and for alarm playback.
-7. **Full Screen Intent (`USE_FULL_SCREEN_INTENT`)**: Allows Zenith to show full-screen overlays for alarms and goal reminders over the lock screen.
-8. **Wake Lock (`WAKE_LOCK`)**: Keeps the screen on during alarm display so you can see and dismiss it.
-9. **Boot Completed (`RECEIVE_BOOT_COMPLETED`)**: Restarts Zenith's monitoring services and re-schedules alarms after your device reboots.
+6. **Foreground Service (`FOREGROUND_SERVICE`)**: Required for the AppUsageMonitorService that continuously tracks your app usage.
+7. **Full Screen Intent (`USE_FULL_SCREEN_INTENT`)**: Allows Zenith to show full-screen goal reminders over the lock screen.
+8. **Wake Lock (`WAKE_LOCK`)**: Lets scheduled background work (daily resets, usage sync) finish while the screen is off.
+9. **Boot Completed (`RECEIVE_BOOT_COMPLETED`)**: Restarts Zenith's monitoring services and re-schedules daily resets after your device reboots.
 
 ### Optional
 These are optional, but they make Zenith much more reliable and powerful.

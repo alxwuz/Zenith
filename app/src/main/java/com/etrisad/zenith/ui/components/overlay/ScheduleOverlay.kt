@@ -104,10 +104,13 @@ fun ScheduleOverlay(
             userPrefs = userPrefs,
             isLandscape = isLandscape,
             onAllowUse = { minutes, emergency ->
-                scope.launch {
+                // A second tap during the close animation would spend a second use.
+                if (showContent) {
                     showContent = false
-                    delay(300)
-                    currentOnAllowUse(minutes, emergency)
+                    scope.launch {
+                        delay(300)
+                        currentOnAllowUse(minutes, emergency)
+                    }
                 }
             },
             onCloseApp = {

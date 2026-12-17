@@ -372,10 +372,13 @@ fun InterceptOverlayContent(
                     bonusConsumedThisSession = bonusConsumedThisSession,
                     onConsumeBonusUse = onConsumeBonusUse,
                     onAllowUse = { minutes, emergency ->
-                        showSheet = false
-                        scope.launch {
-                            delay(300)
-                            currentOnAllowUse(minutes, emergency)
+                        // A second tap during the close animation would spend a second use.
+                        if (showSheet) {
+                            showSheet = false
+                            scope.launch {
+                                delay(300)
+                                currentOnAllowUse(minutes, emergency)
+                            }
                         }
                     },
                     onCloseApp = closeOverlay
@@ -584,10 +587,13 @@ fun ScheduleOverlayContent(
                     userPrefs = userPrefs,
                     isLandscape = isLandscape,
                     onAllowUse = { minutes, emergency ->
-                        showSheet = false
-                        scope.launch {
-                            delay(300)
-                            currentOnAllowUse(minutes, emergency)
+                        // A second tap during the close animation would spend a second use.
+                        if (showSheet) {
+                            showSheet = false
+                            scope.launch {
+                                delay(300)
+                                currentOnAllowUse(minutes, emergency)
+                            }
                         }
                     },
                     onCloseApp = closeOverlay

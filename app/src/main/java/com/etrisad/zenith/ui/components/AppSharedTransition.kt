@@ -128,15 +128,6 @@ fun levelBadgeSharedKey(): AppSharedKey =
 fun levelXpSharedKey(): AppSharedKey =
     AppSharedKey(packageName = "zenith.level", origin = "profile_level", type = AppSharedKey.Type.Title)
 
-fun achievementsCardSharedKey(): AppSharedKey =
-    AppSharedKey(packageName = "zenith.achievements", origin = "profile_achievements", type = AppSharedKey.Type.Container)
-
-fun achievementsBadgeSharedKey(): AppSharedKey =
-    AppSharedKey(packageName = "zenith.achievements", origin = "profile_achievements", type = AppSharedKey.Type.Icon)
-
-fun profileAvatarSharedKey(): AppSharedKey =
-    AppSharedKey(packageName = "zenith.profile", origin = "profile_avatar", type = AppSharedKey.Type.Icon)
-
 @Composable
 fun Modifier.appSharedElement(
     key: AppSharedKey?,

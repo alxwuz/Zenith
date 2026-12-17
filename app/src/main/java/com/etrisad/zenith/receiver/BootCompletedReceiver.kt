@@ -22,13 +22,6 @@ class BootCompletedReceiver : BroadcastReceiver() {
             try {
                 val app = context.applicationContext as ZenithApplication
                 val prefs = app.userPreferencesRepository.userPreferencesFlow.first()
-                if (prefs.alarmMasterEnabled) {
-                    val enabledAlarms = app.userPreferencesRepository
-                        .parseAlarms(prefs.alarmsJson)
-                        .filter { it.enabled }
-                    AlarmBroadcastReceiver.rescheduleAllAlarms(context, enabledAlarms)
-                } else {
-                }
                 val hasWidgets = try {
                     androidx.glance.appwidget.GlanceAppWidgetManager(context)
                         .getGlanceIds(com.etrisad.zenith.ui.widget.TotalScreenTimeWidget::class.java).isNotEmpty() ||
@@ -36,19 +29,12 @@ class BootCompletedReceiver : BroadcastReceiver() {
                         .getGlanceIds(com.etrisad.zenith.ui.widget.GlobalStreakWidget::class.java).isNotEmpty()
                 } catch (_: Exception) { false }
                 try {
-                    if (prefs.alarmMasterEnabled || prefs.bedtimeEnabled) {
+                    if (prefs.bedtimeEnabled) {
                         com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
                             context,
                             prefs.dayStartHour,
                             prefs.dayStartMinute
                         )
-                    }
-                } catch (_: Exception) {}
-                try {
-                    if (prefs.alarmMasterEnabled) {
-                        com.etrisad.zenith.worker.AlarmWatchdogWorker.enqueue(context)
-                    } else {
-                        com.etrisad.zenith.worker.AlarmWatchdogWorker.cancel(context)
                     }
                 } catch (_: Exception) {}
                 try {

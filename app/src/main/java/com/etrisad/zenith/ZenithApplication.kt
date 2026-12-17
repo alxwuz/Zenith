@@ -168,19 +168,16 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                     if (prefs.recapNotificationEnabled) {
                         com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleMonthlyRecap(this@ZenithApplication)
                     }
-                    if (prefs.alarmMasterEnabled) {
-                        com.etrisad.zenith.worker.AlarmWatchdogWorker.enqueue(this@ZenithApplication)
+                    // The alarm feature was removed; drop its worker and notification channels left over from older installs.
+                    androidx.work.WorkManager.getInstance(this@ZenithApplication).cancelUniqueWork("AlarmWatchdogWorker")
+                    getSystemService(android.app.NotificationManager::class.java)?.let { nm ->
+                        listOf("zenith_alarm_channel", "zenith_alarm_info_channel", "zenith_alarm_playback_channel")
+                            .forEach { nm.deleteNotificationChannel(it) }
                     }
                 } catch (_: Exception) {
                     try { com.etrisad.zenith.service.UsageSyncWorker.enqueue(this@ZenithApplication) } catch (_: Exception) {}
                 }
             }
-        }
-
-        applicationScope.launch {
-            try {
-                userPreferencesRepository.migrateAlarmIdsIfNeeded()
-            } catch (_: Exception) {}
         }
 
         applicationScope.launch {

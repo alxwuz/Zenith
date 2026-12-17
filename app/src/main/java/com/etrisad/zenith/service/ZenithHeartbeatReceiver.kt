@@ -37,7 +37,7 @@ class ZenithHeartbeatReceiver : BroadcastReceiver() {
                         val prefs = withTimeoutOrNull(3000) {
                             prefsRepo.userPreferencesFlow.first()
                         }
-                        val needsService = prefs == null || prefs.alarmMasterEnabled ||
+                        val needsService = prefs == null ||
                             prefs.bedtimeEnabled || prefs.eyeCareEnabled ||
                             prefs.usageGlimpseEnabled || prefs.pomodoroEnabled
                         if (needsService) startMonitorLocked(context, action)

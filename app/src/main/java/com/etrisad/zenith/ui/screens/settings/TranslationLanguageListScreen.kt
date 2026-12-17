@@ -145,7 +145,7 @@ fun TranslationLanguageListScreen(
         if (uri != null) {
             coroutineScope.launch {
                 val text = runCatching {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }
                 }.getOrNull()
                 if (text == null) {
                     Toast.makeText(context, strings.t(StringKey.Language.importFailed, "unreadable file"), Toast.LENGTH_LONG).show()

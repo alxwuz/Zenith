@@ -142,7 +142,6 @@ fun HomeScreen(
     onBedtimeClick: () -> Unit,
     onDeleteShield: (ShieldEntity) -> Unit,
     onDismissUninstalled: (String) -> Unit,
-    onAlarmClick: () -> Unit = {},
     onPomodoroClick: () -> Unit = {},
     customizeState: HomeCustomizeState = remember { HomeCustomizeState() },
     onNavigateRoute: (String) -> Unit = {}
@@ -191,7 +190,6 @@ fun HomeScreen(
         onSeeFullList = onSeeFullList,
         onAppClick = onAppClick,
         onBedtimeClick = onBedtimeClick,
-        onAlarmClick = onAlarmClick,
         onPomodoroClick = onPomodoroClick,
         onStatsClick = onSeeFullList,
         onDaySelected = onDaySelected,
@@ -220,7 +218,6 @@ fun HomeScreenContent(
     onSeeFullList: () -> Unit,
     onAppClick: (AppClickTarget) -> Unit,
     onBedtimeClick: () -> Unit,
-    onAlarmClick: () -> Unit = {},
     onPomodoroClick: () -> Unit = {},
     onStatsClick: () -> Unit,
     onDaySelected: (Long?) -> Unit,
@@ -574,7 +571,6 @@ fun HomeScreenContent(
                             pomodoroStatus = pomodoroStatus,
                             onActionClick = { type ->
                                 when (type) {
-                                    QuickActionType.ALARM -> onAlarmClick()
                                     QuickActionType.POMODORO -> onPomodoroClick()
                                     QuickActionType.STATS -> onStatsClick()
                                     QuickActionType.BEDTIME -> onBedtimeClick()

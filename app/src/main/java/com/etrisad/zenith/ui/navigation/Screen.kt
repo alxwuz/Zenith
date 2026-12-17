@@ -3,7 +3,6 @@ package com.etrisad.zenith.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -13,7 +12,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.EmojiEvents
@@ -40,7 +38,6 @@ sealed class Screen(
 
     object Bedtime : Screen("bedtime", "Bedtime", Icons.Filled.Bedtime, Icons.Outlined.Bedtime)
 
-    object Alarm : Screen("alarm", "Alarm", Icons.Filled.Alarm, Icons.Outlined.Alarm)
 
     object GracePeriod : Screen("grace_period", "Grace Period", Icons.Filled.FreeBreakfast, Icons.Outlined.FreeBreakfast)
 

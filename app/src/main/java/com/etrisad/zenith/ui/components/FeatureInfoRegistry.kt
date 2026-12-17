@@ -10,7 +10,6 @@ object FeatureInfoRegistry {
         route == Screen.Settings.route -> settings
         route == Screen.UsageStats.route -> usageStats
         route == Screen.Bedtime.route -> bedtime
-        route == Screen.Alarm.route -> alarm
         route == Screen.GracePeriod.route -> gracePeriod
         route == Screen.EyeCare.route -> eyeCare
         route == Screen.ReelsShield.route -> reelsShield
@@ -57,7 +56,7 @@ object FeatureInfoRegistry {
             FeatureInfoSections.whatYoullSee(
                 "Animated usage dashboard with a wavy progress bar, streak flame badge, and Yesterday/Trend cards.",
                 "Usage history calendar (tap a bar to inspect a specific day) and an expandable Top Used Apps list.",
-                "Quick Actions row (Bedtime, Alarm, Stats, Pomodoro) and Apps/Websites tabs with active Goals & Shields."
+                "Quick Actions row (Pomodoro, Stats, Bedtime, Focus) and Apps/Websites tabs with active Goals & Shields."
             ),
             FeatureInfoSections.tips(
                 "Tap the dashboard to change your daily target, presets like 2h/4h/6h are available.",
@@ -173,27 +172,6 @@ object FeatureInfoRegistry {
         )
     )
 
-    private val alarm = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.alarm),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aFullAlarmClock),
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Fires alarms with rich wake-up enforcement: pause-point dismiss missions, spoken phrases, gradual volume, and snooze limits.",
-                "Can auto-open selected 'wake up' apps when dismissed so you start your morning routine."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Alarm cards grouped by day with name, oversized time, live countdown chip, and repeat/vibrate icons.",
-                "A sort control (Time / Name / Closest), a + button to add alarms, and a detailed edit sheet.",
-                "Today-active alarms highlight with primary-container color."
-            ),
-            FeatureInfoSections.tips(
-                "Swipe an alarm row left/right for edit and delete actions.",
-                "Long-press to enter selection mode for bulk deletion (3-lever puzzle).",
-                "Changing an alarm's time or days re-enables it automatically; the master switch in the header gates all alarms."
-            )
-        )
-    )
-
     private val gracePeriod = FeatureInfo(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.gracePeriod),
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aScheduledDailyWindow),
@@ -290,7 +268,7 @@ object FeatureInfoRegistry {
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "During lockdown hours you cannot add, edit, or delete shields, goals, or schedules.",
-                "Disabling lockdown mid-session deliberately requires the hardest confirmation."
+                "Lockdown cannot be turned off, and backups cannot be restored, until the window ends."
             ),
             FeatureInfoSections.whatYoullSee(
                 "A toggle card and a large countdown ring ('Lockdown starts in…' / red 'ends in…' while active).",
@@ -298,7 +276,7 @@ object FeatureInfoRegistry {
             ),
             FeatureInfoSections.tips(
                 "Set lockdown for your most impulsive hours (e.g. late night).",
-                "Turning it on is easy on purpose; disabling takes 10 levers within 10 seconds, and time/days cannot be changed while active.",
+                "Turning it on is easy on purpose; outside its hours, disabling takes 10 levers within 10 seconds, and time/days cannot be changed while active.",
                 "Combine with Grace Period so breaks stay planned, not improvised."
             )
         )

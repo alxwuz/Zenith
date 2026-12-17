@@ -184,7 +184,17 @@ fun LockdownSettings(
 
                 Spacer(modifier = Modifier.height(16.dp))
                 ZenithButton(
-                    onClick = { showDisableSheet = true },
+                    onClick = {
+                        if (inLockdownNow) {
+                            android.widget.Toast.makeText(
+                                toastContext,
+                                "Lockdown can only be turned off outside its hours",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            showDisableSheet = true
+                        }
+                    },
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Lockdown.disableLockdown),
                     icon = Icons.Outlined.Lock,
                     type = ZenithButtonType.Text,

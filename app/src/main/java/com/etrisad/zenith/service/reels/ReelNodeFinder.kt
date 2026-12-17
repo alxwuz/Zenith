@@ -1,8 +1,6 @@
 package com.etrisad.zenith.service.reels
 
 import android.view.accessibility.AccessibilityNodeInfo
-import com.etrisad.zenith.service.reels.script.ScriptError
-import com.etrisad.zenith.service.reels.script.Values
 
 object ReelNodeFinder {
 
@@ -14,18 +12,18 @@ object ReelNodeFinder {
 
     fun compileMatchers(named: Map<String, Any?>): List<Matcher> = named.mapNotNull { (key, value) ->
         when (key) {
-            "id" -> Values.stringify(value).let { s -> Matcher { it.viewIdResourceName == s } }
-            "text" -> Values.stringify(value).let { s -> Matcher { it.text?.toString() == s } }
-            "desc" -> Values.stringify(value).let { s -> Matcher { it.contentDescription?.toString() == s } }
-            "class" -> Values.stringify(value).let { s -> Matcher { it.className?.toString() == s } }
-            "textContains" -> Values.stringify(value).let { s -> Matcher { it.text?.toString()?.contains(s, true) == true } }
-            "descContains" -> Values.stringify(value).let { s -> Matcher { it.contentDescription?.toString()?.contains(s, true) == true } }
-            "clickable" -> Values.isTruthy(value).let { b -> Matcher { it.isClickable == b } }
-            "scrollable" -> Values.isTruthy(value).let { b -> Matcher { it.isScrollable == b } }
-            "selected" -> Values.isTruthy(value).let { b -> Matcher { it.isSelected == b } }
-            "checked" -> Values.isTruthy(value).let { b -> Matcher { it.isChecked == b } }
+            "id" -> value.toString().let { s -> Matcher { it.viewIdResourceName == s } }
+            "text" -> value.toString().let { s -> Matcher { it.text?.toString() == s } }
+            "desc" -> value.toString().let { s -> Matcher { it.contentDescription?.toString() == s } }
+            "class" -> value.toString().let { s -> Matcher { it.className?.toString() == s } }
+            "textContains" -> value.toString().let { s -> Matcher { it.text?.toString()?.contains(s, true) == true } }
+            "descContains" -> value.toString().let { s -> Matcher { it.contentDescription?.toString()?.contains(s, true) == true } }
+            "clickable" -> (value == true).let { b -> Matcher { it.isClickable == b } }
+            "scrollable" -> (value == true).let { b -> Matcher { it.isScrollable == b } }
+            "selected" -> (value == true).let { b -> Matcher { it.isSelected == b } }
+            "checked" -> (value == true).let { b -> Matcher { it.isChecked == b } }
             "path" -> null
-            else -> throw ScriptError("unknown selector '$key'")
+            else -> throw IllegalArgumentException("unknown selector '$key'")
         }
     }
 
@@ -41,7 +39,7 @@ object ReelNodeFinder {
     ): AccessibilityNodeInfo? {
         val matchers = compileMatchers(named)
         named["path"]?.let { spec ->
-            val candidates = walkPath(start, parsePath(Values.stringify(spec)))
+            val candidates = walkPath(start, parsePath(spec.toString()))
             return firstMatch(candidates, matchers, onVisit)
         }
         val candidates = anchorCandidates(start, named) ?: return dfsFirst(start, matchers, onVisit)
@@ -55,7 +53,7 @@ object ReelNodeFinder {
     ): List<AccessibilityNodeInfo> {
         val matchers = compileMatchers(named)
         val out = ArrayList<AccessibilityNodeInfo>()
-        val candidates = named["path"]?.let { spec -> walkPath(start, parsePath(Values.stringify(spec))) }
+        val candidates = named["path"]?.let { spec -> walkPath(start, parsePath(spec.toString())) }
             ?: anchorCandidates(start, named)
         if (candidates != null) {
             for (c in candidates) {
@@ -86,11 +84,11 @@ object ReelNodeFinder {
         named: Map<String, Any?>
     ): List<AccessibilityNodeInfo>? {
         val list = when {
-            named.containsKey("id") -> start.findAccessibilityNodeInfosByViewId(Values.stringify(named["id"]))
-            named.containsKey("text") -> start.findAccessibilityNodeInfosByText(Values.stringify(named["text"]))
-            named.containsKey("textContains") -> start.findAccessibilityNodeInfosByText(Values.stringify(named["textContains"]))
-            named.containsKey("desc") -> start.findAccessibilityNodeInfosByText(Values.stringify(named["desc"]))
-            named.containsKey("descContains") -> start.findAccessibilityNodeInfosByText(Values.stringify(named["descContains"]))
+            named.containsKey("id") -> start.findAccessibilityNodeInfosByViewId(named["id"].toString())
+            named.containsKey("text") -> start.findAccessibilityNodeInfosByText(named["text"].toString())
+            named.containsKey("textContains") -> start.findAccessibilityNodeInfosByText(named["textContains"].toString())
+            named.containsKey("desc") -> start.findAccessibilityNodeInfosByText(named["desc"].toString())
+            named.containsKey("descContains") -> start.findAccessibilityNodeInfosByText(named["descContains"].toString())
             else -> return null
         }
         return list ?: emptyList()
@@ -126,42 +124,6 @@ object ReelNodeFinder {
             dfsCollect(child, matchers, out, onVisit)
             recycle(child)
         }
-    }
-
-    fun parseSelector(spec: String): Map<String, Any?> {
-        val named = LinkedHashMap<String, Any?>()
-        for (part in spec.split(";")) {
-            val trimmed = part.trim()
-            if (trimmed.isEmpty()) continue
-            val sep = trimmed.indexOf(':')
-            if (sep < 0) {
-                named["id"] = trimmed
-                continue
-            }
-            val key = canonicalKey(trimmed.substring(0, sep).trim())
-            val value = trimmed.substring(sep + 1).trim()
-            when (key) {
-                null -> named["id"] = trimmed
-                "clickable", "scrollable", "selected", "checked" -> named[key] = value.toBoolean()
-                else -> named[key] = value
-            }
-        }
-        return named
-    }
-
-    private fun canonicalKey(raw: String): String? = when (raw.lowercase()) {
-        "id" -> "id"
-        "text" -> "text"
-        "desc" -> "desc"
-        "class" -> "class"
-        "textcontains" -> "textContains"
-        "desccontains" -> "descContains"
-        "clickable" -> "clickable"
-        "scrollable" -> "scrollable"
-        "selected" -> "selected"
-        "checked" -> "checked"
-        "path" -> "path"
-        else -> null
     }
 
     fun parsePath(path: String): List<PathSegment> {

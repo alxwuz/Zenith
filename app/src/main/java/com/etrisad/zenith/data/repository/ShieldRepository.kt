@@ -261,19 +261,22 @@ class ShieldRepository(
         return hourlyUsageDao.getUsageSince(packageName, date, hour) ?: 0L
     }
 
-    suspend fun getWeeklyUsageForPackage(packageName: String): Long {
-        val cal = java.util.Calendar.getInstance()
-        cal.firstDayOfWeek = java.util.Calendar.MONDAY
-        cal.set(java.util.Calendar.DAY_OF_WEEK, java.util.Calendar.MONDAY)
-        val weekStart = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
-        return dailyUsageDao.getTotalUsageSince(packageName, weekStart)
-    }
+    suspend fun getWeeklyUsageForPackage(packageName: String): Long =
+        dailyUsageDao.getTotalUsageSince(packageName, com.etrisad.zenith.util.DateTimeUtils.weekStartOf(appToday()))
 
     suspend fun getWeeklyUsageLive(packageName: String, todayLiveUsage: Long): Long {
-        val weeklyFromDb = getWeeklyUsageForPackage(packageName)
-        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val todayFromDb = dailyUsageDao.getUsageTimeByDateAndPackage(todayStr, packageName) ?: 0L
+        val today = appToday()
+        val weeklyFromDb = dailyUsageDao.getTotalUsageSince(packageName, com.etrisad.zenith.util.DateTimeUtils.weekStartOf(today))
+        val todayFromDb = dailyUsageDao.getUsageTimeByDateAndPackage(today, packageName) ?: 0L
         return weeklyFromDb - todayFromDb + todayLiveUsage
+    }
+
+    // daily_usage rows are keyed by the app day (after the user's day start), not the calendar date.
+    private suspend fun appToday(): String {
+        val prefs = userPreferencesRepository.userPreferencesFlow.first()
+        return com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+            dayStartHour = prefs.dayStartHour, dayStartMinute = prefs.dayStartMinute
+        )
     }
 
     suspend fun deleteDailyUsageForDate(date: String) {

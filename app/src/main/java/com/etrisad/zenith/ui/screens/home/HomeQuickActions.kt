@@ -41,7 +41,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FreeBreakfast
@@ -110,7 +109,6 @@ enum class QuickActionType(
     val icon: ImageVector,
     val route: String? = null
 ) {
-    ALARM("alarm", "Alarm", Icons.Outlined.Alarm),
     POMODORO("pomodoro", "Pomodoro", Icons.Outlined.Timer),
     STATS("stats", "Stats", Icons.Outlined.Insights),
     BEDTIME("bedtime", "Bedtime", Icons.Outlined.Bedtime),

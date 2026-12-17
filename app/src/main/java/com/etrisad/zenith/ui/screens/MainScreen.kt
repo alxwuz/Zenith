@@ -89,7 +89,6 @@ import com.etrisad.zenith.ui.screens.focus.FocusScreen
 import com.etrisad.zenith.ui.screens.home.HomeScreen
 import com.etrisad.zenith.ui.screens.home.HomeCustomizeState
 import com.etrisad.zenith.ui.screens.home.UsageStatsScreen
-import com.etrisad.zenith.ui.screens.alarm.AlarmScreen
 import com.etrisad.zenith.ui.screens.bedtime.BedtimeScreen
 import com.etrisad.zenith.ui.screens.graceperiod.GracePeriodScreen
 import com.etrisad.zenith.ui.screens.pomodoro.PomodoroScreen
@@ -221,7 +220,6 @@ fun MainScreen(
     val isDeepScreen =
         currentRoute == Screen.UsageStats.route ||
                 currentRoute == Screen.Bedtime.route ||
-                currentRoute == Screen.Alarm.route ||
                 currentRoute == Screen.GracePeriod.route ||
                 currentRoute == Screen.EyeCare.route ||
                 currentRoute == Screen.ReelsShield.route ||
@@ -416,7 +414,6 @@ fun MainScreen(
         currentRoute == Screen.ReelsShield.route && preferences.reelsShieldEnabled -> "reels"
         currentRoute == Screen.RedirectShield.route && preferences.redirectShieldEnabled -> "redirect"
         currentRoute == Screen.PausePoint.route && preferences.pausePointEnabled -> "pause"
-        currentRoute == Screen.Alarm.route -> "alarm"
         else -> null
     }
 
@@ -613,7 +610,6 @@ fun MainScreen(
         val showNavRail =
             currentRoute != Screen.UsageStats.route &&
                     currentRoute != Screen.Bedtime.route &&
-                    currentRoute != Screen.Alarm.route &&
                     currentRoute != Screen.GracePeriod.route &&
                     currentRoute != Screen.EyeCare.route &&
                     currentRoute != Screen.ReelsShield.route &&
@@ -1015,33 +1011,6 @@ fun MainScreen(
                                                     }
                                                 }
                                             )
-                                            "alarm" -> HeaderSwitch(
-                                                checked = preferences.alarmMasterEnabled,
-                                                onCheckedChange = {
-                                                    scope.launch {
-                                                        val newEnabled = !preferences.alarmMasterEnabled
-                                                        userPreferencesRepository.setAlarmMasterEnabled(newEnabled)
-                                                        if (newEnabled) {
-                                                            if (!com.etrisad.zenith.receiver.AlarmBroadcastReceiver.hasExactAlarmPermission(context)) {
-                                                                com.etrisad.zenith.receiver.AlarmBroadcastReceiver.promptExactAlarmPermission(context)
-                                                            }
-                                                            com.etrisad.zenith.receiver.AlarmBroadcastReceiver.requestBatteryOptimizationExemption(context)
-                                                            val alarms = userPreferencesRepository.parseAlarms(preferences.alarmsJson)
-                                                            val enabledAlarms = alarms.filter { it.enabled }
-                                                            com.etrisad.zenith.receiver.AlarmBroadcastReceiver.rescheduleAllAlarms(context, enabledAlarms)
-                                                        } else {
-                                                            val alarms = userPreferencesRepository.parseAlarms(preferences.alarmsJson)
-                                                            for (alarm in alarms) {
-                                                                com.etrisad.zenith.receiver.AlarmBroadcastReceiver.cancelAlarm(context, alarm.timeString, alarm.id)
-                                                            }
-                                                            com.etrisad.zenith.receiver.AlarmBroadcastReceiver.cancelAlarm(context)
-                                                            try {
-                                                                com.etrisad.zenith.receiver.AlarmBroadcastReceiver.cancelAllAlarmNotifications(context)
-                                                            } catch (_: Exception) { }
-                                                        }
-                                                    }
-                                                }
-                                            )
                                             else -> Box(modifier = Modifier.size(0.dp))
                                         }
                                     }
@@ -1120,7 +1089,6 @@ fun MainScreen(
                         val isTargetDeep =
                             targetRoute == Screen.UsageStats.route ||
                                     targetRoute == Screen.Bedtime.route ||
-                                    targetRoute == Screen.Alarm.route ||
                                     targetRoute == Screen.GracePeriod.route ||
                                     targetRoute == Screen.EyeCare.route ||
                                     targetRoute == Screen.ReelsShield.route ||
@@ -1147,7 +1115,6 @@ fun MainScreen(
                         val isInitialDeep =
                             initialRoute == Screen.UsageStats.route ||
                                     initialRoute == Screen.Bedtime.route ||
-                                    initialRoute == Screen.Alarm.route ||
                                     initialRoute == Screen.GracePeriod.route ||
                                     initialRoute == Screen.EyeCare.route ||
                                     initialRoute == Screen.ReelsShield.route ||
@@ -1217,7 +1184,6 @@ fun MainScreen(
                         val isTargetDeep =
                             targetRoute == Screen.UsageStats.route ||
                                     targetRoute == Screen.Bedtime.route ||
-                                    targetRoute == Screen.Alarm.route ||
                                     targetRoute == Screen.GracePeriod.route ||
                                     targetRoute == Screen.EyeCare.route ||
                                     targetRoute == Screen.ReelsShield.route ||
@@ -1244,7 +1210,6 @@ fun MainScreen(
                         val isInitialDeep =
                             initialRoute == Screen.UsageStats.route ||
                                     initialRoute == Screen.Bedtime.route ||
-                                    initialRoute == Screen.Alarm.route ||
                                     initialRoute == Screen.GracePeriod.route ||
                                     initialRoute == Screen.EyeCare.route ||
                                     initialRoute == Screen.ReelsShield.route ||
@@ -1376,7 +1341,6 @@ fun MainScreen(
                                 )
                             },
                             onBedtimeClick = { navController.navigate(Screen.Bedtime.route) },
-                            onAlarmClick = { navController.navigate(Screen.Alarm.route) },
                             onPomodoroClick = { navController.navigate(Screen.Pomodoro.route) },
                             customizeState = homeCustomizeState,
                             onNavigateRoute = { route -> navController.navigate(route) },
@@ -1477,13 +1441,6 @@ fun MainScreen(
                     }
                     composable(Screen.Bedtime.route) {
                         BedtimeScreen(bedtimeViewModel, innerPadding)
-                    }
-                    composable(Screen.Alarm.route) {
-                        AlarmScreen(
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding,
-                            onBack = { navController.popBackStack() }
-                        )
                     }
                     composable(Screen.GracePeriod.route) {
                         GracePeriodScreen(gracePeriodViewModel, innerPadding)
@@ -1763,7 +1720,6 @@ fun MainScreen(
                     val showBottomBar =
                     currentRoute != Screen.UsageStats.route &&
                             currentRoute != Screen.Bedtime.route &&
-                            currentRoute != Screen.Alarm.route &&
                             currentRoute != Screen.GracePeriod.route &&
                             currentRoute != Screen.EyeCare.route &&
                             currentRoute != Screen.ReelsShield.route &&

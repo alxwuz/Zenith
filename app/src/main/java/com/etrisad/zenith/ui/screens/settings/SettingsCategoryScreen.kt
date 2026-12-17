@@ -511,10 +511,6 @@ fun SettingsCategoryScreen(
                                 glimpseManager.hide()
                             }
                         },
-                        onTestAlarmOverlay = {
-                            val intent = android.content.Intent(context, com.etrisad.zenith.service.AlarmOverlayActivity::class.java)
-                            context.startActivity(intent)
-                        },
                         onShowDbLogViewer = { showDbLogSheet = true },
                         onShowOverlayLogViewer = { showOverlayLogSheet = true }
                     )

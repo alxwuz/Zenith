@@ -23,7 +23,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.etrisad.zenith.R
 import com.etrisad.zenith.data.local.entity.FocusType
-import com.etrisad.zenith.receiver.AlarmBroadcastReceiver
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.database.DbLogBuffer
@@ -279,7 +278,6 @@ class AppUsageMonitorService : Service() {
             if (prefs.bedtimeEnabled) return true
             if (prefs.eyeCareEnabled) return true
             if (prefs.usageGlimpseEnabled) return true
-            if (prefs.alarmMasterEnabled) return true
             if (prefs.pomodoroEnabled &&
                 prefs.pomodoroSessionEndTimestamp > System.currentTimeMillis()
             ) return true
@@ -536,11 +534,6 @@ class AppUsageMonitorService : Service() {
             SharedMonitoringState.cachedDayStartMinute = initPrefs.dayStartMinute
             lastCheckedDayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(System.currentTimeMillis(), initPrefs.dayStartHour, initPrefs.dayStartMinute)
             com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(this@AppUsageMonitorService, initPrefs.dayStartHour, initPrefs.dayStartMinute)
-            if (initPrefs.alarmMasterEnabled) {
-                val alarms = preferencesRepository.parseAlarms(initPrefs.alarmsJson)
-                val enabledAlarms = alarms.filter { it.enabled }
-                AlarmBroadcastReceiver.rescheduleAllAlarms(this@AppUsageMonitorService, enabledAlarms)
-            }
             startMonitoring()
             scheduleHeartbeatAlarm()
         }

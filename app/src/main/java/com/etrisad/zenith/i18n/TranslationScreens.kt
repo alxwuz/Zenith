@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Speed
@@ -189,7 +188,6 @@ object TranslationScreens {
         "profile" to Icons.Outlined.Star,
         "pomodoro" to Icons.Outlined.Timer,
         "bedtime" to Icons.Outlined.Bedtime,
-        "alarm" to Icons.Outlined.Alarm,
         "graceperiod" to Icons.Outlined.Lock,
         "developer" to Icons.Outlined.Build,
         "performance" to Icons.Outlined.Speed,

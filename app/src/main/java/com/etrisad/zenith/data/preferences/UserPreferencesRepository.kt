@@ -19,7 +19,6 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
-import com.etrisad.zenith.data.model.AlarmItem
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.ui.components.pausepoint.PausePointConfig
 import com.etrisad.zenith.ui.components.pausepoint.PausePointDefaults
@@ -440,13 +439,6 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val NOTIFICATION_EXCLUDED_PACKAGES = stringPreferencesKey("notification_excluded_packages")
         val STORE_INTERCEPTED_NOTIFICATION_CONTENT = booleanPreferencesKey("store_intercepted_notification_content")
 
-        val ALARM_ENABLED = booleanPreferencesKey("alarm_enabled")
-        val ALARM_TIME = stringPreferencesKey("alarm_time")
-        val ALARM_SOUND_URI = stringPreferencesKey("alarm_sound_uri")
-        val ALARM_SOUND_ENABLED = booleanPreferencesKey("alarm_sound_enabled")
-        val ALARM_AUTO_REPEAT_ENABLED = booleanPreferencesKey("alarm_auto_repeat_enabled")
-        val ALARM_MASTER_ENABLED = booleanPreferencesKey("alarm_master_enabled")
-        val ALARMS_JSON = stringPreferencesKey("alarms_json")
 
 
         val LOCKDOWN_ENABLED = booleanPreferencesKey("lockdown_enabled")
@@ -770,13 +762,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             disableTrackingAtUnusedHours = settings[PreferencesKeys.DISABLE_TRACKING_AT_UNUSED_HOURS] ?: false,
             disableTrackingStartHour = settings[PreferencesKeys.DISABLE_TRACKING_START_HOUR] ?: 2,
             disableTrackingEndHour = settings[PreferencesKeys.DISABLE_TRACKING_END_HOUR] ?: 4,
-            alarmEnabled = settings[PreferencesKeys.ALARM_ENABLED] ?: false,
-            alarmTime = settings[PreferencesKeys.ALARM_TIME] ?: "07:00",
-            alarmSoundUri = settings[PreferencesKeys.ALARM_SOUND_URI]?.takeIf { it.isNotEmpty() },
-            alarmSoundEnabled = settings[PreferencesKeys.ALARM_SOUND_ENABLED] ?: true,
-            alarmAutoRepeatEnabled = settings[PreferencesKeys.ALARM_AUTO_REPEAT_ENABLED] ?: true,
-            alarmMasterEnabled = settings[PreferencesKeys.ALARM_MASTER_ENABLED] ?: false,
-            alarmsJson = settings[PreferencesKeys.ALARMS_JSON] ?: "[]",
             streakRecoveryPerformed = runtime[RuntimeKeys.STREAK_RECOVERY_PERFORMED] ?: false,
             lockdownEnabled = settings[PreferencesKeys.LOCKDOWN_ENABLED] ?: false,
             lockdownStartTime = settings[PreferencesKeys.LOCKDOWN_START_TIME] ?: "22:00",
@@ -864,48 +849,17 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         )
     }.distinctUntilChanged()
 
-    data class AlarmPrefs(
-        val alarmsJson: String = "[]",
-        val alarmMasterEnabled: Boolean = false,
-        val alarmAutoRepeatEnabled: Boolean = true,
-        val pausePointQrCodeCount: Int = 0,
-        val pausePointNfcTagCount: Int = 0
-    )
-
-    val alarmPrefsFlow: Flow<AlarmPrefs> = userPreferencesFlow.map {
-        AlarmPrefs(
-            alarmsJson = it.alarmsJson,
-            alarmMasterEnabled = it.alarmMasterEnabled,
-            alarmAutoRepeatEnabled = it.alarmAutoRepeatEnabled,
-            pausePointQrCodeCount = it.pausePointQrCodes.count { code -> code.trim().isNotEmpty() },
-            pausePointNfcTagCount = it.pausePointNfcTagIds.count { id ->
-                com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(id).isNotEmpty()
-            }
-        )
-    }.distinctUntilChanged()
-
     val streakCalculator = StreakCalculator(context, userPreferencesFlow)
 
     private val moshi = Moshi.Builder()
         .add(KotlinJsonAdapterFactory())
         .build()
 
-    private val alarmsAdapter: com.squareup.moshi.JsonAdapter<List<AlarmItem>> by lazy {
-        moshi.adapter(com.squareup.moshi.Types.newParameterizedType(List::class.java, AlarmItem::class.java))
-    }
     private val stringListAdapter: com.squareup.moshi.JsonAdapter<List<String>> by lazy {
         moshi.adapter(com.squareup.moshi.Types.newParameterizedType(List::class.java, String::class.java))
     }
     private val variantListAdapter: com.squareup.moshi.JsonAdapter<List<PausePointVariant>> by lazy {
         moshi.adapter(com.squareup.moshi.Types.newParameterizedType(List::class.java, PausePointVariant::class.java))
-    }
-
-    fun parseAlarms(json: String): List<AlarmItem> {
-        return try {
-            alarmsAdapter.fromJson(json) ?: emptyList()
-        } catch (_: Exception) {
-            emptyList()
-        }
     }
 
     fun parseStringList(json: String?): List<String> {
@@ -937,14 +891,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
     private fun serializePausePointVariants(variants: List<PausePointVariant>): String {
         return try {
             variantListAdapter.toJson(variants)
-        } catch (_: Exception) {
-            "[]"
-        }
-    }
-
-    fun serializeAlarms(alarms: List<AlarmItem>): String {
-        return try {
-            alarmsAdapter.toJson(alarms)
         } catch (_: Exception) {
             "[]"
         }
@@ -2258,98 +2204,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.DISABLE_TRACKING_END_HOUR] = hour }
     }
 
-    suspend fun setAlarmEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALARM_ENABLED] = enabled }
-    }
-
-    suspend fun setAlarmTime(time: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALARM_TIME] = time }
-    }
-
-    suspend fun setAlarmSoundUri(uri: String?) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALARM_SOUND_URI] = uri ?: "" }
-    }
-
-    suspend fun setAlarmSoundEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALARM_SOUND_ENABLED] = enabled }
-    }
-
-    suspend fun setAlarmAutoRepeatEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALARM_AUTO_REPEAT_ENABLED] = enabled }
-    }
-
-    suspend fun setAlarmMasterEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALARM_MASTER_ENABLED] = enabled }
-    }
-    val alarmsListFlow: Flow<List<AlarmItem>> = context.dataStore.data
-        .map { prefs -> parseAlarms(prefs[PreferencesKeys.ALARMS_JSON] ?: "[]") }
-        .distinctUntilChanged()
-
-    suspend fun getAlarmsSnapshot(): List<AlarmItem> {
-        val json = context.dataStore.data.first()[PreferencesKeys.ALARMS_JSON] ?: "[]"
-        return parseAlarms(json)
-    }
-    private val alarmsMutex = kotlinx.coroutines.sync.Mutex()
-
-    // A stored list that no longer parses is left untouched: writing back parseAlarms' empty fallback would erase every alarm.
-    private fun androidx.datastore.preferences.core.MutablePreferences.editAlarms(change: (List<AlarmItem>) -> List<AlarmItem>?) {
-        val json = this[PreferencesKeys.ALARMS_JSON] ?: "[]"
-        val current = try {
-            alarmsAdapter.fromJson(json) ?: emptyList()
-        } catch (e: Exception) {
-            android.util.Log.e("UserPreferences", "Stored alarms can't be read; not overwriting them", e)
-            return
-        }
-        change(current)?.let { this[PreferencesKeys.ALARMS_JSON] = serializeAlarms(it) }
-    }
-
-    suspend fun addAlarm(alarm: AlarmItem) {
-        alarmsMutex.withLock {
-            context.dataStore.edit { prefs -> prefs.editAlarms { it + alarm } }
-        }
-    }
-
-    suspend fun updateAlarm(alarm: AlarmItem) {
-        alarmsMutex.withLock {
-            context.dataStore.edit { prefs ->
-                prefs.editAlarms { current ->
-                    if (current.none { it.id == alarm.id }) null
-                    else current.map { if (it.id == alarm.id) alarm else it }
-                }
-            }
-        }
-    }
-
-    suspend fun deleteAlarm(alarmId: Long) {
-        alarmsMutex.withLock {
-            context.dataStore.edit { prefs -> prefs.editAlarms { current -> current.filter { it.id != alarmId } } }
-        }
-    }
-
-    suspend fun migrateAlarmIdsIfNeeded() {
-        val rawType = com.squareup.moshi.Types.newParameterizedType(List::class.java, Map::class.java)
-        val rawAdapter: com.squareup.moshi.JsonAdapter<List<Map<String, Any?>>> = moshi.adapter(rawType)
-
-        context.dataStore.edit { prefs ->
-            val json = prefs[PreferencesKeys.ALARMS_JSON]
-            if (json.isNullOrBlank() || json == "[]") return@edit
-
-            val raw = try { rawAdapter.fromJson(json) } catch (_: Exception) { null }
-            if (raw == null || raw.isEmpty()) return@edit
-
-            val migrated = raw.map { entry ->
-                if (entry.containsKey("id")) entry
-                else entry.toMutableMap().apply { put("id", com.etrisad.zenith.data.model.AlarmItem.createNew().id) }
-            }
-
-            val needsSave = raw.size != migrated.size || raw.zip(migrated).any { (o, n) -> o !== n }
-            if (needsSave) {
-                prefs[PreferencesKeys.ALARMS_JSON] = rawAdapter.toJson(migrated)
-            }
-        }
-    }
-
-
 }
 const val MAX_REELS_SHIELD_DAILY_LIMIT = 200
 
@@ -2436,11 +2290,10 @@ object HomeQuickActionsDefaults {
     const val MIN = 1
     const val MAX = 4
 
-    val DEFAULT_ORDER: List<String> = listOf("alarm", "pomodoro", "stats", "bedtime")
+    val DEFAULT_ORDER: List<String> = listOf("pomodoro", "stats", "bedtime", "focus")
 
     val ALL_IDS: List<String> = DEFAULT_ORDER + listOf(
         "reels_shield",
-        "focus",
         "settings",
         "eye_care",
         "grace_period",
@@ -2774,13 +2627,6 @@ data class UserPreferences(
     val disableTrackingAtUnusedHours: Boolean = false,
     val disableTrackingStartHour: Int = 2,
     val disableTrackingEndHour: Int = 4,
-    val alarmEnabled: Boolean = false,
-    val alarmTime: String = "07:00",
-    val alarmSoundUri: String? = null,
-    val alarmSoundEnabled: Boolean = true,
-    val alarmAutoRepeatEnabled: Boolean = true,
-    val alarmMasterEnabled: Boolean = false,
-    val alarmsJson: String = "[]",
 
 ) {
     val pausePointConfig: PausePointConfig

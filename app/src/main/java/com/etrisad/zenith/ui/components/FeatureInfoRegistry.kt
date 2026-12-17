@@ -10,7 +10,6 @@ object FeatureInfoRegistry {
         route == Screen.Settings.route -> settings
         route == Screen.UsageStats.route -> usageStats
         route == Screen.Bedtime.route -> bedtime
-        route == Screen.Alarm.route -> alarm
         route == Screen.GracePeriod.route -> gracePeriod
         route == Screen.EyeCare.route -> eyeCare
         route == Screen.ReelsShield.route -> reelsShield
@@ -57,7 +56,7 @@ object FeatureInfoRegistry {
             FeatureInfoSections.whatYoullSee(
                 "Animated usage dashboard with a wavy progress bar, streak flame badge, and Yesterday/Trend cards.",
                 "Usage history calendar (tap a bar to inspect a specific day) and an expandable Top Used Apps list.",
-                "Quick Actions row (Bedtime, Alarm, Stats, Pomodoro) and Apps/Websites tabs with active Goals & Shields."
+                "Quick Actions row (Pomodoro, Stats, Bedtime, Focus) and Apps/Websites tabs with active Goals & Shields."
             ),
             FeatureInfoSections.tips(
                 "Tap the dashboard to change your daily target, presets like 2h/4h/6h are available.",
@@ -169,27 +168,6 @@ object FeatureInfoRegistry {
                 "Turning bedtime OFF mid-window intentionally requires the hardest confirmation (10 levers in 10 seconds).",
                 "Add trusted apps (e.g. music, phone) to Allowed Apps so they skip the bedtime block, their Shields and Goals still apply.",
                 "Tap an activity bar to see exactly which apps were used at that hour."
-            )
-        )
-    )
-
-    private val alarm = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.alarm),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aFullAlarmClock),
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Fires alarms with rich wake-up enforcement: pause-point dismiss missions, spoken phrases, gradual volume, and snooze limits.",
-                "Can auto-open selected 'wake up' apps when dismissed so you start your morning routine."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Alarm cards grouped by day with name, oversized time, live countdown chip, and repeat/vibrate icons.",
-                "A sort control (Time / Name / Closest), a + button to add alarms, and a detailed edit sheet.",
-                "Today-active alarms highlight with primary-container color."
-            ),
-            FeatureInfoSections.tips(
-                "Swipe an alarm row left/right for edit and delete actions.",
-                "Long-press to enter selection mode for bulk deletion (3-lever puzzle).",
-                "Changing an alarm's time or days re-enables it automatically; the master switch in the header gates all alarms."
             )
         )
     )

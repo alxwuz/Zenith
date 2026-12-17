@@ -84,7 +84,6 @@ fun ZenithHeader(
         currentRoute == Screen.GSFlexCustomizer.route ||
         currentRoute == Screen.SystemUsageDebug.route ||
         currentRoute == Screen.OverlayAppearance.route ||
-        currentRoute == Screen.Alarm.route ||
         currentRoute == Screen.Pomodoro.route ||
         currentRoute == Screen.PausePoint.route ||
         currentRoute?.startsWith("pause_point_type") == true ||
@@ -180,7 +179,6 @@ fun ZenithHeader(
                 currentRoute == Screen.GSFlexCustomizer.route -> "GS Flex Designer"
                 currentRoute == Screen.SystemUsageDebug.route -> "System Usage Fetch"
                 currentRoute == Screen.OverlayAppearance.route -> "Overlay Appearance"
-                currentRoute == Screen.Alarm.route -> "Alarm"
                 currentRoute == Screen.Pomodoro.route -> "Pomodoro"
                 currentRoute == Screen.PausePoint.route -> "Pause Point"
         currentRoute == Screen.Profile.route -> "Profile"

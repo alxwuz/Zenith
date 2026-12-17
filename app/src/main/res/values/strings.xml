@@ -69,7 +69,6 @@
     <string name="onboarding_step_focus_list_title">Protection lives here</string>
     <string name="onboarding_step_focus_list_body">A Shield blocks. A Goal rewards. Both appear in this list; tap one to open its app detail.</string>
     <string name="onboarding_step_quick_actions_title">Your shortcuts</string>
-    <string name="onboarding_step_quick_actions_body">Bedtime, Alarm, Stats, and Pomodoro are one tap away. Use the Tune menu to choose which shortcuts you see.</string>
 
     <string name="onboarding_chapter_shield">The Shield</string>
     <string name="onboarding_chapter_shield_sub">Protection is a boundary, not a punishment</string>
@@ -119,8 +118,6 @@
     <string name="onboarding_step_grace_body">Grace Period lifts every restriction for a window you choose, up to two hours a day. Weekly Edit Lock keeps it from becoming permanent.</string>
     <string name="onboarding_step_lockdown_title">Protect future you</string>
     <string name="onboarding_step_lockdown_body">Lockdown blocks editing Shields, Goals, and Schedules during chosen hours. Turning it off takes a deliberate confirmation.</string>
-    <string name="onboarding_step_alarm_title">Wake up, gently</string>
-    <string name="onboarding_step_alarm_body">Alarms support text-to-speech, dismiss missions, gradual volume, and launching a wake-up app.</string>
 
     <string name="onboarding_chapter_mirror">The Mirror</string>
     <string name="onboarding_chapter_mirror_sub">Data turns intention into feedback</string>

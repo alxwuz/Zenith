@@ -46,7 +46,7 @@ class MidnightResetWorker(context: Context, params: WorkerParameters) : Coroutin
                 )
             }
         }
-        val needsService = prefs.alarmMasterEnabled || prefs.bedtimeEnabled ||
+        val needsService = prefs.bedtimeEnabled ||
             prefs.eyeCareEnabled || prefs.usageGlimpseEnabled || prefs.pomodoroEnabled
         if (needsService) {
             com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(

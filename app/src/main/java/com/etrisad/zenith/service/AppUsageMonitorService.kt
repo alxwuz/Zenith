@@ -66,8 +66,10 @@ class AppUsageMonitorService : Service() {
     private val earlyKickHandler = EarlyKickHandler(SharedMonitoringState.earlyKickManager)
     private val usageStatsManager by lazy { getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager }
     private val powerManager by lazy { getSystemService(POWER_SERVICE) as android.os.PowerManager }
-    private val reusableEvent = UsageEvents.Event()
-    private var lastEventQueryTime = 0L
+    private val foregroundTracker = ForegroundAppTracker(
+        isLauncherPackage = { pkg -> isHomeLauncherPackage(pkg) }
+    )
+    private var launcherRecheckJob: kotlinx.coroutines.Job? = null
     @Volatile
     private var lastForegroundApp: String? = null
     private var cachedForegroundApp: String? = null
@@ -157,13 +159,15 @@ class AppUsageMonitorService : Service() {
                     currentSessionPackage = null
                     cachedForegroundApp = null
                     cachedForegroundAppTime = 0L
+                    foregroundTracker.reset()
+                    launcherRecheckJob?.cancel()
                     cancelScreenOffGoalAlarm()
                     try {
                         tryStartForeground(createNotification(), cameraTypeActive)
                     } catch (e: Exception) {
                     }
-                    overlayManager.hideOverlay(force = true) // the eye-care break was reset at screen-off
-                    val currentApp = getForegroundApp()
+                    overlayManager.hideOverlay(recordCooldown = false, force = true) // the eye-care break was reset at screen-off
+                    val currentApp = getForegroundApp(forceFresh = true)
                     if (currentApp != null) {
                         lastForegroundApp = currentApp
                         AppStateHolder.foregroundApp.value = currentApp
@@ -190,9 +194,12 @@ class AppUsageMonitorService : Service() {
                     currentSessionPackage = null
                     monitoringJob?.cancel()
                     foregroundAppJob?.cancel()
+                    launcherRecheckJob?.cancel()
                     monitoringJob = null
                     foregroundAppJob = null
+                    launcherRecheckJob = null
                     monitoringLoopActive = false
+                    foregroundTracker.reset()
                     overlayActionHandler.cancelPendingTimers()
             sessionUsageOverlayManager.destroyAllHUDs()
                     stopEyeCareTimer()
@@ -1139,7 +1146,10 @@ class AppUsageMonitorService : Service() {
             WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                 overlayActionHandler.scheduleWebsiteSessionDismiss("zenith-web:$domain")
             }
-            if (!ZenithService.isServiceRunning) overlayManager.hideOverlay()
+            if (!ZenithService.isServiceRunning) {
+                launcherRecheckJob?.cancel()
+                overlayManager.hideOverlay(recordCooldown = false)
+            }
             sessionUsageOverlayManager.pauseAllSessions()
             currentShieldCache = null
             currentSessionPackage = currentApp
@@ -1154,14 +1164,39 @@ class AppUsageMonitorService : Service() {
             WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                 overlayActionHandler.pauseWebsiteSession("zenith-web:$domain")
             }
-            if (System.currentTimeMillis() - InterceptOverlayManager.lastKickTime >= 500) {
+            val nowMs = System.currentTimeMillis()
+            if (nowMs - InterceptOverlayManager.lastKickTime >= 500) {
                 InterceptOverlayManager.lastKickTime = 0L
                 InterceptOverlayManager.lastKickedPackage = null
             }
-            // With accessibility on, ZenithService hides the overlay itself, after checking which window is
-            // really in front. This signal can be a stale launcher event that arrives just after an app
-            // opened from recents, and hiding here would leave that app uncovered.
-            if (!ZenithService.isServiceRunning) overlayManager.hideOverlay()
+            if (nowMs - InterceptOverlayManager.lastClosedTime >= 500) {
+                InterceptOverlayManager.lastClosedTime = 0L
+                InterceptOverlayManager.lastClosedPackage = null
+            }
+            // With accessibility on, ZenithService decides, after checking which window is really in front.
+            // Without it, wait briefly: holding the gesture bar shows the launcher, and letting go returns to the app.
+            if (!ZenithService.isServiceRunning) {
+                if (currentApp == packageName) {
+                    launcherRecheckJob?.cancel()
+                    overlayManager.hideOverlay(recordCooldown = false)
+                } else {
+                    if (InterceptOverlayManager.isShowing) {
+                        overlayManager.scheduleHideForLauncher(
+                            delayMs = 250L,
+                            shouldStillHide = {
+                                if (!isScreenOn || ZenithService.isServiceRunning) return@scheduleHideForLauncher false
+                                val fresh = getForegroundApp(forceFresh = true)
+                                fresh == null || fresh == packageName || isHomeLauncherPackage(fresh)
+                            },
+                            onStillBlocked = { blockedPkg ->
+                                lastForegroundApp = blockedPkg
+                                AppStateHolder.foregroundApp.value = blockedPkg
+                            }
+                        )
+                    }
+                    scheduleLauncherRecheck()
+                }
+            }
             sessionUsageOverlayManager.pauseAllSessions()
             sessionUsageOverlayManager.updateForegroundApp(currentApp)
             lastForegroundApp?.let { prevPkg ->
@@ -1185,6 +1220,11 @@ class AppUsageMonitorService : Service() {
             cachedTotalUsage = 0L
             lastForegroundApp = currentApp
             return
+        }
+
+        launcherRecheckJob?.cancel()
+        if (!ZenithService.isServiceRunning) {
+            overlayManager.cancelPendingLauncherHide()
         }
 
         if (shouldBypassBlocking(currentApp)) {
@@ -1334,7 +1374,8 @@ class AppUsageMonitorService : Service() {
         }
 
         if (ZenithService.isServiceRunning && !InterceptOverlayManager.isShowing) {
-            val shield = currentShieldCache
+            val shield = currentShieldCache?.takeIf { it.packageName == currentApp }
+                ?: SharedMonitoringState.allShieldsCache[currentApp]
             val isAppPaused = shield != null && isPaused(shield)
             val allowedUntilVal = allowedApps[currentApp]
             if (shield != null && shield.type != FocusType.GOAL && !isAppPaused) {
@@ -1477,7 +1518,8 @@ class AppUsageMonitorService : Service() {
             }
 
             if (allowedUntilVal == null || currentTime > allowedUntilVal) {
-                val sh = currentShieldCache
+                val sh = currentShieldCache?.takeIf { it.packageName == currentApp }
+                    ?: SharedMonitoringState.allShieldsCache[currentApp]
                 val prefs = SharedMonitoringState.currentPreferences
                 val gatewayApplies = SharedMonitoringState.appliesMindfulGateway(
                     currentApp,
@@ -2256,7 +2298,6 @@ class AppUsageMonitorService : Service() {
         lastForegroundApp = null
         cachedForegroundApp = null
         cachedForegroundAppTime = 0L
-        lastEventQueryTime = 0L
         if (SharedMonitoringState.lastKnownPackageUsage.size > 20) SharedMonitoringState.lastKnownPackageUsage.clear()
         val intent = Intent(Intent.ACTION_MAIN)
         intent.addCategory(Intent.CATEGORY_HOME)
@@ -2355,46 +2396,45 @@ class AppUsageMonitorService : Service() {
         )
     }
 
-    private fun getForegroundApp(): String? {
+    private fun isHomeLauncherPackage(pkg: String): Boolean = SharedMonitoringState.isLauncherPackage(pkg)
+
+    private fun scheduleLauncherRecheck() {
+        launcherRecheckJob?.cancel()
+        launcherRecheckJob = serviceScope.launch {
+            for (delayMs in longArrayOf(400L, 650L)) {
+                delay(delayMs)
+                if (!isScreenOn || ZenithService.isServiceRunning || InterceptOverlayManager.isShowing) {
+                    return@launch
+                }
+                val freshApp = getForegroundApp(forceFresh = true) ?: continue
+                if (freshApp != packageName && !isHomeLauncherPackage(freshApp) && !shouldBypassBlocking(freshApp)) {
+                    if (AppStateHolder.foregroundApp.value != freshApp) {
+                        AppStateHolder.foregroundApp.value = freshApp
+                    } else {
+                        handleForegroundChange(freshApp)
+                        if (!InterceptOverlayManager.isShowing) {
+                            val shield = SharedMonitoringState.allShieldsCache[freshApp]
+                            currentShieldCache = shield
+                            checkBlockingInstant(freshApp, shield)
+                        }
+                    }
+                    return@launch
+                }
+            }
+        }
+    }
+
+    private fun getForegroundApp(forceFresh: Boolean = false): String? {
         val time = System.currentTimeMillis()
         val shieldForCached = cachedForegroundApp?.let { SharedMonitoringState.allShieldsCache[it] }
         val cfgPollMs = try { SharedMonitoringState.performanceConfig.monDefault } catch (_: Exception) { 1200L }
         val baseCacheMs = if (shieldForCached != null) 1000L else 2000L
         val cacheMs = baseCacheMs.coerceAtMost(cfgPollMs.coerceAtLeast(300L))
-        if (time - cachedForegroundAppTime < cacheMs && cachedForegroundApp != null) {
+        if (!forceFresh && time - cachedForegroundAppTime < cacheMs && cachedForegroundApp != null) {
             return cachedForegroundApp
         }
 
-        val queryStart = if (lastEventQueryTime == 0L) time - 10000 else lastEventQueryTime
-        val usageEvents = try {
-            usageStatsManager.queryEvents(queryStart, time)
-        } catch (_: Exception) { null }
-
-        var foundPackage: String? = null
-        if (usageEvents != null) {
-            while (usageEvents.hasNextEvent()) {
-                usageEvents.getNextEvent(reusableEvent)
-                if (reusableEvent.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND ||
-                    reusableEvent.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
-
-                    val pkg = reusableEvent.packageName
-                    if (pkg != null) {
-                        val className = reusableEvent.className ?: ""
-                        if (className.contains("Notification", ignoreCase = true) ||
-                            className.contains("Toast", ignoreCase = true) ||
-                            className.contains("Tooltip", ignoreCase = true)) continue
-
-                        foundPackage = pkg
-                    }
-                }
-                lastEventQueryTime = reusableEvent.timeStamp
-            }
-        }
-
-        if (lastEventQueryTime < time) {
-            lastEventQueryTime = time
-        }
-
+        val foundPackage = foregroundTracker.query(usageStatsManager, time)
         val result = foundPackage ?: lastForegroundApp
         cachedForegroundApp = result
         cachedForegroundAppTime = time
@@ -2540,7 +2580,8 @@ class AppUsageMonitorService : Service() {
         serviceInstanceRunning = false
         monitoringLoopActive = false
         try {
-            overlayManager.hideOverlay()
+            launcherRecheckJob?.cancel()
+            overlayManager.hideOverlay(recordCooldown = false)
             overlayManager.destroy()
             sessionUsageOverlayManager.destroy()
         } catch (_: Exception) {}

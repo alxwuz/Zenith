@@ -991,7 +991,11 @@ fun MainScreen(
                                                 checked = preferences.reelsShieldEnabled,
                                                 onCheckedChange = {
                                                     scope.launch {
-                                                        userPreferencesRepository.setReelsShieldEnabled(!preferences.reelsShieldEnabled)
+                                                        val newEnabled = !preferences.reelsShieldEnabled
+                                                        userPreferencesRepository.setReelsShieldEnabled(newEnabled)
+                                                        if (newEnabled) {
+                                                            com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(context, fromForeground = true)
+                                                        }
                                                     }
                                                 }
                                             )

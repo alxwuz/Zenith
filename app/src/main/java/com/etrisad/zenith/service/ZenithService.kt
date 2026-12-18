@@ -129,7 +129,10 @@ class ZenithService : AccessibilityService() {
             try {
                 val prefs = preferencesRepository.userPreferencesFlow.first()
                 SharedMonitoringState.currentPreferences = prefs
+                reelsTrackingWanted = prefs.reelsShieldEnabled && !prefs.accessibilityLimitedMode
+                reelsShield.updatePreferences(prefs)
                 redirectShield.updatePreferences(prefs)
+                applyAccessibilityServiceInfo(prefs.accessibilityLimitedMode)
                 SharedMonitoringState.performanceLevel = prefs.performanceLevel
                 val initCfg = prefs.buildPerformanceConfig()
                 SharedMonitoringState.performanceConfig = initCfg
@@ -509,6 +512,7 @@ class ZenithService : AccessibilityService() {
         }
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            reelsShield.handleScriptEvent(event)
             handleWindowStateChanged(packageName, event)
         } else if (event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
             if (packageName == lastForegroundApp) {

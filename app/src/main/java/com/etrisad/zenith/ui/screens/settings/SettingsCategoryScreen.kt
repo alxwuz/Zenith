@@ -464,7 +464,11 @@ fun SettingsCategoryScreen(
                         },
                         onUpdateAppScreenTime = { pkg, time ->
                             coroutineScope.launch {
-                                val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                                val todayStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+                                    dayStartHour = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartHour,
+                                    dayStartMinute = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartMinute
+                                )
+                                com.etrisad.zenith.util.ScreenUsageHelper.setDevUsageOverride(todayStr, pkg, time)
                                 app.shieldRepository.insertDailyUsage(com.etrisad.zenith.data.local.entity.DailyUsageEntity(packageName = pkg, date = todayStr, usageTimeMillis = time))
                             }
                         },

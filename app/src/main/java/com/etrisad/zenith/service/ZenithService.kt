@@ -43,7 +43,11 @@ class ZenithService : AccessibilityService() {
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(Dispatchers.IO + serviceJob)
-    private val packageChangeFlow = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    private val packageChangeFlow = MutableSharedFlow<String>(
+        replay = 0,
+        extraBufferCapacity = 8,
+        onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST
+    )
     private lateinit var shieldRepository: ShieldRepository
     private lateinit var preferencesRepository: UserPreferencesRepository
     private lateinit var overlayManager: InterceptOverlayManager
@@ -80,6 +84,11 @@ class ZenithService : AccessibilityService() {
     private var deferredRecheckJob: kotlinx.coroutines.Job? = null
     private var bypassCheckRunnable: Runnable? = null
     private var bypassRecheckAttempts = 0
+    private var postCloseRecheckJob: kotlinx.coroutines.Job? = null
+    private val foregroundTracker = ForegroundAppTracker(
+        isLauncherPackage = { pkg -> isHomeLauncherPackage(pkg) },
+        isIgnoredPackage = { pkg -> pkg == packageName }
+    )
     private val websiteUrlTracker = WebsiteUrlTracker(this)
     private val websiteBlocker = WebsiteBlocker()
     private val redirectShield = RedirectShieldController()
@@ -129,7 +138,10 @@ class ZenithService : AccessibilityService() {
             try {
                 val prefs = preferencesRepository.userPreferencesFlow.first()
                 SharedMonitoringState.currentPreferences = prefs
+                reelsTrackingWanted = prefs.reelsShieldEnabled && !prefs.accessibilityLimitedMode
+                reelsShield.updatePreferences(prefs)
                 redirectShield.updatePreferences(prefs)
+                applyAccessibilityServiceInfo(prefs.accessibilityLimitedMode)
                 SharedMonitoringState.performanceLevel = prefs.performanceLevel
                 val initCfg = prefs.buildPerformanceConfig()
                 SharedMonitoringState.performanceConfig = initCfg
@@ -395,6 +407,7 @@ class ZenithService : AccessibilityService() {
             while (true) {
                 if (!AppStateHolder.isScreenOn.value) {
                     reelsShield.onScreenOff()
+                    foregroundTracker.reset()
                     delay(30_000L)
                     continue
                 }
@@ -403,12 +416,12 @@ class ZenithService : AccessibilityService() {
                 } catch (_: Exception) { 2_500L }
                 delay(cfgDelay.coerceIn(2_500L, 15_000L))
                 try {
-                    val realPkg = queryCurrentForegroundApp()
+                    val realPkg = resolveCurrentForegroundApp()
                     if (realPkg != null && SharedMonitoringState.isPrivatePackage(realPkg)) {
                         lastForegroundApp = realPkg
                         AppStateHolder.foregroundApp.value = realPkg
                         sessionUsageOverlayManager.pauseAllSessions()
-                        overlayManager.hideOverlay()
+                        overlayManager.hideOverlay(recordCooldown = false)
                         continue
                     }
                     if (realPkg != null && realPkg != lastForegroundApp && !InterceptOverlayManager.isSystemUiPackage(realPkg) && !isKeyboardApp(realPkg)) {
@@ -427,11 +440,22 @@ class ZenithService : AccessibilityService() {
                                 sessionUsageOverlayManager.pauseAllSessions()
                             }
                             sessionUsageOverlayManager.updateForegroundApp(currentPkg)
+                            if (!InterceptOverlayManager.isShowing &&
+                                WebsiteRepository.isKnownBrowser(currentPkg) &&
+                                WebsiteStateHolder.currentWebsiteDomain.value != null
+                            ) {
+                                try {
+                                    checkBlockingInstant(currentPkg, null)
+                                } catch (_: Exception) {}
+                            }
                         } else if (!InterceptOverlayManager.isShowing) {
                             OverlayLogBuffer.d("Monitor", "Session check for: $currentPkg (stale may cause duplicate)")
+                            val shield = currentShieldCache?.takeIf { it.packageName == currentPkg }
+                                ?: SharedMonitoringState.allShieldsCache[currentPkg]
+                            currentShieldCache = shield
                             sessionUsageOverlayManager.ensureSessionHUDActive(currentPkg)
                             try {
-                                checkAndHandleSessionExpiry(currentPkg, currentShieldCache)
+                                checkAndHandleSessionExpiry(currentPkg, shield)
                                 enforceShieldIfBypassed(currentPkg)
                             } catch (_: Exception) {}
                         }
@@ -509,6 +533,7 @@ class ZenithService : AccessibilityService() {
         }
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            reelsShield.handleScriptEvent(event)
             handleWindowStateChanged(packageName, event)
         } else if (event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
             if (packageName == lastForegroundApp) {
@@ -543,7 +568,7 @@ class ZenithService : AccessibilityService() {
         )
 
         val lastPkgTime = lastA11yPackageTime[packageName] ?: 0L
-        if (now - lastPkgTime < 150) return
+        if (packageName == lastForegroundApp && now - lastPkgTime < 150) return
         if (lastA11yPackageTime.size > 500) lastA11yPackageTime.clear()
         lastA11yPackageTime[packageName] = now
 
@@ -553,6 +578,7 @@ class ZenithService : AccessibilityService() {
         }
         AppStateHolder.foregroundApp.value = packageName
 
+        val isLauncher = isHomeLauncherPackage(packageName)
         if (!SharedMonitoringState.accessibilityLimitedMode &&
             com.etrisad.zenith.data.website.WebsiteRepository.isKnownBrowser(packageName)
         ) {
@@ -568,29 +594,39 @@ class ZenithService : AccessibilityService() {
             }
             startUrlPolling(packageName)
         } else {
-            val isLauncher = SharedMonitoringState.isLauncherPackage(packageName)
             if (isLauncher) {
                 val domain = WebsiteStateHolder.currentWebsiteDomain.value
                 if (domain != null) {
                     overlayActionHandler.pauseWebsiteSession("zenith-web:$domain")
-                } else {
+                    setCurrentWebsiteDomain(null)
                 }
                 sessionUsageOverlayManager.pauseAllSessions()
                 sessionUsageOverlayManager.updateForegroundApp(packageName, force = true)
             } else {
                 val isSystemUI = InterceptOverlayManager.isSystemUiPackage(packageName)
-                if (!isSystemUI) {
+                if (!isSystemUI && !isKeyboardApp(packageName) && packageName != this.packageName) {
                     WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                         overlayActionHandler.scheduleWebsiteSessionDismiss("zenith-web:$domain")
                     }
+                    setCurrentWebsiteDomain(null)
                 }
                 sessionUsageOverlayManager.updateForegroundApp(packageName)
             }
             stopUrlPolling()
         }
 
+        if (!isLauncher && !InterceptOverlayManager.isSystemUiPackage(packageName) && !isKeyboardApp(packageName)) {
+            overlayManager.cancelPendingLauncherHide()
+        }
+
         serviceScope.launch(Dispatchers.Main) {
-            overlayManager.checkAndHide(packageName)
+            // A launcher window may be a held or cancelled gesture; handlePackageChange confirms before hiding.
+            if (!isLauncher) {
+                overlayManager.checkAndHide(
+                    newPackage = packageName,
+                    isTargetStillVisible = { target -> isTargetCurrentlyVisibleOnMain(target) }
+                )
+            }
             packageChangeFlow.tryEmit(packageName)
         }
     }
@@ -628,8 +664,10 @@ class ZenithService : AccessibilityService() {
             val pollStart = System.currentTimeMillis()
             val maxPollMs = 10 * 60 * 1000L
             try {
+                var consecutiveNullCount = 0
                 val firstDomain = websiteUrlTracker.extractFromActiveWindow(browserPackage)
                 if (firstDomain != null) {
+                    consecutiveNullCount = 0
                     withContext(Dispatchers.Main) {
                         setCurrentWebsiteDomain(firstDomain)
                         packageChangeFlow.tryEmit(browserPackage)
@@ -637,23 +675,44 @@ class ZenithService : AccessibilityService() {
                 }
                 repeat(30) {
                     delay(100)
+                    if (lastForegroundApp != browserPackage) return@launch
                     val d = websiteUrlTracker.extractFromActiveWindow(browserPackage)
-                    if (d != null && d != WebsiteStateHolder.currentWebsiteDomain.value) {
-                        withContext(Dispatchers.Main) {
-                            setCurrentWebsiteDomain(d)
-                            packageChangeFlow.tryEmit(browserPackage)
+                    if (d != null) {
+                        consecutiveNullCount = 0
+                        if (d != WebsiteStateHolder.currentWebsiteDomain.value) {
+                            withContext(Dispatchers.Main) {
+                                setCurrentWebsiteDomain(d)
+                                packageChangeFlow.tryEmit(browserPackage)
+                            }
+                        }
+                    } else if (!InterceptOverlayManager.isShowing && WebsiteStateHolder.currentWebsiteDomain.value != null) {
+                        consecutiveNullCount++
+                        if (consecutiveNullCount >= 3) {
+                            withContext(Dispatchers.Main) {
+                                setCurrentWebsiteDomain(null)
+                            }
                         }
                     }
                 }
                 var noSiteReadings = 0
                 while (System.currentTimeMillis() - pollStart < maxPollMs) {
                     delay(2000)
-                    if (!AppStateHolder.isScreenOn.value) break
+                    if (!AppStateHolder.isScreenOn.value || lastForegroundApp != browserPackage) break
                     val d = websiteUrlTracker.extractFromActiveWindow(browserPackage)
-                    if (d != null && d != WebsiteStateHolder.currentWebsiteDomain.value) {
-                        withContext(Dispatchers.Main) {
-                            setCurrentWebsiteDomain(d)
-                            packageChangeFlow.tryEmit(browserPackage)
+                    if (d != null) {
+                        consecutiveNullCount = 0
+                        if (d != WebsiteStateHolder.currentWebsiteDomain.value) {
+                            withContext(Dispatchers.Main) {
+                                setCurrentWebsiteDomain(d)
+                                packageChangeFlow.tryEmit(browserPackage)
+                            }
+                        }
+                    } else if (!InterceptOverlayManager.isShowing && WebsiteStateHolder.currentWebsiteDomain.value != null) {
+                        consecutiveNullCount++
+                        if (consecutiveNullCount >= 2) {
+                            withContext(Dispatchers.Main) {
+                                setCurrentWebsiteDomain(null)
+                            }
                         }
                     }
                     noSiteReadings = if (d == null &&
@@ -679,10 +738,6 @@ class ZenithService : AccessibilityService() {
     private fun setCurrentWebsiteDomain(domain: String?) {
         val oldDomain = WebsiteStateHolder.currentWebsiteDomain.value
         if (oldDomain != null && oldDomain != domain) {
-            val currentPkg = lastForegroundApp
-            if (domain == null && currentPkg != null && com.etrisad.zenith.data.website.WebsiteRepository.isKnownBrowser(currentPkg)) {
-                return
-            }
             overlayActionHandler.scheduleWebsiteSessionDismiss("zenith-web:$oldDomain")
             overlayActionHandler.restoreBrowserFromWebsite()
         }
@@ -929,6 +984,7 @@ class ZenithService : AccessibilityService() {
             }
         }
         if (SharedMonitoringState.isPrivatePackage(currentApp)) return
+        val visiblePkgs = getVisibleApplicationPackages()
         val actualPkg = if (SharedMonitoringState.accessibilityLimitedMode) {
             null
         } else {
@@ -936,9 +992,22 @@ class ZenithService : AccessibilityService() {
                 rootInActiveWindow?.packageName?.toString()
             }
         }
-        if (actualPkg != null && actualPkg != currentApp && actualPkg != packageName && 
-            !InterceptOverlayManager.isSystemUiPackage(actualPkg) && !isKeyboardApp(actualPkg)) {
-            OverlayLogBuffer.d("Zenith_HPC", "EARLY RETURN: pkg mismatch (actual=$actualPkg, current=$currentApp)")
+        val currentVisibleAsBlocked = currentApp in visiblePkgs && isBlockingCandidate(currentApp)
+        if (!currentVisibleAsBlocked &&
+            actualPkg != null && actualPkg != currentApp && actualPkg != packageName &&
+            !InterceptOverlayManager.isSystemUiPackage(actualPkg) && !isKeyboardApp(actualPkg)
+        ) {
+            val resolvedPkg = MultiWindowPackageResolver.selectBlockingCandidate(
+                focusedPackage = actualPkg,
+                visiblePackages = visiblePkgs,
+                isBlockingCandidate = ::isBlockingCandidate
+            ) ?: actualPkg
+            OverlayLogBuffer.d("Zenith_HPC", "EARLY RETURN: pkg mismatch (actual=$actualPkg, resolved=$resolvedPkg, current=$currentApp)")
+            lastForegroundApp = resolvedPkg
+            AppStateHolder.foregroundApp.value = resolvedPkg
+            if (!InterceptOverlayManager.isShowing && !shouldBypassBlocking(resolvedPkg)) {
+                packageChangeFlow.tryEmit(resolvedPkg)
+            }
             return
         }
         if (com.etrisad.zenith.data.website.WebsiteRepository.isKnownBrowser(currentApp) &&
@@ -960,12 +1029,36 @@ class ZenithService : AccessibilityService() {
                 return
             }
 
-            val isLauncher = SharedMonitoringState.isLauncherPackage(currentApp)
+            val multiWindowBlocked = MultiWindowPackageResolver.selectBlockingCandidate(
+                focusedPackage = null,
+                visiblePackages = visiblePkgs,
+                isBlockingCandidate = ::isBlockingCandidate
+            )
+            if (multiWindowBlocked != null && multiWindowBlocked != currentApp && !shouldBypassBlocking(multiWindowBlocked)) {
+                OverlayLogBuffer.d("Zenith_HPC", "Multi-window blocked app still visible alongside $currentApp: $multiWindowBlocked")
+                bypassCheckRunnable?.let { mainHandler.removeCallbacks(it) }
+                overlayManager.cancelPendingLauncherHide()
+                lastForegroundApp = multiWindowBlocked
+                AppStateHolder.foregroundApp.value = multiWindowBlocked
+                val multiShield = SharedMonitoringState.allShieldsCache[multiWindowBlocked]
+                currentShieldCache = multiShield
+                sessionUsageOverlayManager.ensureSessionHUDActive(multiWindowBlocked)
+                checkAndHandleSessionExpiry(multiWindowBlocked, multiShield)
+                checkBlockingInstant(multiWindowBlocked, multiShield)
+                return
+            }
+
+            val isLauncher = isHomeLauncherPackage(currentApp)
 
             if (isLauncher || currentApp == packageName) {
-                if (System.currentTimeMillis() - InterceptOverlayManager.lastKickTime >= 500) {
+                val nowMs = System.currentTimeMillis()
+                if (nowMs - InterceptOverlayManager.lastKickTime >= 500) {
                     InterceptOverlayManager.lastKickTime = 0L
                     InterceptOverlayManager.lastKickedPackage = null
+                }
+                if (nowMs - InterceptOverlayManager.lastClosedTime >= 500) {
+                    InterceptOverlayManager.lastClosedTime = 0L
+                    InterceptOverlayManager.lastClosedPackage = null
                 }
                 if (isLauncher) {
                     sessionUsageOverlayManager.pauseAllSessions()
@@ -986,10 +1079,39 @@ class ZenithService : AccessibilityService() {
             if (SharedMonitoringState.isFinancialApp(currentApp)) {
                 sessionUsageOverlayManager.removeAllHUDViews()
             }
-            serviceScope.launch(Dispatchers.Main) {
-                overlayManager.hideOverlay()
+            if (WebsiteRepository.isKnownBrowser(currentApp)) {
+                val activeDomain = WebsiteStateHolder.currentWebsiteDomain.value
+                if (activeDomain != null) {
+                    lastForegroundApp = currentApp
+                    checkBlockingInstant(currentApp, null)
+                    if (InterceptOverlayManager.isShowing) {
+                        return
+                    }
+                }
             }
             val bypassedPkg = currentApp
+            if (isLauncher) {
+                // Holding the gesture bar shows the launcher without leaving the app: hide only once that is confirmed.
+                if (InterceptOverlayManager.isShowing) {
+                    overlayManager.scheduleHideForLauncher(
+                        delayMs = 250L,
+                        shouldStillHide = { isStillOnLauncher(bypassedPkg) },
+                        onStillBlocked = { blockedPkg ->
+                            lastForegroundApp = blockedPkg
+                            AppStateHolder.foregroundApp.value = blockedPkg
+                        }
+                    )
+                }
+            } else {
+                serviceScope.launch(Dispatchers.Main) {
+                    // A website overlay covers its browser, which is otherwise a bypassed app.
+                    val activeOverlayPkg = InterceptOverlayManager.currentPackage
+                    val isWebsiteOverlayForThisBrowser = WebsiteRepository.isKnownBrowser(bypassedPkg) &&
+                        activeOverlayPkg != null && WebsiteRepository.isWebsitePackageName(activeOverlayPkg) &&
+                        WebsiteStateHolder.currentWebsiteDomain.value != null
+                    if (!isWebsiteOverlayForThisBrowser) overlayManager.hideOverlay()
+                }
+            }
             bypassCheckRunnable?.let { mainHandler.removeCallbacks(it) }
             bypassRecheckAttempts = 0
             bypassCheckRunnable = Runnable {
@@ -1032,6 +1154,7 @@ class ZenithService : AccessibilityService() {
             return
         }
 
+        overlayManager.cancelPendingLauncherHide()
         OverlayLogBuffer.d("Zenith_HPC", "Non-bypass: $currentApp -> checking blocking")
         lastForegroundApp = currentApp
 
@@ -1106,11 +1229,15 @@ class ZenithService : AccessibilityService() {
                     }
                 } else if (!InterceptOverlayManager.isShowing) {
                     sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
-                    checkIfAppIsShielded(currentPkg)
+                    if (!checkSchedules(currentPkg)) {
+                        checkIfAppIsShielded(currentPkg)
+                    }
                 }
             } else if (!InterceptOverlayManager.isShowing) {
                 sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
-                checkIfAppIsShielded(currentPkg)
+                if (!checkSchedules(currentPkg)) {
+                    checkIfAppIsShielded(currentPkg)
+                }
             }
         } else {
             val s = shield ?: SharedMonitoringState.allShieldsCache[currentPkg]
@@ -1131,11 +1258,30 @@ class ZenithService : AccessibilityService() {
                                     sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
                                 } else if (!InterceptOverlayManager.isShowing) {
                                     sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
-                                    checkIfAppIsShielded(currentPkg)
+                                    if (!checkSchedules(currentPkg)) {
+                                        checkIfAppIsShielded(currentPkg)
+                                    }
                                 }
                             } else if (!InterceptOverlayManager.isShowing) {
-                                checkIfAppIsShielded(currentPkg)
+                                if (!checkSchedules(currentPkg)) {
+                                    checkIfAppIsShielded(currentPkg)
+                                }
                             }
+                        }
+                    }
+                }
+            } else if (s == null) {
+                val prefs = SharedMonitoringState.currentPreferences
+                if (prefs != null && SharedMonitoringState.appliesMindfulGateway(
+                        currentPkg,
+                        prefs.mindfulGatewayEnabled,
+                        shouldBypassBlocking(currentPkg)
+                    )
+                ) {
+                    val allowedUntil = allowedApps[currentPkg]
+                    if ((allowedUntil == null || allowedUntil == 0L || currentTime > allowedUntil) && !InterceptOverlayManager.isShowing) {
+                        if (!checkSchedules(currentPkg)) {
+                            checkIfAppIsShielded(currentPkg)
                         }
                     }
                 }
@@ -1144,42 +1290,47 @@ class ZenithService : AccessibilityService() {
     }
 
     private suspend fun checkBlockingInstant(currentApp: String, shield: ShieldEntity?) {
-        if (shouldBypassBlocking(currentApp)) return
+        val wd = WebsiteStateHolder.currentWebsiteDomain.value
+        val isBrowserWithDomain = wd != null && WebsiteRepository.isKnownBrowser(currentApp)
+        val appBypassed = shouldBypassBlocking(currentApp)
+        if (appBypassed && !isBrowserWithDomain) return
 
         val currentTime = System.currentTimeMillis()
         val isAppPaused = shield != null && isPaused(shield)
-        val wd = WebsiteStateHolder.currentWebsiteDomain.value
-        if (wd != null && WebsiteRepository.isKnownBrowser(currentApp) && !isOverlayCheckInProgress) {
+        val allowedUntil = allowedApps[currentApp] ?: 0L
+        val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive || (SharedMonitoringState.isWindDownActive && (SharedMonitoringState.currentPreferences?.bedtimeWindDownEnabled == true))
+        val shouldCheckAppSchedules = !appBypassed && ((isBedtimeBlocking && currentApp !in SharedMonitoringState.bedtimeWhitelistedPackages) || SharedMonitoringState.isPomodoroActive || currentTime > allowedUntil)
+
+        // Group/scheduled blocking always takes priority over individual app blocking
+        var isScheduled = false
+        if (shouldCheckAppSchedules && !isOverlayCheckInProgress && (isBrowserWithDomain || !InterceptOverlayManager.isShowing || !InterceptOverlayManager.isScheduleOverlayShowing)) {
+            isScheduled = checkSchedules(currentApp)
+            if (isScheduled) return
+        }
+
+        if (isBrowserWithDomain && wd != null && !isOverlayCheckInProgress) {
             val websitePkg = "zenith-web:$wd"
-            val websiteGrant = allowedApps[websitePkg]
+            isScheduled = checkSchedules(websitePkg)
+            if (isScheduled) return
+
+            val matchedWebsiteGrantKey = WebsiteRepository.findMatchingWebsitePackage(websitePkg, allowedApps.keys)
+            val websiteGrant = matchedWebsiteGrantKey?.let { allowedApps[it] }
             val hasActiveGrant = websiteGrant != null && System.currentTimeMillis() < websiteGrant
             if (!hasActiveGrant) {
                 checkIfAppIsShielded(currentApp)
             }
         }
 
-        if (!isAppPaused) {
-            val allowedUntil = allowedApps[currentApp] ?: 0L
-            val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive || (SharedMonitoringState.isWindDownActive && (SharedMonitoringState.currentPreferences?.bedtimeWindDownEnabled == true))
-            val shouldCheckSchedules = (isBedtimeBlocking && currentApp !in SharedMonitoringState.bedtimeWhitelistedPackages) || SharedMonitoringState.isPomodoroActive || currentTime > allowedUntil
-
-            if (shouldCheckSchedules && !isOverlayCheckInProgress) {
-                val websiteDomain = WebsiteStateHolder.currentWebsiteDomain.value
-                val isBrowserWithDomain = WebsiteRepository.isKnownBrowser(currentApp) && websiteDomain != null
-                if (isBrowserWithDomain || !InterceptOverlayManager.isShowing) {
-                    var isScheduled = checkSchedules(currentApp)
-                    if (!isScheduled && isBrowserWithDomain && websiteDomain != null) {
-                        isScheduled = checkSchedules("zenith-web:$websiteDomain")
-                    }
-                    val prefs = SharedMonitoringState.currentPreferences ?: return
-                    val gatewayApplies = SharedMonitoringState.appliesMindfulGateway(
-                        currentApp,
-                        prefs.mindfulGatewayEnabled,
-                        shouldBypassBlocking(currentApp)
-                    )
-                    if (!isScheduled && (shield != null || isBrowserWithDomain || gatewayApplies) && currentTime > allowedUntil) {
-                        checkIfAppIsShielded(currentApp)
-                    }
+        if (!appBypassed && !isAppPaused && shouldCheckAppSchedules && !isOverlayCheckInProgress) {
+            if (isBrowserWithDomain || !InterceptOverlayManager.isShowing) {
+                val prefs = SharedMonitoringState.currentPreferences ?: return
+                val gatewayApplies = SharedMonitoringState.appliesMindfulGateway(
+                    currentApp,
+                    prefs.mindfulGatewayEnabled,
+                    shouldBypassBlocking(currentApp)
+                )
+                if (!isScheduled && (shield != null || isBrowserWithDomain || gatewayApplies) && currentTime > allowedUntil) {
+                    checkIfAppIsShielded(currentApp)
                 }
             }
         }
@@ -1346,10 +1497,10 @@ class ZenithService : AccessibilityService() {
         }
         isOverlayCheckInProgress = true
         try {
-            val exemptFromBlocking = SharedMonitoringState.isBlockingExempt(targetPackageName)
-            if (exemptFromBlocking && !SharedMonitoringState.isBlacklistMode) return
-
             val isBrowser = WebsiteRepository.isKnownBrowser(targetPackageName)
+            val exemptFromBlocking = SharedMonitoringState.isBlockingExempt(targetPackageName)
+            if (exemptFromBlocking && !SharedMonitoringState.isBlacklistMode && !isBrowser) return
+
             var websiteDomain: String? = WebsiteStateHolder.currentWebsiteDomain.value
             if (isBrowser && websiteDomain == null) {
                 for (i in 1..3) {
@@ -1369,10 +1520,15 @@ class ZenithService : AccessibilityService() {
             }
 
             if (targetPackageName != lastForegroundApp) {
-                val actualPkg = withContext(Dispatchers.Main) {
-                    rootInActiveWindow?.packageName?.toString()
+                val visiblePkgs = getVisibleApplicationPackages()
+                val actualPkg = if (SharedMonitoringState.accessibilityLimitedMode) {
+                    null
+                } else {
+                    withContext(Dispatchers.Main) {
+                        rootInActiveWindow?.packageName?.toString()
+                    }
                 }
-                if (targetPackageName != actualPkg) return
+                if (targetPackageName != actualPkg && targetPackageName !in visiblePkgs) return
             }
 
             val isWebsite = isBrowser && websiteDomain != null
@@ -1389,6 +1545,11 @@ class ZenithService : AccessibilityService() {
                 // must be blocked again instead of slipping through.
                 scheduleDeferredShieldRecheck(targetPackageName, suppressedForMs)
                 return
+            }
+            // A shield on a domain also covers its subdomains (m.site.com, old.site.com).
+            if (isWebsite) {
+                WebsiteRepository.findMatchingWebsitePackage(actualTargetPackage, SharedMonitoringState.allShieldsCache.keys)
+                        ?.let { actualTargetPackage = it }
             }
             val prefs = SharedMonitoringState.currentPreferences ?: return
             val target = ShieldEnforcementPolicy.resolveTarget(
@@ -1597,30 +1758,196 @@ class ZenithService : AccessibilityService() {
         return SharedMonitoringState.dailyUsageCache[packageName] ?: 0L
     }
 
-    private fun queryCurrentForegroundApp(): String? {
-        val currentTime = System.currentTimeMillis()
-        val queryStart = currentTime - 5000
-        val usageEvents = try {
-            usageStatsManager.queryEvents(queryStart, currentTime)
-        } catch (_: Exception) { null } ?: return null
+    private fun isHomeLauncherPackage(pkg: String): Boolean = SharedMonitoringState.isLauncherPackage(pkg)
 
-        var foundPackage: String? = null
-        val event = UsageEvents.Event()
-        while (usageEvents.hasNextEvent()) {
-            usageEvents.getNextEvent(event)
-            if (event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND ||
-                event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
-                val pkg = event.packageName
-                if (pkg != null && pkg != packageName) {
-                    val className = event.className ?: ""
-                    if (className.contains("Toast", ignoreCase = true) ||
-                        className.contains("Notification", ignoreCase = true) ||
-                        className.contains("Tooltip", ignoreCase = true)) continue
-                    foundPackage = pkg
+    private suspend fun isStillOnLauncher(expectedLauncher: String): Boolean {
+        if (!AppStateHolder.isScreenOn.value) return false
+        val current = resolveCurrentForegroundApp()
+        if (current != null) {
+            return current == expectedLauncher || isHomeLauncherPackage(current) || current == packageName
+        }
+        return lastForegroundApp == expectedLauncher || (lastForegroundApp?.let(::isHomeLauncherPackage) == true)
+    }
+
+    private fun getVisibleApplicationPackagesOnMain(): List<String> {
+        if (SharedMonitoringState.accessibilityLimitedMode) return emptyList()
+        val allWindows = try {
+            this.windows
+        } catch (_: Exception) {
+            null
+        } ?: return emptyList()
+
+        val rect = android.graphics.Rect()
+        val entries = ArrayList<Pair<Int, String>>(allWindows.size)
+        for (window in allWindows) {
+            if (window.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            try {
+                window.getBoundsInScreen(rect)
+                if (rect.isEmpty || rect.width() <= 0 || rect.height() <= 0) continue
+            } catch (_: Exception) {
+                continue
+            }
+            val root = try {
+                window.root
+            } catch (_: Exception) {
+                null
+            } ?: continue
+            val pkg = try {
+                root.packageName?.toString()
+            } finally {
+                try {
+                    @Suppress("DEPRECATION")
+                    root.recycle()
+                } catch (_: Exception) {}
+            }
+            if (pkg.isNullOrEmpty() || pkg == packageName ||
+                InterceptOverlayManager.isSystemUiPackage(pkg) || isKeyboardApp(pkg)
+            ) {
+                continue
+            }
+            val priority = (if (window.isFocused || window.isActive) 1_000_000 else 0) + window.layer
+            entries.add(priority to pkg)
+        }
+        entries.sortByDescending { it.first }
+        val result = LinkedHashSet<String>(entries.size)
+        for ((_, pkg) in entries) {
+            result.add(pkg)
+        }
+        return result.toList()
+    }
+
+    private suspend fun getVisibleApplicationPackages(): List<String> {
+        if (SharedMonitoringState.accessibilityLimitedMode) return emptyList()
+        return withContext(Dispatchers.Main) {
+            getVisibleApplicationPackagesOnMain()
+        }
+    }
+
+    private fun isTargetCurrentlyVisibleOnMain(targetPackage: String): Boolean {
+        val visiblePkgs = getVisibleApplicationPackagesOnMain()
+        val fallbackPkgs = if (visiblePkgs.isEmpty()) foregroundTracker.activePackages() else visiblePkgs
+        return MultiWindowPackageResolver.isTargetStillVisible(
+            targetPackage = targetPackage,
+            visiblePackages = fallbackPkgs,
+            lastBrowserPackage = WebsiteStateHolder.lastBrowserPackage
+        )
+    }
+
+    private fun isWebsiteBlockedCandidate(webPkg: String, now: Long, today: Int, minuteOfDay: Int): Boolean {
+        val matchedGrant = WebsiteRepository.findMatchingWebsitePackage(webPkg, allowedApps.keys)
+        if (matchedGrant != null && now < (allowedApps[matchedGrant] ?: 0L)) return false
+        if (MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
+                packageName = webPkg,
+                schedules = SharedMonitoringState.parsedSchedulesCache,
+                dayOfWeek = today,
+                minuteOfDay = minuteOfDay
+            )
+        ) {
+            return true
+        }
+        val matchedShieldKey = WebsiteRepository.findMatchingWebsitePackage(webPkg, SharedMonitoringState.allShieldsCache.keys)
+        val shield = matchedShieldKey?.let { SharedMonitoringState.allShieldsCache[it] }
+        if (shield != null && !isPaused(shield) && today in shield.activeDays) {
+            if (shield.type == FocusType.GOAL) {
+                return shield.isGoalOverlayEnabled && !SharedMonitoringState.notifiedGoals.contains(matchedShieldKey)
+            }
+            return true
+        }
+        return false
+    }
+
+    private fun isBlockingCandidate(pkg: String): Boolean {
+        if (pkg.isEmpty() || pkg == packageName) return false
+        val now = System.currentTimeMillis()
+        val today: Int
+        val minuteOfDay: Int
+        java.util.Calendar.getInstance().apply { timeInMillis = now }.let { cal ->
+            today = cal.get(java.util.Calendar.DAY_OF_WEEK)
+            minuteOfDay = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+        }
+        val wd = WebsiteStateHolder.currentWebsiteDomain.value
+        val isBrowserWithDomain = wd != null && WebsiteRepository.isKnownBrowser(pkg)
+        if (isBrowserWithDomain && wd != null && isWebsiteBlockedCandidate("zenith-web:$wd", now, today, minuteOfDay)) {
+            return true
+        }
+        if (shouldBypassBlocking(pkg)) return false
+        val allowedUntil = allowedApps[pkg] ?: 0L
+        val prefs = SharedMonitoringState.currentPreferences
+
+        val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive ||
+            (SharedMonitoringState.isWindDownActive && prefs?.bedtimeWindDownEnabled == true)
+        if (isBedtimeBlocking && pkg !in SharedMonitoringState.bedtimeWhitelistedPackages) return true
+
+        if (SharedMonitoringState.isPomodoroActive &&
+            !SharedMonitoringState.isPomodoroBreakActive &&
+            !SharedMonitoringState.isPomodoroPaused
+        ) {
+            val allowedInPomodoro = pkg in SharedMonitoringState.pomodoroAllowedPackages &&
+                !SharedMonitoringState.pomodoroBlockAllowedApps
+            if (!allowedInPomodoro) return true
+        }
+
+        if (now < allowedUntil) return false
+
+        if (MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
+                packageName = pkg,
+                schedules = SharedMonitoringState.parsedSchedulesCache,
+                dayOfWeek = today,
+                minuteOfDay = minuteOfDay
+            )
+        ) {
+            return true
+        }
+
+        val shield = SharedMonitoringState.allShieldsCache[pkg]
+        if (shield != null && !isPaused(shield) && today in shield.activeDays) {
+            if (shield.type == FocusType.GOAL) {
+                if (shield.isGoalOverlayEnabled && !SharedMonitoringState.notifiedGoals.contains(pkg)) {
+                    return true
                 }
+            } else {
+                return true
             }
         }
-        return foundPackage
+
+        if (prefs != null && SharedMonitoringState.appliesMindfulGateway(pkg, prefs.mindfulGatewayEnabled, false)) {
+            return true
+        }
+
+        return false
+    }
+
+    private suspend fun resolveCurrentForegroundApp(): String? {
+        val a11yVisible = getVisibleApplicationPackages()
+        val a11yPkg = if (SharedMonitoringState.accessibilityLimitedMode) {
+            null
+        } else {
+            withContext(Dispatchers.Main) {
+                rootInActiveWindow?.packageName?.toString()
+            }
+        }
+        val trackedActive = foregroundTracker.queryActivePackages(usageStatsManager)
+        val trackedPkg = trackedActive.firstOrNull()
+        val focused = if (a11yPkg != null && a11yPkg != packageName &&
+            !InterceptOverlayManager.isSystemUiPackage(a11yPkg) && !isKeyboardApp(a11yPkg)
+        ) {
+            a11yPkg
+        } else {
+            trackedPkg
+        }
+        val combinedVisible = LinkedHashSet<String>(a11yVisible.size + trackedActive.size).apply {
+            addAll(a11yVisible)
+            addAll(trackedActive)
+        }.toList()
+        return MultiWindowPackageResolver.selectBlockingCandidate(
+            focusedPackage = focused,
+            visiblePackages = combinedVisible,
+            isBlockingCandidate = ::isBlockingCandidate
+        )
+    }
+
+    private fun queryCurrentForegroundApp(): String? {
+        return foregroundTracker.query(usageStatsManager)
     }
 
     private val redirectDiagnosticReasons = setOf(
@@ -1658,6 +1985,13 @@ class ZenithService : AccessibilityService() {
 
     private fun goToHomeScreen() {
         val currentPkg = lastForegroundApp
+        val closedTarget = InterceptOverlayManager.lastClosedPackage?.let { closed ->
+            if (WebsiteRepository.isWebsitePackageName(closed)) {
+                WebsiteStateHolder.lastBrowserPackage ?: currentPkg
+            } else {
+                closed
+            }
+        } ?: currentPkg
         if (currentPkg != null && WebsiteRepository.isKnownBrowser(currentPkg)) {
             val domain = WebsiteStateHolder.currentWebsiteDomain.value
             if (domain != null) {
@@ -1665,6 +1999,33 @@ class ZenithService : AccessibilityService() {
             }
         }
         performGlobalAction(GLOBAL_ACTION_HOME)
+        if (closedTarget != null && !isHomeLauncherPackage(closedTarget) && closedTarget != packageName) {
+            schedulePostCloseMultiWindowRecheck(closedTarget)
+        }
+    }
+
+    private fun schedulePostCloseMultiWindowRecheck(closedPackage: String) {
+        postCloseRecheckJob?.cancel()
+        postCloseRecheckJob = serviceScope.launch {
+            delay(2_150L)
+            if (!AppStateHolder.isScreenOn.value || InterceptOverlayManager.isShowing) {
+                return@launch
+            }
+            val visibleNow = LinkedHashSet<String>().apply {
+                addAll(getVisibleApplicationPackages())
+                addAll(foregroundTracker.queryActivePackages(usageStatsManager))
+            }
+            if (closedPackage in visibleNow && isBlockingCandidate(closedPackage)) {
+                OverlayLogBuffer.d("Zenith_HPC", "Floating/multi-window app survived HOME: $closedPackage -> re-blocking")
+                InterceptOverlayManager.lastClosedTime = 0L
+                InterceptOverlayManager.lastClosedPackage = null
+                InterceptOverlayManager.lastKickTime = 0L
+                InterceptOverlayManager.lastKickedPackage = null
+                lastForegroundApp = closedPackage
+                AppStateHolder.foregroundApp.value = closedPackage
+                packageChangeFlow.tryEmit(closedPackage)
+            }
+        }
     }
 
     private fun quitWebsite() {
@@ -1778,8 +2139,14 @@ class ZenithService : AccessibilityService() {
         ) {
             // Back is swallowed during an eye-care break so it can't reach the app underneath.
             if (InterceptOverlayManager.isShowingFor(InterceptOverlayManager.EYE_CARE_TAG)) return true
+            val pkg = InterceptOverlayManager.currentPackage
+            val now = System.currentTimeMillis()
+            if (pkg != null) {
+                InterceptOverlayManager.lastKickTime = now
+                InterceptOverlayManager.lastKickedPackage = pkg
+            }
             serviceScope.launch(Dispatchers.Main) {
-                overlayManager.hideOverlay()
+                overlayManager.hideOverlay(recordCooldown = false)
                 goToHomeScreen()
             }
             return true
@@ -1810,8 +2177,10 @@ class ZenithService : AccessibilityService() {
         cancelAccessibilityActivePersistentNotification()
         bypassCheckRunnable?.let { mainHandler.removeCallbacks(it) }
         bypassCheckRunnable = null
+        postCloseRecheckJob?.cancel()
+        postCloseRecheckJob = null
         try {
-            overlayManager.hideOverlay()
+            overlayManager.hideOverlay(recordCooldown = false)
             overlayManager.destroy()
             reelsShield.destroy()
             sessionUsageOverlayManager.destroy()

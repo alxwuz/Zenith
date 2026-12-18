@@ -29,6 +29,19 @@ object ScreenUsageHelper {
     }
     private val refreshLock = Any()
 
+    // shortcut: in-memory only, so a developer edit is lost if the process dies; persist it if testers need that.
+    @Volatile
+    private var devOverrides: Pair<String, Map<String, Long>> = "" to emptyMap()
+
+    /** Developer-mode edit: report [millis] for [pkg] instead of the measured time for the app-day [dateStr]. */
+    fun setDevUsageOverride(dateStr: String, pkg: String, millis: Long) {
+        synchronized(refreshLock) {
+            val current = devOverrides.takeIf { it.first == dateStr }?.second ?: emptyMap()
+            devOverrides = dateStr to (current + (pkg to millis))
+            lastResult = null
+        }
+    }
+
     private const val MIDNIGHT_LOOKBACK_MS = 600000L
     private const val SESSION_MIN_DURATION = 4000L
     private const val MIN_SEGMENT_DURATION = 100L
@@ -116,9 +129,10 @@ object ScreenUsageHelper {
                 },
                 totalGlobalUsage = (rawResult.totalGlobalUsage / 1000L) * 1000L
             )
-            lastResult = rounded
+            val result = devOverrides.takeIf { it.first == todayDateStr }?.let { applyUsageOverrides(rounded, it.second) } ?: rounded
+            lastResult = result
             lastQueryTime = currentTime
-            return rounded
+            return result
         }
     }
 
@@ -442,4 +456,13 @@ object ScreenUsageHelper {
             clearIncrementalState()
         }
     }
+}
+
+internal fun applyUsageOverrides(result: ScreenUsageHelper.UsageResult, overrides: Map<String, Long>): ScreenUsageHelper.UsageResult {
+    if (overrides.isEmpty()) return result
+    val delta = overrides.entries.sumOf { (pkg, ms) -> ms - (result.appUsageMap[pkg] ?: 0L) }
+    return result.copy(
+        appUsageMap = result.appUsageMap + overrides,
+        totalGlobalUsage = (result.totalGlobalUsage + delta).coerceAtLeast(0L)
+    )
 }

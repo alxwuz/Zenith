@@ -80,7 +80,7 @@ fun SettingsScreen(
     )
 
     LaunchedEffect(Unit) {
-        if (preferences.checkUpdateOnStart) {
+        if (BuildConfig.SHOW_UPDATES && preferences.checkUpdateOnStart) {
             coroutineScope.launch {
                 when (val result = updateManager.checkForUpdates()) {
                     is GitHubUpdateManager.UpdateResult.NewUpdate -> {

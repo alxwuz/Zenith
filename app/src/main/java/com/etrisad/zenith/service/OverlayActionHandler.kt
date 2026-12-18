@@ -867,7 +867,7 @@ class OverlayActionHandler(
             if (SharedMonitoringState.isBlockingExempt(packageName)) return true
             if (isKeyboardApp(packageName)) return true
             if (SharedMonitoringState.isLauncherPackage(packageName)) return true
-            if (packageName in SharedMonitoringState.restrictedPackages) return false
+            if (WebsiteRepository.findMatchingWebsitePackage(packageName, SharedMonitoringState.restrictedPackages) != null) return false
             if (SharedMonitoringState.isBlacklistMode) return false
             if (SharedMonitoringState.isPomodoroPaused) {
                 if (packageName in SharedMonitoringState.pomodoroAllowedPackages) return true
@@ -909,7 +909,7 @@ class OverlayActionHandler(
 
         if (SharedMonitoringState.isLauncherPackage(packageName)) return true
 
-        if (packageName in SharedMonitoringState.restrictedPackages) return false
+        if (WebsiteRepository.findMatchingWebsitePackage(packageName, SharedMonitoringState.restrictedPackages) != null) return false
 
         if (SharedMonitoringState.isBlacklistMode) return false
 
@@ -1029,8 +1029,15 @@ class OverlayActionHandler(
 
         if (SharedMonitoringState.isGracePeriodActive) return false
 
-        val allowedUntil = allowedApps[packageName] ?: 0L
-        if (System.currentTimeMillis() < allowedUntil) return false
+        val nowForAllow = System.currentTimeMillis()
+        val exactAllowedUntil = allowedApps[packageName] ?: 0L
+        if (nowForAllow < exactAllowedUntil) return false
+        if (WebsiteRepository.isWebsitePackageName(packageName)) {
+            val matchedAllowedKey = WebsiteRepository.findMatchingWebsitePackage(packageName, allowedApps.keys)
+            if (matchedAllowedKey != null && nowForAllow < (allowedApps[matchedAllowedKey] ?: 0L)) {
+                return false
+            }
+        }
 
         val prefs = SharedMonitoringState.currentPreferences ?: return false
 
@@ -1077,14 +1084,16 @@ class OverlayActionHandler(
                 if (!shouldFireSchedule(originalSchedule)) continue
                 when (ps.mode) {
                     ScheduleMode.BLOCK -> {
-                        if (packageName in ps.packageNames) {
+                        val matchedPkg = WebsiteRepository.findMatchingWebsitePackage(packageName, ps.packageNames)
+                        if (matchedPkg != null) {
                             val totalGlobalUsageToday = getTotalGlobalUsageToday()
-                            showScheduleOverlay(packageName, originalSchedule, totalGlobalUsageToday, updateShieldCache, recheckSchedules)
+                            showScheduleOverlay(matchedPkg, originalSchedule, totalGlobalUsageToday, updateShieldCache, recheckSchedules)
                             return true
                         }
                     }
                     ScheduleMode.ALLOW -> {
-                        if (packageName !in ps.packageNames) {
+                        val isAllowedBySchedule = WebsiteRepository.findMatchingWebsitePackage(packageName, ps.packageNames) != null
+                        if (!isAllowedBySchedule) {
                             val totalGlobalUsageToday = getTotalGlobalUsageToday()
                             showScheduleOverlay(packageName, originalSchedule, totalGlobalUsageToday, updateShieldCache, recheckSchedules)
                             return true

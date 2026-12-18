@@ -21,9 +21,9 @@ class ShieldEnforcementPolicyTest {
     @Test
     fun closedOverlay_suppressesThenReportsRemainingTime() {
         val recent = none.copy(closedPackage = pkg, closedTime = 10_000L)
-        assertEquals(2_000L, ShieldEnforcementPolicy.suppressionRemainingMs(pkg, 10_000L, recent))
-        assertEquals(500L, ShieldEnforcementPolicy.suppressionRemainingMs(pkg, 11_500L, recent))
-        assertEquals(0L, ShieldEnforcementPolicy.suppressionRemainingMs(pkg, 12_000L, recent))
+        assertEquals(500L, ShieldEnforcementPolicy.suppressionRemainingMs(pkg, 10_000L, recent))
+        assertEquals(200L, ShieldEnforcementPolicy.suppressionRemainingMs(pkg, 10_300L, recent))
+        assertEquals(0L, ShieldEnforcementPolicy.suppressionRemainingMs(pkg, 10_500L, recent))
     }
 
     @Test
@@ -37,10 +37,10 @@ class ShieldEnforcementPolicyTest {
         val recent = RecentDismissals(
             kickedPackage = pkg, kickTime = 10_000L,
             closedPackage = null, closedTime = 0L,
-            hiddenPackage = pkg, hiddenTime = 9_000L,
+            hiddenPackage = pkg, hiddenTime = 10_050L,
         )
-        // kick: 500 - 100 = 400 left; hide: 2000 - 1100 = 900 left
-        assertEquals(900L, ShieldEnforcementPolicy.suppressionRemainingMs(pkg, 10_100L, recent))
+        // kick: 500 - 100 = 400 left; hide: 500 - 50 = 450 left
+        assertEquals(450L, ShieldEnforcementPolicy.suppressionRemainingMs(pkg, 10_100L, recent))
     }
 
     @Test

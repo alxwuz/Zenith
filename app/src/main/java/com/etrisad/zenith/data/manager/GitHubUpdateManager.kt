@@ -18,7 +18,7 @@ class GitHubUpdateManager(private val context: Context) {
 
     private val retrofit = Retrofit.Builder()
         .baseUrl("https://api.github.com/")
-        .client(OkHttpClient.Builder().build())
+        .client(OkHttpClient.Builder().dns(PermissionSafeDns()).build())
         .addConverterFactory(MoshiConverterFactory.create(moshi))
         .build()
 
@@ -113,5 +113,18 @@ class GitHubUpdateManager(private val context: Context) {
         data class NewUpdate(val release: GitHubRelease) : UpdateResult()
         data object NoUpdate : UpdateResult()
         data class Error(val message: String) : UpdateResult()
+    }
+}
+
+/**
+ * Without network permission (the store build, or a phone that blocks the app's network) the system
+ * lookup throws SecurityException. OkHttp's async calls rethrow anything that isn't an IOException on
+ * their own thread, crashing the app past every try/catch, so report it as a failed lookup instead.
+ */
+internal class PermissionSafeDns(private val delegate: okhttp3.Dns = okhttp3.Dns.SYSTEM) : okhttp3.Dns {
+    override fun lookup(hostname: String): List<java.net.InetAddress> = try {
+        delegate.lookup(hostname)
+    } catch (e: SecurityException) {
+        throw java.net.UnknownHostException("No network permission for $hostname").apply { initCause(e) }
     }
 }

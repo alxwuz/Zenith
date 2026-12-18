@@ -1103,7 +1103,8 @@ private fun LifetimePodium(
                 2 to topApps[1], 1 to topApps[0], 3 to topApps[2]
             )
             topApps.size == 2 -> listOf(2 to topApps[1], 1 to topApps[0])
-            else -> listOf(1 to topApps[0])
+            topApps.size == 1 -> listOf(1 to topApps[0])
+            else -> emptyList()
         }
     }
     Row(

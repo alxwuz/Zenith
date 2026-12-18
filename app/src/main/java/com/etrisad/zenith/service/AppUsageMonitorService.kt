@@ -1413,7 +1413,9 @@ class AppUsageMonitorService : Service() {
                         sessionUsageOverlayManager.hideHUD(currentApp, invokeOnSessionEnd = false)
                     } else if (!InterceptOverlayManager.isShowing) {
                         if (isAllowedExpired) sessionUsageOverlayManager.hideHUD(currentApp, invokeOnSessionEnd = false)
-                        checkIfAppIsShielded(currentApp)
+                        if (!checkSchedules(currentApp)) {
+                            checkIfAppIsShielded(currentApp)
+                        }
                     }
                     lastForegroundApp = currentApp
                 }
@@ -1516,10 +1518,14 @@ class AppUsageMonitorService : Service() {
                                         if (updated.isAutoQuitEnabled) {
                                             goToHomeScreen()
                                         } else {
-                                            checkIfAppIsShielded(currentApp)
+                                            if (!checkSchedules(currentApp)) {
+                                                checkIfAppIsShielded(currentApp)
+                                            }
                                         }
                                     } else {
-                                        checkIfAppIsShielded(currentApp)
+                                        if (!checkSchedules(currentApp)) {
+                                            checkIfAppIsShielded(currentApp)
+                                        }
                                     }
                                 }
                             }
@@ -1532,12 +1538,14 @@ class AppUsageMonitorService : Service() {
         val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive || (SharedMonitoringState.isWindDownActive && SharedMonitoringState.currentPreferences?.bedtimeWindDownEnabled == true)
         val shouldCheckSchedules = (isBedtimeBlocking && currentApp !in SharedMonitoringState.bedtimeWhitelistedPackages) || SharedMonitoringState.isPomodoroActive || (allowedUntilVal == null || currentTime > allowedUntilVal)
 
-        if (!isAppPaused && shouldCheckSchedules && !InterceptOverlayManager.isShowing && !ZenithService.isServiceRunning) {
+        if (shouldCheckSchedules && (!InterceptOverlayManager.isShowing || !InterceptOverlayManager.isScheduleOverlayShowing) && !ZenithService.isServiceRunning) {
             if (checkSchedules(currentApp)) {
                 lastForegroundApp = currentApp
                 return
             }
+        }
 
+        if (!isAppPaused && shouldCheckSchedules && !InterceptOverlayManager.isShowing && !ZenithService.isServiceRunning) {
             if (allowedUntilVal == null || currentTime > allowedUntilVal) {
                 val sh = currentShieldCache?.takeIf { it.packageName == currentApp }
                     ?: SharedMonitoringState.allShieldsCache[currentApp]
@@ -1710,7 +1718,9 @@ class AppUsageMonitorService : Service() {
             val websiteGrant = allowedApps[websitePkg]
             val hasActiveGrant = websiteGrant != null && System.currentTimeMillis() < websiteGrant
             if (!hasActiveGrant) {
-                checkIfAppIsShielded(currentApp)
+                if (!checkSchedules("zenith-web:$wd")) {
+                    checkIfAppIsShielded(currentApp)
+                }
             }
         }
     }

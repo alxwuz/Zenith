@@ -78,6 +78,8 @@ class InterceptOverlayManager(
         @Volatile
         var currentPackage: String? = null
         @Volatile
+        var isScheduleOverlayShowing: Boolean = false
+        @Volatile
         var lastKickedPackage: String? = null
         @Volatile
         var lastKickTime: Long = 0L
@@ -182,6 +184,7 @@ class InterceptOverlayManager(
         synchronized(this) {
             cancelPendingLauncherHide()
             if (isShowing && currentPackage == packageName) return
+            if (isShowing && isScheduleOverlayShowing) return
             
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
@@ -195,11 +198,13 @@ class InterceptOverlayManager(
                 updateOverlayContent(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
                 ShieldLatencyTracker.onShown(packageName, shield?.type?.name)
                 isShowing = true
+                isScheduleOverlayShowing = false
                 currentPackage = packageName
                 return
             }
 
             isShowing = true
+            isScheduleOverlayShowing = false
             currentPackage = packageName
         }
 
@@ -256,8 +261,8 @@ class InterceptOverlayManager(
                                 hideOverlay()
                             },
                             onCloseApp = {
+                                hideOverlay(animated = false)
                                 onCloseApp()
-                                hideOverlay()
                             },
                             onGoalDismiss = {
                                 onGoalDismiss()
@@ -284,7 +289,7 @@ class InterceptOverlayManager(
         onCloseApp: () -> Unit
     ) {
         synchronized(this) {
-            if (isShowing && currentPackage == packageName) return
+            if (isShowing && isScheduleOverlayShowing && currentPackage == packageName) return
             
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
@@ -296,6 +301,7 @@ class InterceptOverlayManager(
             if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false, force = true)
             
             isShowing = true
+            isScheduleOverlayShowing = true
             currentPackage = packageName
         }
 
@@ -348,8 +354,8 @@ class InterceptOverlayManager(
                                 hideOverlay()
                             },
                             onCloseApp = {
+                                hideOverlay(animated = false)
                                 onCloseApp()
-                                hideOverlay()
                             },
                             onKeyboardFocusChange = { setOverlayFocusable(it) }
                         )
@@ -821,6 +827,7 @@ class InterceptOverlayManager(
 
             val hiddenPkg = currentPackage
             isShowing = false
+            isScheduleOverlayShowing = false
             // A launcher-driven hide must not suppress re-checks: a cancelled swipe returns straight to the app.
             lastHiddenPackage = if (recordCooldown) hiddenPkg else null
             lastHiddenTime = if (recordCooldown) System.currentTimeMillis() else 0L

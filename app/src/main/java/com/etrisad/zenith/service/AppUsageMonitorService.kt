@@ -1241,6 +1241,20 @@ class AppUsageMonitorService : Service() {
                         overlayActionHandler.scheduleWebsiteSessionDismiss(websitePkg)
                     }
                 }
+            } else {
+                val activeDomain = WebsiteStateHolder.currentWebsiteDomain.value
+                if (!ZenithService.isServiceRunning && activeDomain != null) {
+                    val websitePkg = "zenith-web:$activeDomain"
+                    if (!InterceptOverlayManager.isShowing) {
+                        if (!checkSchedules(websitePkg)) {
+                            checkIfAppIsShielded(currentApp)
+                        }
+                    }
+                    if (InterceptOverlayManager.isShowing) {
+                        sessionUsageOverlayManager.updateForegroundApp(currentApp)
+                        return
+                    }
+                }
             }
             if (!ZenithService.isServiceRunning) {
                 overlayManager.checkAndHide(
@@ -2039,7 +2053,7 @@ class AppUsageMonitorService : Service() {
         val isWebsite = WebsiteRepository.isKnownBrowser(targetPackageName) && websiteDomain != null
 
         if (SharedMonitoringState.isBlockingExempt(targetPackageName)) {
-            val websiteIsTargeted = SharedMonitoringState.isBlacklistMode && isWebsite && websiteDomain != null &&
+            val websiteIsTargeted = isWebsite && websiteDomain != null &&
                 !SharedMonitoringState.isBlockingExempt("zenith-web:$websiteDomain")
             if (!websiteIsTargeted) return
         }
@@ -2065,6 +2079,11 @@ class AppUsageMonitorService : Service() {
         val currentForeground = getForegroundApp() ?: lastForegroundApp
         if (!isWebsite && actualTargetPackage != currentForeground && actualTargetPackage != lastForegroundApp) return
         if (isWebsite && currentForeground != null && !WebsiteRepository.isKnownBrowser(currentForeground)) return
+        // A shield on a domain also covers its subdomains (m.site.com, old.site.com).
+        if (isWebsite) {
+            WebsiteRepository.findMatchingWebsitePackage(actualTargetPackage, SharedMonitoringState.allShieldsCache.keys)
+                ?.let { actualTargetPackage = it }
+        }
         val prefs = SharedMonitoringState.currentPreferences ?: return
         val target = ShieldEnforcementPolicy.resolveTarget(
             appPackage = targetPackageName,

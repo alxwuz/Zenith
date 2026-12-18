@@ -440,6 +440,14 @@ class ZenithService : AccessibilityService() {
                                 sessionUsageOverlayManager.pauseAllSessions()
                             }
                             sessionUsageOverlayManager.updateForegroundApp(currentPkg)
+                            if (!InterceptOverlayManager.isShowing &&
+                                WebsiteRepository.isKnownBrowser(currentPkg) &&
+                                WebsiteStateHolder.currentWebsiteDomain.value != null
+                            ) {
+                                try {
+                                    checkBlockingInstant(currentPkg, null)
+                                } catch (_: Exception) {}
+                            }
                         } else if (!InterceptOverlayManager.isShowing) {
                             OverlayLogBuffer.d("Monitor", "Session check for: $currentPkg (stale may cause duplicate)")
                             val shield = currentShieldCache?.takeIf { it.packageName == currentPkg }
@@ -1071,6 +1079,16 @@ class ZenithService : AccessibilityService() {
             if (SharedMonitoringState.isFinancialApp(currentApp)) {
                 sessionUsageOverlayManager.removeAllHUDViews()
             }
+            if (WebsiteRepository.isKnownBrowser(currentApp)) {
+                val activeDomain = WebsiteStateHolder.currentWebsiteDomain.value
+                if (activeDomain != null) {
+                    lastForegroundApp = currentApp
+                    checkBlockingInstant(currentApp, null)
+                    if (InterceptOverlayManager.isShowing) {
+                        return
+                    }
+                }
+            }
             val bypassedPkg = currentApp
             if (isLauncher) {
                 // Holding the gesture bar shows the launcher without leaving the app: hide only once that is confirmed.
@@ -1086,7 +1104,12 @@ class ZenithService : AccessibilityService() {
                 }
             } else {
                 serviceScope.launch(Dispatchers.Main) {
-                    overlayManager.hideOverlay()
+                    // A website overlay covers its browser, which is otherwise a bypassed app.
+                    val activeOverlayPkg = InterceptOverlayManager.currentPackage
+                    val isWebsiteOverlayForThisBrowser = WebsiteRepository.isKnownBrowser(bypassedPkg) &&
+                        activeOverlayPkg != null && WebsiteRepository.isWebsitePackageName(activeOverlayPkg) &&
+                        WebsiteStateHolder.currentWebsiteDomain.value != null
+                    if (!isWebsiteOverlayForThisBrowser) overlayManager.hideOverlay()
                 }
             }
             bypassCheckRunnable?.let { mainHandler.removeCallbacks(it) }
@@ -1267,36 +1290,38 @@ class ZenithService : AccessibilityService() {
     }
 
     private suspend fun checkBlockingInstant(currentApp: String, shield: ShieldEntity?) {
-        if (shouldBypassBlocking(currentApp)) return
+        val wd = WebsiteStateHolder.currentWebsiteDomain.value
+        val isBrowserWithDomain = wd != null && WebsiteRepository.isKnownBrowser(currentApp)
+        val appBypassed = shouldBypassBlocking(currentApp)
+        if (appBypassed && !isBrowserWithDomain) return
 
         val currentTime = System.currentTimeMillis()
         val isAppPaused = shield != null && isPaused(shield)
         val allowedUntil = allowedApps[currentApp] ?: 0L
         val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive || (SharedMonitoringState.isWindDownActive && (SharedMonitoringState.currentPreferences?.bedtimeWindDownEnabled == true))
-        val shouldCheckSchedules = (isBedtimeBlocking && currentApp !in SharedMonitoringState.bedtimeWhitelistedPackages) || SharedMonitoringState.isPomodoroActive || currentTime > allowedUntil
-        val wd = WebsiteStateHolder.currentWebsiteDomain.value
-        val isBrowserWithDomain = wd != null && WebsiteRepository.isKnownBrowser(currentApp)
+        val shouldCheckAppSchedules = !appBypassed && ((isBedtimeBlocking && currentApp !in SharedMonitoringState.bedtimeWhitelistedPackages) || SharedMonitoringState.isPomodoroActive || currentTime > allowedUntil)
 
         // Group/scheduled blocking always takes priority over individual app blocking
         var isScheduled = false
-        if (shouldCheckSchedules && !isOverlayCheckInProgress && (isBrowserWithDomain || !InterceptOverlayManager.isShowing || !InterceptOverlayManager.isScheduleOverlayShowing)) {
+        if (shouldCheckAppSchedules && !isOverlayCheckInProgress && (isBrowserWithDomain || !InterceptOverlayManager.isShowing || !InterceptOverlayManager.isScheduleOverlayShowing)) {
             isScheduled = checkSchedules(currentApp)
-            if (!isScheduled && isBrowserWithDomain && wd != null) {
-                isScheduled = checkSchedules("zenith-web:$wd")
-            }
             if (isScheduled) return
         }
 
         if (isBrowserWithDomain && wd != null && !isOverlayCheckInProgress) {
             val websitePkg = "zenith-web:$wd"
-            val websiteGrant = allowedApps[websitePkg]
+            isScheduled = checkSchedules(websitePkg)
+            if (isScheduled) return
+
+            val matchedWebsiteGrantKey = WebsiteRepository.findMatchingWebsitePackage(websitePkg, allowedApps.keys)
+            val websiteGrant = matchedWebsiteGrantKey?.let { allowedApps[it] }
             val hasActiveGrant = websiteGrant != null && System.currentTimeMillis() < websiteGrant
             if (!hasActiveGrant) {
                 checkIfAppIsShielded(currentApp)
             }
         }
 
-        if (!isAppPaused && shouldCheckSchedules && !isOverlayCheckInProgress) {
+        if (!appBypassed && !isAppPaused && shouldCheckAppSchedules && !isOverlayCheckInProgress) {
             if (isBrowserWithDomain || !InterceptOverlayManager.isShowing) {
                 val prefs = SharedMonitoringState.currentPreferences ?: return
                 val gatewayApplies = SharedMonitoringState.appliesMindfulGateway(
@@ -1472,10 +1497,10 @@ class ZenithService : AccessibilityService() {
         }
         isOverlayCheckInProgress = true
         try {
-            val exemptFromBlocking = SharedMonitoringState.isBlockingExempt(targetPackageName)
-            if (exemptFromBlocking && !SharedMonitoringState.isBlacklistMode) return
-
             val isBrowser = WebsiteRepository.isKnownBrowser(targetPackageName)
+            val exemptFromBlocking = SharedMonitoringState.isBlockingExempt(targetPackageName)
+            if (exemptFromBlocking && !SharedMonitoringState.isBlacklistMode && !isBrowser) return
+
             var websiteDomain: String? = WebsiteStateHolder.currentWebsiteDomain.value
             if (isBrowser && websiteDomain == null) {
                 for (i in 1..3) {
@@ -1520,6 +1545,11 @@ class ZenithService : AccessibilityService() {
                 // must be blocked again instead of slipping through.
                 scheduleDeferredShieldRecheck(targetPackageName, suppressedForMs)
                 return
+            }
+            // A shield on a domain also covers its subdomains (m.site.com, old.site.com).
+            if (isWebsite) {
+                WebsiteRepository.findMatchingWebsitePackage(actualTargetPackage, SharedMonitoringState.allShieldsCache.keys)
+                        ?.let { actualTargetPackage = it }
             }
             val prefs = SharedMonitoringState.currentPreferences ?: return
             val target = ShieldEnforcementPolicy.resolveTarget(
@@ -1803,10 +1833,44 @@ class ZenithService : AccessibilityService() {
         )
     }
 
+    private fun isWebsiteBlockedCandidate(webPkg: String, now: Long, today: Int, minuteOfDay: Int): Boolean {
+        val matchedGrant = WebsiteRepository.findMatchingWebsitePackage(webPkg, allowedApps.keys)
+        if (matchedGrant != null && now < (allowedApps[matchedGrant] ?: 0L)) return false
+        if (MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
+                packageName = webPkg,
+                schedules = SharedMonitoringState.parsedSchedulesCache,
+                dayOfWeek = today,
+                minuteOfDay = minuteOfDay
+            )
+        ) {
+            return true
+        }
+        val matchedShieldKey = WebsiteRepository.findMatchingWebsitePackage(webPkg, SharedMonitoringState.allShieldsCache.keys)
+        val shield = matchedShieldKey?.let { SharedMonitoringState.allShieldsCache[it] }
+        if (shield != null && !isPaused(shield) && today in shield.activeDays) {
+            if (shield.type == FocusType.GOAL) {
+                return shield.isGoalOverlayEnabled && !SharedMonitoringState.notifiedGoals.contains(matchedShieldKey)
+            }
+            return true
+        }
+        return false
+    }
+
     private fun isBlockingCandidate(pkg: String): Boolean {
         if (pkg.isEmpty() || pkg == packageName) return false
-        if (shouldBypassBlocking(pkg)) return false
         val now = System.currentTimeMillis()
+        val today: Int
+        val minuteOfDay: Int
+        java.util.Calendar.getInstance().apply { timeInMillis = now }.let { cal ->
+            today = cal.get(java.util.Calendar.DAY_OF_WEEK)
+            minuteOfDay = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+        }
+        val wd = WebsiteStateHolder.currentWebsiteDomain.value
+        val isBrowserWithDomain = wd != null && WebsiteRepository.isKnownBrowser(pkg)
+        if (isBrowserWithDomain && wd != null && isWebsiteBlockedCandidate("zenith-web:$wd", now, today, minuteOfDay)) {
+            return true
+        }
+        if (shouldBypassBlocking(pkg)) return false
         val allowedUntil = allowedApps[pkg] ?: 0L
         val prefs = SharedMonitoringState.currentPreferences
 
@@ -1823,24 +1887,8 @@ class ZenithService : AccessibilityService() {
             if (!allowedInPomodoro) return true
         }
 
-        if (now < allowedUntil) {
-            val wd = WebsiteStateHolder.currentWebsiteDomain.value
-            if (wd != null && WebsiteRepository.isKnownBrowser(pkg)) {
-                val webPkg = "zenith-web:$wd"
-                val webAllowed = allowedApps[webPkg] ?: 0L
-                if (now >= webAllowed && SharedMonitoringState.allShieldsCache[webPkg] != null) {
-                    return true
-                }
-            }
-            return false
-        }
+        if (now < allowedUntil) return false
 
-        val today: Int
-        val minuteOfDay: Int
-        java.util.Calendar.getInstance().apply { timeInMillis = now }.let { cal ->
-            today = cal.get(java.util.Calendar.DAY_OF_WEEK)
-            minuteOfDay = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
-        }
         if (MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
                 packageName = pkg,
                 schedules = SharedMonitoringState.parsedSchedulesCache,

@@ -620,8 +620,19 @@ class ZenithService : AccessibilityService() {
         }
 
         serviceScope.launch(Dispatchers.Main) {
-            // A launcher window may be a held or cancelled gesture; handlePackageChange confirms before hiding.
-            if (!isLauncher) {
+            // A launcher window may be a held or cancelled gesture: hide only once it is confirmed in front.
+            if (isLauncher) {
+                if (InterceptOverlayManager.isShowing) {
+                    overlayManager.scheduleHideForLauncher(
+                        delayMs = 250L,
+                        shouldStillHide = { isStillOnLauncher(packageName) },
+                        onStillBlocked = { blockedPkg ->
+                            lastForegroundApp = blockedPkg
+                            AppStateHolder.foregroundApp.value = blockedPkg
+                        }
+                    )
+                }
+            } else {
                 overlayManager.checkAndHide(
                     newPackage = packageName,
                     isTargetStillVisible = { target -> isTargetCurrentlyVisibleOnMain(target) }
@@ -1933,15 +1944,12 @@ class ZenithService : AccessibilityService() {
         ) {
             a11yPkg
         } else {
-            trackedPkg
+            a11yVisible.firstOrNull() ?: trackedPkg
         }
-        val combinedVisible = LinkedHashSet<String>(a11yVisible.size + trackedActive.size).apply {
-            addAll(a11yVisible)
-            addAll(trackedActive)
-        }.toList()
+        // The window list is live; usage events lag, and still list an app you just swiped home from.
         return MultiWindowPackageResolver.selectBlockingCandidate(
             focusedPackage = focused,
-            visiblePackages = combinedVisible,
+            visiblePackages = a11yVisible.ifEmpty { trackedActive },
             isBlockingCandidate = ::isBlockingCandidate
         )
     }
@@ -2011,10 +2019,7 @@ class ZenithService : AccessibilityService() {
             if (!AppStateHolder.isScreenOn.value || InterceptOverlayManager.isShowing) {
                 return@launch
             }
-            val visibleNow = LinkedHashSet<String>().apply {
-                addAll(getVisibleApplicationPackages())
-                addAll(foregroundTracker.queryActivePackages(usageStatsManager))
-            }
+            val visibleNow = getVisibleApplicationPackages().ifEmpty { foregroundTracker.queryActivePackages(usageStatsManager) }
             if (closedPackage in visibleNow && isBlockingCandidate(closedPackage)) {
                 OverlayLogBuffer.d("Zenith_HPC", "Floating/multi-window app survived HOME: $closedPackage -> re-blocking")
                 InterceptOverlayManager.lastClosedTime = 0L

@@ -13,11 +13,13 @@ object ShieldEnforcementPolicy {
     /** After an app is kicked to the home screen, ignore checks for it this long. */
     const val KICK_SUPPRESSION_MS = 500L
 
+    // Close and hide get the same short grace as a kick, like bedtime, which has none: only the home
+    // animation needs covering. A longer grace let "close, then hold the gesture bar" back into the app.
     /** After the user taps "close app" on an overlay, ignore checks for it this long. */
-    const val CLOSE_SUPPRESSION_MS = 2_000L
+    const val CLOSE_SUPPRESSION_MS = 500L
 
     /** After an overlay is hidden (e.g. the user left the app), ignore checks for it this long. */
-    const val HIDE_SUPPRESSION_MS = 2_000L
+    const val HIDE_SUPPRESSION_MS = 500L
 
     /** Extra time to wait past a suppression window before re-checking, to let transitions settle. */
     const val RECHECK_MARGIN_MS = 150L

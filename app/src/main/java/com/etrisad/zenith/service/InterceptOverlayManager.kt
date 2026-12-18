@@ -763,7 +763,10 @@ class InterceptOverlayManager(
         }
     }
 
-    fun checkAndHide(newPackage: String) {
+    fun checkAndHide(
+        newPackage: String,
+        isTargetStillVisible: (String) -> Boolean = { false }
+    ) {
         if (!isShowing) {
             OverlayLogBuffer.d("OverlayMgr", "checkAndHide SKIP (not showing): $newPackage")
             return
@@ -782,6 +785,11 @@ class InterceptOverlayManager(
         }
         if (!isLaunchableUserApp(newPackage)) {
             OverlayLogBuffer.d("OverlayMgr", "checkAndHide SKIP (transient window): $newPackage")
+            return
+        }
+        if (isTargetStillVisible(target)) {
+            cancelPendingLauncherHide()
+            OverlayLogBuffer.d("OverlayMgr", "checkAndHide SKIP (target still visible): $target alongside $newPackage")
             return
         }
 

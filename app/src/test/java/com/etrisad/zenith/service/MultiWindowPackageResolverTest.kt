@@ -164,28 +164,4 @@ class MultiWindowPackageResolverTest {
         )
         assertEquals(listOf(launcher), active)
     }
-
-    private fun closeButton(
-        id: String? = "com.android.systemui:id/close_window",
-        desc: String? = null,
-        nodePkg: String? = "com.android.systemui",
-        y: Int = 200
-    ) = MultiWindowPackageResolver.isFloatingCloseButton(
-        id, desc, nodePkg, "com.blocked", nodeCenterX = 500, nodeCenterY = y,
-        windowLeft = 100, windowTop = 200, windowRight = 900, captionBandPx = 150
-    )
-
-    @Test
-    fun `caption close button at the window's top edge matches`() {
-        assertTrue(closeButton())
-        assertTrue(closeButton(id = "android:id/close_window", nodePkg = "com.blocked"))
-        assertTrue(closeButton(id = null, desc = "Close"))
-    }
-
-    @Test
-    fun `close buttons in the app's content or far from the caption do not match`() {
-        assertFalse(closeButton(id = null, desc = "Close", nodePkg = "com.blocked"))
-        assertFalse(closeButton(y = 600))
-        assertFalse(closeButton(id = "com.blocked:id/close"))
-    }
 }

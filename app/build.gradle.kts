@@ -9,7 +9,7 @@ plugins {
 
 // The version name is the only number to manage. The release workflow passes -PappVersionName
 // (auto-bumped), and versionCode is derived from it so newer names always install over older ones.
-val appVersionName = (findProperty("appVersionName") as String?) ?: "1.8.3"
+val appVersionName = (findProperty("appVersionName") as String?) ?: "1.8.4"
 val appVersionCode = appVersionName.split(".").map(String::toInt)
     .let { (major, minor, patch) -> major * 10000 + minor * 100 + patch } // shortcut: minor and patch must stay below 100
 

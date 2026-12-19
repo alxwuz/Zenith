@@ -1225,6 +1225,11 @@ class ZenithService : AccessibilityService() {
         }
         if (isExpired) {
             val s = shield ?: SharedMonitoringState.allShieldsCache[currentPkg] ?: shieldRepository.getShieldByPackageName(currentPkg)
+            // A paused shield neither kicks nor blocks when its session runs out.
+            if (s != null && isPaused(s)) {
+                sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
+                return
+            }
             if (s?.isAutoQuitEnabled == true) {
                 if (!SharedMonitoringState.earlyKickManager.wasKicked(currentPkg)) {
                     SharedMonitoringState.earlyKickManager.markKicked(currentPkg)
@@ -2015,20 +2020,12 @@ class ZenithService : AccessibilityService() {
     private fun schedulePostCloseMultiWindowRecheck(closedPackage: String) {
         postCloseRecheckJob?.cancel()
         postCloseRecheckJob = serviceScope.launch {
-            delay(800L) // past the home animation and the 500ms close grace
+            delay(2_150L)
             if (!AppStateHolder.isScreenOn.value || InterceptOverlayManager.isShowing) {
                 return@launch
             }
             val visibleNow = getVisibleApplicationPackages().ifEmpty { foregroundTracker.queryActivePackages(usageStatsManager) }
             if (closedPackage in visibleNow && isBlockingCandidate(closedPackage)) {
-                // A floating window survives HOME. Press its own close button; block again only if that fails.
-                if (withContext(Dispatchers.Main) { clickFloatingWindowClose(closedPackage) }) {
-                    delay(700L)
-                    if (closedPackage !in getVisibleApplicationPackages()) {
-                        OverlayLogBuffer.d("Zenith_HPC", "Floating window closed: $closedPackage")
-                        return@launch
-                    }
-                }
                 OverlayLogBuffer.d("Zenith_HPC", "Floating/multi-window app survived HOME: $closedPackage -> re-blocking")
                 InterceptOverlayManager.lastClosedTime = 0L
                 InterceptOverlayManager.lastClosedPackage = null
@@ -2039,48 +2036,6 @@ class ZenithService : AccessibilityService() {
                 packageChangeFlow.tryEmit(closedPackage)
             }
         }
-    }
-
-    /**
-     * Android can't close another app's floating window, but the window's title bar has a close
-     * button. Finds it near [pkg]'s top edge and clicks it. Main thread only. Logs what it found.
-     */
-    private fun clickFloatingWindowClose(pkg: String): Boolean {
-        if (SharedMonitoringState.accessibilityLimitedMode) return false
-        val all = try { windows } catch (_: Exception) { null } ?: return false
-        val target = android.graphics.Rect()
-        val targetWindow = all.firstOrNull { w ->
-            w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
-                try { w.root?.packageName?.toString() == pkg } catch (_: Exception) { false }
-        } ?: return false
-        targetWindow.getBoundsInScreen(target)
-        val screen = resources.displayMetrics
-        if (target.width() >= screen.widthPixels && target.height() >= screen.heightPixels * 0.9f) return false
-        val band = (64 * screen.density).toInt()
-        val nodeBounds = android.graphics.Rect()
-        for (w in all) {
-            val root = try { w.root } catch (_: Exception) { null } ?: continue
-            val queue = ArrayDeque<android.view.accessibility.AccessibilityNodeInfo>().apply { add(root) }
-            var visited = 0
-            while (queue.isNotEmpty() && visited++ < 400) {
-                val node = queue.removeFirst()
-                node.getBoundsInScreen(nodeBounds)
-                if (MultiWindowPackageResolver.isFloatingCloseButton(
-                        node.viewIdResourceName, node.contentDescription?.toString(), node.packageName?.toString(), pkg,
-                        nodeBounds.centerX(), nodeBounds.centerY(), target.left, target.top, target.right, band
-                    )
-                ) {
-                    var clickable: android.view.accessibility.AccessibilityNodeInfo? = node
-                    while (clickable != null && !clickable.isClickable) clickable = clickable.parent
-                    val clicked = clickable?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) == true
-                    OverlayLogBuffer.d("Zenith_HPC", "Floating close button ${node.viewIdResourceName} in ${node.packageName}: clicked=$clicked")
-                    if (clicked) return true
-                }
-                for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
-            }
-        }
-        OverlayLogBuffer.d("Zenith_HPC", "Floating close button not found for $pkg (${target.width()}x${target.height()})")
-        return false
     }
 
     private fun quitWebsite() {

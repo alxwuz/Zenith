@@ -80,29 +80,4 @@ object MultiWindowPackageResolver {
             }
         }
     }
-
-    /**
-     * True when a node is the close button in a floating window's title bar: a `close_window` id
-     * (the platform's and SystemUI's caption), or a "Close" label drawn by the system rather than the
-     * app, sitting in the band around the window's top edge so a close button in the app's own
-     * content never matches.
-     */
-    fun isFloatingCloseButton(
-        viewId: String?,
-        contentDescription: String?,
-        nodePackage: String?,
-        targetPackage: String,
-        nodeCenterX: Int,
-        nodeCenterY: Int,
-        windowLeft: Int,
-        windowTop: Int,
-        windowRight: Int,
-        captionBandPx: Int
-    ): Boolean {
-        val looksLikeClose = viewId?.endsWith(":id/close_window") == true ||
-            (nodePackage != targetPackage && contentDescription.equals("close", ignoreCase = true))
-        return looksLikeClose &&
-            nodeCenterX in windowLeft..windowRight &&
-            nodeCenterY in (windowTop - captionBandPx)..(windowTop + captionBandPx)
-    }
 }

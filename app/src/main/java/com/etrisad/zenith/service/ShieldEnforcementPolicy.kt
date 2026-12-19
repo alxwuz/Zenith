@@ -129,6 +129,7 @@ object ShieldEnforcementPolicy {
             target = appPackage
             shield = shieldOf(appPackage)
         }
+        if (shield != null && shield.isPaused && (shield.pauseEndTimestamp == 0L || now < shield.pauseEndTimestamp)) return Target.Skip()
         if (shield != null && dayOfWeek !in shield.activeDays) return Target.Skip()
         if (now < allowedUntil(target)) return Target.Skip()
         if (shield?.type == FocusType.GOAL && (goalAlreadyReached(target) || !shield.isGoalOverlayEnabled)) {

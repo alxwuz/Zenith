@@ -135,6 +135,13 @@ class ShieldEnforcementPolicyTest {
     @Test fun allowanceSkips() =
         assertTrue(resolve(shields = mapOf("browser" to shieldFor("browser")), allowed = mapOf("browser" to 2_000L)) is ShieldEnforcementPolicy.Target.Skip)
 
+    @Test fun pausedShieldSkips() {
+        val paused = shieldFor("browser").copy(isPaused = true, pauseEndTimestamp = 2_000L)
+        assertTrue(resolve(shields = mapOf("browser" to paused)) is ShieldEnforcementPolicy.Target.Skip)
+        val expired = paused.copy(pauseEndTimestamp = 500L)
+        assertTrue(resolve(shields = mapOf("browser" to expired)) is ShieldEnforcementPolicy.Target.Show)
+    }
+
     @Test fun inactiveDaySkips() =
         assertTrue(resolve(shields = mapOf("browser" to shieldFor("browser", days = setOf(1))), day = 2) is ShieldEnforcementPolicy.Target.Skip)
 

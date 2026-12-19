@@ -1347,7 +1347,16 @@ fun MainScreen(
                             onBedtimeClick = { navController.navigate(Screen.Bedtime.route) },
                             onPomodoroClick = { navController.navigate(Screen.Pomodoro.route) },
                             customizeState = homeCustomizeState,
-                            onNavigateRoute = { route -> navController.navigate(route) },
+                            onNavigateRoute = { route ->
+                                navController.navigate(route) {
+                                    // A tab (Focus) must open like the tab bar does, or Home's saved state holds it and Home can't be reached again.
+                                    if (navItems.any { it.route == route }) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            },
                             onDeleteShield = { shield -> homeViewModel.deleteShield(shield) },
                             onDismissUninstalled = { pkg ->
                                 homeScope.launch {

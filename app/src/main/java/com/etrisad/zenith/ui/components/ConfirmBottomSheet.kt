@@ -216,7 +216,7 @@ fun PhaseOnePuzzle(
         Spacer(modifier = Modifier.height(32.dp))
 
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
+            modifier = Modifier.verticalScrollWithIndicator(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             repeat(leverCount) { index ->

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -105,7 +106,7 @@ fun DiagnosticExportBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScrollWithIndicator(rememberScrollState())
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {

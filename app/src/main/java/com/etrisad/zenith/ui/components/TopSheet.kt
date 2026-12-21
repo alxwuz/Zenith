@@ -155,7 +155,7 @@ fun TopSheet(
                     )
             ) {
                 Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState())
+                    modifier = Modifier.verticalScrollWithIndicator(rememberScrollState())
                 ) {
                     content()
                 }

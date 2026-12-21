@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.*
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
@@ -180,9 +182,11 @@ fun DatabaseDebugScreen(
                             Text("No hourly records found for today.")
                         }
                     } else {
+                        val scrollIndicatorState = rememberLazyListState()
                         LazyColumn(
+                            state = scrollIndicatorState,
                             verticalArrangement = Arrangement.spacedBy(16.dp),
-                            modifier = Modifier.weight(1f, fill = false)
+                            modifier = Modifier.scrollIndicator(scrollIndicatorState).weight(1f, fill = false)
                         ) {
                             todayHourlyGrouped.forEach { (hour, entities) ->
                                 item(key = "hour_$hour") {

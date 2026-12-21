@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.components.scrollIndicator
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -266,7 +267,7 @@ fun AppDetailScreen(
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier
+                modifier = Modifier.scrollIndicator(listState)
                     .fillMaxSize()
                     .padding(horizontal = 16.dp),
                 userScrollEnabled = !isExiting,

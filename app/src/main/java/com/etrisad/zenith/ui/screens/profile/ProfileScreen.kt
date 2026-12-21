@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.profile
 
+import com.etrisad.zenith.ui.components.scrollIndicator
 import com.etrisad.zenith.ui.screens.recap.ExportRatioBottomSheet
 import com.etrisad.zenith.ui.screens.recap.exportColorScheme
 import androidx.compose.ui.graphics.luminance
@@ -327,7 +328,7 @@ fun ProfileScreen(
     Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.scrollIndicator(listState).fillMaxSize(),
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = innerPadding.calculateBottomPadding() + 96.dp

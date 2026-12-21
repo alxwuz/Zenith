@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -128,7 +129,7 @@ fun TranslationZenModeSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScrollWithIndicator(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
                 .navigationBarsPadding()
         ) {

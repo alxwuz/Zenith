@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import androidx.compose.animation.animateColorAsState
@@ -179,8 +181,10 @@ fun AllowedBedAppsBottomSheet(
                         ZenithContainedLoadingIndicator()
                     }
                 } else {
+                    val scrollIndicatorState = rememberLazyListState()
                     LazyColumn(
-                        modifier = Modifier.weight(1f, fill = false),
+                        state = scrollIndicatorState,
+                        modifier = Modifier.scrollIndicator(scrollIndicatorState).weight(1f, fill = false),
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,

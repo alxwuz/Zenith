@@ -29,6 +29,7 @@ import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.PermissionBottomSheet
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import com.etrisad.zenith.ui.screens.settings.PreferenceCategory
 import com.etrisad.zenith.ui.screens.settings.SettingsActionItem
 import com.etrisad.zenith.ui.screens.settings.SettingsToggle
@@ -205,5 +206,33 @@ class ThemeScreenshotTest(private val dark: Boolean) {
         }
         compose.mainClock.advanceTimeBy(3_000)
         save("pomodoro-aod", renderWindows())
+    }
+
+    /** A long settings list, scrolled a little, captured while the scroll indicator flashes. */
+    @Test
+    fun scrollIndicator() {
+        compose.mainClock.autoAdvance = false
+        val scroll = androidx.compose.foundation.ScrollState(600)
+        compose.setContent {
+            ZenithTheme(darkTheme = dark) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                        .verticalScrollWithIndicator(scroll)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    repeat(16) { i ->
+                        SettingsToggle(
+                            title = "Setting ${i + 1}", description = "Something you can switch", checked = i % 3 == 0,
+                            onCheckedChange = {}, icon = Icons.Outlined.Timer, shape = RoundedCornerShape(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(700)
+        save("scroll-indicator", renderWindows())
     }
 }

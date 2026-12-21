@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.scrollIndicator
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -209,7 +210,7 @@ fun OverlayLogBottomSheet(
                 LazyColumn(
                     state = listState,
                     verticalArrangement = Arrangement.spacedBy(0.dp),
-                    modifier = Modifier
+                    modifier = Modifier.scrollIndicator(listState)
                         .fillMaxWidth()
                         .heightIn(max = 500.dp)
                 ) {

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -68,7 +69,7 @@ fun LanguageSettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScrollWithIndicator(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(
                 top = innerPadding.calculateTopPadding() + 16.dp,
@@ -182,7 +183,7 @@ fun LanguageSettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScrollWithIndicator(rememberScrollState())
                     .padding(start = 16.dp, end = 16.dp, bottom = 32.dp)
                     .navigationBarsPadding()
             ) {

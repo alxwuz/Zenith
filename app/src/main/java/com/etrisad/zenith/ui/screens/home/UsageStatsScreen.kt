@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -325,9 +327,10 @@ fun UsageStatsScreen(
             .fillMaxSize()
             .graphicsLayer { clip = false }
     ) {
+        val scrollIndicatorState = rememberLazyListState()
         LazyColumn(
-            state = rememberLazyListState(),
-            modifier = Modifier
+            state = scrollIndicatorState,
+            modifier = Modifier.scrollIndicator(scrollIndicatorState)
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(
@@ -1645,7 +1648,7 @@ private fun CategoryZenithDashboard(
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .verticalScroll(rememberScrollState())
+                                    .verticalScrollWithIndicator(rememberScrollState())
                                     .padding(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {

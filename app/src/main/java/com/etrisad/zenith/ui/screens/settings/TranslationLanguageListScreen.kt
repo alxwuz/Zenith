@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -194,8 +197,10 @@ fun TranslationLanguageListScreen(
     val sorted = catalogs.values.sortedBy { it.displayName.lowercase() }
     val exportable = sorted.filter { !it.isComplete }
 
+    val scrollIndicatorState = rememberLazyListState()
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        state = scrollIndicatorState,
+        modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -550,7 +555,7 @@ fun TranslationLanguageListScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScrollWithIndicator(rememberScrollState())
                     .padding(start = 16.dp, end = 16.dp, bottom = 32.dp)
                     .navigationBarsPadding()
             ) {

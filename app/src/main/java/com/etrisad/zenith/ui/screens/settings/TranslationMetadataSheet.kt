@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -88,7 +89,7 @@ fun TranslationMetadataSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScrollWithIndicator(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, bottom = 32.dp)
                 .navigationBarsPadding()
         ) {

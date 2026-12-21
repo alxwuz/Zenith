@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.recap
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -3670,7 +3671,7 @@ private fun ReceiptPage(s: StoryState, data: RecapStoryData) {
                         )
                     }
                 }
-                .verticalScroll(scrollState)
+                .verticalScrollWithIndicator(scrollState)
         ) {
             Receipt(data.periodName, data.stats, colors, Modifier.padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 120.dp))
         }

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -351,7 +353,7 @@ fun HomeScreenContent(
         LazyColumn(
             state = listState,
             userScrollEnabled = !customizeState.quickEditOpen,
-            modifier = Modifier
+            modifier = Modifier.scrollIndicator(listState)
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(
@@ -1330,7 +1332,7 @@ fun ScreenTimeTargetBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScrollWithIndicator(rememberScrollState())
                     .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
             ) {
                 Spacer(modifier = Modifier.height(16.dp))

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -117,8 +119,10 @@ fun PomodoroScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
     ) {
+        val scrollIndicatorState = rememberLazyListState()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = scrollIndicatorState,
+            modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,

@@ -219,8 +219,9 @@ class ThemeScreenshotTest(private val dark: Boolean) {
                     modifier = Modifier
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background)
-                        .verticalScrollWithIndicator(scroll)
-                        .padding(16.dp),
+                        // Padding before the scroll: the case where the thumb used to sit on the content.
+                        .padding(horizontal = 16.dp)
+                        .verticalScrollWithIndicator(scroll),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     repeat(16) { i ->

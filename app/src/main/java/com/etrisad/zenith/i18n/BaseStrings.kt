@@ -922,6 +922,7 @@ object BaseStrings {
         StringKey.Pomodoro.aodDescription to "Show the timer on a black screen when the phone locks. Press power again to turn it off",
         StringKey.Pomodoro.aodPaused to "Paused",
         StringKey.Pomodoro.showAod to "Show Always-on Timer",
+        StringKey.Pomodoro.aodBrightnessHint to "Swipe up or down for brightness",
         StringKey.Pomodoro.aodLongBreak to "Long break",
         StringKey.Pomodoro.aodEndsAt to "Ends at %1\$s",
         StringKey.Pomodoro.aodSession to "Session %1\$d of %2\$d",

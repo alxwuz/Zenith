@@ -1224,6 +1224,7 @@ object StringKey {
         const val aodDescription = "pomodoro.aod_description"
         const val aodPaused = "pomodoro.aod_paused"
         const val showAod = "pomodoro.show_aod"
+        const val aodBrightnessHint = "pomodoro.aod_brightness_hint"
         const val aodLongBreak = "pomodoro.aod_long_break"
         const val aodEndsAt = "pomodoro.aod_ends_at"
         const val aodSession = "pomodoro.aod_session"

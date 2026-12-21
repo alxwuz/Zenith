@@ -464,6 +464,7 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val POMODORO_PRESETS = stringPreferencesKey("pomodoro_presets")
         val POMODORO_RELAXED_MODE = booleanPreferencesKey("pomodoro_relaxed_mode")
         val POMODORO_AOD = booleanPreferencesKey("pomodoro_aod")
+        val POMODORO_AOD_BRIGHTNESS = floatPreferencesKey("pomodoro_aod_brightness")
 
         val PAUSE_POINT_ENABLED = booleanPreferencesKey("pause_point_enabled")
         val PAUSE_POINT_TASK_TYPES = stringPreferencesKey("pause_point_task_types")
@@ -791,6 +792,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             pomodoroPresets = settings[PreferencesKeys.POMODORO_PRESETS] ?: "{}",
             pomodoroRelaxedMode = settings[PreferencesKeys.POMODORO_RELAXED_MODE] ?: false,
             pomodoroAod = settings[PreferencesKeys.POMODORO_AOD] ?: false,
+            pomodoroAodBrightness = settings[PreferencesKeys.POMODORO_AOD_BRIGHTNESS] ?: -1f,
             pomodoroCurrentStreak = runtime[RuntimeKeys.POMODORO_CURRENT_STREAK] ?: 0,
             pomodoroBestStreak = runtime[RuntimeKeys.POMODORO_BEST_STREAK] ?: 0,
             pomodoroLastStreakDate = runtime[RuntimeKeys.POMODORO_LAST_STREAK_DATE] ?: "",
@@ -2183,6 +2185,10 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_AOD] = enabled }
     }
 
+    suspend fun setPomodoroAodBrightness(brightness: Float) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_AOD_BRIGHTNESS] = brightness }
+    }
+
     suspend fun recordPomodoroStreak(todayDate: String): Int {
         var result = 0
         context.runtimeDataStore.edit { preferences ->
@@ -2591,6 +2597,8 @@ data class UserPreferences(
     val pomodoroPresets: String = "{}",
     val pomodoroRelaxedMode: Boolean = false,
     val pomodoroAod: Boolean = false,
+    /** Always-on timer brightness 0..1; below 0 follows the phone's brightness. */
+    val pomodoroAodBrightness: Float = -1f,
     val pomodoroCurrentStreak: Int = 0,
     val pomodoroBestStreak: Int = 0,
     val pomodoroLastStreakDate: String = "",

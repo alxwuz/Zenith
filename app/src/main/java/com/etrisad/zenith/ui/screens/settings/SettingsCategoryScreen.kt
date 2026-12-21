@@ -459,7 +459,7 @@ fun SettingsCategoryScreen(
                         },
                         onUpdateGlobalScreenTime = { time ->
                             coroutineScope.launch {
-                                val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                                val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                                 preferencesRepository.setLastKnownDailyUsage(time, todayStr)
                             }
                         },

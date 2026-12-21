@@ -25,12 +25,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 class ShieldRepository(
@@ -470,9 +469,9 @@ class ShieldRepository(
         return (tier.bonusUses - prefs.incentiveBonusUsesUsed).coerceAtLeast(0)
     }
 
-    fun getSingleGoalProgress(packageName: String): Flow<Float> {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        return combine(
+    fun getSingleGoalProgress(packageName: String): Flow<Float> = flow {
+        val today = appToday()
+        emitAll(combine(
             allShields,
             dailyUsageDao.getUsagesForDateFlow(today)
         ) { shields, usages ->
@@ -481,12 +480,12 @@ class ShieldRepository(
             val usage = usages.find { it.packageName == packageName }?.usageTimeMillis ?: 0L
             val target = goal.timeLimitMinutes * 60000L
             if (target > 0) (usage.toDouble() / target).coerceAtMost(1.0).toFloat() else 1f
-        }
+        })
     }
 
-    fun getIncentiveGoalProgress(): Flow<Float> {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        return combine(
+    fun getIncentiveGoalProgress(): Flow<Float> = flow {
+        val today = appToday()
+        emitAll(combine(
             allShields,
             dailyUsageDao.getUsagesForDateFlow(today)
         ) { shields, usages ->
@@ -505,7 +504,7 @@ class ShieldRepository(
                 }
             }
             (totalProgress / goals.size).toFloat()
-        }
+        })
     }
 
     fun getIncentiveTier(): Flow<IncentiveTier> {

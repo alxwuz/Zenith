@@ -10,7 +10,9 @@ object DateTimeUtils {
         override fun initialValue() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     }
 
-    fun getDateFormat(): SimpleDateFormat = dateFormatTL.get()!!
+    fun getDateFormat(): SimpleDateFormat =
+        // The cached formatter keeps its first time zone; follow the phone when the user travels.
+        dateFormatTL.get()!!.apply { timeZone = java.util.TimeZone.getDefault() }
 
     fun getDayStartTime(
         now: Long = System.currentTimeMillis(),

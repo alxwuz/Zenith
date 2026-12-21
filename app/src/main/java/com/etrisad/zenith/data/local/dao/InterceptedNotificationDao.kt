@@ -18,6 +18,9 @@ interface InterceptedNotificationDao {
     @Query("SELECT * FROM intercepted_notifications WHERE scheduleId = :scheduleId")
     suspend fun getNotificationsByScheduleId(scheduleId: Long): List<InterceptedNotificationEntity>
 
+    @Query("SELECT DISTINCT scheduleId FROM intercepted_notifications")
+    suspend fun getScheduleIds(): List<Long>
+
     @Query("DELETE FROM intercepted_notifications WHERE scheduleId = :scheduleId")
     suspend fun deleteByScheduleId(scheduleId: Long)
 

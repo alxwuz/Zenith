@@ -89,7 +89,7 @@ class ZenithService : AccessibilityService() {
         isLauncherPackage = { pkg -> isHomeLauncherPackage(pkg) },
         isIgnoredPackage = { pkg -> pkg == packageName }
     )
-    private val websiteUrlTracker = WebsiteUrlTracker(this)
+    private val websiteUrlTracker = WebsiteUrlTracker(this) { websiteBlocker.blockReason(it, it) != null }
     private val websiteBlocker = WebsiteBlocker()
     private val redirectShield = RedirectShieldController()
     private var urlPollJob: kotlinx.coroutines.Job? = null
@@ -790,7 +790,7 @@ class ZenithService : AccessibilityService() {
     private fun resolveWebsiteIdentifier(domain: String): String {
         val tracked = websiteUrlTracker.currentSiteIdentifier()
         return if (tracked != null &&
-            (tracked == domain || tracked.startsWith("$domain/"))
+            WebsiteRepository.domainsMatch(tracked.substringBefore('/'), domain)
         ) {
             tracked
         } else {
@@ -1688,7 +1688,7 @@ class ZenithService : AccessibilityService() {
             lastWebsiteGlobalFetch = now
             serviceScope.launch {
                 try {
-                    val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                    val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                     cachedWebsiteGlobalUsage = shieldRepository.getWebsiteUsageListForDate(todayDate).sumOf { it.usageTimeMillis }
                 } catch (_: Exception) { }
             }
@@ -1739,7 +1739,7 @@ class ZenithService : AccessibilityService() {
         websiteDomainFetchTime[domain] = now
         serviceScope.launch {
             try {
-                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                 val usage = shieldRepository.getWebsiteUsage(todayDate, domain)
                 if (usage != null) websiteDomainUsageCache[domain] = usage.usageTimeMillis
             } catch (_: Exception) { }

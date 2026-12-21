@@ -506,7 +506,7 @@ class PomodoroViewModel(
 
     private fun getPomodoroDateRange(range: StatsRange, offset: Int): Pair<String, String> {
         val cal = java.util.Calendar.getInstance()
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         return when (range) {
             StatsRange.MONTHLY -> {
                 cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
@@ -548,7 +548,7 @@ class PomodoroViewModel(
 
     fun getPomodoroPeriodRangeLabel(range: StatsRange, offset: Int): String {
         val (startStr, endStr) = getPomodoroDateRange(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         val start = try { parser.parse(startStr)?.time ?: 0L } catch (_: Exception) { 0L }
         val end = try { parser.parse(endStr)?.time ?: 0L } catch (_: Exception) { 0L }
         if (start == 0L || end == 0L) return getPomodoroPeriodLabel(range, offset)
@@ -557,7 +557,7 @@ class PomodoroViewModel(
 
     fun getPomodoroPeriodDayMillis(range: StatsRange, offset: Int): List<Long> {
         val (startStr, endStr) = getPomodoroDateRange(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         val startDate = try { parser.parse(startStr) } catch (_: Exception) { null } ?: return emptyList()
         val endDate = try { parser.parse(endStr) } catch (_: Exception) { null } ?: return emptyList()
         if (endDate.before(startDate)) return emptyList()

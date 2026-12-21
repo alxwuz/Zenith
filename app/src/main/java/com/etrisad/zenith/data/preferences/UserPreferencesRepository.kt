@@ -518,6 +518,7 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         context.dataStore.data.catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception },
         context.runtimeDataStore.data.catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception }
     ) { settings, runtime ->
+        val appToday = appDay(settings)
         UserPreferences(
             themeConfig = ThemeConfig.valueOf(settings[PreferencesKeys.THEME_CONFIG] ?: ThemeConfig.FOLLOW_SYSTEM.name),
             activeLanguageTag = settings[PreferencesKeys.ACTIVE_LANGUAGE_TAG] ?: "",
@@ -694,11 +695,10 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             accessibilityActiveNotificationEnabled = settings[PreferencesKeys.ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED] ?: true,
             incentiveLockDisableRequestTimestamp = runtime[RuntimeKeys.INCENTIVE_LOCK_DISABLE_REQUEST_TIMESTAMP] ?: 0L,
             incentiveLockGoalsMetToday = if (runtime[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_TODAY] != true) false
-                else runtime[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_DATE] == SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()),
+                else runtime[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_DATE] == appToday,
             incentiveBonusUsesUsed = {
                 val date = runtime[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] ?: ""
-                val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-                if (date != today) 0 else (runtime[RuntimeKeys.INCENTIVE_BONUS_USES_USED] ?: 0)
+                if (date != appToday) 0 else (runtime[RuntimeKeys.INCENTIVE_BONUS_USES_USED] ?: 0)
             }(),
             performanceLevel = PerformanceLevel.valueOf(settings[PreferencesKeys.PERFORMANCE_LEVEL] ?: PerformanceLevel.BALANCED.name),
             performanceConfig = PerformanceConfig(
@@ -1225,8 +1225,14 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_DATE] = date }
     }
 
+    /** Today's date by the user's own day start, the same key daily_usage rows use. */
+    private fun appDay(settings: Preferences): String = DateTimeUtils.getDayStartDateString(
+        dayStartHour = settings[PreferencesKeys.DAY_START_HOUR] ?: 0,
+        dayStartMinute = settings[PreferencesKeys.DAY_START_MINUTE] ?: 0
+    )
+
     suspend fun setIncentiveBonusUsesUsed(uses: Int) {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val today = appDay(context.dataStore.data.first())
         context.runtimeDataStore.edit { preferences ->
             preferences[RuntimeKeys.INCENTIVE_BONUS_USES_USED] = uses
             preferences[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] = today
@@ -1234,7 +1240,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
     }
 
     suspend fun resetIncentiveBonusUsesIfNeeded() {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val today = appDay(context.dataStore.data.first())
         context.runtimeDataStore.edit { preferences ->
             val savedDate = preferences[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] ?: ""
             if (savedDate != today) {

@@ -186,7 +186,7 @@ class FocusViewModel(
                 val liveShields = latestShields.map { shield ->
                     val usage = if (WebsiteRepository.isWebsitePackageName(shield.packageName)) {
                         val domain = WebsiteRepository.extractDomainFromPackageName(shield.packageName)
-                        val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                        val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                         shieldRepository.getWebsiteUsage(todayDate, domain)?.usageTimeMillis ?: 0L
                     } else {
                         accurateUsageMap[shield.packageName] ?: 0L
@@ -360,7 +360,7 @@ class FocusViewModel(
     private fun updateUninstalledShields() {
         if (_allInstalledApps.value.isEmpty()) return
         val installedPkgs = _allInstalledApps.value.map { it.packageName }.toSet()
-        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
         val uninstalled = allShields
             .map { it.packageName }
             .filter { pkg -> pkg !in installedPkgs }

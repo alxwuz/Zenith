@@ -153,7 +153,7 @@ class HomeViewModel(
     fun getPerAppPeriodLabel(range: StatsRange, offset: Int): String = getPeriodLabel(range, offset)
     fun getPeriodRangeLabel(range: StatsRange, offset: Int): String {
         val (startStr, endStr) = getDateRangeForPeriod(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         val start = try { parser.parse(startStr)?.time ?: 0L } catch (_: Exception) { 0L }
         val end = try { parser.parse(endStr)?.time ?: 0L } catch (_: Exception) { 0L }
         if (start == 0L || end == 0L) return getPeriodLabel(range, offset)
@@ -180,7 +180,7 @@ class HomeViewModel(
 
     private fun getDateRangeForPeriod(range: StatsRange, offset: Int): Pair<String, String> {
         val cal = java.util.Calendar.getInstance()
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         return when (range) {
             StatsRange.MONTHLY -> {
                 cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
@@ -203,7 +203,7 @@ class HomeViewModel(
     }
     fun getPeriodDayMillis(range: StatsRange, offset: Int): List<Long> {
         val (startStr, endStr) = getDateRangeForPeriod(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         val startDate = try { parser.parse(startStr) } catch (_: Exception) { null } ?: return emptyList()
         val endDate = try { parser.parse(endStr) } catch (_: Exception) { null } ?: return emptyList()
         if (endDate.before(startDate)) return emptyList()
@@ -281,7 +281,7 @@ class HomeViewModel(
                     .groupBy { it.date }
                     .forEach { (date, list) -> totals[date] = list.sumOf { it.usageTimeMillis } }
             }
-            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
             totals.entries.sortedBy { it.key }.map { (dateStr, total) ->
                 val millis = try { fmt.parse(dateStr)?.time ?: 0L } catch (_: Exception) { 0L }
                 DailyUsage(date = millis, totalTime = total, hasDatabaseRecord = true, hasSystemData = false, isLive = false)
@@ -293,7 +293,7 @@ class HomeViewModel(
         val (startDate, endDate) = getDateRangeForPeriod(range, offset)
         return shieldRepository.getUsageBetween(startDate, endDate).map { entities ->
             val filtered = entities.filter { it.date in startDate..endDate && it.packageName == packageName }
-            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
             filtered.groupBy { it.date }.entries.sortedBy { it.key }.map { (dateStr, list) ->
                 val total = list.sumOf { it.usageTimeMillis }
                 val millis = try { fmt.parse(dateStr)?.time ?: 0L } catch (_: Exception) { 0L }
@@ -555,7 +555,7 @@ class HomeViewModel(
                         shields.map { shield ->
                             val usage = if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(shield.packageName)) {
                                 val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(shield.packageName)
-                                val todayDate = SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                                val todayDate = SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                                 shieldRepository.getWebsiteUsage(todayDate, domain)?.usageTimeMillis ?: 0L
                             } else {
                                 accurateUsageMap[shield.packageName] ?: 0L
@@ -1093,7 +1093,7 @@ class HomeViewModel(
         val liveShields = allShields.map { shield ->
             val usage = if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(shield.packageName)) {
                 val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(shield.packageName)
-                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     shieldRepository.getWebsiteUsage(todayDate, domain)?.usageTimeMillis ?: 0L
                 }
@@ -1649,7 +1649,7 @@ class HomeViewModel(
         if (allShields.isEmpty()) return
         viewModelScope.launch {
             val pm = context.packageManager
-            val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+            val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
             val uninstalled = withContext(Dispatchers.IO) {
                 allShields
                     .map { it.packageName }

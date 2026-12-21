@@ -11,6 +11,10 @@ object WebsiteRepository {
 
     const val WEBSITE_PREFIX = "zenith-web:"
 
+    // Three or more characters, so "m." and "en." are left out and ordinary text is not read as a site.
+    private const val HOST_LABEL = """[a-zA-Z0-9][a-zA-Z0-9\-]{1,61}[a-zA-Z0-9]"""
+    private val SHORTENED_HOST = Regex("""$HOST_LABEL\.[a-zA-Z]{2,}""")
+
     fun isWebsitePackageName(packageName: String): Boolean {
         return packageName.startsWith(WEBSITE_PREFIX)
     }
@@ -76,7 +80,8 @@ object WebsiteRepository {
                 return entry
             }
         }
-        return null
+        // Rules saved before full hosts were read were cut short ("old.reddit", "bbc.co"); keep them working.
+        return SHORTENED_HOST.find(visitedDomain)?.let { createPackageName(it.value) }?.takeIf { it in entries }
     }
 
     data class SiteIdentifier(val domain: String, val urlIdentifier: String)
@@ -105,7 +110,7 @@ object WebsiteRepository {
 
     fun filterUrlFromText(inputText: String?): String? {
         if (inputText.isNullOrBlank()) return null
-        val urlRegex = """(?:https?://|www\.)?[a-zA-Z0-9][a-zA-Z0-9\-]{1,61}[a-zA-Z0-9]\.[a-zA-Z]{2,}(?:[/\?#][a-zA-Z0-9\-._~:/?#\[\]@!${'$'}&'()*+,;=%]*)?"""
+        val urlRegex = """(?:https?://|www\.)?(?:$HOST_LABEL\.)*$HOST_LABEL\.[a-zA-Z]{2,}(?:\.[a-zA-Z]{2,})*(?:[/\?#][a-zA-Z0-9\-._~:/?#\[\]@!${'$'}&'()*+,;=%]*)?"""
         val pattern = Pattern.compile(urlRegex, Pattern.CASE_INSENSITIVE)
         val matcher = pattern.matcher(inputText)
         if (matcher.find()) {

@@ -424,7 +424,7 @@ class OverlayActionHandler(
             if (isWebsitePackage) {
                 val activeDomain = WebsiteStateHolder.currentWebsiteDomain.value
                 val sessionDomain = packageName.removePrefix("zenith-web:")
-                if (activeDomain != sessionDomain) {
+                if (activeDomain == null || !WebsiteRepository.domainsMatch(activeDomain, sessionDomain)) {
                     allowedApps.remove(packageName)
                     sessionUsageOverlayManager.hideHUD(packageName, invokeOnSessionEnd = false)
                     return@Runnable
@@ -608,7 +608,7 @@ class OverlayActionHandler(
         if (elapsed <= 1000) return 0L
 
         val domain = websitePkg.removePrefix("zenith-web:")
-        val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(now))
+        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
 
         scope.launch {
             try {
@@ -627,7 +627,7 @@ class OverlayActionHandler(
                 var currentHour = cal.get(Calendar.HOUR_OF_DAY)
                 var currentHourStart = cal.timeInMillis
                 val startCal = Calendar.getInstance().apply { timeInMillis = startTime }
-                val startDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(startTime))
+                val startDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(startTime))
                 var currentDate = startDate
                 var remaining = elapsed
 
@@ -645,7 +645,7 @@ class OverlayActionHandler(
                         if (nextHour >= 24) add(Calendar.DAY_OF_YEAR, 1)
                     }
                     val nextHourStart = nextHourCal.timeInMillis
-                    val nextDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(nextHourCal.time)
+                    val nextDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(nextHourCal.time)
 
                     val periodEnd = nextHourStart.coerceAtMost(now)
                     val timeInThisHour = periodEnd - currentHourStart

@@ -55,7 +55,9 @@ class UsageSyncManager(
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
 
-        val queryStart = maxOf(startOfToday, lastSyncTime - 600000L) 
+        // Reach back past midnight, or late-evening use since the last sync is lost. Android keeps events for a few days.
+        val queryStart = if (lastSyncTime == 0L) startOfToday
+            else maxOf(startOfToday - 3 * 86400000L, lastSyncTime - 600000L)
         val events = try {
             usageStatsManager.queryEvents(queryStart, currentTime)
         } catch (e: Exception) {
@@ -92,7 +94,7 @@ class UsageSyncManager(
             cal.timeInMillis = current
             val dateStr = dateFormat.format(cal.time)
             val hour = cal.get(Calendar.HOUR_OF_DAY)
-            val nextHourStart = ((current / 3600000) + 1) * 3600000
+            val nextHourStart = nextHourStart(current)
 
             val chunkEnd = minOf(end, nextHourStart)
             val duration = chunkEnd - current
@@ -252,19 +254,20 @@ class UsageSyncManager(
             repository.insertHourlyUsage(finalEntities)
         }
 
-        syncDailyFromHourly(buckets.keys, allShields)
+        syncDailyFromHourly(buckets, allShields)
         cachedLastSyncTimestamp = System.currentTimeMillis()
         preferencesRepository.setLastSyncTimestamp(System.currentTimeMillis())
     }
 
-    private suspend fun syncDailyFromHourly(calendarDates: Set<String>, allShields: List<com.etrisad.zenith.data.local.entity.ShieldEntity>) {
+    private suspend fun syncDailyFromHourly(buckets: Map<String, Map<Int, List<UsageChunk>>>, allShields: List<com.etrisad.zenith.data.local.entity.ShieldEntity>) {
         val now = System.currentTimeMillis()
         val dailyEntities = mutableListOf<com.etrisad.zenith.data.local.entity.DailyUsageEntity>()
         val prefs = preferencesRepository.userPreferencesFlow.first()
         // Daily rows follow the app's "day starts at" setting; hourly rows stay in calendar dates.
         // shortcut: hourly rows have whole-hour resolution, so dayStartMinute is ignored; store minutes per hour to honour it.
         val dayStartHour = prefs.dayStartHour
-        val dates = calendarDates.flatMap { listOf(dayStartDateOf(it, 23, dayStartHour), dayStartDateOf(it, 0, dayStartHour)) }.toSet()
+        val dates = buckets.keys.flatMap { listOf(dayStartDateOf(it, 23, dayStartHour), dayStartDateOf(it, 0, dayStartHour)) }.toSet()
+        val datesWithNewUsage = buckets.flatMapTo(HashSet()) { (date, hours) -> hours.keys.map { dayStartDateOf(date, it, dayStartHour) } }
         val todayDateStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(now, dayStartHour, 0)
 
         val shieldPkgs = allShields.asSequence().filter { it.type == com.etrisad.zenith.data.local.entity.FocusType.SHIELD }.map { it.packageName }.toSet()
@@ -276,7 +279,7 @@ class UsageSyncManager(
             val existingDaily = repository.getDailyUsagesForDateSync(date)
             val existingDailyMap = existingDaily.associateBy { it.packageName }
 
-            if (!isToday && existingDailyMap["TOTAL"]?.usageTimeMillis ?: 0L > 0) {
+            if (!isToday && date !in datesWithNewUsage && existingDailyMap["TOTAL"]?.usageTimeMillis ?: 0L > 0) {
                 return@forEach
             }
 
@@ -433,6 +436,12 @@ internal fun foregroundSegments(
     }
     closeAll(now)
     return out
+}
+
+/** Start of the next local clock hour; UTC hours are wrong in zones like India (UTC+5:30). */
+internal fun nextHourStart(millis: Long): Long {
+    val offset = java.util.TimeZone.getDefault().getOffset(millis)
+    return ((millis + offset) / 3600000 + 1) * 3600000 - offset
 }
 
 /** The app day a calendar (date, hour) belongs to: hours before [dayStartHour] count toward the previous day. */

@@ -215,7 +215,7 @@ fun LockdownSettings(
                 }
                 showDisableSheet = false
             },
-            leverCount = 10,
+            leverCount = 5,
             puzzleTimeoutSeconds = 10,
             showTimeSelection = false
         )

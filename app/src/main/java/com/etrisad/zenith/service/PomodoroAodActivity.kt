@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -146,6 +147,9 @@ class PomodoroAodActivity : ComponentActivity() {
         private const val NOTIFICATION_ID = 8811
         private var current: WeakReference<PomodoroAodActivity>? = null
 
+        /** True while the AOD covers the screen: the app "in front" under it is stale, so nothing gets blocked. */
+        val isShowing: Boolean get() = current?.get()?.let { !it.isFinishing && !it.isDestroyed } == true
+
         /** Opened from the Pomodoro screen's button: Zenith is in front, so nothing can block it. */
         fun open(context: Context) {
             context.startActivity(Intent(context, PomodoroAodActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -156,9 +160,8 @@ class PomodoroAodActivity : ComponentActivity() {
          * close it. Otherwise open it if a Pomodoro runs and the user turned the AOD on.
          */
         fun onScreenOff(context: Context, prefs: UserPreferences?) {
-            val open = current?.get()?.takeUnless { it.isFinishing || it.isDestroyed }
-            if (open != null) {
-                open.finish()
+            if (isShowing) {
+                current?.get()?.finish()
                 return
             }
             if (prefs?.pomodoroAod != true || !SharedMonitoringState.isPomodoroActive) return
@@ -243,10 +246,8 @@ private fun AodContent(
         isBreak -> prefs.pomodoroBreakDurationMinutes
         else -> prefs.pomodoroSessionDurationMinutes
     }
-    // Move a little every minute so nothing burns into an OLED panel.
-    val minute = now / 60_000L
-    val dx = ((minute * 37) % 25 - 12).toInt().dp
-    val dy = ((minute * 53) % 41 - 20).toInt().dp
+    // Glide up or down a little every minute so nothing burns into an OLED panel. Vertical only, so it stays centred.
+    val drift by animateDpAsState(((now / 60_000L * 53) % 41 - 20).toInt().dp, tween(4_000, easing = EaseInOutSine), label = "aodDrift")
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -278,7 +279,7 @@ private fun AodContent(
                 phase = phase,
                 session = session,
                 sessions = prefs.pomodoroSessionCount,
-                modifier = Modifier.offset(dx, dy),
+                modifier = Modifier.offset(y = drift),
             )
         }
         AnimatedVisibility(

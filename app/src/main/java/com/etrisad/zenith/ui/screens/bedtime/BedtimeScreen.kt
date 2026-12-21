@@ -656,7 +656,7 @@ fun BedtimeScreen(
                 viewModel.setBedtimeEnabled(false)
                 showPauseSheet = false
             },
-            leverCount = 10,
+            leverCount = 5,
             puzzleTimeoutSeconds = 30,
             showTimeSelection = false
         )

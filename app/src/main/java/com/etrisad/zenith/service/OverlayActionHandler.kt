@@ -860,6 +860,7 @@ class OverlayActionHandler(
 
     fun shouldBypassBlocking(packageName: String): Boolean {
         if (packageName == contextPkg) return true
+        if (PomodoroAodActivity.isShowing) return true
         if (SharedMonitoringState.isPrivatePackage(packageName)) return true
 
         if (SharedMonitoringState.isPomodoroActive && !SharedMonitoringState.isPomodoroRelaxedMode) {

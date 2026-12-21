@@ -233,7 +233,7 @@ fun GracePeriodScreen(
                 viewModel.setGracePeriodEnabled(false)
                 showPauseSheet = false
             },
-            leverCount = 10,
+            leverCount = 5,
             puzzleTimeoutSeconds = 10,
             showTimeSelection = false
         )
@@ -246,7 +246,7 @@ fun GracePeriodScreen(
                 viewModel.setEditLockEnabled(false)
                 showDisableLockSheet = false
             },
-            leverCount = 10,
+            leverCount = 5,
             puzzleTimeoutSeconds = 10,
             showTimeSelection = false
         )

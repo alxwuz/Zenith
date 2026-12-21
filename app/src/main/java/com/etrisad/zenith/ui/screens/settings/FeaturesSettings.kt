@@ -134,7 +134,7 @@ fun FeaturesSettings(
                 onIncentiveLockDisableRequest()
                 showConfirmSheet = false
             },
-            leverCount = 10,
+            leverCount = 5,
             showTimeSelection = false
         )
     }

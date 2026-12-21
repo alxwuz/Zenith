@@ -90,6 +90,8 @@ object BaseStrings {
         StringKey.Ui.noPresetsSavedYet to "No presets saved yet.",
         StringKey.Ui.allAppsWillBeBlocked to "All apps will be blocked",
         StringKey.Ui.titleCategoryDetail to "Category Detail",
+        StringKey.Ui.selectYourFinalSessionDuration to "Select your final session duration:",
+        StringKey.Ui.itSBedtime to "It's Bedtime!",
         StringKey.Features.autoQuit to "Auto Quit",
         StringKey.Features.chooseWhatZenithShows to "Choose what Zenith shows while monitoring is active",
         StringKey.Features.defaultBehaviorForEvery to "Default behavior for every mindful pause",

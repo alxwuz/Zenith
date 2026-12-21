@@ -2073,6 +2073,8 @@ object StringKey {
 
 
     object Ui {
+        const val selectYourFinalSessionDuration = "general.ui_select_your_final_session_duration"
+        const val itSBedtime = "general.ui_it_s_bedtime"
         const val titleCategoryDetail = "general.ui_title_category_detail"
         const val noHourlyDataAvailable = "general.ui_no_hourly_data_available"
         const val noAppBreakdownAvailable = "general.ui_no_app_breakdown_available"

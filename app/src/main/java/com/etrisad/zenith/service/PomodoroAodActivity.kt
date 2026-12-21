@@ -1,5 +1,9 @@
 package com.etrisad.zenith.service
 
+import android.app.KeyguardManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -29,9 +33,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.etrisad.zenith.R
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -50,6 +56,7 @@ class PomodoroAodActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         current = WeakReference(this)
+        getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -66,13 +73,17 @@ class PomodoroAodActivity : ComponentActivity() {
         }
     }
 
-    // Left while the screen is on (unlocked, swiped home): done. Screen-off is handled by onScreenOff.
+    // Left after unlocking (swiped home, opened an app): done. Screen-off is handled by onScreenOff,
+    // and lock-screen transitions can stop it briefly, so those don't count.
     override fun onStop() {
         super.onStop()
-        if ((getSystemService(POWER_SERVICE) as PowerManager).isInteractive) finish()
+        val unlocked = !(getSystemService(KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
+        if (unlocked && (getSystemService(POWER_SERVICE) as PowerManager).isInteractive) finish()
     }
 
     companion object {
+        private const val CHANNEL_ID = "zenith_pomodoro_aod"
+        private const val NOTIFICATION_ID = 8811
         private var current: WeakReference<PomodoroAodActivity>? = null
 
         /**
@@ -86,10 +97,36 @@ class PomodoroAodActivity : ComponentActivity() {
                 return
             }
             if (prefs?.pomodoroAod != true || !SharedMonitoringState.isPomodoroActive) return
+            val intent = Intent(context, PomodoroAodActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             try {
-                context.startActivity(
-                    Intent(context, PomodoroAodActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                context.startActivity(intent)
+            } catch (_: Exception) {
+            }
+            // Many phones silently block opening screens from the background; a full-screen
+            // notification is how alarms get through. The activity cancels it once it opens.
+            try {
+                val manager = context.getSystemService(NotificationManager::class.java) ?: return
+                if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+                    manager.createNotificationChannel(
+                        NotificationChannel(CHANNEL_ID, AppStringsHolder.current.t(StringKey.Pomodoro.aod), NotificationManager.IMPORTANCE_HIGH)
+                            .apply { setSound(null, null); enableVibration(false); setShowBadge(false) }
+                    )
+                }
+                val pending = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                manager.notify(
+                    NOTIFICATION_ID,
+                    NotificationCompat.Builder(context, CHANNEL_ID)
+                        .setSmallIcon(R.drawable.ic_snooze)
+                        .setContentTitle(AppStringsHolder.current.t(StringKey.Pomodoro.aod))
+                        .setCategory(NotificationCompat.CATEGORY_ALARM)
+                        .setPriority(NotificationCompat.PRIORITY_HIGH)
+                        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                        .setFullScreenIntent(pending, true)
+                        .setContentIntent(pending)
+                        .setSilent(true)
+                        .setTimeoutAfter(10_000L)
+                        .build()
                 )
             } catch (_: Exception) {
             }

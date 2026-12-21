@@ -948,7 +948,7 @@ object BaseStrings {
         StringKey.Bedtime.totalPeriod to "Total Period",
         StringKey.Bedtime.usageEfficiency to "Usage Efficiency",
         StringKey.Bedtime.usage to "Usage",
-        StringKey.Bedtime.nightStreak to "night streak",
+        StringKey.Bedtime.nightStreak to "Night Streak",
         StringKey.Bedtime.doNotDisturb to "Do Not Disturb",
         StringKey.Bedtime.history to "History",
         StringKey.Bedtime.notifyBefore to "Notify 30 minutes before bedtime",

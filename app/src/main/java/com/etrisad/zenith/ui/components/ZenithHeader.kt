@@ -236,19 +236,26 @@ fun ZenithHeader(
                             (fadeIn() + slideInVertically { it / 2 })
                                 .togetherWith(fadeOut() + slideOutVertically { -it / 2 })
                         },
-                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.homeappnameanimation)
+                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.homeappnameanimation),
+                        // Clear of the icons on both sides (equal, so the title stays centred).
+                        modifier = Modifier.padding(horizontal = 104.dp)
                     ) { currentStage ->
+                        // Long greetings or names shrink to fit instead of running into the icons.
+                        var fontScale by remember(currentStage) { mutableFloatStateOf(1f) }
+                        val base = MaterialTheme.typography.headlineSmall
                         Text(
                             text = when (currentStage) {
                                 0 -> greeting
                                 1 -> userName
                                 else -> "Zenith"
                             },
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = base.copy(fontSize = base.fontSize * fontScale),
                             fontWeight = if (currentStage == 2) FontWeight.Medium else FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            onTextLayout = { if (it.hasVisualOverflow && fontScale > 0.6f) fontScale *= 0.9f }
                         )
                     }
                 } else {

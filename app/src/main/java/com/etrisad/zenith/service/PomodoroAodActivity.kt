@@ -57,6 +57,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -244,6 +246,8 @@ private fun AodContent(
         isBreak -> prefs.pomodoroBreakDurationMinutes
         else -> prefs.pomodoroSessionDurationMinutes
     }
+    // Glide up or down a little every minute so nothing burns into an OLED panel. Vertical only, so it stays centred.
+    val drift by animateDpAsState(((now / 60_000L * 53) % 41 - 20).toInt().dp, tween(4_000, easing = EaseInOutSine), label = "aodDrift")
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -275,6 +279,7 @@ private fun AodContent(
                 phase = phase,
                 session = session,
                 sessions = prefs.pomodoroSessionCount,
+                modifier = Modifier.offset(y = drift),
             )
         }
         AnimatedVisibility(

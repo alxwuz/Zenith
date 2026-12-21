@@ -236,4 +236,61 @@ class ThemeScreenshotTest(private val dark: Boolean) {
         compose.mainClock.advanceTimeBy(700)
         save("scroll-indicator", renderWindows())
     }
+    /** The week chart with the trend tiles above it: axis labels must clear the first bar. */
+    @Test
+    fun historyChart() {
+        compose.mainClock.autoAdvance = false
+        val day = 86_400_000L
+        val today = System.currentTimeMillis() / day * day
+        val hours = listOf(5.2f, 5.5f, 7.1f, 4.9f, 6.0f, 5.8f, 0.9f)
+        val history = hours.mapIndexed { i, h ->
+            com.etrisad.zenith.ui.viewmodel.DailyUsage(date = today - (6 - i) * day, totalTime = (h * 3_600_000).toLong(), hasDatabaseRecord = true, isLive = i == 6)
+        }
+        val format: (Long) -> String = { ms -> "${ms / 3_600_000}h ${ms / 60_000 % 60}m" }
+        compose.setContent {
+            ZenithTheme(darkTheme = dark) {
+                Column(
+                    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    com.etrisad.zenith.ui.screens.home.UsageTrendsRow(yesterdayScreenTime = 20_220_000L, percentageChange = 0.4f, formatDuration = format)
+                    com.etrisad.zenith.ui.components.UsageHistoryCard(history = history, targetMillis = 0L, formatDuration = format)
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(3_000)
+        save("history-chart", renderWindows())
+    }
+
+    /** Settings rows and the trend tiles at twice the system text size. */
+    @Test
+    fun largeText() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, fontScale = 2f)
+            ) {
+                ZenithTheme(darkTheme = dark) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        PreferenceCategory(title = "General")
+                        SettingsActionItem(
+                            title = "Emergency Recharge Time", summary = "1 charge every 1 hour", onClick = {},
+                            icon = Icons.Outlined.Security, shape = RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp)
+                        )
+                        SettingsToggle(
+                            title = "Bedtime", description = "Wind down from 22:30", checked = true, onCheckedChange = {},
+                            icon = Icons.Outlined.Bedtime, shape = RoundedCornerShape(8.dp, 8.dp, 24.dp, 24.dp)
+                        )
+                        com.etrisad.zenith.ui.screens.home.UsageTrendsRow(yesterdayScreenTime = 20_220_000L, percentageChange = 12f, formatDuration = { "5h 37m" })
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(3_000)
+        save("large-text", renderWindows())
+    }
 }

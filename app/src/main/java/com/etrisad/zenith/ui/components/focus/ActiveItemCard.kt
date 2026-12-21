@@ -137,12 +137,12 @@ fun AppTypeTabRow(
         Tab(
             selected = selectedTab == AppTypeTab.APPS,
             onClick = { onTabChange(AppTypeTab.APPS) },
-            text = { Text("Apps") }
+            text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyApps)) }
         )
         Tab(
             selected = selectedTab == AppTypeTab.WEBSITES,
             onClick = { onTabChange(AppTypeTab.WEBSITES) },
-            text = { Text("Websites") }
+            text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.websites)) }
         )
     }
 }
@@ -485,7 +485,11 @@ fun ActiveShieldCard(
                             LimitPeriod.DAILY -> "/day"
                             LimitPeriod.WEEKLY -> "/week"
                         }
-                        val limitText = if (hours > 0) "${hours}h ${mins}m $typeText" else "${mins}m $typeText"
+                        val limitText = when {
+                            hours > 0 && mins == 0 -> "${hours}h $typeText"
+                            hours > 0 -> "${hours}h ${mins}m $typeText"
+                            else -> "${mins}m $typeText"
+                        }
                         val statusText = if (shield.type == FocusType.GOAL) "Productive" else {
                             if (shield.isStrictModeEnabled) "Strict" else "Normal"
                         }
@@ -898,7 +902,7 @@ fun LazyListScope.activeShieldSection(
                 colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
-                EmptyFocusMessage(message = "No active $title. Go to Focus to add one!")
+                EmptyFocusMessage(message = com.etrisad.zenith.i18n.AppStringsHolder.current.t(if (isHomeScreen) com.etrisad.zenith.i18n.StringKey.Focus.emptyHome else com.etrisad.zenith.i18n.StringKey.Focus.emptyFocus))
             }
         }
     } else {
@@ -1128,7 +1132,7 @@ fun ShieldSectionContent(
                 colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
-                EmptyFocusMessage(message = "No active $title. Go to Focus to add one!")
+                EmptyFocusMessage(message = com.etrisad.zenith.i18n.AppStringsHolder.current.t(if (isHomeScreen) com.etrisad.zenith.i18n.StringKey.Focus.emptyHome else com.etrisad.zenith.i18n.StringKey.Focus.emptyFocus))
             }
         } else {
             filteredShields.forEachIndexed { index, shield ->

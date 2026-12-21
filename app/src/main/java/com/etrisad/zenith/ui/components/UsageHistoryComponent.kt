@@ -500,7 +500,8 @@ fun UsageGraph(
                                 Text(
                                     text = labelText,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                    // 0.8 keeps axis labels at 4.5:1 or better on the tile; 0.4 was about 2:1.
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                                     modifier = Modifier.padding(start = 2.dp)
                                 )
                             }
@@ -518,7 +519,7 @@ fun UsageGraph(
                         androidx.compose.foundation.Canvas(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(bottom = 32.dp, start = 20.dp)
+                                .padding(bottom = 32.dp, start = 32.dp)
                         ) {
                             val y = size.height * (1f - animatedGoalRatio)
                             drawLine(
@@ -530,10 +531,11 @@ fun UsageGraph(
                         }
                     }
 
+                    // 32dp start leaves room for the widest axis label ("1.5h") so it never sits under the first bar.
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(bottom = 32.dp, start = 20.dp),
+                            .padding(bottom = 32.dp, start = 32.dp),
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.Bottom
                     ) {
@@ -626,7 +628,7 @@ fun UsageGraph(
                         modifier = Modifier
                             .fillMaxWidth()
                             .align(Alignment.BottomStart)
-                            .padding(start = 20.dp)
+                            .padding(start = 32.dp)
                             .height(26.dp),
                         horizontalArrangement = Arrangement.SpaceAround
                     ) {

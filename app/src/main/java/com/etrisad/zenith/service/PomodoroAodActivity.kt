@@ -126,8 +126,11 @@ class PomodoroAodActivity : ComponentActivity() {
                     },
                     saveBrightness = { level -> lifecycleScope.launch { repository.setPomodoroAodBrightness(level) } },
                     phoneBrightness = {
-                        // shortcut: assumes the 0..255 scale; phones with a bigger range just start the drag brighter.
-                        (Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128) / 255f).coerceIn(0.05f, 1f)
+                        // Some phones use a bigger scale than 0..255 (e.g. 0..2047); the framework says which.
+                        val res = android.content.res.Resources.getSystem()
+                        val id = res.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android")
+                        val max = (if (id != 0) res.getInteger(id) else 255).coerceAtLeast(1)
+                        (Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, max / 2) / max.toFloat()).coerceIn(0.05f, 1f)
                     },
                 )
             }

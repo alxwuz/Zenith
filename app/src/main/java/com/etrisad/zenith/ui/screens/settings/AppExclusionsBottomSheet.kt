@@ -299,7 +299,7 @@ fun AppExclusionsBottomSheet(
                             if (userApps.isNotEmpty()) {
                                 item(key = "user_apps_header") {
                                     Text(
-                                        "User Apps",
+                                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.userApps),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
@@ -323,7 +323,7 @@ fun AppExclusionsBottomSheet(
                             if (preinstalledApps.isNotEmpty()) {
                                 item(key = "preinstalled_apps_header") {
                                     Text(
-                                        "Preinstalled Apps",
+                                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.preinstalledApps),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.secondary,
@@ -357,7 +357,7 @@ fun AppExclusionsBottomSheet(
                                         ListItem(
                                             headlineContent = {
                                                 Text(
-                                                    "System Apps",
+                                                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.systemApps),
                                                     style = MaterialTheme.typography.titleMedium,
                                                     fontWeight = FontWeight.SemiBold
                                                 )

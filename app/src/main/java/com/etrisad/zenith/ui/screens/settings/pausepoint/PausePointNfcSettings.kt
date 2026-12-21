@@ -195,7 +195,7 @@ fun PausePointNfcManagerContent(
                         if (scanError != null) scanError = null
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Tag ID") },
+                    label = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.tagId)) },
                     placeholder = { Text("e.g. 04A13B8C5D80") },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),

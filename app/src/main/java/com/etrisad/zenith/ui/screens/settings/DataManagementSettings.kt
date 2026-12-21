@@ -202,7 +202,7 @@ fun AutoBackupSettings(
                     }
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Backup Location", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.backupLocation), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                         Text(
                             text = if (directoryUri.isNotEmpty() && !isLocationValid) "Location inaccessible" else readablePath,
                             style = MaterialTheme.typography.bodySmall,
@@ -252,7 +252,7 @@ fun AutoBackupSettings(
                     }
                     Spacer(modifier = Modifier.width(16.dp))
                     Column {
-                        Text("Last Backup", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.lastBackup), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                         Text(
                             text = lastBackupText,
                             style = MaterialTheme.typography.bodySmall,
@@ -266,7 +266,7 @@ fun AutoBackupSettings(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text("Backup Interval", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.backupInterval), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(12.dp))
             
             val intervals = listOf(3, 6, 12, 24)

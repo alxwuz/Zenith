@@ -35,12 +35,7 @@
 
 ## Install
 
-Download the latest APK from [Releases](https://github.com/alxwuz/Zenith/releases).
-
-| | `Zenith-<version>.apk` (Full) | `Zenith-store-<version>.apk` (Store) |
-| --- | --- | --- |
-| In-app update check | Yes, from this repo | No |
-| `INTERNET` permission | Yes | No (website icons won't load) |
+Download the latest `Zenith-<version>.apk` from [Releases](https://github.com/alxwuz/Zenith/releases). Releases up to 1.9.0 also shipped a Store APK (no update check, no `INTERNET` permission); newer ones don't.
 
 **Coming from the official Zenith?** The signing keys differ, so the fork can't install over it:
 1. In the official app, go to **Data Management** and make a **Manual Backup** to a file.
@@ -138,7 +133,7 @@ These are optional, but they make Zenith much more reliable and powerful.
 12. **Battery Optimization**: This tells Android not to close Zenith in the background, ensuring your focus time is always tracked accurately.
 13. **Precise Timing (`SCHEDULE_EXACT_ALARM`)**: Makes sure your daily resets, bedtime schedules, and reminders happen exactly when they're supposed to.
 14. **Storage Access (`READ_EXTERNAL_STORAGE`)**: Only used if you want to use the Backup & Restore feature to save or load your settings.
-15. **Internet Access (`INTERNET`)**: Full variant only. Used to check this fork's GitHub releases for updates and to open links from the settings. Website icons are fetched directly from the website itself; Zenith does not use a third-party favicon service. The Store variant (`Zenith-store-*.apk`) removes this permission and hides the in-app update UI.
+15. **Internet Access (`INTERNET`)**: Full variant only. Used to check this fork's GitHub releases for updates and to open links from the settings. Website icons are fetched directly from the website itself; Zenith does not use a third-party favicon service. The Store variant (built locally with `assembleStoreRelease`) removes this permission and hides the in-app update UI.
 16. **Calendar Access (`READ_CALENDAR`)**: Enables the "Show Current Event" feature, which displays your current calendar event (title, description, and progress) during the app-opening delay in the intercept overlay.
 17. **Camera (`CAMERA`)**: Only needed if you use QR Scan tasks in Pause Point, so you can scan one of your saved QR codes to continue. You can grant it from Settings > Features > Pause Point > QR Scan, or from the permission sheet under Optional Service.
 18. **NFC (`NFC`)**: Only needed if you use NFC Scan tasks in Pause Point, so you can tap one of your registered NFC tags to continue. Turn on NFC in Android Settings, register tags from Settings > Features > Pause Point > NFC Scan, or check status from the permission sheet under Optional Service.

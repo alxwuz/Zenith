@@ -791,10 +791,10 @@ fun ZenithButtonGallery() {
                 .verticalScrollWithIndicator(scrollState),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            Text("Zenith Button Gallery", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.zenithButtonGallery), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Button Types", style = MaterialTheme.typography.titleMedium)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.buttonTypes), style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ZenithButton(onClick = {}, type = ZenithButtonType.Filled, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.filled), modifier = Modifier.weight(1f), size = ZenithButtonSize.Medium)
                     ZenithButton(onClick = {}, type = ZenithButtonType.Tonal, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.tonal), modifier = Modifier.weight(1f), size = ZenithButtonSize.Medium)
@@ -810,7 +810,7 @@ fun ZenithButtonGallery() {
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Button Sizes", style = MaterialTheme.typography.titleMedium)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.buttonSizes), style = MaterialTheme.typography.titleMedium)
                 ZenithButton(onClick = {}, size = ZenithButtonSize.ExtraLarge, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.extraLarge), fillMaxWidth = true)
                 ZenithButton(onClick = {}, size = ZenithButtonSize.Large, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.large), fillMaxWidth = true)
                 ZenithButton(onClick = {}, size = ZenithButtonSize.Medium, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.medium), fillMaxWidth = true)
@@ -818,14 +818,14 @@ fun ZenithButtonGallery() {
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("With Icons", style = MaterialTheme.typography.titleMedium)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.withIcons), style = MaterialTheme.typography.titleMedium)
                 ZenithButton(onClick = {}, icon = Icons.Default.Add, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.addItem), fillMaxWidth = true)
                 ZenithButton(onClick = {}, icon = Icons.Default.Settings, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.settings), type = ZenithButtonType.Outlined, fillMaxWidth = true)
                 ZenithButton(onClick = {}, icon = Icons.Default.Delete, type = ZenithButtonType.Tonal, contentColor = MaterialTheme.colorScheme.error)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("States", style = MaterialTheme.typography.titleMedium)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.states), style = MaterialTheme.typography.titleMedium)
                 ZenithButton(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.loadingIndeterminate), isLoading = true, fillMaxWidth = true)
                 ZenithButton(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.loadingProgress60), isLoading = true, loadingProgress = 0.6f, fillMaxWidth = true)
                 ZenithButton(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.backgroundProgress40), backgroundProgress = 0.4f, fillMaxWidth = true)
@@ -833,7 +833,7 @@ fun ZenithButtonGallery() {
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Grouped Buttons", style = MaterialTheme.typography.titleMedium)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.groupedButtons), style = MaterialTheme.typography.titleMedium)
                 ZenithGroupedButton {
                     ZenithButtonWeighted(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.left), isLast = false)
                     ZenithButtonWeighted(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.center), isFirst = false, isLast = false, type = ZenithButtonType.Tonal)
@@ -842,7 +842,7 @@ fun ZenithButtonGallery() {
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Toggle Groups", style = MaterialTheme.typography.titleMedium)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.toggleGroups), style = MaterialTheme.typography.titleMedium)
                 var selectedSingle by remember { mutableStateOf(setOf(0)) }
                 ZenithToggleButtonGroup(
                     options = listOf(ZenithToggleOption("Morning"), ZenithToggleOption("Noon"), ZenithToggleOption("Night")),
@@ -852,7 +852,7 @@ fun ZenithButtonGallery() {
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Custom Overrides", style = MaterialTheme.typography.titleMedium)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.customOverrides), style = MaterialTheme.typography.titleMedium)
                 ZenithButton(
                     onClick = {},
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.customColorsRadius),

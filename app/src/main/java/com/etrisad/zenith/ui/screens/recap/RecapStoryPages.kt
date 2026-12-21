@@ -961,7 +961,7 @@ private fun CategoryPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
                 .padding(horizontal = 24.dp)
         ) {
             Text(
-                "Most of your time went to",
+                com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.mostOfYourTimeWent),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold,
                     color = colors.dim
@@ -2019,7 +2019,7 @@ private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "Dominating your daily rhythm.",
+                                com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.dominatingYourDailyRhythm),
                                 style = MaterialTheme.typography.titleMedium.copy(color = colors.dim)
                             )
                         }
@@ -2166,7 +2166,7 @@ private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Zenith keeps three weeks of it, so the peak hour is only in the newest recaps.",
+                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.zenithKeepsThreeWeeksOf),
                         style = MaterialTheme.typography.bodyMedium.copy(color = colors.dim),
                         textAlign = TextAlign.Center
                     )
@@ -3599,7 +3599,7 @@ private fun ReceiptPage(s: StoryState, data: RecapStoryData) {
     val density = LocalDensity.current
     val colors = LocalRecapColors.current
     Text(
-        "Let's see your bill",
+        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.letSSeeYourBill),
         style = MaterialTheme.typography.displaySmall.copy(
             fontWeight = FontWeight.Bold,
             color = colors.text
@@ -3686,7 +3686,7 @@ private fun EndPage(s: StoryState, data: RecapStoryData) {
     val endTop = geo.height - (cardW / RecapCardAspect) - geo.dp(56f)
     val colors = LocalRecapColors.current
     Text(
-        "There you go",
+        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.thereYouGo),
         style = MaterialTheme.typography.headlineMedium.copy(
             fontWeight = FontWeight.Bold,
             color = colors.dim

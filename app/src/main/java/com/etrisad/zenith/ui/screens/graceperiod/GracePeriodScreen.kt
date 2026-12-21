@@ -289,10 +289,10 @@ fun GracePeriodScreen(
                 pendingStartTime = null
                 pendingEndTime = null
             },
-            title = { Text("One change per week") },
+            title = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.oneChangePerWeek)) },
             text = {
                 Text(
-                    "Grace Period settings can only be edited once per week. Applying this change now locks all Grace Period settings (window and days) for 7 days, so make sure it is exactly what you want."
+                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.gracePeriodSettingsCanOnly)
                 )
             },
             confirmButton = {
@@ -305,7 +305,7 @@ fun GracePeriodScreen(
                         pendingStartTime = null
                         pendingEndTime = null
                     }
-                ) { Text("Apply now") }
+                ) { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.applyNow)) }
             },
             dismissButton = {
                 TextButton(
@@ -314,7 +314,7 @@ fun GracePeriodScreen(
                         pendingStartTime = null
                         pendingEndTime = null
                     }
-                ) { Text("Cancel") }
+                ) { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.cancel)) }
             }
         )
     }

@@ -400,7 +400,7 @@ fun BedtimeAlertPill(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "It's Bedtime!",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.itSBedtime),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer

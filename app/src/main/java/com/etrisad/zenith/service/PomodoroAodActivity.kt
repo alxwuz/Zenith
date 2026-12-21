@@ -86,6 +86,11 @@ class PomodoroAodActivity : ComponentActivity() {
         private const val NOTIFICATION_ID = 8811
         private var current: WeakReference<PomodoroAodActivity>? = null
 
+        /** Opened from the Pomodoro screen's button: Zenith is in front, so nothing can block it. */
+        fun open(context: Context) {
+            context.startActivity(Intent(context, PomodoroAodActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+
         /**
          * Called on screen-off (main thread). Power pressed while the AOD shows means "really off":
          * close it. Otherwise open it if a Pomodoro runs and the user turned the AOD on.

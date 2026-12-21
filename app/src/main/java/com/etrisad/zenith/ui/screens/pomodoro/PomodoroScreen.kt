@@ -330,6 +330,15 @@ fun PomodoroScreen(
                             }
                         }
 
+                    ZenithButton(
+                        onClick = { com.etrisad.zenith.service.PomodoroAodActivity.open(pomoContext) },
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.showAod),
+                        icon = Icons.Outlined.ScreenLockPortrait,
+                        type = ZenithButtonType.Outlined,
+                        size = ZenithButtonSize.Large,
+                        fillMaxWidth = true
+                    )
+
                     if (uiState.isBreakActive) {
                         ZenithButton(
                             onClick = { viewModel.skipToNextSession() },

@@ -1223,6 +1223,7 @@ object StringKey {
         const val aod = "pomodoro.aod"
         const val aodDescription = "pomodoro.aod_description"
         const val aodPaused = "pomodoro.aod_paused"
+        const val showAod = "pomodoro.show_aod"
         const val selectAllowedApps = "pomodoro.select_allowed_apps"
         const val sessionsBeforeLongBreak = "pomodoro.sessions_before_long_break"
         const val sessions = "pomodoro.sessions"
@@ -1578,6 +1579,8 @@ object StringKey {
         const val preventSystemFromKilling = "permission.preventSystemFromKilling"
         const val exactAlarms = "permission.exactAlarms"
         const val requiredForPreciseReset = "permission.requiredForPreciseReset"
+        const val fullScreenNotifications = "permission.fullScreenNotifications"
+        const val fullScreenNotificationsDesc = "permission.fullScreenNotificationsDesc"
         const val info = "permission.info"
         const val grant = "permission.grant"
 

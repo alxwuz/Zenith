@@ -919,7 +919,7 @@ object BaseStrings {
         StringKey.Pomodoro.presets to "Presets",
         StringKey.Pomodoro.relaxedMode to "Relaxed Mode",
         StringKey.Pomodoro.aod to "Always-on Timer",
-        StringKey.Pomodoro.aodDescription to "Show the timer on a dim screen when the phone locks. Press power again to turn it off",
+        StringKey.Pomodoro.aodDescription to "Show the timer on a black screen when the phone locks. Press power again to turn it off",
         StringKey.Pomodoro.aodPaused to "Paused",
         StringKey.Pomodoro.showAod to "Show Always-on Timer",
         StringKey.Pomodoro.aodLongBreak to "Long break",

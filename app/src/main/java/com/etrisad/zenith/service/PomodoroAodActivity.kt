@@ -75,7 +75,7 @@ import java.util.Locale
 
 /**
  * A dim, black timer shown over the lock screen while a Pomodoro runs. Apps can't draw on a
- * screen that is off, so this keeps it on at minimum brightness instead, like an AOD.
+ * screen that is off, so this keeps it on (at the phone's own brightness) instead, like an AOD.
  */
 class PomodoroAodActivity : ComponentActivity() {
 
@@ -86,7 +86,6 @@ class PomodoroAodActivity : ComponentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        window.attributes = window.attributes.apply { screenBrightness = 0.02f }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
@@ -280,12 +279,12 @@ internal fun PomodoroAodFace(
         Text(
             text = timeFormat.format(Date(now)),
             style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = tabular),
-            color = Color(0xFFE0E0E0),
+            color = Color(0xFFF5F5F5),
         )
         Text(
             text = java.text.SimpleDateFormat(datePattern, Locale.getDefault()).format(Date(now)),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-            color = Color(0xFF8E8E8E),
+            color = Color(0xFFBDBDBD),
         )
 
         Spacer(Modifier.weight(1f))
@@ -372,7 +371,7 @@ internal fun PomodoroAodFace(
                     "  ·  " + strings.t(StringKey.Pomodoro.aodSession, session, sessions)
             },
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF8E8E8E),
+            color = Color(0xFFBDBDBD),
         )
     }
 }

@@ -463,6 +463,7 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val POMODORO_SESSIONS_BEFORE_LONG_BREAK = intPreferencesKey("pomodoro_sessions_before_long_break")
         val POMODORO_PRESETS = stringPreferencesKey("pomodoro_presets")
         val POMODORO_RELAXED_MODE = booleanPreferencesKey("pomodoro_relaxed_mode")
+        val POMODORO_AOD = booleanPreferencesKey("pomodoro_aod")
 
         val PAUSE_POINT_ENABLED = booleanPreferencesKey("pause_point_enabled")
         val PAUSE_POINT_TASK_TYPES = stringPreferencesKey("pause_point_task_types")
@@ -789,6 +790,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             pomodoroCurrentSessionNumber = runtime[RuntimeKeys.POMODORO_CURRENT_SESSION_NUMBER] ?: 1,
             pomodoroPresets = settings[PreferencesKeys.POMODORO_PRESETS] ?: "{}",
             pomodoroRelaxedMode = settings[PreferencesKeys.POMODORO_RELAXED_MODE] ?: false,
+            pomodoroAod = settings[PreferencesKeys.POMODORO_AOD] ?: false,
             pomodoroCurrentStreak = runtime[RuntimeKeys.POMODORO_CURRENT_STREAK] ?: 0,
             pomodoroBestStreak = runtime[RuntimeKeys.POMODORO_BEST_STREAK] ?: 0,
             pomodoroLastStreakDate = runtime[RuntimeKeys.POMODORO_LAST_STREAK_DATE] ?: "",
@@ -2177,6 +2179,10 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_RELAXED_MODE] = enabled }
     }
 
+    suspend fun setPomodoroAod(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_AOD] = enabled }
+    }
+
     suspend fun recordPomodoroStreak(todayDate: String): Int {
         var result = 0
         context.runtimeDataStore.edit { preferences ->
@@ -2584,6 +2590,7 @@ data class UserPreferences(
     val pomodoroCurrentSessionNumber: Int = 1,
     val pomodoroPresets: String = "{}",
     val pomodoroRelaxedMode: Boolean = false,
+    val pomodoroAod: Boolean = false,
     val pomodoroCurrentStreak: Int = 0,
     val pomodoroBestStreak: Int = 0,
     val pomodoroLastStreakDate: String = "",

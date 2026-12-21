@@ -236,11 +236,13 @@ fun PomodoroScreen(
                         blockAllowedApps = uiState.blockAllowedApps,
                         pauseable = uiState.pauseable,
                         relaxedMode = uiState.relaxedMode,
+                        aodEnabled = uiState.aodEnabled,
                         presetsJson = uiState.presetsJson,
                         onAppPickerClick = { showAppPicker = true },
                         onBlockAllowedAppsChange = { viewModel.setBlockAllowedApps(it) },
                         onPauseableChange = { viewModel.setPauseable(it) },
                         onRelaxedModeChange = { viewModel.setRelaxedMode(it) },
+                        onAodChange = { viewModel.setAod(it) },
                         onMaxSelectionChange = { viewModel.setMaxSelection(it) },
                         onSavePreset = { presetNameInput = ""; showPresetSaveSheet = true },
                         onApplyPreset = { showPresetApplySheet = true },
@@ -743,11 +745,13 @@ fun AppSelectionCard(
     blockAllowedApps: Boolean,
     pauseable: Boolean,
     relaxedMode: Boolean,
+    aodEnabled: Boolean,
     presetsJson: String,
     onAppPickerClick: () -> Unit,
     onBlockAllowedAppsChange: (Boolean) -> Unit,
     onPauseableChange: (Boolean) -> Unit,
     onRelaxedModeChange: (Boolean) -> Unit,
+    onAodChange: (Boolean) -> Unit,
     onMaxSelectionChange: (Int) -> Unit,
     onSavePreset: () -> Unit,
     onApplyPreset: () -> Unit,
@@ -785,13 +789,24 @@ fun AppSelectionCard(
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
-        CardGroup(shape = bottomShape, containerColor = containerColor) {
+        CardGroup(shape = middleShape, containerColor = containerColor) {
             SettingsToggle(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pauseableSession),
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.allowPausing),
                 checked = pauseable,
                 onCheckedChange = onPauseableChange,
                 icon = Icons.Outlined.PauseCircle,
+                shape = middleShape
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        CardGroup(shape = bottomShape, containerColor = containerColor) {
+            SettingsToggle(
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.aod),
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.aodDescription),
+                checked = aodEnabled,
+                onCheckedChange = onAodChange,
+                icon = Icons.Outlined.ScreenLockPortrait,
                 shape = bottomShape
             )
         }

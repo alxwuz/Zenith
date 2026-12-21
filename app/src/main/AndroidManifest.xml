@@ -79,6 +79,16 @@
             android:theme="@style/Theme.Zenith" />
 
         <activity
+            android:name=".service.PomodoroAodActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
+            android:theme="@style/Theme.Zenith" />
+
+        <activity
             android:name=".ui.components.nfc.NfcScanActivity"
             android:exported="false"
             android:launchMode="singleTop"

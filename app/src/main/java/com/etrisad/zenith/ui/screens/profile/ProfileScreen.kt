@@ -508,7 +508,7 @@ fun ProfileScreen(
     pendingLifetimeRemoval?.let { app ->
         AlertDialog(
             onDismissRequest = { pendingLifetimeRemoval = null },
-            title = { Text("Remove from lifetime stats?") },
+            title = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.removeFromLifetimeStats)) },
             text = {
                 Text(
                     "\"${app.appName}\" is no longer installed on this device. Removing it deletes its lifetime usage history and frees the slot for the next app."
@@ -521,12 +521,12 @@ fun ProfileScreen(
                         pendingLifetimeRemoval = null
                     }
                 ) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.remove), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingLifetimeRemoval = null }) {
-                    Text("Cancel")
+                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.cancel))
                 }
             }
         )
@@ -538,13 +538,13 @@ fun ProfileScreen(
         }
         AlertDialog(
             onDismissRequest = { showNameDialog = false },
-            title = { Text("Display name") },
+            title = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.displayName)) },
             text = {
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it.take(MAX_PROFILE_NAME_LENGTH) },
                     singleLine = true,
-                    placeholder = { Text("How should we call you?") },
+                    placeholder = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.howShouldWeCallYou)) },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -553,10 +553,10 @@ fun ProfileScreen(
                 TextButton(onClick = {
                     scope.launch { preferencesRepository.setUserName(draft.trim().ifBlank { "User" }) }
                     showNameDialog = false
-                }) { Text("Save") }
+                }) { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showNameDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showNameDialog = false }) { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.cancel)) }
             }
         )
     }
@@ -567,7 +567,7 @@ fun ProfileScreen(
         }
         AlertDialog(
             onDismissRequest = { showBioDialog = false },
-            title = { Text("Bio") },
+            title = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.bio)) },
             text = {
                 OutlinedTextField(
                     value = draft,
@@ -583,10 +583,10 @@ fun ProfileScreen(
                 TextButton(onClick = {
                     scope.launch { preferencesRepository.setUserBio(draft.trim()) }
                     showBioDialog = false
-                }) { Text("Save") }
+                }) { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showBioDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showBioDialog = false }) { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.cancel)) }
             }
         )
     }
@@ -676,9 +676,9 @@ private fun RecapEntryRow(
             }
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Recap", fontWeight = FontWeight.Bold)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.recap), fontWeight = FontWeight.Bold)
                 Text(
-                    "Your month and year, told as a story",
+                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.yourMonthAndYearTold),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

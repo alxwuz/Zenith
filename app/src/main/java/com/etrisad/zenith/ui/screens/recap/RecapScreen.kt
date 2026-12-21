@@ -302,7 +302,7 @@ fun RecapScreen(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                "Play the recap",
+                                com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.playTheRecap),
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
@@ -327,7 +327,7 @@ fun RecapScreen(
                         }
                     } else if (!state.isLoading) {
                         Text(
-                            "Once a period has usage in it, its card, its pages and its numbers all appear here.",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.onceAPeriodHasUsage),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -339,7 +339,7 @@ fun RecapScreen(
                 item(key = "archive") {
                     Column {
                         Text(
-                            "Earlier periods",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.earlierPeriods),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)

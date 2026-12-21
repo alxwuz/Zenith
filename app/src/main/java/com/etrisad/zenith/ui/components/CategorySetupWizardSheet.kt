@@ -296,7 +296,7 @@ fun CategorySetupWizardSheet(
                                 modifier = Modifier
                                     .weight(1f)
                                     .focusRequester(nameFocusRequester),
-                                placeholder = { Text("Category name") },
+                                placeholder = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.categoryName)) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(20.dp)
                             )
@@ -309,7 +309,7 @@ fun CategorySetupWizardSheet(
                                 },
                                 enabled = customName.isNotBlank()
                             ) {
-                                Text("Add")
+                                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.add))
                             }
                         }
                     } else {

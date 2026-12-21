@@ -454,7 +454,7 @@ fun LongTermSection(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Less",
+                                com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.less),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -469,7 +469,7 @@ fun LongTermSection(
                                 Spacer(modifier = Modifier.width(4.dp))
                             }
                             Text(
-                                "More",
+                                com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.more),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -519,7 +519,7 @@ fun LongTermSection(
                                     Column {
                                     if (dayAppLoader != null) {
                                         Text(
-                                            "Apps - " + com.etrisad.zenith.util.DateTimeUtils.formatDateRange(animWeek.first(), animWeek.last()),
+                                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.apps) + com.etrisad.zenith.util.DateTimeUtils.formatDateRange(animWeek.first(), animWeek.last()),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -564,7 +564,7 @@ fun LongTermSection(
                                         }
                                     } else if (dayAppLoader != null && animList.apps.isEmpty()) {
                                         Text(
-                                            "No app data for this week",
+                                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.noAppDataForThis),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

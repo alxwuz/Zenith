@@ -222,7 +222,7 @@ fun PerformanceSettings(
                         modifier = Modifier.padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("Start Time", style = MaterialTheme.typography.labelLarge,
+                        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.startTime), style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -241,7 +241,7 @@ fun PerformanceSettings(
                         modifier = Modifier.padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("End Time", style = MaterialTheme.typography.labelLarge,
+                        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.endTime), style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -730,9 +730,9 @@ fun PerformanceTuningPanel(
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Scan Timing", style = MaterialTheme.typography.titleMedium,
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.scanTiming), style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold)
-                Text("Fine-tune monitoring frequency for each scenario",
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.fineTuneMonitoringFrequencyFor),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2)
@@ -827,7 +827,7 @@ fun PerformanceTuningPanel(
                         ) {
                             Icon(Icons.Outlined.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Reset All", style = MaterialTheme.typography.labelMedium)
+                            Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.resetAll), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }

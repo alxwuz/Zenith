@@ -162,46 +162,46 @@ fun ZenithHeader(
 
             val title = when {
                 isHome -> "home_header"
-                currentRoute == Screen.Focus.route -> "Focus"
-                currentRoute == Screen.Settings.route -> "Settings"
-                currentRoute == Screen.UsageStats.route -> "Usage Stats"
-                currentRoute == Screen.Bedtime.route -> "Bedtime"
-                currentRoute == Screen.GracePeriod.route -> "Grace Period"
-                currentRoute == Screen.EyeCare.route -> "Eye Care"
-                currentRoute == Screen.ReelsShield.route -> "Reels Shield"
-                currentRoute == Screen.RedirectShield.route -> "Redirect Shield"
-                currentRoute == Screen.AppCategories.route -> "App Categories"
-                currentRoute == Screen.Lockdown.route -> "Lockdown"
-                currentRoute == Screen.TamperProtection.route -> "Tamper Protection"
-                currentRoute == Screen.DatabaseDebug.route -> "Database"
-                currentRoute == Screen.DataRepairment.route -> "Data Repairment"
-                currentRoute == Screen.FontTest.route -> "M3 Expressive Editor"
-                currentRoute == Screen.GSFlexCustomizer.route -> "GS Flex Designer"
-                currentRoute == Screen.SystemUsageDebug.route -> "System Usage Fetch"
-                currentRoute == Screen.OverlayAppearance.route -> "Overlay Appearance"
-                currentRoute == Screen.Pomodoro.route -> "Pomodoro"
-                currentRoute == Screen.PausePoint.route -> "Pause Point"
-        currentRoute == Screen.Profile.route -> "Profile"
-                currentRoute == Screen.Recap.route -> "Recap"
+                currentRoute == Screen.Focus.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleFocus)
+                currentRoute == Screen.Settings.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.settings)
+                currentRoute == Screen.UsageStats.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.usageStats)
+                currentRoute == Screen.Bedtime.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleBedtime)
+                currentRoute == Screen.GracePeriod.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.gracePeriod)
+                currentRoute == Screen.EyeCare.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.eyeCare)
+                currentRoute == Screen.ReelsShield.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.reelsShield)
+                currentRoute == Screen.RedirectShield.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.redirectShield)
+                currentRoute == Screen.AppCategories.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.appCategories)
+                currentRoute == Screen.Lockdown.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.lockdown)
+                currentRoute == Screen.TamperProtection.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.tamperProtection)
+                currentRoute == Screen.DatabaseDebug.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataRepairment.database)
+                currentRoute == Screen.DataRepairment.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleDataRepairment)
+                currentRoute == Screen.FontTest.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.m3ExpressiveEditor)
+                currentRoute == Screen.GSFlexCustomizer.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.gsFlexDesigner)
+                currentRoute == Screen.SystemUsageDebug.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.systemUsageFetch)
+                currentRoute == Screen.OverlayAppearance.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearance)
+                currentRoute == Screen.Pomodoro.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.pomodoro)
+                currentRoute == Screen.PausePoint.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pausePoint)
+        currentRoute == Screen.Profile.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleProfile)
+                currentRoute == Screen.Recap.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.recap)
                 currentRoute?.startsWith("pause_point_type") == true ->
-                    pausePointTypeName?.ifEmpty { null } ?: "Pause Point"
+                    pausePointTypeName?.ifEmpty { null } ?: com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pausePoint)
                 currentRoute?.startsWith("settings_category") == true -> {
                     val raw = categoryName ?: ""
                     when (raw.lowercase()) {
-                        "developer" -> "Developer"
-                        "features" -> "Features"
-                        "appearance" -> "Appearance"
-                        "performance" -> "Performance"
-                        "data management" -> "Data Management"
+                        "developer" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.developer)
+                        "features" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.features)
+                        "appearance" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.appearance)
+                        "performance" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.performance)
+                        "data management" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.data)
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { "Settings" }
                 }
-                currentRoute == Screen.LanguageSettings.route -> "Language"
-                currentRoute == Screen.TranslationLanguages.route -> "Translations"
-                currentRoute?.startsWith("translation_strings") == true -> "Strings"
-                currentRoute?.startsWith("app_detail") == true -> "App Detail"
-                currentRoute?.startsWith("category_detail") == true -> "Category Detail"
-                else -> "Zenith"
+                currentRoute == Screen.LanguageSettings.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Appearance.languageCard)
+                currentRoute == Screen.TranslationLanguages.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.translations)
+                currentRoute?.startsWith("translation_strings") == true -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.strings)
+                currentRoute?.startsWith("app_detail") == true -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appDetail)
+                currentRoute?.startsWith("category_detail") == true -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.titleCategoryDetail)
+                else -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.zenith)
             }
 
             AnimatedContent(

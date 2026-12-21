@@ -992,7 +992,7 @@ private fun TypingTask(
                         onKeyboardFocusChange(focused)
                     }
                 },
-            placeholder = { Text("Type the sentence above") },
+            placeholder = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.typeTheSentenceAbove)) },
             singleLine = false,
             maxLines = 3,
             shape = RoundedCornerShape(20.dp),

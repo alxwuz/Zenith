@@ -476,13 +476,13 @@ private fun BreakStartedContent(onComplete: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            "Break Started",
+            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.breakStarted),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            "Your allowed apps are now accessible.",
+            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.yourAllowedAppsAreNow),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp)
@@ -530,7 +530,7 @@ private fun BlockedAfterContent(appName: String, onCloseApp: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            "Stay Focused",
+            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.stayFocused),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
@@ -565,9 +565,9 @@ private fun PgPhaseOne(leverCount: Int, onComplete: () -> Unit, onFailure: () ->
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Phase 1: Security Puzzle", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.phase1SecurityPuzzle), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Text("Match the sequence", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.matchTheSequence), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(16.dp))
 
         Row(
@@ -696,7 +696,7 @@ private fun PgPhaseTwoHold(durationMillis: Long, onComplete: () -> Unit) {
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Phase 2: Verification", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.phase2Verification), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
         Text("Hold the circle for ${durationMillis / 1000} seconds", style = MaterialTheme.typography.bodyMedium)
         Spacer(modifier = Modifier.height(48.dp))
@@ -736,9 +736,9 @@ private fun PgPhaseTwoHold(durationMillis: Long, onComplete: () -> Unit) {
 private fun PgPhaseThreeLoading(durationMillis: Long, onComplete: () -> Unit) {
     LaunchedEffect(Unit) { delay(durationMillis); onComplete() }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Phase 3: Processing", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.phase3Processing), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Text("Finalizing permission...", style = MaterialTheme.typography.bodyMedium)
+        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.finalizingPermission), style = MaterialTheme.typography.bodyMedium)
         Spacer(modifier = Modifier.height(48.dp))
         CircularWavyProgressIndicator(modifier = Modifier.size(120.dp), color = MaterialTheme.colorScheme.tertiary, wavelength = 32.dp)
     }

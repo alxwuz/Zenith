@@ -521,7 +521,7 @@ private fun TamperPinSheet(
                         confirm = value.filter { it.isDigit() }.take(8)
                         error = null
                     },
-                    label = { Text("Confirm PIN") },
+                    label = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.confirmPin)) },
                     singleLine = true,
                     isError = error != null,
                     visualTransformation = PasswordVisualTransformation(),

@@ -163,7 +163,7 @@ fun CategoryDetailScreen(
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.closeCategoryInfoDialog() }) {
-                    Text("Got it")
+                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.gotIt))
                 }
             }
         )

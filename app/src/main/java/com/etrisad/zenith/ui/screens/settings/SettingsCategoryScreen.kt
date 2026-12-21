@@ -532,7 +532,7 @@ fun SettingsCategoryScreen(
                         end = 24.dp
                     ),
                 icon = { Icon(Icons.Outlined.Check, contentDescription = null) },
-                text = { Text("Apply Settings") },
+                text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.applySettings)) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             )

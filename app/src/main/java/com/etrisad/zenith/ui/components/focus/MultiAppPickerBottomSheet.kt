@@ -113,12 +113,12 @@ fun MultiAppPickerBottomSheet(
                             Tab(
                                 selected = uiState.pickerTab == PickerTab.APPS,
                                 onClick = { onTabChange?.invoke(PickerTab.APPS) },
-                                text = { Text("Apps", fontWeight = FontWeight.Bold) }
+                                text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyApps), fontWeight = FontWeight.Bold) }
                             )
                             Tab(
                                 selected = uiState.pickerTab == PickerTab.WEBSITES,
                                 onClick = { onTabChange?.invoke(PickerTab.WEBSITES) },
-                                text = { Text("Websites", fontWeight = FontWeight.Bold) }
+                                text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.websites), fontWeight = FontWeight.Bold) }
                             )
                         }
                     }

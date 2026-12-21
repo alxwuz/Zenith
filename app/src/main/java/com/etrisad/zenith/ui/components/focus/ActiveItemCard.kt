@@ -137,12 +137,12 @@ fun AppTypeTabRow(
         Tab(
             selected = selectedTab == AppTypeTab.APPS,
             onClick = { onTabChange(AppTypeTab.APPS) },
-            text = { Text("Apps") }
+            text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyApps)) }
         )
         Tab(
             selected = selectedTab == AppTypeTab.WEBSITES,
             onClick = { onTabChange(AppTypeTab.WEBSITES) },
-            text = { Text("Websites") }
+            text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.websites)) }
         )
     }
 }

@@ -220,7 +220,7 @@ fun FocusScreen(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            "Editing is currently restricted",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.lockdownRestricted),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onErrorContainer,
@@ -237,7 +237,7 @@ fun FocusScreen(
                         Column {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "Editing shields, goals, and schedules is restricted during your set lockdown hours. Disable lockdown in settings to make changes.",
+                                com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.editingShieldsGoalsAndSchedules),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
@@ -295,7 +295,7 @@ fun FocusScreen(
                             isAppPickerOpen.value = true
                         },
                         icon = { Icon(Icons.Outlined.Shield, contentDescription = null) },
-                        text = { Text("Add Shield") }
+                        text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.addShield)) }
                     )
                 }
 
@@ -307,7 +307,7 @@ fun FocusScreen(
                             isAppPickerOpen.value = true
                         },
                         icon = { Icon(Icons.Outlined.Flag, contentDescription = null) },
-                        text = { Text("Add Goal") }
+                        text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.addGoal)) }
                     )
                 }
 
@@ -318,7 +318,7 @@ fun FocusScreen(
                             viewModel.openSchedulePicker()
                         },
                         icon = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
-                        text = { Text("Add Schedule") }
+                        text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.addSchedule)) }
                     )
                 }
             }

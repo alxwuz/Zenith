@@ -141,7 +141,7 @@ fun PermissionScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text("Continue to App", modifier = Modifier.padding(vertical = 8.dp))
+                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.continueToApp), modifier = Modifier.padding(vertical = 8.dp))
                 }
             } else {
                 Text(
@@ -214,7 +214,7 @@ private fun PermissionItemCard(
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp)
                     ) {
-                        Text("Grant", style = MaterialTheme.typography.labelLarge)
+                        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.grant), style = MaterialTheme.typography.labelLarge)
                     }
                 }
             },

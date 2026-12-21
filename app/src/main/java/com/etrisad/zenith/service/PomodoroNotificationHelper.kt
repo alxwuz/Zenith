@@ -141,27 +141,26 @@ object PomodoroNotificationHelper {
             return false
         }
 
-        val breakEnd = preferences.pomodoroBreakEndTimestamp
-        val isBreak = breakEnd > now
-        val isPaused = SharedMonitoringState.isPomodoroPaused
-        val endsAt = if (isBreak) breakEnd else sessionEnd
-        val reference = if (isPaused && SharedMonitoringState.pomodoroPauseTimestamp > 0L) {
-            SharedMonitoringState.pomodoroPauseTimestamp
-        } else {
-            now
-        }
-
         updateNotification(
             context = context,
             isSessionActive = true,
-            isBreakActive = isBreak,
-            isPaused = isPaused,
-            remainingMillis = (endsAt - reference).coerceAtLeast(0L),
+            isBreakActive = preferences.pomodoroBreakEndTimestamp > now,
+            isPaused = SharedMonitoringState.isPomodoroPaused,
+            remainingMillis = remainingMillis(preferences, now),
             currentSession = preferences.pomodoroCurrentSessionNumber,
             totalSessions = preferences.pomodoroSessionCount,
             pauseable = preferences.pomodoroPauseable
         )
         return true
+    }
+
+    /** Time left in the current focus block or break, frozen while paused. */
+    fun remainingMillis(preferences: UserPreferences, now: Long): Long {
+        val breakEnd = preferences.pomodoroBreakEndTimestamp
+        val endsAt = if (breakEnd > now) breakEnd else preferences.pomodoroSessionEndTimestamp
+        val pausedAt = SharedMonitoringState.pomodoroPauseTimestamp
+        val reference = if (SharedMonitoringState.isPomodoroPaused && pausedAt > 0L) pausedAt else now
+        return (endsAt - reference).coerceAtLeast(0L)
     }
 
     fun cancelNotification(context: Context) {

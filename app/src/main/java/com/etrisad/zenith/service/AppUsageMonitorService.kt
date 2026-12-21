@@ -209,6 +209,7 @@ class AppUsageMonitorService : Service() {
                     usageGlimpseManager?.hide()
                     usageGlimpseJob?.cancel()
                     scheduleScreenOffGoalAlarm()
+                    PomodoroAodActivity.onScreenOff(this@AppUsageMonitorService, SharedMonitoringState.currentPreferences)
                     (applicationContext as com.etrisad.zenith.ZenithApplication).refreshUsageWidgetsAsync()
                     stopSelfIfIdle()
                 }

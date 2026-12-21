@@ -43,6 +43,7 @@ data class PomodoroUiState(
     val maxSelection: Int = 7,
     val pauseable: Boolean = true,
     val relaxedMode: Boolean = false,
+    val aodEnabled: Boolean = false,
     val presetsJson: String = "{}",
     val installedApps: List<AppInfo> = emptyList(),
     val searchQuery: String = "",
@@ -97,6 +98,7 @@ class PomodoroViewModel(
                         maxSelection = prefs.pomodoroMaxAllowedApps,
                         pauseable = prefs.pomodoroPauseable,
                         relaxedMode = prefs.pomodoroRelaxedMode,
+                        aodEnabled = prefs.pomodoroAod,
                         presetsJson = prefs.pomodoroPresets,
                         remainingBreakMillis = if (isPaused) it.remainingBreakMillis else (prefs.pomodoroBreakEndTimestamp - now).coerceAtLeast(0L),
                         remainingSessionMillis = if (isPaused) it.remainingSessionMillis else (prefs.pomodoroSessionEndTimestamp - now).coerceAtLeast(0L)
@@ -411,6 +413,10 @@ class PomodoroViewModel(
             userPreferencesRepository.setPomodoroBlockAllowedApps(block)
             SharedMonitoringState.pomodoroBlockAllowedApps = block
         }
+    }
+
+    fun setAod(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setPomodoroAod(enabled) }
     }
 
     fun setRelaxedMode(enabled: Boolean) {

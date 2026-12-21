@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -358,7 +359,7 @@ internal fun QuickActionsEditSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScrollWithIndicator(rememberScrollState())
                         .padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {

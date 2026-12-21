@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -201,7 +202,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                            .verticalScrollWithIndicator(rememberScrollState())
                             .padding(horizontal = 16.dp)
                     ) {
                         Spacer(modifier = Modifier.height(8.dp))

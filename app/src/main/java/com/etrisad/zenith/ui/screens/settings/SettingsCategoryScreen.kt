@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -207,7 +208,7 @@ fun SettingsCategoryScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(categoryScrollState)
+                .verticalScrollWithIndicator(categoryScrollState)
                 .padding(horizontal = 16.dp)
                 .padding(
                     top = innerPadding.calculateTopPadding() + 16.dp,

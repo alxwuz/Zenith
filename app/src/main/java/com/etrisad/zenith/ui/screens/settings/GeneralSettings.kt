@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -287,7 +288,7 @@ fun BlockingModeBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
+                    .verticalScrollWithIndicator(scrollState)
                     .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -446,7 +447,7 @@ fun DelayAppBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
+                    .verticalScrollWithIndicator(scrollState)
                     .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -607,7 +608,7 @@ fun EmergencyRechargeBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
+                    .verticalScrollWithIndicator(scrollState)
                     .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -805,7 +806,7 @@ fun DayStartTimeBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
+                    .verticalScrollWithIndicator(scrollState)
                     .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
             ) {
                 Spacer(modifier = Modifier.height(16.dp))

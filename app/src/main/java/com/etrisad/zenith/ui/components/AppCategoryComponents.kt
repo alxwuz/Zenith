@@ -846,7 +846,7 @@ fun CreateCategoryDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScrollWithIndicator(rememberScrollState())
             ) {
                 OutlinedTextField(
                     value = name,

@@ -85,7 +85,7 @@ fun BankingWarningBottomSheet(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(horizontal = 24.dp)
-                            .verticalScroll(rememberScrollState()),
+                            .verticalScrollWithIndicator(rememberScrollState()),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
             Icon(

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -139,8 +141,10 @@ fun BedtimeScreen(
         label = "containerColor"
     )
 
+    val scrollIndicatorState = rememberLazyListState()
     LazyColumn(
-        modifier = Modifier
+        state = scrollIndicatorState,
+        modifier = Modifier.scrollIndicator(scrollIndicatorState)
             .fillMaxSize()
             .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

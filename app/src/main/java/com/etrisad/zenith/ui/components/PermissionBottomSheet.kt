@@ -264,7 +264,7 @@ fun PermissionBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScrollWithIndicator(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
             Icon(

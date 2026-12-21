@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.pausepoint
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -802,7 +803,7 @@ private fun SwitchTask(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 320.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScrollWithIndicator(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             repeat(leverCount) { index ->

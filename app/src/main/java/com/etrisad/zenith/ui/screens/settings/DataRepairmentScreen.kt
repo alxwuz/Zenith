@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -154,8 +156,10 @@ fun DataRepairmentScreen(
                     }
                 }
             } else {
+                val scrollIndicatorState = rememberLazyListState()
                 LazyColumn(
-                    modifier = Modifier
+                    state = scrollIndicatorState,
+                    modifier = Modifier.scrollIndicator(scrollIndicatorState)
                         .weight(1f)
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.widget.Toast
 import android.app.WallpaperManager
 import androidx.compose.animation.*
@@ -908,7 +909,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(scrollState)
+                            .verticalScrollWithIndicator(scrollState)
                             .padding(horizontal = 16.dp)
                     ) {
                         Spacer(modifier = Modifier.height(24.dp))

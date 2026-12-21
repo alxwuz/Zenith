@@ -210,7 +210,7 @@ fun CategorySettingsBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                            .verticalScrollWithIndicator(rememberScrollState())
                             .padding(horizontal = 16.dp)
                     ) {
                         Spacer(modifier = Modifier.height(24.dp))

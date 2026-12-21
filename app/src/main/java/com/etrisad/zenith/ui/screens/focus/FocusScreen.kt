@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.focus
 
+import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -522,7 +523,7 @@ fun FocusScreenContent(
             ) { tab ->
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.scrollIndicator(listState).fillMaxSize(),
                     contentPadding = PaddingValues(
                         top = 24.dp,
                         bottom = 150.dp

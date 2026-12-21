@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.recap
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -198,8 +200,10 @@ fun RecapScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        val scrollIndicatorState = rememberLazyListState()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = scrollIndicatorState,
+            modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,

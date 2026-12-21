@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.onboarding
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,7 +64,7 @@ fun OnboardingStatsContent(
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
             .padding(bottom = 32.dp)
-            .verticalScroll(rememberScrollState()),
+            .verticalScrollWithIndicator(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(

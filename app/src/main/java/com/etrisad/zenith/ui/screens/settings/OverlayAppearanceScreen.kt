@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -84,7 +85,7 @@ fun OverlayAppearanceScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp)
             .padding(top = innerPadding.calculateTopPadding() + 16.dp)
-            .verticalScroll(rememberScrollState()),
+            .verticalScrollWithIndicator(rememberScrollState()),
     ) {
         PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.OverlayAppearance.preview))
 

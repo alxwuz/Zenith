@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -727,7 +728,7 @@ private fun PausePointContent(
             .fillMaxWidth()
             .padding(bottom = 24.dp, start = 24.dp, end = 24.dp)
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScrollWithIndicator(rememberScrollState())
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -1012,7 +1013,7 @@ private fun PausePointTestResultContent(
             .fillMaxWidth()
             .padding(bottom = 24.dp, start = 24.dp, end = 24.dp)
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState()),
+            .verticalScrollWithIndicator(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(32.dp)
     ) {

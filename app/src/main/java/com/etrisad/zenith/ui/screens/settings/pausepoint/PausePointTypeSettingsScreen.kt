@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings.pausepoint
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
@@ -86,8 +88,10 @@ fun PausePointTypeSettingsScreen(
         }
     }
 
+    val scrollIndicatorState = rememberLazyListState()
     LazyColumn(
-        modifier = Modifier
+        state = scrollIndicatorState,
+        modifier = Modifier.scrollIndicator(scrollIndicatorState)
             .fillMaxSize()
             .padding(horizontal = 16.dp),
         contentPadding = PaddingValues(

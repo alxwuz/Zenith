@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.onboarding
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -48,7 +49,7 @@ fun OnboardingUpdateBottomSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScrollWithIndicator(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(

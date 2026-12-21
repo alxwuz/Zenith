@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
@@ -165,8 +167,10 @@ private fun AppsContent(
         }
     } else {
         val visibleApps = filterPickerApps(uiState.installedApps, uiState.searchQuery)
+        val scrollIndicatorState = rememberLazyListState()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = scrollIndicatorState,
+            modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(0.dp),
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -299,8 +303,10 @@ private fun WebsitesContent(
             ZenithContainedLoadingIndicator()
         }
     } else {
+        val scrollIndicatorState = rememberLazyListState()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = scrollIndicatorState,
+            modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             contentPadding = PaddingValues(
                 start = 16.dp,

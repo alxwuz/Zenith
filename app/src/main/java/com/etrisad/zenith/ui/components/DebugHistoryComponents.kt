@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -36,8 +37,10 @@ fun UsageHistoryList(
 ) {
     val dateFormatter = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
     
+    val scrollIndicatorState = rememberLazyListState()
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        state = scrollIndicatorState,
+        modifier = modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
         contentPadding = contentPadding
     ) {
         itemsIndexed(

@@ -788,7 +788,7 @@ fun ZenithButtonGallery() {
             modifier = Modifier
                 .padding(16.dp)
                 .fillMaxWidth()
-                .verticalScroll(scrollState),
+                .verticalScrollWithIndicator(scrollState),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             Text("Zenith Button Gallery", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)

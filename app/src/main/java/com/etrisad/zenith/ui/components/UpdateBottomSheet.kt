@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -219,8 +220,10 @@ fun ChangelogBottomSheet(
                         .weight(1f)
                         .fillMaxWidth()
                 ) {
+                    val scrollIndicatorState = rememberLazyListState()
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
+                        state = scrollIndicatorState,
+                        modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
                         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 48.dp, top = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
@@ -445,7 +448,7 @@ fun UpdateBottomSheetContent(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScrollWithIndicator(rememberScrollState())
                         .padding(horizontal = 24.dp, vertical = 8.dp)
                 ) {
                     UpdateHeaderSection(

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.content.res.Configuration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -594,7 +595,7 @@ private fun PgPhaseOne(leverCount: Int, onComplete: () -> Unit, onFailure: () ->
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(modifier = Modifier.verticalScrollWithIndicator(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             repeat(leverCount) { index ->
                 PgLever(
                     isOn = currentStates[index],

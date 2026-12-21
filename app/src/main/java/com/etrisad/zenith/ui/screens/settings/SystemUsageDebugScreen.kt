@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -52,8 +54,10 @@ fun SystemUsageDebugScreen(
                 }
             }
         } else {
+            val scrollIndicatorState = rememberLazyListState()
             LazyColumn(
-                modifier = Modifier
+                state = scrollIndicatorState,
+                modifier = Modifier.scrollIndicator(scrollIndicatorState)
                     .fillMaxSize()
                     .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(

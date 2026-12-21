@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -195,8 +196,10 @@ fun CategorySetupWizardSheet(
             )
             Spacer(modifier = Modifier.height(8.dp))
 
+            val scrollIndicatorState = rememberLazyListState()
             LazyColumn(
-                modifier = Modifier
+                state = scrollIndicatorState,
+                modifier = Modifier.scrollIndicator(scrollIndicatorState)
                     .fillMaxWidth()
                     .weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(4.dp)

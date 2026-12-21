@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.scrollIndicator
+import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
@@ -151,8 +153,10 @@ fun RedirectShieldScreen(
                 ) { height -> height / 16 },
             modifier = Modifier.fillMaxSize()
         ) {
+            val scrollIndicatorState = rememberLazyListState()
             LazyColumn(
-                modifier = Modifier
+                state = scrollIndicatorState,
+                modifier = Modifier.scrollIndicator(scrollIndicatorState)
                     .fillMaxSize()
                     .padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

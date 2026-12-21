@@ -11,13 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
-// Flat, quiet surfaces: tiles sit on the page colour with a hairline outline instead of a tonal fill.
+// Material 3 Expressive grouped lists: tiles are a tonal step above the page, with no outline.
 
-/** Thin outline used in place of a filled container. */
-val hairlineBorder @Composable get() = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+/** No outline: the tonal fill marks the tile. Kept as a token so every tile changes in one place. */
+val hairlineBorder: BorderStroke? @Composable get() = null
 
-/** Tile background: the page colour, so only the outline marks the tile. */
-val flatTileColor @Composable get() = MaterialTheme.colorScheme.surface
+/** Tile background: one tonal step above the page. */
+val flatTileColor @Composable get() = MaterialTheme.colorScheme.surfaceContainer
 
 /** Monochrome leading icon; keeps the 40dp slot so rows stay aligned. */
 @Composable

@@ -9,6 +9,19 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.PowerManager
 import android.view.WindowManager
+import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.EaseInOutSine
@@ -75,7 +88,7 @@ import java.util.Locale
 
 /**
  * A dim, black timer shown over the lock screen while a Pomodoro runs. Apps can't draw on a
- * screen that is off, so this keeps it on at minimum brightness instead, like an AOD.
+ * screen that is off, so this keeps it on (at the phone's own brightness) instead, like an AOD.
  */
 class PomodoroAodActivity : ComponentActivity() {
 
@@ -86,13 +99,13 @@ class PomodoroAodActivity : ComponentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        window.attributes = window.attributes.apply { screenBrightness = 0.02f }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        val prefsFlow = (application as ZenithApplication).userPreferencesRepository.userPreferencesFlow
+        val repository = (application as ZenithApplication).userPreferencesRepository
+        val prefsFlow = repository.userPreferencesFlow
         setContent {
             val prefs by prefsFlow.collectAsState(initial = UserPreferences())
             ZenithTheme(
@@ -102,7 +115,20 @@ class PomodoroAodActivity : ComponentActivity() {
                 expressiveColors = prefs.expressiveColors,
                 gsFlexSettings = prefs.gsFlexSettings
             ) {
-                AodContent(prefs, onDismiss = ::finish)
+                AodContent(
+                    prefs = prefs,
+                    onDismiss = ::finish,
+                    applyBrightness = { level ->
+                        window.attributes = window.attributes.apply {
+                            screenBrightness = if (level < 0f) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else level
+                        }
+                    },
+                    saveBrightness = { level -> lifecycleScope.launch { repository.setPomodoroAodBrightness(level) } },
+                    phoneBrightness = {
+                        // shortcut: assumes the 0..255 scale; phones with a bigger range just start the drag brighter.
+                        (Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128) / 255f).coerceIn(0.05f, 1f)
+                    },
+                )
             }
         }
     }
@@ -174,7 +200,24 @@ class PomodoroAodActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AodContent(prefs: UserPreferences, onDismiss: () -> Unit) {
+private fun AodContent(
+    prefs: UserPreferences,
+    onDismiss: () -> Unit,
+    applyBrightness: (Float) -> Unit,
+    saveBrightness: (Float) -> Unit,
+    phoneBrightness: () -> Float,
+) {
+    // Below 0 = the phone's own brightness, until the user drags.
+    var brightness by remember { mutableFloatStateOf(-1f) }
+    var adjusted by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
+    var showLevel by remember { mutableStateOf(false) }
+    var showHint by remember { mutableStateOf(true) }
+    LaunchedEffect(prefs.pomodoroAodBrightness) { if (!adjusted) brightness = prefs.pomodoroAodBrightness }
+    LaunchedEffect(brightness) { applyBrightness(brightness) }
+    LaunchedEffect(Unit) { delay(4_000); showHint = false }
+    LaunchedEffect(dragging) { if (!dragging) { delay(900); showLevel = false } }
+
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -208,6 +251,23 @@ private fun AodContent(prefs: UserPreferences, onDismiss: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = {
+                        if (brightness < 0f) brightness = phoneBrightness()
+                        adjusted = true
+                        dragging = true
+                        showLevel = true
+                        showHint = false
+                    },
+                    onDragEnd = { dragging = false; saveBrightness(brightness) },
+                    onDragCancel = { dragging = false; saveBrightness(brightness) },
+                ) { change, dy ->
+                    change.consume()
+                    // A full-height swipe covers about 1.5x the range.
+                    brightness = (brightness - dy / size.height * 1.5f).coerceIn(0.02f, 1f)
+                }
+            }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
     ) {
         if (loaded) {
@@ -219,6 +279,36 @@ private fun AodContent(prefs: UserPreferences, onDismiss: () -> Unit) {
                 session = session,
                 sessions = prefs.pomodoroSessionCount,
                 modifier = Modifier.offset(dx, dy),
+            )
+        }
+        AnimatedVisibility(
+            visible = showLevel,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.LightMode, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("${(brightness.coerceAtLeast(0f) * 100).roundToInt()}%", color = Color.White, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        AnimatedVisibility(
+            visible = showHint && loaded,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp),
+        ) {
+            Text(
+                AppStringsHolder.current.t(StringKey.Pomodoro.aodBrightnessHint),
+                color = Color.White.copy(alpha = 0.5f),
+                style = MaterialTheme.typography.bodySmall,
             )
         }
     }
@@ -280,12 +370,12 @@ internal fun PomodoroAodFace(
         Text(
             text = timeFormat.format(Date(now)),
             style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = tabular),
-            color = Color(0xFFE0E0E0),
+            color = Color(0xFFF5F5F5),
         )
         Text(
             text = java.text.SimpleDateFormat(datePattern, Locale.getDefault()).format(Date(now)),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-            color = Color(0xFF8E8E8E),
+            color = Color(0xFFBDBDBD),
         )
 
         Spacer(Modifier.weight(1f))
@@ -372,7 +462,7 @@ internal fun PomodoroAodFace(
                     "  ·  " + strings.t(StringKey.Pomodoro.aodSession, session, sessions)
             },
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF8E8E8E),
+            color = Color(0xFFBDBDBD),
         )
     }
 }

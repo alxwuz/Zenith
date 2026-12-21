@@ -129,8 +129,11 @@ class ShieldEnforcementPolicyTest {
         gateway: Boolean = false, reached: Set<String> = emptySet(),
     ) = ShieldEnforcementPolicy.resolveTarget(app, initial, isWebsite, 1_000L, day, { shields[it] }, { allowed[it] ?: 0L }, { gateway }, { it in reached })
 
-    @Test fun shieldedAppIsShown() =
-        assertEquals(ShieldEnforcementPolicy.Target.Show("browser", shieldFor("browser"), false), resolve(shields = mapOf("browser" to shieldFor("browser"))))
+    // One instance: ShieldEntity.timeAdded defaults to the current time, so two built a millisecond apart differ.
+    @Test fun shieldedAppIsShown() {
+        val shield = shieldFor("browser")
+        assertEquals(ShieldEnforcementPolicy.Target.Show("browser", shield, false), resolve(shields = mapOf("browser" to shield)))
+    }
 
     @Test fun allowanceSkips() =
         assertTrue(resolve(shields = mapOf("browser" to shieldFor("browser")), allowed = mapOf("browser" to 2_000L)) is ShieldEnforcementPolicy.Target.Skip)

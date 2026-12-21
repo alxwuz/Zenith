@@ -110,6 +110,7 @@ import kotlinx.coroutines.launch
 
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.TrendingDown
+import androidx.compose.material.icons.automirrored.outlined.TrendingFlat
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -1556,11 +1557,22 @@ fun UsageTrendsRow(
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (yesterdayScreenTime > 0) {
+                        // Under 1% reads as "0%": show it as flat, not as a green drop.
+                        val flat = abs(percentageChange) < 1f
+                        val trendColor = when {
+                            flat -> MaterialTheme.colorScheme.onSurfaceVariant
+                            percentageChange > 0 -> MaterialTheme.colorScheme.error
+                            else -> Color(0xFF4CAF50)
+                        }
                         Icon(
-                            imageVector = if (percentageChange >= 0) Icons.AutoMirrored.Outlined.TrendingUp else Icons.AutoMirrored.Outlined.TrendingDown,
+                            imageVector = when {
+                                flat -> Icons.AutoMirrored.Outlined.TrendingFlat
+                                percentageChange > 0 -> Icons.AutoMirrored.Outlined.TrendingUp
+                                else -> Icons.AutoMirrored.Outlined.TrendingDown
+                            },
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
-                            tint = if (percentageChange >= 0) MaterialTheme.colorScheme.error else Color(0xFF4CAF50)
+                            tint = trendColor
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         
@@ -1579,7 +1591,7 @@ fun UsageTrendsRow(
                                 text = targetText,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = if (percentageChange >= 0) MaterialTheme.colorScheme.error else Color(0xFF4CAF50)
+                                color = trendColor
                             )
                         }
                     } else {

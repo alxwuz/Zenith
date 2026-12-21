@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.TrendingDown
+import androidx.compose.material.icons.automirrored.outlined.TrendingFlat
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -993,10 +994,12 @@ fun UsageTrendsRow(
                     if (yesterdayUsage > 0) {
                         val isUp = percentageChange >= 0
                         val isPositiveTrend = if (focusType == FocusType.GOAL) isUp else !isUp
-                        val trendColor = if (isPositiveTrend) Color(0xFF4CAF50) else MaterialTheme.colorScheme.error
+                        // Under 1% reads as "0%": show it as flat, not as a rise or drop.
+                        val flat = kotlin.math.abs(percentageChange) < 1f
+                        val trendColor = if (flat) MaterialTheme.colorScheme.onSurfaceVariant else if (isPositiveTrend) Color(0xFF4CAF50) else MaterialTheme.colorScheme.error
 
                         Icon(
-                            imageVector = if (isUp) Icons.AutoMirrored.Outlined.TrendingUp else Icons.AutoMirrored.Outlined.TrendingDown,
+                            imageVector = if (flat) Icons.AutoMirrored.Outlined.TrendingFlat else if (isUp) Icons.AutoMirrored.Outlined.TrendingUp else Icons.AutoMirrored.Outlined.TrendingDown,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = trendColor

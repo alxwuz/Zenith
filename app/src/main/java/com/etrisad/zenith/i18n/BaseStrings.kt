@@ -694,6 +694,8 @@ object BaseStrings {
         StringKey.Home.noHourlyData to "No hourly data",
 
         StringKey.Focus.activeGoals to "Active Goals",
+        StringKey.Focus.emptyFocus to "Nothing here yet. Tap + to add one.",
+        StringKey.Focus.emptyHome to "Nothing here yet. Add one from Focus.",
         StringKey.Focus.activeShields to "Active Shields",
         StringKey.Focus.shieldsTier to "Shields: %1\$s",
         StringKey.Focus.shieldsHint to "Complete your app goals to earn shield access.",

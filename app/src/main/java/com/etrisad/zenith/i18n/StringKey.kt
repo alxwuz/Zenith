@@ -1000,6 +1000,8 @@ object StringKey {
 
     object Focus {
         const val activeGoals = "focus.active_goals"
+        const val emptyFocus = "focus.empty_focus"
+        const val emptyHome = "focus.empty_home"
         const val accessibilityRequired = "focus.accessibility_required"
         const val accessibilityRequiredDesc = "focus.accessibility_required_desc"
         const val selectAppsForSchedule = "focus.select_apps_for_schedule"

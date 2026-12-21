@@ -503,9 +503,10 @@ fun FocusScreenContent(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    // Side padding lives inside the list, not around it, so the scroll bar sits in that margin instead of over the cards.
+    Column(modifier = Modifier.fillMaxSize()) {
         Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + 16.dp))
-        Box(modifier = Modifier) {
+        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
             AppTypeTabRow(
                 selectedTab = activeTab,
                 onTabChange = { activeTab = it }
@@ -525,6 +526,8 @@ fun FocusScreenContent(
                     state = listState,
                     modifier = Modifier.scrollIndicator(listState).fillMaxSize(),
                     contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
                         top = 24.dp,
                         bottom = 150.dp
                     )

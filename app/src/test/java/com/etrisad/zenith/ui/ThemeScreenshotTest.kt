@@ -184,4 +184,26 @@ class ThemeScreenshotTest(private val dark: Boolean) {
         compose.mainClock.advanceTimeBy(3_000)
         save("bedtime-streak", renderWindows())
     }
+
+    /** The lock-screen Pomodoro timer: focus on the light run, a long break on the dark run. */
+    @Test
+    fun pomodoroAod() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ZenithTheme(darkTheme = true) {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                    com.etrisad.zenith.service.PomodoroAodFace(
+                        now = 1_766_311_500_000L,
+                        remainingMs = if (dark) 9 * 60_000L + 12_000L else 17 * 60_000L + 43_000L,
+                        totalMs = if (dark) 15 * 60_000L else 25 * 60_000L,
+                        phase = if (dark) com.etrisad.zenith.service.AodPhase.LONG_BREAK else com.etrisad.zenith.service.AodPhase.FOCUS,
+                        session = if (dark) 4 else 2,
+                        sessions = 4,
+                    )
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(3_000)
+        save("pomodoro-aod", renderWindows())
+    }
 }

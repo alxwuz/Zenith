@@ -11,6 +11,32 @@ import android.os.PowerManager
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Coffee
+import androidx.compose.material.icons.outlined.FreeBreakfast
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import com.etrisad.zenith.ui.theme.ZenithTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -69,7 +95,15 @@ class PomodoroAodActivity : ComponentActivity() {
         val prefsFlow = (application as ZenithApplication).userPreferencesRepository.userPreferencesFlow
         setContent {
             val prefs by prefsFlow.collectAsState(initial = UserPreferences())
-            AodContent(prefs, onDismiss = ::finish)
+            ZenithTheme(
+                darkTheme = true,
+                dynamicColor = prefs.dynamicColor,
+                fontOption = prefs.fontOption,
+                expressiveColors = prefs.expressiveColors,
+                gsFlexSettings = prefs.gsFlexSettings
+            ) {
+                AodContent(prefs, onDismiss = ::finish)
+            }
         }
     }
 
@@ -152,42 +186,193 @@ private fun AodContent(prefs: UserPreferences, onDismiss: () -> Unit) {
     val active = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
     LaunchedEffect(loaded, active) { if (loaded && !active) onDismiss() }
 
-    val strings = AppStringsHolder.current
-    val label = when {
-        SharedMonitoringState.isPomodoroPaused -> strings.t(StringKey.Pomodoro.aodPaused)
-        prefs.pomodoroBreakEndTimestamp > now -> strings.t(StringKey.Pomodoro.breakLabel)
-        else -> strings.t(StringKey.Pomodoro.focus)
+    val session = prefs.pomodoroCurrentSessionNumber
+    val isBreak = prefs.pomodoroBreakEndTimestamp > now
+    val isLongBreak = isBreak && session % prefs.pomodoroSessionsBeforeLongBreak.coerceAtLeast(1) == 0
+    val phase = when {
+        SharedMonitoringState.isPomodoroPaused -> AodPhase.PAUSED
+        isLongBreak -> AodPhase.LONG_BREAK
+        isBreak -> AodPhase.BREAK
+        else -> AodPhase.FOCUS
     }
-    val seconds = PomodoroNotificationHelper.remainingMillis(prefs, now) / 1_000L
-    // Move a little every minute so the text doesn't burn into an OLED panel.
+    val totalMinutes = when {
+        isLongBreak -> prefs.pomodoroLongBreakDurationMinutes
+        isBreak -> prefs.pomodoroBreakDurationMinutes
+        else -> prefs.pomodoroSessionDurationMinutes
+    }
+    // Move a little every minute so nothing burns into an OLED panel.
     val minute = now / 60_000L
-    val dx = ((minute * 37) % 41 - 20).toInt().dp
-    val dy = ((minute * 53) % 81 - 40).toInt().dp
-
+    val dx = ((minute * 37) % 25 - 12).toInt().dp
+    val dy = ((minute * 53) % 41 - 20).toInt().dp
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
-        contentAlignment = Alignment.Center,
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
     ) {
-        Column(
-            modifier = Modifier.offset(dx, dy),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = android.text.format.DateFormat.getTimeFormat(androidx.compose.ui.platform.LocalContext.current).format(Date(now)),
-                color = Color(0xFF8A8A8A),
-                fontSize = 20.sp,
+        if (loaded) {
+            PomodoroAodFace(
+                now = now,
+                remainingMs = PomodoroNotificationHelper.remainingMillis(prefs, now),
+                totalMs = totalMinutes * 60_000L,
+                phase = phase,
+                session = session,
+                sessions = prefs.pomodoroSessionCount,
+                modifier = Modifier.offset(dx, dy),
             )
-            Text(
-                text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60),
-                color = Color(0xFFB0B0B0),
-                fontSize = 72.sp,
-                fontWeight = FontWeight.Light,
-            )
-            Text(text = label, color = Color(0xFF8A8A8A), fontSize = 18.sp)
         }
+    }
+}
+
+internal enum class AodPhase { FOCUS, BREAK, LONG_BREAK, PAUSED }
+
+/** The AOD itself, stateless so it can be rendered in a screenshot test. */
+@Composable
+internal fun PomodoroAodFace(
+    now: Long,
+    remainingMs: Long,
+    totalMs: Long,
+    phase: AodPhase,
+    session: Int,
+    sessions: Int,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val strings = AppStringsHolder.current
+    val context = LocalContext.current
+    val accent = when (phase) {
+        AodPhase.BREAK, AodPhase.LONG_BREAK -> scheme.tertiary
+        AodPhase.PAUSED -> scheme.secondary
+        AodPhase.FOCUS -> scheme.primary
+    }
+    val remainingFraction = if (totalMs > 0L) (remainingMs.toFloat() / totalMs).coerceIn(0f, 1f) else 0f
+    val pausedAlpha = if (phase == AodPhase.PAUSED) {
+        val pulse by rememberInfiniteTransition(label = "aodPause").animateFloat(
+            initialValue = 0.35f, targetValue = 0.9f,
+            animationSpec = infiniteRepeatable(tween(1_600, easing = EaseInOutSine), RepeatMode.Reverse),
+            label = "aodPauseAlpha",
+        )
+        pulse
+    } else 1f
+    val tabular = "tnum"
+    val timeFormat = android.text.format.DateFormat.getTimeFormat(context)
+    val datePattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM")
+    val seconds = (remainingMs + 999L) / 1_000L
+    val label = when (phase) {
+        AodPhase.FOCUS -> strings.t(StringKey.Pomodoro.focus)
+        AodPhase.BREAK -> strings.t(StringKey.Pomodoro.breakLabel)
+        AodPhase.LONG_BREAK -> strings.t(StringKey.Pomodoro.aodLongBreak)
+        AodPhase.PAUSED -> strings.t(StringKey.Pomodoro.aodPaused)
+    }
+    val icon = when (phase) {
+        AodPhase.FOCUS -> Icons.Outlined.Timer
+        AodPhase.BREAK -> Icons.Outlined.FreeBreakfast
+        AodPhase.LONG_BREAK -> Icons.Outlined.Coffee
+        AodPhase.PAUSED -> Icons.Outlined.Pause
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(top = 96.dp, bottom = 88.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = timeFormat.format(Date(now)),
+            style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = tabular),
+            color = Color(0xFFE0E0E0),
+        )
+        Text(
+            text = java.text.SimpleDateFormat(datePattern, Locale.getDefault()).format(Date(now)),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+            color = Color(0xFF8E8E8E),
+        )
+
+        Spacer(Modifier.weight(1f))
+
+        Box(modifier = Modifier.size(300.dp), contentAlignment = Alignment.Center) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val radius = size.minDimension / 2f
+                drawCircle(
+                    brush = Brush.radialGradient(listOf(accent.copy(alpha = 0.10f), Color.Transparent), center, radius),
+                    radius = radius,
+                )
+                val ticks = 60
+                val elapsedTicks = (1f - remainingFraction) * ticks
+                // The first lit tick is "now": longest and brightest.
+                val headTick = kotlin.math.ceil(elapsedTicks).toInt()
+                for (i in 0 until ticks) {
+                    val major = i % 5 == 0
+                    val lit = i >= elapsedTicks && remainingFraction > 0f
+                    val head = lit && i == headTick
+                    val angle = Math.toRadians(-90.0 + i * 6.0)
+                    val outer = radius - 4.dp.toPx()
+                    val inner = outer - (if (head) 22.dp else if (major) 14.dp else 8.dp).toPx()
+                    val dir = Offset(kotlin.math.cos(angle).toFloat(), kotlin.math.sin(angle).toFloat())
+                    drawLine(
+                        color = when {
+                            head -> Color.White
+                            lit -> accent.copy(alpha = if (major) 1f else 0.7f)
+                            else -> Color.White.copy(alpha = if (major) 0.16f else 0.08f)
+                        },
+                        start = center + dir * inner,
+                        end = center + dir * outer,
+                        strokeWidth = (if (head) 3.dp else if (major) 2.5.dp else 1.5.dp).toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = label.uppercase(Locale.getDefault()),
+                        style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 2.sp),
+                        color = accent,
+                    )
+                }
+                Text(
+                    text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60),
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = 80.sp,
+                        lineHeight = 88.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontFeatureSettings = tabular,
+                    ),
+                    color = Color(0xFFF2F2F2).copy(alpha = pausedAlpha),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val done = (session - 1).coerceAtLeast(0)
+                    repeat(sessions.coerceIn(1, 12)) { index ->
+                        Box(
+                            modifier = Modifier
+                                .size(if (index == done) 9.dp else 6.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        index < done -> accent.copy(alpha = 0.8f)
+                                        index == done -> accent
+                                        else -> Color.White.copy(alpha = 0.14f)
+                                    }
+                                )
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        Text(
+            text = if (phase == AodPhase.PAUSED) {
+                strings.t(StringKey.Pomodoro.aodSession, session, sessions)
+            } else {
+                strings.t(StringKey.Pomodoro.aodEndsAt, timeFormat.format(Date(now + remainingMs))) +
+                    "  ·  " + strings.t(StringKey.Pomodoro.aodSession, session, sessions)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFF8E8E8E),
+        )
     }
 }

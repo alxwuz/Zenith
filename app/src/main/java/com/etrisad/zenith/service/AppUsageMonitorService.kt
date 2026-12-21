@@ -190,6 +190,7 @@ class AppUsageMonitorService : Service() {
                 }
                 Intent.ACTION_SCREEN_OFF -> {
                     PomodoroAodActivity.onScreenOff(this@AppUsageMonitorService, SharedMonitoringState.currentPreferences)
+                    cachedBypassPackage = null // a cached "don't bypass" would let the screen-on check block the app under the AOD
                     isScreenOn = false
                     AppStateHolder.isScreenOn.value = false
                     currentShieldCache = null

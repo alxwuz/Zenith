@@ -1056,7 +1056,7 @@ fun MainScreen(
                         bedtimeViewModel.setBedtimeEnabled(false)
                         showPauseSheet = false
                     },
-                    leverCount = 10,
+                    leverCount = 5,
                     puzzleTimeoutSeconds = 30,
                     showTimeSelection = false
                 )

@@ -189,6 +189,7 @@ class AppUsageMonitorService : Service() {
                     sessionUsageOverlayManager.restoreAllHUDViews()
                 }
                 Intent.ACTION_SCREEN_OFF -> {
+                    PomodoroAodActivity.onScreenOff(this@AppUsageMonitorService, SharedMonitoringState.currentPreferences)
                     isScreenOn = false
                     AppStateHolder.isScreenOn.value = false
                     currentShieldCache = null
@@ -209,7 +210,6 @@ class AppUsageMonitorService : Service() {
                     usageGlimpseManager?.hide()
                     usageGlimpseJob?.cancel()
                     scheduleScreenOffGoalAlarm()
-                    PomodoroAodActivity.onScreenOff(this@AppUsageMonitorService, SharedMonitoringState.currentPreferences)
                     (applicationContext as com.etrisad.zenith.ZenithApplication).refreshUsageWidgetsAsync()
                     stopSelfIfIdle()
                 }

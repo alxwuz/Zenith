@@ -98,6 +98,10 @@ fun PermissionBottomSheet(
     var cameraAsked by remember { mutableStateOf(false) }
     var isBatteryOptimized by remember { mutableStateOf(!isIgnoringBatteryOptimizations(context)) }
     var canExactAlarm by remember { mutableStateOf(canScheduleExactAlarms(context)) }
+    // Android 14+ can deny it; the always-on Pomodoro timer opens over the lock screen through it.
+    fun canFullScreen() = Build.VERSION.SDK_INT < 34 ||
+        context.getSystemService(android.app.NotificationManager::class.java)?.canUseFullScreenIntent() != false
+    var canFullScreenIntent by remember { mutableStateOf(canFullScreen()) }
     
     var stabilityExpanded by remember { mutableStateOf(false) }
     var optionalExpanded by remember { mutableStateOf(false) }
@@ -113,7 +117,7 @@ fun PermissionBottomSheet(
     }
 
     val optionalAllGranted = if (preferences.accessibilityRequired) hasNotificationListener else (hasAccessibility && hasNotificationListener)
-    val stabilityAllGranted = !isBatteryOptimized && canExactAlarm
+    val stabilityAllGranted = !isBatteryOptimized && canExactAlarm && canFullScreenIntent
 
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -238,6 +242,7 @@ fun PermissionBottomSheet(
                 ) == PackageManager.PERMISSION_GRANTED
                 isBatteryOptimized = !isIgnoringBatteryOptimizations(context)
                 canExactAlarm = canScheduleExactAlarms(context)
+                canFullScreenIntent = canFullScreen()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -518,9 +523,29 @@ fun PermissionBottomSheet(
                                 context.startActivity(intent)
                             }
                         },
-                        position = GroupPosition.Bottom,
+                        position = if (Build.VERSION.SDK_INT >= 34) GroupPosition.Middle else GroupPosition.Bottom,
                         isInsideCollapse = true
                     )
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        PermissionItemRow(
+                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.fullScreenNotifications),
+                            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.fullScreenNotificationsDesc),
+                            isGranted = canFullScreenIntent,
+                            icon = Icons.Outlined.ScreenLockPortrait,
+                            onClick = {
+                                try {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                } catch (_: Exception) {
+                                }
+                            },
+                            position = GroupPosition.Bottom,
+                            isInsideCollapse = true
+                        )
+                    }
                 }
             }
             

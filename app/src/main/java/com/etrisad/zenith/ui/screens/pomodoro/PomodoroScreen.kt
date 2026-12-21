@@ -242,7 +242,22 @@ fun PomodoroScreen(
                         onBlockAllowedAppsChange = { viewModel.setBlockAllowedApps(it) },
                         onPauseableChange = { viewModel.setPauseable(it) },
                         onRelaxedModeChange = { viewModel.setRelaxedMode(it) },
-                        onAodChange = { viewModel.setAod(it) },
+                        onAodChange = { enabled ->
+                            viewModel.setAod(enabled)
+                            // Android 14+ can deny full-screen notifications, which the timer needs to open over the lock screen.
+                            val nm = pomoContext.getSystemService(android.app.NotificationManager::class.java)
+                            if (enabled && android.os.Build.VERSION.SDK_INT >= 34 && nm?.canUseFullScreenIntent() == false) {
+                                try {
+                                    pomoContext.startActivity(
+                                        android.content.Intent(
+                                            android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                            android.net.Uri.parse("package:${pomoContext.packageName}")
+                                        )
+                                    )
+                                } catch (_: Exception) {
+                                }
+                            }
+                        },
                         onMaxSelectionChange = { viewModel.setMaxSelection(it) },
                         onSavePreset = { presetNameInput = ""; showPresetSaveSheet = true },
                         onApplyPreset = { showPresetApplySheet = true },
@@ -314,6 +329,15 @@ fun PomodoroScreen(
                                 )
                             }
                         }
+
+                    ZenithButton(
+                        onClick = { com.etrisad.zenith.service.PomodoroAodActivity.open(pomoContext) },
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.showAod),
+                        icon = Icons.Outlined.ScreenLockPortrait,
+                        type = ZenithButtonType.Outlined,
+                        size = ZenithButtonSize.Large,
+                        fillMaxWidth = true
+                    )
 
                     if (uiState.isBreakActive) {
                         ZenithButton(

@@ -8,12 +8,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -76,13 +78,20 @@ private fun Modifier.scrollIndicator(
             flash = false
         }
     }
+    // Space between this container and its parent's right edge, i.e. padding applied before the
+    // scroll. The thumb goes out there, at the edge, instead of on top of the content.
+    var rightRoom by remember { mutableFloatStateOf(0f) }
     val shown = scrolling || flash
     val alpha by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
         animationSpec = if (shown) tween(150) else tween(durationMillis = 400, delayMillis = 700),
         label = "scrollIndicator",
     )
-    drawWithContent {
+    onPlaced { coords ->
+        val parent = coords.parentLayoutCoordinates ?: return@onPlaced
+        val left = parent.localPositionOf(coords, Offset.Zero).x
+        rightRoom = parent.size.width - (left + coords.size.width)
+    }.drawWithContent {
         drawContent()
         if (alpha <= 0f) return@drawWithContent
         val (start, end) = thumb(size.height) ?: return@drawWithContent
@@ -92,9 +101,11 @@ private fun Modifier.scrollIndicator(
         val minHeight = 32.dp.toPx().coerceAtMost(track)
         val height = ((end - start) * track).coerceAtLeast(minHeight)
         val top = inset + (start * (track - height) / (1f - (end - start)).coerceAtLeast(0.0001f)).coerceIn(0f, track - height)
+        // Up to 40dp counts as margin; more is probably a sibling, so stay inside then.
+        val room = rightRoom.takeIf { it >= width + inset * 2 && it <= 40.dp.toPx() } ?: 0f
         drawRoundRect(
             color = color.copy(alpha = color.alpha * alpha),
-            topLeft = Offset(size.width - width - inset, top),
+            topLeft = Offset(size.width + room - width - inset, top),
             size = Size(width, height),
             cornerRadius = CornerRadius(width / 2f),
         )

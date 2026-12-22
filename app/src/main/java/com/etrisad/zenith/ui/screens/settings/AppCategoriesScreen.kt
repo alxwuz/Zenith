@@ -320,7 +320,7 @@ fun AppCategoriesScreen(
                     items = defaultCategories,
                     key = { _, category -> category.id }
                 ) { index, category ->
-                    val appCount = allItems.count { preferences.appCategories[it.packageName] == category.id }
+                    val appCount = allItems.count { categoryCatalog.resolve(it.packageName, it.appName).id == category.id }
                     Box(modifier = Modifier.animateItem()) {
                         CategoryListRow(
                             category = category,
@@ -344,7 +344,7 @@ fun AppCategoriesScreen(
                         items = preferences.customCategories,
                         key = { _, category -> category.id }
                     ) { index, category ->
-                        val appCount = allItems.count { preferences.appCategories[it.packageName] == category.id }
+                        val appCount = allItems.count { categoryCatalog.resolve(it.packageName, it.appName).id == category.id }
                         Box(modifier = Modifier.animateItem()) {
                             CategoryListRow(
                                 category = category,

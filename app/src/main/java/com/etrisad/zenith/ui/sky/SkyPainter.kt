@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -12,9 +13,10 @@ import kotlin.math.sqrt
 
 /**
  * What the landscape shows. [hour] runs 0..24 and decides everything about the light; [moonPhase] is 0 (new) to 1
- * (new again) with 0.5 full; [horizon] is how far down the picture the waterline sits.
+ * (new again) with 0.5 full; [horizon] is how far down the picture the waterline sits; [dimmed] is for dark mode: the
+ * whole land and sky a stop darker, but not the sun.
  */
-data class SkyScene(val hour: Float, val moonPhase: Float = 0.62f, val horizon: Float = 0.7f)
+data class SkyScene(val hour: Float, val moonPhase: Float = 0.62f, val horizon: Float = 0.7f, val dimmed: Boolean = false)
 
 /**
  * Paints a mountain lake under a clear sky, pixel by pixel, the way the light really behaves: the sky is brightest at
@@ -30,16 +32,18 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
     /** Degrees above the horizon, below zero at night. */
     val elevation = (sin(day * PI).toFloat()) * 60f
     /** Both rise and set in the gap between the mountains, on the side away from the text. */
-    private val sunX = aspect * (0.62f + 0.11f * day)
+    private val sunX = aspect * (0.725f + 0.085f * day)
     private val sunY = sin(day * PI).toFloat() * hy * 0.74f
     private val nightShare = ((scene.hour - 18f + 24f) % 24f) / 12f
     private val moonUp = nightShare <= 1f
-    private val moonX = aspect * (0.61f + 0.13f * nightShare)
-    private val moonY = sin(nightShare * PI).toFloat() * hy * 0.72f + 0.02f
+    private val moonX = aspect * (0.72f + 0.12f * nightShare)
+    /** High from the start: a full moon never comes up out of the sunset. */
+    private val moonY = (0.44f + 0.26f * sin(nightShare * PI).toFloat()) * hy
     private val dark = smooth(-2f, -12f, elevation)
+    private val moonGlow = if (moonUp) smooth(-9f, -17f, elevation) else 0f
     private val lightX = if (elevation > -6f) sunX else moonX
     /** How much moonlight falls on the land. */
-    private val moonlight = if (moonUp) dark * smooth(0f, 0.12f, moonY) * (0.5f - 0.5f * kotlin.math.cos(scene.moonPhase * 2f * PI).toFloat()) else 0f
+    private val moonlight = if (moonUp) moonGlow * (0.5f - 0.5f * kotlin.math.cos(scene.moonPhase * 2f * PI).toFloat()) else 0f
     private val low = exp(-(elevation - 3f).pow(2) / 110f) // 1 while the sun is near the horizon
 
     private val zenith = palette(0)
@@ -49,7 +53,7 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
 
     /** Where across the picture the light path lies, or null when nothing shines on the water. */
     val lightPathX: Float? get() {
-        val x = if (elevation > -1.5f) sunX else if (moonUp && dark > 0.3f) moonX else return null
+        val x = if (elevation > -1.5f) sunX else if (moonGlow > 0.4f) moonX else return null
         val y = if (elevation > -1.5f) sunY else moonY
         return (x / aspect).takeIf { y > landTop((x * height).toInt().coerceIn(0, width - 1)) }
     }
@@ -59,9 +63,9 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
     /** A summit: where it stands (share of the width), how high, and how steep it falls to the left and right. */
     private class Peak(val x: Float, val top: Float, val left: Float, val right: Float)
     private val peaks = listOf(
-        Peak(-0.09f, 0.165f, 0.8f, 0.62f), Peak(0.075f, 0.128f, 0.66f, 0.9f), Peak(0.165f, 0.172f, 0.95f, 0.8f), Peak(0.232f, 0.238f, 1.02f, 0.92f), Peak(0.292f, 0.193f, 0.8f, 0.78f),
-        Peak(0.365f, 0.150f, 0.7f, 0.60f), Peak(0.475f, 0.093f, 0.6f, 0.55f), Peak(0.79f, 0.088f, 0.42f, 0.7f),
-        Peak(0.868f, 0.138f, 0.8f, 0.7f), Peak(0.930f, 0.186f, 0.98f, 0.85f), Peak(1.03f, 0.140f, 0.75f, 0.6f),
+        Peak(-0.09f, 0.165f, 0.8f, 0.62f), Peak(0.065f, 0.128f, 0.66f, 0.9f), Peak(0.185f, 0.176f, 0.95f, 0.8f), Peak(0.258f, 0.238f, 1.05f, 0.94f),
+        Peak(0.325f, 0.186f, 0.8f, 0.72f), Peak(0.425f, 0.136f, 0.7f, 0.60f), Peak(0.545f, 0.092f, 0.55f, 0.48f), Peak(0.865f, 0.080f, 0.42f, 0.7f),
+        Peak(0.955f, 0.150f, 0.86f, 0.7f), Peak(1.03f, 0.176f, 0.9f, 0.85f),
     )
     private val alps = FloatArray(width) { px ->
         val x = px.toFloat() / height
@@ -78,32 +82,44 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
     }
     private class Hill(val base: Float, val amp: Float, val freq: Float, val seed: Int, val haze: Float, val tips: Float)
     private val hills = listOf(Hill(0.040f, 0.075f, 1.7f, 37, 0.60f, 0.0022f), Hill(0.016f, 0.056f, 2.4f, 74, 0.36f, 0.0042f))
-    private val hillTops = hills.map { h -> FloatArray(width) { hillTop(h, it.toFloat() / height) } }
+    private val hillShapes = hills.map { h -> FloatArray(width) { hillShape(h, it.toFloat() / height) } }
+    private val hillTops = hills.mapIndexed { i, h -> FloatArray(width) { hillShapes[i][it] + treeLine(h, it.toFloat() / height) } }
     private class Tree(val x: Float, val foot: Float, val tall: Float, val wide: Float, val seed: Int, val far: Float)
     private val shore = FloatArray(width) { shoreTop(it.toFloat() / height) }
     private val trees = plantTrees()
+    private class Rock(val x: Float, val y: Float, val wide: Float, val tall: Float, val seed: Int)
+    private val rocks = List(20) { i ->
+        val s = hash(i, 101).let { if (it < 0.62f) it * 0.62f else 0.80f + (it - 0.62f) * 0.55f }
+        val size = 0.0035f + 0.0085f * hash(i, 102).pow(2)
+        Rock(s * aspect, -0.0012f + 0.004f * hash(i, 103), size * (1.1f + 0.7f * hash(i, 104)), size * (0.55f + 0.25f * hash(i, 105)), i)
+    }
     private val treesNear: Array<List<Tree>> = Array((aspect / BUCKET).toInt() + 2) { b ->
         trees.filter { it.x + it.wide > (b - 1) * BUCKET && it.x - it.wide < (b + 1) * BUCKET }
     }
 
-    private fun hillTop(h: Hill, x: Float): Float {
-        val open = 0.22f + 0.78f * smooth(0.06f, 0.46f, abs(x / aspect - 0.665f)) // a valley keeps the light and the water open
+    private fun hillShape(h: Hill, x: Float): Float {
+        val open = 0.22f + 0.78f * smooth(0.06f, 0.46f, abs(x / aspect - 0.755f)) // a valley keeps the light and the water open
         val shape = 0.62f * noise1(x * h.freq + h.seed, h.seed) + 0.26f * noise1(x * h.freq * 2.7f, h.seed + 1) + 0.12f * noise1(x * h.freq * 7f, h.seed + 2)
-        // The far edge of a wood is a row of tips.
-        val tip = 1f - abs((x / (h.tips * 1.05f) + noise1(x * 60f, h.seed + 3)) % 1f * 2f - 1f)
-        return h.base + h.amp * shape * open + h.tips * tip * (0.4f + 0.9f * noise1(x * 190f, h.seed + 4))
+        return h.base + h.amp * shape * open
+    }
+
+    /** The far edge of a wood: crowns of every height, some standing out, some places bare. */
+    private fun treeLine(h: Hill, x: Float): Float {
+        val clump = smooth(0.28f, 0.72f, noise1(x * 17f, h.seed + 3))
+        val crown = noise1(x * 0.55f / h.tips, h.seed + 4); val tall = noise1(x * 1.3f / h.tips, h.seed + 5)
+        return h.tips * clump * (0.35f + 0.75f * crown + 0.9f * tall * tall * crown)
     }
 
     private fun shoreTop(x: Float): Float {
-        val side = max(smooth(0.46f, 0.02f, x / aspect), 0.8f * smooth(0.74f, 1f, x / aspect))
-        return 0.004f + 0.034f * side * (0.7f + 0.6f * noise1(x * 5f, 91)) + 0.004f * noise1(x * 22f, 92)
+        val side = max(smooth(0.46f, 0.02f, x / aspect), 0.8f * smooth(0.86f, 1.04f, x / aspect))
+        return 0.0035f + 0.030f * side * (0.7f + 0.6f * noise1(x * 5f, 91)) + 0.0035f * noise1(x * 22f, 92)
     }
 
     private fun plantTrees(): List<Tree> = buildList {
         var x = -0.03f; var i = 0
         while (x < aspect + 0.05f) {
             val s = x / aspect
-            val crowd = max(smooth(0.50f, 0.10f, s), 0.85f * smooth(0.70f, 0.94f, s))
+            val crowd = max(smooth(0.50f, 0.10f, s), 0.85f * smooth(0.83f, 0.98f, s))
             val h1 = hash(i, 5); val h2 = hash(i, 6); val h3 = hash(i, 7)
             if (h1 < 0.12f + crowd) {
                 val tall = (0.022f + 0.058f * h2 * h2 + 0.012f * h3) * (0.45f + 0.75f * crowd)
@@ -147,7 +163,7 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
         }
         if (dark > 0f) {
             if (bodies) stars(x, up, out)
-            if (moonUp) moon(x, up, out, bodies)
+            if (moonGlow > 0f) moon(x, up, out, bodies)
         }
         clouds(x, up, d, out)
         if (bodies && elevation > -2f) {
@@ -188,7 +204,7 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
         val d2 = dx * dx + dy * dy
         val lit = 0.5f - 0.5f * kotlin.math.cos(scene.moonPhase * 2f * PI).toFloat()
         val d = sqrt(d2) * r
-        val halo = (0.16f * exp(-d / 0.055f) + 0.11f * exp(-d / 0.26f)) * lit * dark
+        val halo = (0.16f * exp(-d / 0.055f) + 0.11f * exp(-d / 0.26f)) * lit * moonGlow
         for (c in 0..2) out[c] = screen(out[c], MOONLIGHT[c] * halo)
         if (!bodies || d2 > 1.12f) return
         val edgeOn = smooth(1f + 2.2f / (r * height), 1f - 2.2f / (r * height), sqrt(d2))
@@ -201,7 +217,7 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
         val glow = (0.98f - 0.24f * seas - 0.05f * fbm(dx * 7f, dy * 7f, 3, 78)) * limb
         for (c in 0..2) {
             val face = MOONFACE[c] * lerp(0.13f, glow, sunlit)
-            out[c] = lerp(out[c], max(face, out[c] * 0.9f), edgeOn)
+            out[c] = lerp(out[c], max(face, out[c] * 0.9f), edgeOn * moonGlow)
         }
     }
 
@@ -237,12 +253,13 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
         if (up > alpTop - soft) sky(x, up, out, bodies)
         val warm = smooth(-5f, 1.5f, elevation) * low
         val light = lerp(0.050f, 1f, smooth(-11f, 16f, elevation))
-        if (up < alpTop + soft && up > hillTops[0][px] - soft) alp(x, up, alpTop, soft, light, warm, out)
+        if (up < alpTop + soft && up > hillShapes[0][px] - soft) alp(x, up, alpTop, soft, light, warm, out)
         for (i in hills.indices) {
             val h = hills[i]
-            val top = hillTops[i][px]
-            val cover = smooth(-soft, soft, top - up)
-            if (cover <= 0f || (i == 0 && up < hillTops[1][px] - soft)) continue
+            val top = (if (bodies) hillTops else hillShapes)[i][px]
+            val mistSoft = soft * (if (i == 0) 2.2f else 1.5f)
+            val cover = smooth(-mistSoft, mistSoft, top - up)
+            if (cover <= 0f || (i == 0 && up < hillShapes[1][px] - soft)) continue
             val under = top - up
             // Woods: every crown catches a little light on top and is dark between.
             val crowns = noise2(x * 300f, up * 210f, h.seed + 8) * 0.6f + noise2(x * 130f, up * 90f, h.seed + 9) * 0.4f
@@ -261,12 +278,17 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
     private fun flank(i: Int, x: Float, up: Float): Float {
         val k = peaks[i]
         val below = (k.top - up).coerceAtLeast(0f)
-        val off = x - k.x * aspect - (noise1(below * 34f, i + 50) - 0.5f) * (0.018f + below * 0.42f)
         val straight = x - k.x * aspect
-        val along = straight + (if (straight < 0) 1f else -1f) * below * -0.40f + (noise1(up * 60f, 205) - 0.5f) * 0.006f
-        val ribs = 1f - abs(fbm(along * 34f, below * 4.5f + 3f, 3, 210 + i) * 2f - 1f) * 1.7f
-        val sunny = smooth(-0.012f - below * 0.05f, 0.012f + below * 0.05f, off * (if (lightX > k.x * aspect) 1f else -1f))
-        return sunny * 0.66f + (ribs - 0.55f) * 0.42f
+        val drift = (hash(i, 61) - 0.5f) * 0.55f
+        val ridge = below * drift + (noise1(below * 19f, i + 50) - 0.5f) * (0.010f + below * 0.62f) + (noise1(below * 61f, i + 70) - 0.5f) * (0.006f + below * 0.16f)
+        val off = straight - ridge
+        val lean = off / (abs(off) + 0.012f) // left -1, right 1, no jump in between
+        val along = off - lean * below * 0.42f
+        val ribs = 1f - abs(fbm(along * 30f + 7f * i, below * 6f, 3, 210 + i) * 2f - 1f) * 1.7f
+        val spurs = 1f - abs(noise1(along * 21f + noise1(below * 40f, i + 90) * 0.8f, i + 80) * 2f - 1f)
+        val edge = 0.007f + below * 0.055f
+        val sunny = smooth(-edge, edge, off * (if (lightX > k.x * aspect) 1f else -1f))
+        return sunny * 0.58f + (ribs - 0.55f) * 0.38f + (spurs - 0.5f) * 0.24f
     }
 
     private fun slope(i: Int, x: Float): Float {
@@ -287,8 +309,10 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
         val side = if (mine > 0.999f) flank(a, x, up) else lerp(flank(b, x, up), flank(a, x, up), mine)
         val fine = fbm((x + up * 0.4f) * 120f, up * 40f, 3, 230)
         val face = (side - 0.10f * (1f - mine) + (fine - 0.5f) * 0.55f + 0.14f).coerceIn(0f, 1f)
-        val gully = fbm(x * 48f, up * 9f, 3, 231)
-        val line = 0.092f - (gully - 0.5f) * 0.095f + (fine - 0.5f) * 0.045f
+        // Snow lies along the slope, so its edge is broken along the slope too.
+        val dir = (x - peaks[a].x * aspect).let { it / (abs(it) + 0.02f) }
+        val gully = fbm((x + dir * up * 0.95f) * 34f, (up - dir * x * 0.5f) * 30f, 4, 231)
+        val line = 0.090f - (gully - 0.5f) * 0.150f + (fine - 0.5f) * 0.040f
         val snow = smooth(line - 0.004f, line + 0.008f, up) * (0.86f + 0.14f * fine)
         val air = 0.40f + 0.24f * exp(-up / 0.045f)
         for (c in 0..2) {
@@ -324,10 +348,27 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
                 out[c] = lerp(out[c], col * lerp(0.30f, 1f, light), cover)
             }
         }
-        val bank = smooth(-soft, soft, shore[px] - up)
-        if (bank > 0f) for (c in 0..2) {
-            val grass = lerp(PINE[c] * 0.8f, BANK[c], (0.75f * fbm(x * 26f, up * 95f, 3, 93) * noise2(x * 240f, up * 420f, 94) * 1.5f).coerceIn(0f, 1f)) * light
-            out[c] = lerp(out[c], lerp(grass, edge[c] * 0.6f, 0.10f), bank)
+        // Grass blades fray the upper edge of the bank.
+        val blades = 0.0030f * noise1(x * 520f, 95) * noise1(x * 90f, 96)
+        val bank = smooth(-soft, soft, shore[px] + blades - up)
+        if (bank > 0f) {
+            val depth = ((shore[px] - up) / (shore[px] + 0.004f)).coerceIn(0f, 1f)
+            val patch = fbm(x * 30f, up * 70f, 3, 93)
+            val stalk = noise1(x * 430f + up * 60f, 94)
+            val tone = (0.62f * smooth(0.35f, 0.75f, patch) * (1f - 0.7f * depth) + 0.16f * stalk * (1f - depth)).coerceIn(0f, 1f)
+            for (c in 0..2) {
+                val grass = lerp(PINE[c] * 0.62f, BANK[c], tone) * light + sunTint[c] * warm * 0.10f * (1f - depth) * patch
+                out[c] = lerp(out[c], lerp(grass, edge[c] * 0.6f, 0.07f), bank)
+            }
+        }
+        for (k in rocks) {
+            val dx = (x - k.x) / k.wide; val dy = (up - k.y) / k.tall
+            if (abs(dx) > 1.2f || dy < -0.6f || dy > 1.2f) continue
+            val bump = 0.74f + 0.48f * noise1(dx * 3.1f + k.seed * 3f, 106)
+            val inside = smooth(1f + soft / k.tall, 1f - soft / k.tall, (dx * dx + dy * dy) / (bump * bump))
+            if (inside <= 0f) continue
+            val top = (0.30f + 0.62f * dy.coerceIn(0f, 1f) + 0.22f * (if (lightX > k.x) dx else -dx) + 0.20f * (noise2(dx * 3f, dy * 3f, k.seed + 110) - 0.5f)).coerceIn(0f, 1f)
+            for (c in 0..2) out[c] = lerp(out[c], lerp(PINE[c] * 0.9f, lerp(ROCK_LIT[c], BANK[c], 0.35f) * 0.88f, top) * light + sunTint[c] * warm * 0.12f * top, inside)
         }
     }
 
@@ -342,14 +383,15 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
         val push = (wave * 0.10f + ripple * 0.028f) * depth.pow(0.75f)
         val mx = (x + ripple * 0.006f * depth).coerceIn(0f, aspect - 1e-3f)
         val up = max(0.0006f, down * 1.02f + push)
+        val rim = smooth(0.0026f, 0.0004f, down) * smooth(0.42f, 0.66f, noise1(x * 46f, 107)) // where land meets water
         above(mx, up, (mx * height).toInt().coerceIn(0, width - 1), 1.4f / height + 0.004f * depth, out, bodies = false)
         val fresnel = lerp(0.96f, 0.66f, smooth(0f, 1f, depth))
         val lit = lerp(0.10f, 1f, smooth(-10f, 14f, elevation))
-        for (c in 0..2) out[c] = lerp(DEEP[c] * lit, out[c] * 0.95f, fresnel)
+        for (c in 0..2) out[c] = lerp(lerp(DEEP[c] * lit, out[c] * 0.95f, fresnel), edge[c], rim * 0.55f)
         // Light path: every wave that tilts just right flashes, close to the line below the sun or moon.
         val bodyX: Float; val strength: Float; val tint: FloatArray
         if (elevation > -1.5f) { bodyX = sunX; strength = lerp(0.42f, 1.15f, low) * smooth(-1.5f, 1f, elevation); tint = sunTint }
-        else if (moonUp) { bodyX = moonX; strength = 0.62f * dark; tint = MOONLIGHT }
+        else if (moonUp) { bodyX = moonX; strength = 0.62f * moonGlow; tint = MOONLIGHT }
         else return
         val bodyY = if (elevation > -1.5f) sunY else moonY
         val land = landTop((bodyX * height).toInt().coerceIn(0, width - 1))
@@ -373,6 +415,12 @@ class SkyPainter(private val width: Int, private val height: Int, private val sc
             for (px in 0 until width) {
                 val x = (px + 0.5f) / height
                 if (y <= hy) above(x, hy - y, px, soft, c) else water(x, y - hy, c)
+                if (scene.dimmed) {
+                    // The sun keeps its light; everything else steps back and turns a little bluer.
+                    val near = if (elevation > -2f && y <= hy) exp(-hypot(x - sunX, hy - y - sunY) / 0.050f) else 0f
+                    val keep = (near * 1.6f).coerceAtMost(1f)
+                    c[0] *= lerp(0.66f, 1f, keep); c[1] *= lerp(0.71f, 1f, keep); c[2] *= lerp(0.80f, 1f, keep)
+                }
                 // Half a step of noise hides the bands a smooth sky shows on a phone.
                 val grain = (hash2(px, row, 999) - 0.5f) / 255f * 1.6f
                 val r = ((c[0] + grain).coerceIn(0f, 1f) * 255f + 0.5f).toInt()

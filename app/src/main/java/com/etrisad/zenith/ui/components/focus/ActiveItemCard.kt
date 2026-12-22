@@ -448,11 +448,11 @@ fun ActiveShieldCard(
                     val waits = isExhausted && resetMillis > 0
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = if (waits) formatRemainingTime(resetMillis) else formatRemainingTime(remaining),
+                            text = if (waits) formatRemainingTime(resetMillis) else formatTimeLeft(remaining),
                             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                             color = when {
                                 isSelected -> contentColor
-                                waits || (!isGoal && progress < 0.2f) -> MaterialTheme.colorScheme.error
+                                waits || (!isGoal && isNearlyUsedUp(remaining, totalLimitMillis)) -> MaterialTheme.colorScheme.error
                                 else -> contentColor
                             }
                         )
@@ -504,11 +504,11 @@ fun ActiveShieldCard(
             } else if (shield.type == FocusType.GOAL) {
                 MaterialTheme.colorScheme.primary
             } else {
-                if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                if (isNearlyUsedUp(remainingMillis, totalLimitMillis)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             }
 
             com.etrisad.zenith.ui.theme.ThinBar(
-                progress = { if (shield.type == FocusType.GOAL) 1f - animatedProgress else animatedProgress },
+                progress = { 1f - animatedProgress }, // how much is used, or done
                 modifier = Modifier.fillMaxWidth(),
                 color = indicatorColor,
                 trackColor = if (isSelected) contentColor.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant

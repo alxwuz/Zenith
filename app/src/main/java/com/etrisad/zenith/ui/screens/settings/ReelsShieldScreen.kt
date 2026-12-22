@@ -40,8 +40,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -495,20 +493,11 @@ private fun ReelsShieldStatsGrid(
             horizontalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             ReelsHeroStatCard(
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsLeft),
-                value = "$remaining",
-                subtitle = if (poolEmpty) AppStringsHolder.current.t(StringKey.Text.limitReached) else AppStringsHolder.current.t(StringKey.Text.remainingLimit),
-                icon = if (poolEmpty) Icons.Outlined.HourglassEmpty else Icons.Outlined.Shield,
-                shape = RoundedCornerShape(bottomStart = 28.dp, topStart = 0.dp, topEnd = 0.dp, bottomEnd = 0.dp),
-                modifier = Modifier.weight(1f),
-                iconTint = if (poolEmpty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-            )
-            ReelsHeroStatCard(
                 label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.lifetime),
                 value = formatCompactCount(totalCount),
                 subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.totalReels),
                 icon = Icons.Outlined.History,
-                shape = RoundedCornerShape(bottomEnd = 28.dp, topStart = 0.dp, topEnd = 0.dp, bottomStart = 0.dp),
+                shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
                 modifier = Modifier.weight(1f),
                 tooltipText = NumberFormat.getIntegerInstance().format(totalCount)
             )

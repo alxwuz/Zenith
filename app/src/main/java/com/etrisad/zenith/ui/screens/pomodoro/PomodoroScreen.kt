@@ -542,7 +542,7 @@ fun TimeSettingsCard(
     onSessionsBeforeLongBreakChange: (Int) -> Unit,
     containerColor: androidx.compose.ui.graphics.Color
 ) {
-    val middleShape = RoundedCornerShape(8.dp)
+    val middleShape = RoundedCornerShape(0.dp)
     val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     var focusText by remember(sessionDuration) { mutableStateOf(sessionDuration.toString()) }
@@ -711,7 +711,7 @@ fun AppSelectionCard(
     viewModel: PomodoroViewModel
 ) {
     val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-    val middleShape = RoundedCornerShape(8.dp)
+    val middleShape = RoundedCornerShape(0.dp)
     val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     Column {
@@ -783,7 +783,7 @@ fun AppSelectionCard(
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.allAppsWillBeBlocked),
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.staysOpen),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

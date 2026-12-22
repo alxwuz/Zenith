@@ -1088,9 +1088,9 @@ private fun HeaderSwitch(
  * Pages stand in the same landscape, so they dissolve into each other in place and only the light seems to change.
  * The page on top does the fading while the other stays solid below: fading both would flash the empty background.
  */
-private fun pageEnter(forward: Boolean) = if (forward) fadeIn(tween(200)) else fadeIn(tween(1))
+private fun pageEnter(forward: Boolean) = if (forward) fadeIn(tween(130)) else fadeIn(tween(1))
 
-private fun pageExit(forward: Boolean) = if (forward) fadeOut(tween(60, delayMillis = 190)) else fadeOut(tween(200))
+private fun pageExit(forward: Boolean) = if (forward) fadeOut(tween(40, delayMillis = 125)) else fadeOut(tween(130))
 
 /** A page with its own solid ground, so nothing of the page below shows through its gaps while they change. */
 private fun androidx.navigation.NavGraphBuilder.page(

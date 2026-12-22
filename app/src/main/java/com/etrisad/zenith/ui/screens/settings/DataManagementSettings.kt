@@ -75,7 +75,7 @@ fun DataManagementSettings(
             summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.saveFullLocalCopy),
             onClick = onBackup,
             icon = Icons.Outlined.Backup,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
         Spacer(modifier = Modifier.height(1.dp))

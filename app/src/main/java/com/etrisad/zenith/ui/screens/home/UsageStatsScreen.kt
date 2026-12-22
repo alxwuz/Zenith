@@ -31,7 +31,6 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Stars
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -86,7 +85,6 @@ import com.etrisad.zenith.ui.screens.settings.unlessLockdown
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.components.focus.ShieldSettingsBottomSheet
 import com.etrisad.zenith.ui.components.focus.GoalSettingsBottomSheet
-import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.HourlySortType
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
@@ -847,7 +845,7 @@ fun UsageStatsScreen(
                     olderWeekLoader = viewModel::getGlobalWeekHistory,
                     loaderKey = "global",
                     title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usageTrends),
-                    shape = getGroupShape(0, 6),
+                    shape = getGroupShape(0, 4),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
             }
@@ -866,7 +864,7 @@ fun UsageStatsScreen(
                     onDaySelected = { viewModel.selectDate(it) },
                     formatDuration = viewModel::formatDuration,
                     startIndex = 1,
-                    totalCount = 6,
+                    totalCount = 4,
                     olderStampLoader = viewModel::getSnapshotWeekStamps,
                     loaderKey = "global",
                     onAddShield = { packageName, appName ->
@@ -889,7 +887,7 @@ fun UsageStatsScreen(
                     topApps = uiState.weeklyTopApps,
                     formatDuration = viewModel::formatDuration,
                     index = 2,
-                    total = 6
+                    total = 4
                 )
                 Spacer(modifier = Modifier.height(1.dp))
             }
@@ -914,43 +912,6 @@ fun UsageStatsScreen(
                     }
                 }
             )
-        }
-
-        item(key = "insight_efficiency") {
-            val efficiency = remember(shieldUsage, goalUsage) {
-                val total = (shieldUsage + goalUsage).toFloat()
-                if (total > 0) (goalUsage.toFloat() / total) * 100 else 0f
-            }
-            Column(modifier = Modifier.animateItem()) {
-                EfficiencyScoreItem(
-                    efficiency = efficiency,
-                    goalUsage = goalUsage,
-                    shieldUsage = shieldUsage,
-                    formatDuration = viewModel::formatDuration,
-                    index = 4,
-                    total = 6,
-                    onClick = {
-                        highlightedCategory = if (highlightedCategory == "GOAL") "SHIELD" else "GOAL"
-                    }
-                )
-                Spacer(modifier = Modifier.height(1.dp))
-            }
-        }
-
-        item(key = "insight_heatmap") {
-            Column(
-                modifier = Modifier
-                    .animateItem()
-            ) {
-                GoalHeatmapItem(
-                    history = uiState.dailyUsageHistory,
-                    targetMillis = uiState.targetMillis,
-                    index = 5,
-                    total = 6,
-                    selectedDateMillis = uiState.selectedDateMillis,
-                    onDayClick = { viewModel.selectDate(it) }
-                )
-            }
         }
 
         item(key = "about_you_header") {
@@ -2088,73 +2049,6 @@ fun HourlyStatsContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun EfficiencyScoreItem(
-    efficiency: Float,
-    goalUsage: Long,
-    shieldUsage: Long,
-    formatDuration: (Long) -> String,
-    index: Int,
-    total: Int,
-    onClick: () -> Unit
-) {
-    val animatedProgress by animateFloatAsState(
-        targetValue = efficiency / 100f,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "EfficiencyProgress"
-    )
-    GroupedCard(index = index, total = total, onClick = onClick) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Stars)
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.focusEfficiency),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = if (goalUsage + shieldUsage <= 0L) AppStringsHolder.current.t(StringKey.General.heatmapEmpty)
-                        else if (efficiency >= 50) AppStringsHolder.current.t(StringKey.Text.productiveDay) else AppStringsHolder.current.t(StringKey.Text.distractionHeavy),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.efficiencyPercent, efficiency.roundToInt()),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            com.etrisad.zenith.ui.theme.ThinBar(
-                progress = { animatedProgress },
-                modifier = Modifier
-                    .fillMaxWidth(),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.goalUsage, formatDuration(goalUsage)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldUsage, formatDuration(shieldUsage)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-    }
-}
-
 @Composable
 fun TimeProfileItem(
     profile: String,
@@ -2257,81 +2151,6 @@ fun UsagePatternItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold
                 )
-            }
-        }
-    }
-}
-
-@Composable
-fun GoalHeatmapItem(
-    history: List<DailyUsage>,
-    targetMillis: Long,
-    index: Int,
-    total: Int,
-    selectedDateMillis: Long,
-    onDayClick: (Long) -> Unit
-) {
-    val last14Days = remember(history) { history.takeLast(14) }
-    GroupedCard(index = index, total = total) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.goalConsistency),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                last14Days.forEach { day ->
-                    val isMet = day.totalTime > 0 && day.totalTime <= targetMillis
-                    val isSelected = day.date == selectedDateMillis
-                    
-                    val targetMetAlpha = remember(day.totalTime, targetMillis) {
-                        val proximity = if (targetMillis > 0) (day.totalTime.toFloat() / targetMillis).coerceIn(0f, 1f) else 0f
-                        (1f - (proximity * 0.6f)).coerceAtLeast(0.4f)
-                    }
-
-                    val finalTargetColor = when {
-                        day.totalTime == 0L -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                        isMet -> MaterialTheme.colorScheme.tertiary.copy(alpha = targetMetAlpha)
-                        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                    }
-                    
-                    val animatedColor by animateColorAsState(
-                        targetValue = finalTargetColor,
-                        animationSpec = spring(stiffness = Spring.StiffnessLow),
-                        label = "HeatmapColor"
-                    )
-                    
-                    val animatedScale by animateFloatAsState(
-                        targetValue = if (isSelected) 1.2f else 1f,
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
-                        label = "HeatmapScale"
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(24.dp)
-                            .graphicsLayer {
-                                scaleX = animatedScale
-                                scaleY = animatedScale
-                            }
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(animatedColor)
-                            .clickable { onDayClick(day.date) }
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.last14Days), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.targetMet), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
             }
         }
     }
@@ -2482,7 +2301,7 @@ fun LongTermStatsSection(
     val dailyHistory by longTermHistoryFlow.collectAsState(initial = emptyList())
 
     Column {
-        GroupedCard(index = 2, total = 5, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        GroupedCard(index = 3, total = 4, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
             LongTermSection(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.heatmap),
                 accentColor = MaterialTheme.colorScheme.primary,

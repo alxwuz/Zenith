@@ -799,14 +799,14 @@ fun ShieldProgressSection(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = formatMillis(totalUsageToday),
+                text = AppStringsHolder.current.t(StringKey.Overlay.timeUsed, formatMillis(totalUsageToday)),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.CenterStart)
             )
             if (totalLimitMillis > 0) {
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeLeftPeriod, formatMillis(remainingMillis), periodLabel),
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeLeftPeriod, com.etrisad.zenith.ui.components.focus.formatTimeLeft(remainingMillis), periodLabel),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.CenterEnd)
@@ -816,7 +816,7 @@ fun ShieldProgressSection(
         
         if (totalLimitMillis > 0) {
             val animatedProgressState = animateFloatAsState(
-                targetValue = progress.coerceIn(0f, 1f),
+                targetValue = 1f - progress.coerceIn(0f, 1f),
                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
                 label = "progress"
             )
@@ -825,7 +825,7 @@ fun ShieldProgressSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
-                color = if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                color = if (com.etrisad.zenith.ui.components.focus.isNearlyUsedUp(remainingMillis, totalLimitMillis)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.outlineVariant
             )
         }
@@ -846,14 +846,14 @@ fun ShieldProgressMini(shield: ShieldEntity?, totalUsageToday: Long, totalGlobal
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = formatMillis(totalUsageToday),
+                text = AppStringsHolder.current.t(StringKey.Overlay.timeUsed, formatMillis(totalUsageToday)),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.CenterStart)
             )
             if (totalLimitMillis > 0) {
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeLeft, formatMillis(remainingMillis)),
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeLeft, com.etrisad.zenith.ui.components.focus.formatTimeLeft(remainingMillis)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.CenterEnd)
@@ -862,11 +862,11 @@ fun ShieldProgressMini(shield: ShieldEntity?, totalUsageToday: Long, totalGlobal
         }
         if (totalLimitMillis > 0) {
             com.etrisad.zenith.ui.theme.ThinBar(
-                progress = { progress.coerceIn(0f, 1f) },
+                progress = { 1f - progress.coerceIn(0f, 1f) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
-                color = if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                color = if (com.etrisad.zenith.ui.components.focus.isNearlyUsedUp(remainingMillis, totalLimitMillis)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.outlineVariant
             )
         }

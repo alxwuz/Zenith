@@ -207,6 +207,12 @@ fun MultiAppIconGroup(
     }
 }
 
+/** Rounded up, so that "49m used" and "11m left" add up to the hour. */
+fun formatTimeLeft(millis: Long): String = formatRemainingTime((millis + 59_999L) / 60_000L * 60_000L)
+
+/** The one rule for red: ten minutes or less to go, or half of a very short limit. */
+fun isNearlyUsedUp(remainingMillis: Long, limitMillis: Long): Boolean = remainingMillis <= minOf(10 * 60_000L, limitMillis / 2)
+
 fun formatRemainingTime(millis: Long): String {
     val totalSeconds = millis / 1000
     val hours = totalSeconds / 3600

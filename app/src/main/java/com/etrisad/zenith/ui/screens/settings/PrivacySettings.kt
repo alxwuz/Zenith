@@ -36,8 +36,7 @@ fun PrivacySettings(
     )
 
     Column {
-        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.title))
-
+        Spacer(modifier = Modifier.height(20.dp))
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.privateHiddenApps),
             summary = exclusionSummary,

@@ -250,7 +250,7 @@ fun FeaturesSettings(
             else strings.t(F.tamperProtectionOff),
             onClick = onNavigateToTamperProtection,
             icon = Icons.Outlined.AdminPanelSettings,
-            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+            shape = RoundedCornerShape(28.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -273,7 +273,7 @@ fun FeaturesSettings(
                 checked = preferences.earlyKickEnabled,
                 onCheckedChange = onEarlyKickEnabledChange,
                 icon = Icons.AutoMirrored.Outlined.ExitToApp,
-                shape = RoundedCornerShape(0.dp)
+                shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
             )
         }
 
@@ -581,7 +581,7 @@ fun MindfulGatewayDefaultsBottomSheet(
         autoQuitEnabled != initialAutoQuitEnabled
 
     val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-    val middleShape = RoundedCornerShape(8.dp)
+    val middleShape = RoundedCornerShape(0.dp)
     val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     ModalBottomSheet(

@@ -35,7 +35,6 @@ import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import java.text.SimpleDateFormat
 import java.util.Locale
-import kotlin.math.ceil
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
@@ -440,27 +439,7 @@ fun UsageGraph(
                         .coerceAtLeast(targetMillis)
                         .coerceAtLeast(60 * 1000L)
                     
-                    if (raw >= 3600000L) {
-                        val hours = raw.toFloat() / 3600000f
-                        val rawStep = (hours * 1.05f) / 3f
-                        val step = when {
-                            rawStep <= 0.2f -> 0.2f
-                            rawStep <= 0.5f -> 0.5f
-                            rawStep <= 1.0f -> ceil(rawStep * 5f) / 5f
-                            else -> ceil(rawStep)
-                        }
-                        (step * 3 * 3600000L).toLong()
-                    } else {
-                        val minutes = raw.toFloat() / 60000f
-                        val rawStep = (minutes * 1.05f) / 3f
-                        val step = when {
-                            rawStep <= 5f -> 5f
-                            rawStep <= 10f -> 10f
-                            rawStep <= 15f -> 15f
-                            else -> ceil(rawStep / 5f) * 5f
-                        }
-                        (step * 3 * 60000L).toLong()
-                    }
+                    chartStep(raw) * 3
                 }
 
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -487,7 +466,7 @@ fun UsageGraph(
                                 contentAlignment = Alignment.CenterStart
                             ) {
                                 HorizontalDivider(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().padding(start = 32.dp),
                                     thickness = 0.5.dp,
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                                 )
@@ -592,7 +571,7 @@ fun UsageGraph(
                                     modifier = Modifier
                                         .fillMaxWidth(0.9f)
                                         .fillMaxHeight(animatedHeight)
-                                        .clip(CircleShape)
+                                        .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                                         .background(barColor),
                                     contentAlignment = Alignment.TopCenter
                                 ) {
@@ -761,4 +740,11 @@ fun UsageGraph(
             )
         }
     }
+}
+
+/** A third of the chart's height: always a round number, with room for the tallest bar. */
+internal fun chartStep(longestMillis: Long): Long {
+    val minutes = longestMillis * 1.05f / 60_000f / 3f
+    val nice = listOf(5, 10, 15, 20, 30, 60, 120, 180, 240, 300, 360, 480)
+    return (nice.firstOrNull { it >= minutes } ?: 480) * 60_000L
 }

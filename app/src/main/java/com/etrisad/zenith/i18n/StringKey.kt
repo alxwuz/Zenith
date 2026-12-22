@@ -471,6 +471,7 @@ object StringKey {
     }
 
     object Home {
+        const val inTime = "home.in_time"
         const val isOff = "home.is_off"
         const val scheduleLine = "home.schedule_line"
         const val untilReset = "home.until_reset"
@@ -659,6 +660,7 @@ object StringKey {
     }
 
     object Overlay {
+        const val timeUsed = "overlay.time_used"
         const val readyIn = "overlay.ready_in"
         const val finishUpSoon = "overlay.finish_up_soon"
         const val noMoreSessionsTonight = "overlay.no_more_sessions_tonight"
@@ -707,6 +709,7 @@ object StringKey {
     }
 
     object Pomodoro {
+        const val staysOpen = "pomodoro.stays_open"
         const val allowPausing = "pomodoro.allow_pausing"
         const val delete = "pomodoro.delete"
         const val selectedAppsPuzzle = "pomodoro.selected_apps_puzzle"

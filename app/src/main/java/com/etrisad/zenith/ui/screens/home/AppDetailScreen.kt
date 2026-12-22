@@ -809,7 +809,7 @@ fun AppHeader(
         ) {
             if (focusType != null) {
                                 Surface(
-                    color = Color.White.copy(alpha = 0.22f),
+                    color = Color.Black.copy(alpha = 0.34f),
                     shape = CircleShape,
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
@@ -884,7 +884,7 @@ fun UsageCard(
                                 else AppStringsHolder.current.t(StringKey.Text.goalMoreToGo, formatDuration(targetMillis), formatDuration(targetMillis - currentUsage))
                             } else {
                                 if (isExceeded) AppStringsHolder.current.t(StringKey.Text.limitExceeded)
-                                else AppStringsHolder.current.t(StringKey.Text.limitLeft, formatDuration(targetMillis), formatDuration(targetMillis - currentUsage))
+                                else AppStringsHolder.current.t(StringKey.Text.limitLeft, com.etrisad.zenith.ui.components.focus.formatRemainingTime(targetMillis), com.etrisad.zenith.ui.components.focus.formatTimeLeft(targetMillis - currentUsage))
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (isExceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -897,8 +897,7 @@ fun UsageCard(
                         val progress = if (isGoal) {
                             (currentUsage.toFloat() / targetMillis).coerceIn(0f, 1f)
                         } else {
-                            if (isExceeded) 0f
-                            else ((targetMillis - currentUsage).toFloat() / targetMillis).coerceIn(0f, 1f)
+                            (currentUsage.toFloat() / targetMillis).coerceIn(0f, 1f)
                         }
 
                         val dashboardProgress by animateFloatAsState(
@@ -909,7 +908,7 @@ fun UsageCard(
 
                         val progressColor = when {
                             isGoal -> MaterialTheme.colorScheme.tertiary
-                            isExceeded -> MaterialTheme.colorScheme.error
+                            isExceeded || com.etrisad.zenith.ui.components.focus.isNearlyUsedUp(targetMillis - currentUsage, targetMillis) -> MaterialTheme.colorScheme.error
                             else -> MaterialTheme.colorScheme.primary
                         }
 
@@ -975,7 +974,7 @@ fun StreakCard(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(
-                        color = com.etrisad.zenith.ui.theme.sunColor,
+                        color = if (currentStreak > 0) com.etrisad.zenith.ui.theme.sunColor else MaterialTheme.colorScheme.surfaceContainerHighest,
                         shape = MaterialShapes.Sunny.toShape(),
                         modifier = Modifier.size(56.dp)
                     ) {
@@ -983,7 +982,7 @@ fun StreakCard(
                             Text(
                                 text = "$currentStreak",
                                 style = MaterialTheme.typography.titleLarge,
-                                color = com.etrisad.zenith.ui.theme.onSunColor
+                                color = if (currentStreak > 0) com.etrisad.zenith.ui.theme.onSunColor else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

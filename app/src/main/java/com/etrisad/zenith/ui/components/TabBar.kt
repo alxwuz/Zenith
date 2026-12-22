@@ -39,7 +39,7 @@ import com.etrisad.zenith.ui.navigation.Screen
 fun TabBar(tabs: List<Screen>, selectedRoute: String?, label: @Composable (Screen) -> String, onSelect: (Screen) -> Unit, modifier: Modifier = Modifier) {
     val page = MaterialTheme.colorScheme.background
     Box(
-        modifier.fillMaxWidth().background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.55f to page.copy(alpha = 0.88f), 1f to page)),
+        modifier.fillMaxWidth().background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.42f to page, 1f to page)),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(

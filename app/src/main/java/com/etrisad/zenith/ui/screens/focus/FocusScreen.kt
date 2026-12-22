@@ -206,7 +206,7 @@ fun FocusScreen(
                 expanded = isFabMenuExpanded,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = if (LocalConfiguration.current.screenWidthDp < 600) 110.dp else 24.dp), // no bar below on wide screens
+                    .navigationBarsPadding().padding(bottom = if (LocalConfiguration.current.screenWidthDp < 600) 0.dp else 8.dp), // level with the tab bar
                 button = {
                     ToggleFloatingActionButton(
                         checked = isFabMenuExpanded,
@@ -449,7 +449,7 @@ fun FocusScreenContent(
     LazyColumn(
         state = listState,
         modifier = Modifier.scrollIndicator(listState).fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 190.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 130.dp)
     ) {
             item(key = "sky") {
                 SkyHero(hourOf(nowMillis), innerPadding.calculateTopPadding(), listState::skyScroll, SkySize.SHORT) {

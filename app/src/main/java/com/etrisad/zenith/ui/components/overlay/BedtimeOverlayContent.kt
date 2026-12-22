@@ -326,11 +326,11 @@ private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics
 private fun BedtimeProgress(bedtimeUiState: Triple<Float, String, String>, isSmall: Boolean = false) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            text = bedtimeUiState.second,
-            style = if (isSmall) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Light)
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.untilTime, bedtimeUiState.third),
+            style = if (isSmall) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Light)
         )
         Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.untilTime, bedtimeUiState.third),
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.inTime, bedtimeUiState.second),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

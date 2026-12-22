@@ -784,7 +784,7 @@ fun BedtimeHourlyUsageChart(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .fillMaxHeight(animatedHeight)
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                                 .background(barColor)
                         )
                     }
@@ -845,7 +845,7 @@ fun BedtimeEfficiencyCard(
                     )
                 }
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.percent, (percentage * 100).toInt()),
+                    text = totalUsage,
                     style = MaterialTheme.typography.headlineSmall,
                     color = statusColor
                 )
@@ -894,19 +894,7 @@ fun BedtimeEfficiencyCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column {
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.usage),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = totalUsage,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    Spacer(Modifier)
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.totalPeriod),
@@ -922,7 +910,7 @@ fun BedtimeEfficiencyCard(
                     }
                 }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(modifier = Modifier.align(Alignment.CenterStart)) {
                     Text(
                         text = if (isExceeded) AppStringsHolder.current.t(StringKey.Text.exceeded) else AppStringsHolder.current.t(StringKey.General.left),
                         style = MaterialTheme.typography.labelSmall,
@@ -1106,7 +1094,7 @@ fun BedtimeStreakCard(
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Surface(
-                    color = com.etrisad.zenith.ui.theme.sunColor,
+                    color = if (currentStreak > 0) com.etrisad.zenith.ui.theme.sunColor else MaterialTheme.colorScheme.surfaceContainerHighest,
                     shape = MaterialShapes.Sunny.toShape(),
                     modifier = Modifier.size(56.dp)
                 ) {
@@ -1114,7 +1102,7 @@ fun BedtimeStreakCard(
                         Text(
                             text = "$currentStreak",
                             style = MaterialTheme.typography.titleLarge,
-                            color = com.etrisad.zenith.ui.theme.onSunColor
+                            color = if (currentStreak > 0) com.etrisad.zenith.ui.theme.onSunColor else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

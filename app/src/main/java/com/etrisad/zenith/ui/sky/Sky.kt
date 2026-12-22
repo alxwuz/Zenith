@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.sky
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -77,7 +79,7 @@ private class PaintedSky(val image: ImageBitmap, val lightX: Float?, val warm: B
 private object SkyGallery {
     private val done = LruCache<Any, PaintedSky>(4)
 
-    private fun key(size: IntSize, scene: SkyScene): Any = Triple(size, (scene.hour * 12).roundToInt(), scene.horizon to (scene.moonPhase * 30).roundToInt())
+    private fun key(size: IntSize, scene: SkyScene): Any = Triple(size, (scene.hour * 12).roundToInt(), Triple(scene.horizon, (scene.moonPhase * 30).roundToInt(), scene.dimmed))
 
     fun ready(size: IntSize, scene: SkyScene): PaintedSky? = done[key(size, scene)]
 
@@ -108,12 +110,12 @@ fun Sky(hour: Float, modifier: Modifier = Modifier, horizon: Float = 0.7f, moonP
         // shortcut: at most 1080 pixels wide, raise when tablets matter.
         val shrink = minOf(1f, 1080f / full.width)
         val size = IntSize((full.width * shrink).roundToInt(), (full.height * shrink).roundToInt())
-        val scene = SkyScene((hour + 24f) % 24f, moonPhase, horizon)
+        val scene = SkyScene((hour + 24f) % 24f, moonPhase, horizon, dimmed = isDarkTheme) // a bright noon would glare in dark mode
 
         var shown by remember { mutableStateOf(SkyGallery.ready(size, scene)) }
         var before by remember { mutableStateOf<PaintedSky?>(null) }
         val fade = remember { Animatable(1f) }
-        LaunchedEffect(size, (scene.hour * 12).roundToInt(), horizon) {
+        LaunchedEffect(size, (scene.hour * 12).roundToInt(), horizon, scene.dimmed) {
             if (shown != null) delay(140) // while a sheet is still growing the old picture is stretched
             val next = SkyGallery.paint(size, scene)
             if (next === shown) return@LaunchedEffect
@@ -136,8 +138,6 @@ fun Sky(hour: Float, modifier: Modifier = Modifier, horizon: Float = 0.7f, moonP
             before?.let { picture(it, 1f) }
             shown?.let { picture(it, fade.value); shimmer(it, time, fade.value) }
         }
-        // A bright noon sky would glare in dark mode.
-        if (isDarkTheme) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.16f)))
     }
 }
 
@@ -185,7 +185,7 @@ class SkyBar {
 
 val LocalSkyBar = staticCompositionLocalOf { SkyBar() }
 
-/** How much room a sky takes: the whole view on pages about time, less on lists, a strip behind the header elsewhere. */
+/** How much room a sky takes: the whole view on pages about time, less of the same view on lists, only sky behind the header elsewhere. */
 enum class SkySize { TALL, SHORT, STRIP }
 
 /**
@@ -203,14 +203,16 @@ fun SkyHero(
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val screen = LocalConfiguration.current
+    val tall = minOf(screen.screenWidthDp * 1.10f, screen.screenHeightDp * 0.54f).dp.coerceAtLeast(topPadding + 210.dp)
     val height = when (size) {
-        SkySize.TALL -> minOf(screen.screenWidthDp * 1.10f, screen.screenHeightDp * 0.54f).dp.coerceAtLeast(topPadding + 210.dp)
+        SkySize.TALL -> tall
         SkySize.SHORT -> topPadding + 176.dp
         SkySize.STRIP -> topPadding + 92.dp
     }
     val bar = LocalSkyBar.current
     val me = remember { Any() }
     val px = with(LocalDensity.current) { height.toPx() }
+    val topPx = with(LocalDensity.current) { topPadding.toPx() }.coerceAtLeast(1f)
     LaunchedEffect(px) {
         snapshotFlow { 1f - ((scrolled() - px * 0.52f) / (px * 0.16f)).coerceIn(0f, 1f) }.collect { bar.set(me, it) }
     }
@@ -225,10 +227,16 @@ fun SkyHero(
             .height(height)
             .clipToBounds()
     ) {
-        Sky(hour, Modifier.fillMaxSize().graphicsLayer { translationY = minOf(scrolled().toFloat(), px) * 0.38f }, horizon = when (size) { SkySize.TALL -> 0.70f; SkySize.SHORT -> 0.72f; SkySize.STRIP -> 0.66f })
-        // Clouds can be nearly white; the words need a quiet ground.
-        Box(Modifier.fillMaxSize().background(Brush.radialGradient(0f to Color.Black.copy(alpha = 0.26f), 1f to Color.Transparent, center = Offset(px * 0.22f, px * 0.24f), radius = px * 0.52f)))
-        Column(Modifier.fillMaxSize().padding(top = topPadding + 4.dp, start = 24.dp, end = 24.dp), content = content)
+        // The place never changes its scale: a lower frame shows the same picture from the waterline up.
+        val waterline = 0.70f
+        val lift = if (size == SkySize.SHORT) (tall * waterline - (height - SheetLip - 14.dp)).coerceAtLeast(0.dp) else 0.dp
+        Box(Modifier.requiredHeight(tall).align(Alignment.TopCenter).offset(y = (tall - height) / 2 - lift).graphicsLayer { translationY = minOf(scrolled().toFloat(), px) * 0.38f }) {
+            Sky(hour, Modifier.fillMaxSize(), horizon = if (size == SkySize.STRIP) 1.7f else waterline)
+        }
+        // Clouds can be nearly white; the words in the corner need a quiet ground, the sun does not.
+        Box(Modifier.fillMaxSize().background(Brush.radialGradient(0f to Color.Black.copy(alpha = 0.26f), 1f to Color.Transparent, center = Offset(px * 0.16f, topPx * 1.7f), radius = topPx * 2.6f)))
+        // The words leave before they reach the header.
+        Column(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - (scrolled() / (topPx * 0.55f)).coerceIn(0f, 1f) }.padding(top = topPadding + 4.dp, start = 24.dp, end = 24.dp), content = content)
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(SheetLip)
                 .background(MaterialTheme.colorScheme.background, RoundedCornerShape(topStart = SheetLip, topEnd = SheetLip))

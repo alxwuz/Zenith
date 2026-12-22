@@ -29,7 +29,7 @@ class SkyPainterTest {
         val w = 822; val h = 900
         hours.forEach { hour ->
             val started = System.nanoTime()
-            val px = paint(w, h, SkyScene(hour))
+            val px = paint(w, h, SkyScene(hour, dimmed = System.getProperty("sky.dim") != null))
             println("SKY $hour ${(System.nanoTime() - started) / 1_000_000} ms")
             ImageIO.write(BufferedImage(w, h, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, w, h, px, 0, w) }, "png", File(dir, "sky-%05.2f.png".format(hour)))
         }

@@ -21,8 +21,6 @@ import androidx.compose.material.icons.outlined.Camera
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -461,15 +459,7 @@ fun SnapshotCard(
                         val isSelected = selectedAppIndex == appIndex && selectedPageIndex == pageIndex
                         val streak = streaks.getOrElse(indexInStamps) { 0 }
                         
-                        val hasPrevConnection = remember(stamps, indexInStamps) {
-                            app.packageName.isNotEmpty() && indexInStamps > 0 && 
-                            stamps.getOrNull(indexInStamps - 1)?.packageName == app.packageName
-                        }
                         
-                        val hasNextConnection = remember(stamps, indexInStamps) {
-                            app.packageName.isNotEmpty() && indexInStamps < stamps.size - 1 && 
-                            stamps.getOrNull(indexInStamps + 1)?.packageName == app.packageName
-                        }
 
                         val isToday = indexInStamps == stamps.size - 1
                         val isPendingToday = isToday && currentHour < 21
@@ -485,16 +475,6 @@ fun SnapshotCard(
                             animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
                             label = "snapshotindicatorsize"
                         )
-
-                        val dayShape = when (streak) {
-                            0 -> MaterialShapes.Square.toShape()
-                            1 -> MaterialShapes.Circle.toShape()
-                            2 -> MaterialShapes.Pill.toShape()
-                            3 -> MaterialShapes.Pentagon.toShape()
-                            4 -> MaterialShapes.Gem.toShape()
-                            5 -> MaterialShapes.Cookie7Sided.toShape()
-                            else -> MaterialShapes.Sunny.toShape()
-                        }
 
                         val appType = remember(app.packageName) { getAppType(app.packageName) }
                         val streakColor = when (appType) {
@@ -535,7 +515,7 @@ fun SnapshotCard(
                                     Box(
                                         modifier = Modifier
                                             .size(indicatorSize)
-                                            .clip(dayShape)
+                                            .clip(CircleShape)
                                             .background(
                                                 if (isSelected) streakColor.copy(alpha = 0.3f + accentAlpha)
                                                 else baseColor
@@ -544,32 +524,6 @@ fun SnapshotCard(
                                 }
                             }
 
-                            if (hasPrevConnection || hasNextConnection) {
-                                val lineColor = streakColor
-                                androidx.compose.foundation.Canvas(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(40.dp)
-                                ) {
-                                    val centerY = size.height / 2
-                                    if (hasPrevConnection) {
-                                        drawLine(
-                                            color = lineColor,
-                                            start = androidx.compose.ui.geometry.Offset(0f, centerY),
-                                            end = androidx.compose.ui.geometry.Offset(size.width / 2, centerY),
-                                            strokeWidth = 2.dp.toPx()
-                                        )
-                                    }
-                                    if (hasNextConnection) {
-                                        drawLine(
-                                            color = lineColor,
-                                            start = androidx.compose.ui.geometry.Offset(size.width / 2, centerY),
-                                            end = androidx.compose.ui.geometry.Offset(size.width, centerY),
-                                            strokeWidth = 2.dp.toPx()
-                                        )
-                                    }
-                                }
-                            }
 
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,

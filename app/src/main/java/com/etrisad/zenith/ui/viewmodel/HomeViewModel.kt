@@ -150,7 +150,6 @@ class HomeViewModel(
     fun selectPerAppRange(range: StatsRange) { _perAppStatsRange.value = range; _perAppPeriodOffset.value = 0 }
     fun prevPerAppPeriod() { _perAppPeriodOffset.value = _perAppPeriodOffset.value + 1 }
     fun nextPerAppPeriod() { if (_perAppPeriodOffset.value > 0) _perAppPeriodOffset.value = _perAppPeriodOffset.value - 1 }
-    fun getPerAppPeriodLabel(range: StatsRange, offset: Int): String = getPeriodLabel(range, offset)
     fun getPeriodRangeLabel(range: StatsRange, offset: Int): String {
         val (startStr, endStr) = getDateRangeForPeriod(range, offset)
         val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
@@ -766,14 +765,6 @@ class HomeViewModel(
         }
     }
 
-    fun deleteHourlyPackageUsageToday(packageName: String) {
-        viewModelScope.launch {
-            val today = usageHistoryManager.getDateFormat().format(Date())
-            shieldRepository.deleteHourlyUsageForPackage(today, packageName)
-            refreshUsageStats(showLoading = false)
-        }
-    }
-
     fun deleteHourlyUsageAtHour(hour: Int, packageName: String) {
         viewModelScope.launch {
             val today = usageHistoryManager.getDateFormat().format(Date())
@@ -1283,9 +1274,6 @@ class HomeViewModel(
         val totalYesterday = globalHistory.find { it.date == yesterdayDateStr }?.usageTimeMillis
             ?: (if (preferSystemUsageHistory) usageHistoryManager.globalFallbackMap.value[yesterdayDateStr]?.find { it.packageName == "TOTAL" }?.usageTimeMillis else null)
             ?: 0L
-
-        val todayDateStr = dateFormat.format(Date(todayStart))
-        val actualTodayDbTotal = allHistory.find { it.date == todayDateStr && it.packageName == "TOTAL" }?.usageTimeMillis ?: 0L
 
         val actualTodayTotal = totalToday.coerceAtMost(timeSinceMidnight)
 
@@ -1805,10 +1793,6 @@ class HomeViewModel(
                 peakHour = peakHour
             ) }
         }
-    }
-
-    fun clearAppDetail(packageName: String) {
-        if (_appDetailUiState.value.packageName == packageName) { appDetailJob?.cancel(); _appDetailUiState.value = AppDetailUiState() }
     }
 
     fun openSettingsSheet() { _appDetailUiState.update { it.copy(isSettingsSheetOpen = true) } }

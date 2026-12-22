@@ -25,6 +25,8 @@ private object StreakKeys {
     val GLOBAL_LAST_STREAK_UPDATE_TIMESTAMP = longPreferencesKey("global_last_streak_update_timestamp")
 }
 
+private const val MAX_STREAK_DAYS = 3700 // about ten years
+
 class StreakCalculator(
     private val context: Context,
     private val userPreferencesFlow: Flow<UserPreferences>
@@ -148,7 +150,7 @@ class StreakCalculator(
             cal.time = dateFormat.parse(creationStr) ?: return 0
             val end = dateFormat.parse(todayStr) ?: return 0
             var guard = 0
-            while (!cal.time.after(end) && guard++ < 3700) {
+            while (!cal.time.after(end) && guard++ < MAX_STREAK_DAYS) {
                 if (cal.get(Calendar.DAY_OF_WEEK) in activeDays) count++
                 cal.add(Calendar.DAY_OF_YEAR, 1)
             }
@@ -193,7 +195,7 @@ class StreakCalculator(
         }
 
         shieldRepository.isShieldsLoaded.first { it }
-        val dbUsage = shieldRepository.getAllUsage(10000).first()
+        val globalHistory = shieldRepository.getLastNDaysGlobalUsage(MAX_STREAK_DAYS).first()
         val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -216,14 +218,12 @@ class StreakCalculator(
             total
         }
 
-        val globalHistory = dbUsage.filter { it.packageName == "TOTAL" }
         val globalHistoryMap = globalHistory.associate { it.date to it.usageTimeMillis }
         val oldestHistoryDate = globalHistory.map { it.date }.minOrNull()
         val todayStr = dateFormat.format(Date(todayStart))
         var pastStreak = 0
         val c = Calendar.getInstance()
-        val globalStreakLoopLimit = 730
-        for (i in 1..globalStreakLoopLimit) {
+        for (i in 1..MAX_STREAK_DAYS) {
             c.timeInMillis = todayStart; c.add(Calendar.DAY_OF_YEAR, -i)
             val dStr = dateFormat.format(c.time)
             var usage = globalHistoryMap[dStr]
@@ -252,7 +252,7 @@ class StreakCalculator(
             val back = Calendar.getInstance()
             back.timeInMillis = todayStart
             var guard = 0
-            while (guard++ < 3700) {
+            while (guard++ < MAX_STREAK_DAYS) {
                 val dStr = dateFormat.format(back.time)
                 days.addFirst(dStr to back.timeInMillis)
                 if (dStr <= startDateStr) break
@@ -282,7 +282,8 @@ class StreakCalculator(
             }
         } catch (_: Exception) {}
 
-        bestStreak = maxOf(bestStreak, liveStreak)
+        // A record stays a record, even when its days are no longer in the database.
+        bestStreak = maxOf(bestStreak, liveStreak, prefs.globalBestStreak)
         updateGlobalStreak(liveStreak, bestStreak, now)
         return Pair(liveStreak, bestStreak)
     }
@@ -291,12 +292,7 @@ class StreakCalculator(
         val prefs = userPreferencesFlow.first()
         shieldRepository.isShieldsLoaded.first { it }
         val shields = shieldRepository.allShields.first().filter { !it.isWebsite }
-        val allUsage = shieldRepository.getAllUsage(10000).first()
-        val usageByPackage = allUsage.groupBy { it.packageName }
-            .mapValues { (_, rows) -> rows.associate { it.date to it.usageTimeMillis } }
-        val totalCoveredDates = allUsage
-            .filter { it.packageName == "TOTAL" }
-            .map { it.date }.toSet()
+        val totalCoveredDates = shieldRepository.getLastNDaysGlobalUsage(MAX_STREAK_DAYS).first().map { it.date }.toSet()
         val now = System.currentTimeMillis()
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val todayStart = DateTimeUtils.getDayStartTime(now, prefs.dayStartHour, prefs.dayStartMinute)
@@ -309,7 +305,8 @@ class StreakCalculator(
 
         shields.forEach { shield ->
             val pkg = shield.packageName
-            val history = usageByPackage[pkg] ?: emptyMap()
+            val history = shieldRepository.getLastNDaysUsageForPackage(pkg, MAX_STREAK_DAYS).first()
+                .associate { it.date to it.usageTimeMillis }
             val creationStr = creationDateStr(shield.timeAdded, shield.lastStreakUpdateTimestamp, dateFormat, todayStr)
             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
             val isWeekly = shield.limitPeriod == LimitPeriod.WEEKLY
@@ -355,7 +352,7 @@ class StreakCalculator(
                 }
             } else {
                 val c = Calendar.getInstance()
-                for (i in 1..730) {
+                for (i in 1..MAX_STREAK_DAYS) {
                     c.timeInMillis = todayStart; c.add(Calendar.DAY_OF_YEAR, -i)
                     val dayOfWeek = c.get(Calendar.DAY_OF_WEEK)
                     if (dayOfWeek !in shield.activeDays) continue
@@ -442,7 +439,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak),
+                    bestStreak = maxOf(bestStreak, currentStreak, shield.bestStreak),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
@@ -466,7 +463,7 @@ class StreakCalculator(
                     val todayDate = dateFormat.parse(todayStr) ?: Date()
 
                     var bestGuard = 0
-                    while (!calendarForBest.time.after(todayDate) && bestGuard++ < 3700) {
+                    while (!calendarForBest.time.after(todayDate) && bestGuard++ < MAX_STREAK_DAYS) {
                         val dayOfWeek = calendarForBest.get(Calendar.DAY_OF_WEEK)
                         if (dayOfWeek !in shield.activeDays) {
                             calendarForBest.add(Calendar.DAY_OF_YEAR, 1)
@@ -495,7 +492,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak),
+                    bestStreak = maxOf(bestStreak, currentStreak, shield.bestStreak),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
@@ -507,12 +504,7 @@ class StreakCalculator(
         val prefs = userPreferencesFlow.first()
         shieldRepository.isShieldsLoaded.first { it }
         val shields = shieldRepository.allShields.first().filter { it.isWebsite }
-        val allUsage = shieldRepository.getAllUsage(10000).first()
-        val usageByPackage = allUsage.groupBy { it.packageName }
-            .mapValues { (_, rows) -> rows.associate { it.date to it.usageTimeMillis } }
-        val totalCoveredDates = allUsage
-            .filter { it.packageName == "TOTAL" }
-            .map { it.date }.toSet()
+        val totalCoveredDates = shieldRepository.getLastNDaysGlobalUsage(MAX_STREAK_DAYS).first().map { it.date }.toSet()
         val now = System.currentTimeMillis()
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val todayStart = DateTimeUtils.getDayStartTime(now, prefs.dayStartHour, prefs.dayStartMinute)
@@ -522,7 +514,8 @@ class StreakCalculator(
 
         shields.forEach { shield ->
             val pkg = shield.packageName
-            val history = usageByPackage[pkg] ?: emptyMap()
+            val history = shieldRepository.getLastNDaysUsageForPackage(pkg, MAX_STREAK_DAYS).first()
+                .associate { it.date to it.usageTimeMillis }
             val creationStr = creationDateStr(shield.timeAdded, shield.lastStreakUpdateTimestamp, dateFormat, todayStr)
             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
             val isWeekly = shield.limitPeriod == LimitPeriod.WEEKLY
@@ -577,7 +570,7 @@ class StreakCalculator(
                 }
             } else {
                 val c = Calendar.getInstance()
-                for (i in 1..730) {
+                for (i in 1..MAX_STREAK_DAYS) {
                     c.timeInMillis = todayStart; c.add(Calendar.DAY_OF_YEAR, -i)
                     val dayOfWeek = c.get(Calendar.DAY_OF_WEEK)
                     if (dayOfWeek !in shield.activeDays) continue
@@ -661,7 +654,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak),
+                    bestStreak = maxOf(bestStreak, currentStreak, shield.bestStreak),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
@@ -686,7 +679,7 @@ class StreakCalculator(
                     val todayDate = dateFormat.parse(todayStr) ?: Date()
 
                     var bestGuard = 0
-                    while (!calendarForBest.time.after(todayDate) && bestGuard++ < 3700) {
+                    while (!calendarForBest.time.after(todayDate) && bestGuard++ < MAX_STREAK_DAYS) {
                         val dayOfWeek = calendarForBest.get(Calendar.DAY_OF_WEEK)
                         if (dayOfWeek !in shield.activeDays) {
                             calendarForBest.add(Calendar.DAY_OF_YEAR, 1)
@@ -714,7 +707,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak),
+                    bestStreak = maxOf(bestStreak, currentStreak, shield.bestStreak),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))

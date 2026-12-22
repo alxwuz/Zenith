@@ -87,26 +87,10 @@ class UsageSyncManager(
         end: Long,
         buckets: MutableMap<String, MutableMap<Int, MutableList<UsageChunk>>>
     ) {
-        val cal = Calendar.getInstance()
-        var current = start
-
-        while (current < end) {
-            cal.timeInMillis = current
-            val dateStr = dateFormat.format(cal.time)
-            val hour = cal.get(Calendar.HOUR_OF_DAY)
-            val nextHourStart = nextHourStart(current)
-
-            val chunkEnd = minOf(end, nextHourStart)
-            val duration = chunkEnd - current
-
-            if (duration > 0) {
-                buckets.getOrPut(dateStr) { hashMapOf() }
-                    .getOrPut(hour) { mutableListOf() }
-                    .add(UsageChunk(pkg, duration))
-            }
-
-            if (chunkEnd <= current) break
-            current = chunkEnd
+        splitByHour(start, end).forEach { (date, hour, millis) ->
+            buckets.getOrPut(date) { hashMapOf() }
+                .getOrPut(hour) { mutableListOf() }
+                .add(UsageChunk(pkg, millis))
         }
     }
 
@@ -442,6 +426,21 @@ internal fun foregroundSegments(
 internal fun nextHourStart(millis: Long): Long {
     val offset = java.util.TimeZone.getDefault().getOffset(millis)
     return ((millis + offset) / 3600000 + 1) * 3600000 - offset
+}
+
+internal data class HourPart(val date: String, val hour: Int, val millis: Long)
+
+/** Cuts a stretch of use at every local clock hour, so also at midnight. */
+internal fun splitByHour(start: Long, end: Long): List<HourPart> = buildList {
+    val cal = Calendar.getInstance()
+    var current = start
+    while (current < end) {
+        val next = minOf(end, nextHourStart(current))
+        cal.timeInMillis = current
+        val date = com.etrisad.zenith.util.DateTimeUtils.getDateFormat().format(cal.time)
+        add(HourPart(date, cal.get(Calendar.HOUR_OF_DAY), next - current))
+        current = next
+    }
 }
 
 /** The app day a calendar (date, hour) belongs to: hours before [dayStartHour] count toward the previous day. */

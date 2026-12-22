@@ -131,13 +131,6 @@ object CrashStore {
         }
     }
 
-    fun lastCrashReportText(context: Context): String? = try {
-        val file = File(crashDir(context), "last_crash.txt")
-        if (file.exists()) file.readText() else null
-    } catch (_: Throwable) {
-        null
-    }
-
     fun hasAnyCrash(context: Context): Boolean = try {
         File(crashDir(context), "last_crash.json").exists()
     } catch (_: Throwable) {

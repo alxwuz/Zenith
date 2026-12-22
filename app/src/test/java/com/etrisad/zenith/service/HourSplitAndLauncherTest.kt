@@ -22,6 +22,20 @@ class HourSplitAndLauncherTest {
         }
     }
 
+    @Test fun useAcrossMidnightIsSplitBetweenTheTwoDays() {
+        val before = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"))
+            // 23:50 to 00:10 local time.
+            assertEquals(
+                listOf(HourPart("2026-12-04", 23, 600_000L), HourPart("2026-12-05", 0, 600_000L)),
+                splitByHour(millis("2026-12-04T18:20:00Z"), millis("2026-12-04T18:40:00Z"))
+            )
+        } finally {
+            TimeZone.setDefault(before)
+        }
+    }
+
     @Test fun appsWithHomeInTheirNameAreNotLaunchers() {
         val before = SharedMonitoringState.launcherPackages
         try {

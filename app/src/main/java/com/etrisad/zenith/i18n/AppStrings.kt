@@ -20,8 +20,6 @@ class AppStrings(
         }
     }
 
-    fun overrideOf(key: String): String? = overrides[key]
-
     val overrideCount: Int get() = overrides.size
 }
 

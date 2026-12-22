@@ -3,7 +3,6 @@ package com.etrisad.zenith.data.website
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.util.Patterns
 import java.net.URI
 import java.util.regex.Pattern
 
@@ -124,10 +123,6 @@ object WebsiteRepository {
         return name
     }
 
-    fun getFaviconUrl(domain: String): String {
-        return "https://$domain/favicon.ico"
-    }
-
     fun validateUrl(input: String): String? {
         val normalized = normalizeUrl(input)
         return try {
@@ -223,20 +218,6 @@ object WebsiteRepository {
                 false
             }
         }
-    }
-
-    fun isUrlBlocked(url: String, blockedKeywords: List<String>): Boolean {
-        val normalizedUrl = normalizeUrl(url)
-        for (keyword in blockedKeywords) {
-            if (normalizedUrl.contains(keyword, ignoreCase = true)) {
-                return true
-            }
-        }
-        return false
-    }
-
-    fun isValidUrl(text: String): Boolean {
-        return Patterns.WEB_URL.matcher(text.trim()).matches()
     }
 
     fun redirectBrowserToBlankPage(context: Context) {

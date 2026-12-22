@@ -29,6 +29,7 @@ class WebsiteUrlTrackerDomainTest {
             )
             val tracker = WebsiteUrlTracker(service) { it == "bad.reddit.com" }
             assertEquals("reddit.com", tracker.extractUrlDomain("https://old.reddit.com/r/x"))
+            assertEquals("reddit.com", tracker.extractUrlDomain("m.reddit.com/r/x"))
             assertEquals("bad.reddit.com", tracker.extractUrlDomain("bad.reddit.com"))
             assertEquals("example.com", tracker.extractUrlDomain("example.com"))
         } finally {

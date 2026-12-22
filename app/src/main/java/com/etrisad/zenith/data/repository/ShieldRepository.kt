@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
@@ -147,13 +148,6 @@ class ShieldRepository(
         return dailyUsageDao.getRecentUsage(dateStr)
     }
 
-    fun getLongTermUsage(days: Int): Flow<List<DailyUsageEntity>> {
-        val cal = java.util.Calendar.getInstance()
-        cal.add(java.util.Calendar.DAY_OF_YEAR, -days)
-        val dateStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(cal.time)
-        return dailyUsageDao.getRecentUsage(dateStr)
-    }
-
     fun getUsageBetween(startDate: String, endDate: String): Flow<List<DailyUsageEntity>> {
         return dailyUsageDao.getUsageBetween(startDate, endDate)
     }
@@ -180,44 +174,6 @@ class ShieldRepository(
 
     suspend fun getDailyUsagesSinceSync(sinceDate: String): List<DailyUsageEntity> {
         return dailyUsageDao.getUsagesSince(sinceDate)
-    }
-
-    suspend fun getPomodoroTotalCount(): Int {
-        return try { database.pomodoroSessionDao().getTotalCount() } catch (_: Exception) { 0 }
-    }
-
-    suspend fun getWebsiteDomainCount(): Int {
-        return try { websiteUsageDao.getDistinctDomainCount() } catch (_: Exception) { 0 }
-    }
-
-    suspend fun getInterceptedNotificationCount(): Int {
-        return try { database.interceptedNotificationDao().getTotalCount() } catch (_: Exception) { 0 }
-    }
-
-    suspend fun getTrackedDayCount(): Int {
-        return try { dailyUsageDao.getDistinctDateCount() } catch (_: Exception) { 0 }
-    }
-
-    suspend fun getHourlyActiveDayCount(startHour: Int, endHour: Int): Int {
-        return try {
-            database.hourlyUsageDao().getActiveDatesInHourRange(startHour, endHour)
-        } catch (_: Exception) { 0 }
-    }
-
-    suspend fun getAllTrackedDates(): List<String> {
-        return try { dailyUsageDao.getDistinctDates() } catch (_: Exception) { emptyList() }
-    }
-
-    suspend fun getWebsiteTotalMillis(): Long {
-        return try { websiteUsageDao.getTotalMillis() } catch (_: Exception) { 0L }
-    }
-
-    fun getPomodoroTotalCountFlow(): Flow<Int> {
-        return database.pomodoroSessionDao().getTotalCountFlow()
-    }
-
-    suspend fun getPomodoroTotalFocusMillis(): Long {
-        return try { database.pomodoroSessionDao().getTotalFocusMillis() } catch (_: Exception) { 0L }
     }
 
     fun getShieldByPackageNameFlow(packageName: String): Flow<ShieldEntity?> {
@@ -260,9 +216,6 @@ class ShieldRepository(
         return hourlyUsageDao.getUsageSince(packageName, date, hour) ?: 0L
     }
 
-    suspend fun getWeeklyUsageForPackage(packageName: String): Long =
-        dailyUsageDao.getTotalUsageSince(packageName, com.etrisad.zenith.util.DateTimeUtils.weekStartOf(appToday()))
-
     suspend fun getWeeklyUsageLive(packageName: String, todayLiveUsage: Long): Long {
         val today = appToday()
         val weeklyFromDb = dailyUsageDao.getTotalUsageSince(packageName, com.etrisad.zenith.util.DateTimeUtils.weekStartOf(today))
@@ -276,10 +229,6 @@ class ShieldRepository(
         return com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
             dayStartHour = prefs.dayStartHour, dayStartMinute = prefs.dayStartMinute
         )
-    }
-
-    suspend fun deleteDailyUsageForDate(date: String) {
-        dailyUsageDao.deleteUsageForDate(date)
     }
 
     suspend fun deleteUsageForPackage(date: String, packageName: String) {
@@ -314,19 +263,25 @@ class ShieldRepository(
         }
     }
 
-    suspend fun updateShield(shield: ShieldEntity) {
-        val currentList = _allShieldsCache.value.toMutableList()
-        val index = currentList.indexOfFirst { it.packageName == shield.packageName }
-        if (index != -1) {
-            currentList[index] = shield
-            _allShieldsCache.value = currentList
+    /** Returns false when the change could not be saved; the old values then stay in use. */
+    suspend fun updateShield(shield: ShieldEntity): Boolean {
+        val old = _allShieldsCache.value.find { it.packageName == shield.packageName }
+        fun swap(from: ShieldEntity?, to: ShieldEntity?) {
+            if (to != null) _allShieldsCache.update { list -> list.map { if (it === from) to else it } }
         }
-
+        swap(old, shield)
         try {
             shieldDao.updateShield(shield)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
+            swap(shield, old)
+            DbLogBuffer.e("ZenithDB", "UPDATE_SHIELD_FAILED: ${shield.packageName} ${e.message}")
+            return false
         }
+        return true
     }
+
     suspend fun purgePrivateAppData(packages: Set<String>) {
         if (packages.isEmpty()) return
         val packageList = packages.toList()
@@ -401,10 +356,6 @@ class ShieldRepository(
         return websiteUsageDao.getUsageByDateAndDomain(date, domain)
     }
 
-    fun getWebsiteUsageFlow(date: String, domain: String): Flow<WebsiteUsageEntity?> {
-        return websiteUsageDao.getUsageByDateAndDomainFlow(date, domain)
-    }
-
     fun getWebsiteUsageForDate(date: String): Flow<List<WebsiteUsageEntity>> {
         return websiteUsageDao.getUsageForDate(date)
     }
@@ -434,20 +385,12 @@ class ShieldRepository(
         }
     }
 
-    suspend fun getWebsiteTotalUsageSince(domain: String, sinceDate: String): Long {
-        return websiteUsageDao.getTotalUsageSince(domain, sinceDate) ?: 0L
-    }
-
     fun getWebsiteUsageForDomain(domain: String): Flow<List<WebsiteUsageEntity>> {
         return websiteUsageDao.getUsageForDomain(domain)
     }
 
     suspend fun insertWebsiteUsage(usage: WebsiteUsageEntity) {
         websiteUsageDao.insertUsage(usage)
-    }
-
-    suspend fun deleteOldWebsiteUsage(thresholdDate: String) {
-        websiteUsageDao.deleteOldUsage(thresholdDate)
     }
 
     suspend fun consumeIncentiveBonusUse(): Boolean {
@@ -505,10 +448,6 @@ class ShieldRepository(
             }
             (totalProgress / goals.size).toFloat()
         })
-    }
-
-    fun getIncentiveTier(): Flow<IncentiveTier> {
-        return getIncentiveGoalProgress().map { IncentiveTier.fromProgress(it) }
     }
 
     suspend fun recordPomodoroSession(date: String, focusMillis: Long, sessionNumber: Int) {

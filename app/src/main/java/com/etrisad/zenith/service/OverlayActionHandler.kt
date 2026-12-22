@@ -608,74 +608,32 @@ class OverlayActionHandler(
         if (elapsed <= 1000) return 0L
 
         val domain = websitePkg.removePrefix("zenith-web:")
-        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
+        val parts = splitByHour(startTime, now)
 
         scope.launch {
             try {
-                val existing = shieldRepository.getWebsiteUsage(date, domain)
-                shieldRepository.insertWebsiteUsage(
-                    WebsiteUsageEntity(
-                        date = date,
-                        domain = domain,
-                        usageTimeMillis = (existing?.usageTimeMillis ?: 0L) + elapsed,
-                        lastUpdated = now
-                    )
-                )
-
-                val cal = Calendar.getInstance()
-                cal.timeInMillis = startTime
-                var currentHour = cal.get(Calendar.HOUR_OF_DAY)
-                var currentHourStart = cal.timeInMillis
-                val startCal = Calendar.getInstance().apply { timeInMillis = startTime }
-                val startDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(startTime))
-                var currentDate = startDate
-                var remaining = elapsed
-
-                val hourlyEntities = mutableListOf<HourlyUsageEntity>()
-                var allExistingHourlies: List<HourlyUsageEntity>? = null
-
-                while (remaining > 0) {
-                    val nextHour = currentHour + 1
-                    val nextHourCal = Calendar.getInstance().apply {
-                        timeInMillis = currentHourStart
-                        set(Calendar.HOUR_OF_DAY, nextHour % 24)
-                        set(Calendar.MINUTE, 0)
-                        set(Calendar.SECOND, 0)
-                        set(Calendar.MILLISECOND, 0)
-                        if (nextHour >= 24) add(Calendar.DAY_OF_YEAR, 1)
-                    }
-                    val nextHourStart = nextHourCal.timeInMillis
-                    val nextDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(nextHourCal.time)
-
-                    val periodEnd = nextHourStart.coerceAtMost(now)
-                    val timeInThisHour = periodEnd - currentHourStart
-
-                    if (timeInThisHour > 0) {
-                        if (allExistingHourlies == null || currentDate != date) {
-                            allExistingHourlies = shieldRepository.getHourlyUsageForDateSync(currentDate)
-                        }
-                        val existingEntry = allExistingHourlies.find {
-                            it.hour == currentHour && it.packageName == websitePkg
-                        }
-                        hourlyEntities.add(
-                            HourlyUsageEntity(
-                                date = currentDate,
-                                hour = currentHour,
-                                packageName = websitePkg,
-                                usageTimeMillis = (existingEntry?.usageTimeMillis ?: 0L) + timeInThisHour,
-                                lastUpdated = now
-                            )
+                parts.groupBy { it.date }.forEach { (date, dayParts) ->
+                    val existing = shieldRepository.getWebsiteUsage(date, domain)
+                    shieldRepository.insertWebsiteUsage(
+                        WebsiteUsageEntity(
+                            date = date,
+                            domain = domain,
+                            usageTimeMillis = (existing?.usageTimeMillis ?: 0L) + dayParts.sumOf { it.millis },
+                            lastUpdated = now
                         )
-                    }
+                    )
 
-                    remaining -= timeInThisHour
-                    currentHourStart = periodEnd
-                    currentHour = nextHour % 24
-                    currentDate = if (nextHour >= 24) nextDate else currentDate
-                }
-
-                if (hourlyEntities.isNotEmpty()) {
-                    shieldRepository.insertHourlyUsage(hourlyEntities)
+                    val existingHours = shieldRepository.getHourlyUsageForDateSync(date)
+                        .filter { it.packageName == websitePkg }.associate { it.hour to it.usageTimeMillis }
+                    shieldRepository.insertHourlyUsage(dayParts.groupBy { it.hour }.map { (hour, hourParts) ->
+                        HourlyUsageEntity(
+                            date = date,
+                            hour = hour,
+                            packageName = websitePkg,
+                            usageTimeMillis = (existingHours[hour] ?: 0L) + hourParts.sumOf { it.millis },
+                            lastUpdated = now
+                        )
+                    })
                 }
             } catch (e: Exception) {
             }

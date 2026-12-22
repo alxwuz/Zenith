@@ -30,16 +30,9 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val dayStartHour = prefs.dayStartHour
         val dayStartMinute = prefs.dayStartMinute
 
-        val isBackup = inputData.getBoolean("is_backup", false)
         val nowCal = Calendar.getInstance()
         val currentHour = nowCal.get(Calendar.HOUR_OF_DAY)
         val currentMinute = nowCal.get(Calendar.MINUTE)
-
-        if (isBackup) {
-            val isLateNight = currentHour == 23
-            val isEarlyMorning = currentHour == 0 && currentMinute <= 30
-            if (!isLateNight && !isEarlyMorning) return Result.success()
-        }
 
         val database = ZenithDatabase.getDatabase(applicationContext)
         val dailyUsageDao = database.dailyUsageDao()
@@ -65,7 +58,7 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         }
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val dateString = DateTimeUtils.getDayStartDateString(now, dayStartHour, dayStartMinute)
-        DbLogBuffer.d("ZenithDB", "DAILY_WORKER_START: isBackup=$isBackup date=$dateString")
+        DbLogBuffer.d("ZenithDB", "DAILY_WORKER_START: date=$dateString")
 
         // dateString is always the app day in progress, so count from its start (not 00:00) up to now.
         val startTime = DateTimeUtils.getDayStartTime(now, dayStartHour, dayStartMinute)
@@ -202,9 +195,7 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         dailyUsageDao.insertAll(usagesToInsert)
         DbLogBuffer.d("ZenithDB", "DAILY_WORKER_SAVE: date=$dateString saved ${usagesToInsert.size} records totalUsage=${totalUsage}ms (apps=${finalAppUsages.size})")
 
-        if (!isBackup) {
-            sendDataSavedNotification()
-        }
+        sendDataSavedNotification()
 
         return Result.success()
     }
@@ -232,7 +223,7 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
             if (calendar.timeInMillis <= now) calendar.add(Calendar.DAY_OF_YEAR, 1)
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork("DailyUsageSyncWorker", ExistingPeriodicWorkPolicy.UPDATE,
-                PeriodicWorkRequestBuilder<DailyUsageWorker>(1, TimeUnit.DAYS).setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS).setConstraints(constraints).setInputData(workDataOf("is_backup" to false)).build())
+                PeriodicWorkRequestBuilder<DailyUsageWorker>(1, TimeUnit.DAYS).setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS).setConstraints(constraints).build())
         }
     }
 }

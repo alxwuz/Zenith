@@ -466,18 +466,6 @@ class PomodoroViewModel(
         }
     }
 
-    fun toggleAppSelection(packageName: String) {
-        val current = _uiState.value.allowedPackages
-        val max = _uiState.value.maxSelection
-        val newSelection = if (packageName in current) {
-            current - packageName
-        } else {
-            if (current.size >= max) return
-            current + packageName
-        }
-        setAllowedPackages(newSelection)
-    }
-
     fun onSearchQueryChange(query: String) {
         _uiState.update { it.copy(searchQuery = query) }
         loadInstalledApps()

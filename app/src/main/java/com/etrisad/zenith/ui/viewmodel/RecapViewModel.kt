@@ -78,19 +78,12 @@ class RecapViewModel(
         }
     }
 
-    fun showCurrentPeriod() = load(force = false)
-
     fun setDebugForce(enabled: Boolean) {
         if (_uiState.value.debugForceEnabled == enabled) return
         _uiState.update { it.copy(debugForceEnabled = enabled) }
         load(force = enabled)
     }
 
-    fun isViewingDuePeriod(): Boolean {
-        val state = _uiState.value
-        val shown = (state.availability as? RecapAvailability.Ready)?.stats?.range ?: return false
-        return loadedPeriod == shown
-    }
 }
 
 class RecapViewModelFactory(

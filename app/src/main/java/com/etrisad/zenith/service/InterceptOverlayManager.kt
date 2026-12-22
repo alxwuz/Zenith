@@ -1016,40 +1016,6 @@ class InterceptOverlayManager(
         }
     }
 
-    fun resetState() {
-        val viewToRemove: ComposeView?
-        val lOwnerToDestroy: MyLifecycleOwner?
-        val vStoreToClear: ViewModelStore?
-
-        synchronized(this) {
-            cancelPendingLauncherHide()
-            if (!isShowing && overlayView == null) return
-
-            viewToRemove = overlayView
-            lOwnerToDestroy = lifecycleOwner
-            vStoreToClear = viewModelStore
-            isShowing = false
-            currentPackage = null
-            overlayView = null
-            lifecycleOwner = null
-            viewModelStore = null
-            overlayUsageState = null
-            recreateOverlay = null
-        }
-
-        if (viewToRemove != null) {
-            try {
-                lOwnerToDestroy?.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
-                lOwnerToDestroy?.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
-                lOwnerToDestroy?.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
-                viewToRemove.disposeComposition()
-                windowManager.removeViewImmediate(viewToRemove)
-                vStoreToClear?.clear()
-            } catch (_: Exception) {
-            }
-        }
-    }
-
     fun showPomodoroPuzzleOverlay(
         packageName: String,
         appName: String,

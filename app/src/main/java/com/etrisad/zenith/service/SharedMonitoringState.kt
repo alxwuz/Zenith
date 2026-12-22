@@ -114,8 +114,7 @@ object SharedMonitoringState {
 
     fun getStartOfDay(): Long {
         val now = System.currentTimeMillis()
-        val cacheKey = cachedDayStartHour * 60 + cachedDayStartMinute
-        val currentSlot = now / 60000
+        val currentSlot = now / 60000 * 1440 + cachedDayStartHour * 60 + cachedDayStartMinute
         if (currentSlot == cachedStartOfDayTime && cachedStartOfDayValue > 0) {
             return cachedStartOfDayValue
         }
@@ -142,11 +141,6 @@ object SharedMonitoringState {
             }
         } catch (_: Exception) { }
         lastDailyUsageFetchTime = now
-    }
-
-    fun clearDailyCaches() {
-        dailyUsageCache.clear()
-        notifiedGoals.clear()
     }
 
     fun performPeriodicCleanup() {

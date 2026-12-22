@@ -15,9 +15,6 @@ interface HourlyUsageDao {
     @Query("SELECT * FROM hourly_usage WHERE date = :date")
     fun getHourlyUsageForDate(date: String): Flow<List<HourlyUsageEntity>>
 
-    @Query("SELECT * FROM hourly_usage WHERE date = :date AND packageName = :packageName")
-    fun getHourlyUsageForPackage(date: String, packageName: String): Flow<List<HourlyUsageEntity>>
-
     @Query("SELECT * FROM hourly_usage WHERE date = :date")
     suspend fun getHourlyUsageForDateSync(date: String): List<HourlyUsageEntity>
 
@@ -26,9 +23,6 @@ interface HourlyUsageDao {
 
     @Query("SELECT DISTINCT date FROM hourly_usage")
     fun getDatesWithHourlyUsage(): Flow<List<String>>
-
-    @Query("SELECT COUNT(DISTINCT date) FROM hourly_usage WHERE hour BETWEEN :startHour AND :endHour AND usageTimeMillis > 0")
-    suspend fun getActiveDatesInHourRange(startHour: Int, endHour: Int): Int
 
     @Query("DELETE FROM hourly_usage WHERE date < :thresholdDate")
     suspend fun deleteOldUsage(thresholdDate: String)

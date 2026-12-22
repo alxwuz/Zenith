@@ -717,6 +717,7 @@ class FocusViewModel(
                 DbLogBuffer.d("ZenithGoalShield", "SAVE_DONE: pkg=$packageName type=$type - insertShield called, cache will update via Flow")
             } catch (e: Exception) {
                 DbLogBuffer.e("ZenithGoalShield", "SAVE_ERROR: pkg=$packageName type=$type error=${e.message}")
+                showSaveFailed(context)
             } finally {
                 closeSettingsSheet()
             }
@@ -814,10 +815,11 @@ class FocusViewModel(
             val pauseEndTimestamp = if (durationMinutes == -1) 0L else System.currentTimeMillis() + (durationMinutes * 60 * 1000L)
             shieldsToPause.forEach { pkg ->
                 allShields.find { it.packageName == pkg }?.let { shield ->
-                    shieldRepository.updateShield(shield.copy(
+                    val saved = shieldRepository.updateShield(shield.copy(
                         isPaused = true,
                         pauseEndTimestamp = pauseEndTimestamp
                     ))
+                    if (!saved) showSaveFailed(context)
                 }
             }
             toggleSelectionMode()

@@ -42,12 +42,6 @@ interface DailyUsageDao {
     @Query("SELECT * FROM daily_usage WHERE date > :sinceDate")
     suspend fun getUsagesSince(sinceDate: String): List<DailyUsageEntity>
 
-    @Query("SELECT COUNT(DISTINCT date) FROM daily_usage")
-    suspend fun getDistinctDateCount(): Int
-
-    @Query("SELECT DISTINCT date FROM daily_usage")
-    suspend fun getDistinctDates(): List<String>
-
     @Query("SELECT * FROM daily_usage WHERE date = :date")
     fun getUsagesForDateFlow(date: String): Flow<List<DailyUsageEntity>>
 
@@ -59,9 +53,6 @@ interface DailyUsageDao {
 
     @Query("DELETE FROM daily_usage WHERE date < :thresholdDate")
     suspend fun deleteOldUsage(thresholdDate: String)
-
-    @Query("DELETE FROM daily_usage WHERE date = :date")
-    suspend fun deleteUsageForDate(date: String)
 
     @Query("DELETE FROM daily_usage WHERE date = :date AND packageName = :packageName")
     suspend fun deleteUsageForPackage(date: String, packageName: String)

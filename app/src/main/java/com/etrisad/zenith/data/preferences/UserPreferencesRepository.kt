@@ -370,7 +370,6 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val EYE_CARE_REST_SECONDS = intPreferencesKey("eye_care_rest_seconds")
         val USAGE_GLIMPSE_ENABLED = booleanPreferencesKey("usage_glimpse_enabled")
         val WEBSITE_AUTO_TRACKING = booleanPreferencesKey("website_auto_tracking")
-        val WEBSITE_BLOCKER_ENABLED = booleanPreferencesKey("website_blocker_enabled")
         val WEBSITE_BLOCKER_BLOCK_ADULT = booleanPreferencesKey("website_blocker_block_adult")
         val WEBSITE_BLOCKER_KEYWORDS = stringPreferencesKey("website_blocker_keywords")
         val LAST_BANKING_APPS_COUNT = intPreferencesKey("last_banking_apps_count")
@@ -686,7 +685,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             dayStartMinute = settings[PreferencesKeys.DAY_START_MINUTE] ?: 0,
             usageGlimpseEnabled = settings[PreferencesKeys.USAGE_GLIMPSE_ENABLED] ?: false,
             websiteAutoTrackingEnabled = settings[PreferencesKeys.WEBSITE_AUTO_TRACKING] ?: false,
-            websiteBlockerEnabled = settings[PreferencesKeys.WEBSITE_BLOCKER_ENABLED] ?: false,
             websiteBlockerBlockAdult = settings[PreferencesKeys.WEBSITE_BLOCKER_BLOCK_ADULT] ?: true,
             websiteBlockerKeywords = settings[PreferencesKeys.WEBSITE_BLOCKER_KEYWORDS]
                 ?.let { parseKeywordList(it) }
@@ -931,22 +929,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_BANNER_URI] = uri }
     }
 
-    suspend fun setUserTitle(titleId: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_TITLE] = titleId }
-    }
-
-    suspend fun setUserAvatarBorder(borderId: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_AVATAR_BORDER] = borderId }
-    }
-
-    suspend fun setUserProfileShape(shapeId: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_PROFILE_SHAPE] = shapeId }
-    }
-
-    suspend fun setUserHeroShape(shapeId: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_HERO_SHAPE] = shapeId }
-    }
-
     suspend fun setProfileBannerOnHome(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.PROFILE_BANNER_ON_HOME] = enabled }
     }
@@ -999,10 +981,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
 
     suspend fun setActiveLanguageTag(localeTag: String) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACTIVE_LANGUAGE_TAG] = localeTag }
-    }
-
-    suspend fun setAccessibilityDisabled(disabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACCESSIBILITY_DISABLED] = disabled }
     }
 
     suspend fun setAccessibilityRequired(required: Boolean) {
@@ -1195,10 +1173,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.WEBSITE_AUTO_TRACKING] = enabled }
     }
 
-    suspend fun setWebsiteBlockerEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.WEBSITE_BLOCKER_ENABLED] = enabled }
-    }
-
     suspend fun setWebsiteBlockerBlockAdult(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.WEBSITE_BLOCKER_BLOCK_ADULT] = enabled }
     }
@@ -1303,10 +1277,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                 }
             }
         }
-    }
-
-    suspend fun setLastResetDate(date: String) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.LAST_RESET_DATE] = date }
     }
 
     suspend fun setLastWeeklyResetDate(timestamp: Long) {
@@ -1579,9 +1549,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         const val GRACE_PERIOD_MAX_DURATION_MINUTES = 120
         const val GRACE_PERIOD_EDIT_COOLDOWN_MILLIS = 7 * 24 * 60 * 60 * 1000L
     }
-
-    fun getGracePeriodDurationMinutes(start: String, end: String): Int =
-        com.etrisad.zenith.util.GracePeriodWindow.durationMinutes(start, end)
 
     fun isGracePeriodDurationValid(start: String, end: String): Boolean =
         com.etrisad.zenith.util.GracePeriodWindow.isValid(start, end, GRACE_PERIOD_MAX_DURATION_MINUTES)
@@ -1956,36 +1923,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         }
     }
 
-    suspend fun setPerfMonPowerSave(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_POWER_SAVE] = delay }
-    }
-    suspend fun setPerfMonOverlayShowing(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_OVERLAY_SHOWING] = delay }
-    }
-    suspend fun setPerfMonGoalNear(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_GOAL_NEAR] = delay }
-    }
-    suspend fun setPerfMonGoalMid(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_GOAL_MID] = delay }
-    }
-    suspend fun setPerfMonGoalFar(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_GOAL_FAR] = delay }
-    }
-    suspend fun setPerfMonShieldNear(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_NEAR] = delay }
-    }
-    suspend fun setPerfMonShieldMid(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_MID] = delay }
-    }
-    suspend fun setPerfMonShieldFar(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_FAR] = delay }
-    }
-    suspend fun setPerfMonShieldVeryFar(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_VERY_FAR] = delay }
-    }
-    suspend fun setPerfMonDefault(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_DEFAULT] = delay }
-    }
     suspend fun resetPerfMonDelays() {
         context.dataStore.edit { preferences ->
             preferences.remove(PreferencesKeys.PERF_MON_POWER_SAVE)
@@ -2041,10 +1978,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             preferences[PreferencesKeys.GS_B_SLNT] = settings.body.slant
             preferences[PreferencesKeys.GS_B_ROND] = settings.body.roundness
         }
-    }
-
-    suspend fun setStreakRecoveryPerformed(performed: Boolean) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.STREAK_RECOVERY_PERFORMED] = performed }
     }
 
     suspend fun setLockdownEnabled(enabled: Boolean) {
@@ -2269,11 +2202,6 @@ object ReelsShieldDefaults {
         "app.revanced.android.youtube",
         "app.morphe.android.youtube",
         "com.facebook.lite"
-    )
-
-    val UNTESTED_PACKAGES: Set<String> = setOf(
-        "com.facebook.katana",
-        "com.snapchat.android"
     )
 
     val SUPPORTED_PACKAGES: Set<String> = PACKAGES
@@ -2636,7 +2564,6 @@ data class UserPreferences(
     val dayStartMinute: Int = 0,
     val usageGlimpseEnabled: Boolean = false,
     val websiteAutoTrackingEnabled: Boolean = false,
-    val websiteBlockerEnabled: Boolean = false,
     val websiteBlockerBlockAdult: Boolean = true,
     val websiteBlockerKeywords: List<String> = emptyList(),
     val lastBankingAppsCount: Int = -1,

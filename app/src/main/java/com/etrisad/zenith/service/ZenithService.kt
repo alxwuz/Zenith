@@ -71,11 +71,8 @@ class ZenithService : AccessibilityService() {
     private var lastForegroundApp: String? = null
     @Volatile
     private var currentShieldCache: ShieldEntity? = null
-    private var lastUsageFetchTime = 0L
-    private var cachedTotalUsage = 0L
     private val allowedApps get() = shieldRepository.allowedApps
-    @Volatile
-    private var usageStatsCache: List<UsageStats>? = null
+    private val usageTotals get() = (application as com.etrisad.zenith.ZenithApplication).usageTotals
 
     private var lastKickTime = 0L
     private var lastKickedPackage: String? = null
@@ -99,16 +96,8 @@ class ZenithService : AccessibilityService() {
     private var lastCheckedWebsiteDomain: String? = null
     private var lastWebsiteBlockKey = ""
     private var lastWebsiteBlockAt = 0L
+    private var blockedSiteShield: ShieldEntity? = null
 
-    private var cachedTotalGlobalUsage: Long = 0L
-    private var lastGlobalUsageCacheTime: Long = 0L
-    @Volatile
-    private var cachedWebsiteGlobalUsage: Long = 0L
-    @Volatile
-    private var lastWebsiteGlobalFetch: Long = 0L
-    private val websiteDomainUsageCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private val websiteDomainFetchTime = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private val periodUsageCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     companion object {
         private const val BYPASS_RECHECK_INTERVAL_MS = 800L
@@ -163,8 +152,6 @@ class ZenithService : AccessibilityService() {
                 updateGracePeriodStatus(prefs)
                 updatePomodoroStatus(prefs)
 
-                usageStatsCache = null
-                lastUsageFetchTime = 0L
                 SharedMonitoringState.dailyUsageCache.clear()
 
                 lastForegroundApp?.let { pkg ->
@@ -235,8 +222,8 @@ class ZenithService : AccessibilityService() {
             quitWebsite = { quitWebsite() },
             getForegroundAppName = { lastForegroundApp },
             recheckShield = { pkg -> serviceScope.launch { checkIfAppIsShielded(pkg) } },
-            getTotalUsageToday = { pkg -> getTotalUsageToday(pkg) },
-            getTotalGlobalUsageToday = { getTotalGlobalUsageToday() },
+            getTotalUsageToday = { pkg -> usageTotals.today(pkg) },
+            getTotalGlobalUsageToday = { usageTotals.global() },
             preferencesRepository = preferencesRepository,
         )
 
@@ -658,17 +645,6 @@ class ZenithService : AccessibilityService() {
     private fun extractUrlDomain(text: String): String? =
         websiteUrlTracker.extractUrlDomain(text)
 
-    private fun checkWebsiteUrl(browserPackage: String) {
-        urlPollJob?.let { if (it.isActive) return }
-        urlPollJob = serviceScope.launch(Dispatchers.Main) {
-            val domain = websiteUrlTracker.extractUrlFromAccessibilityNode(browserPackage)
-            if (domain != null && domain != WebsiteStateHolder.currentWebsiteDomain.value) {
-                setCurrentWebsiteDomain(domain)
-                packageChangeFlow.tryEmit(browserPackage)
-            }
-        }
-    }
-
     private fun startUrlPolling(browserPackage: String) {
         urlPollJob?.cancel()
         urlPollJob = serviceScope.launch(Dispatchers.IO) {
@@ -752,6 +728,7 @@ class ZenithService : AccessibilityService() {
             overlayActionHandler.scheduleWebsiteSessionDismiss("zenith-web:$oldDomain")
             overlayActionHandler.restoreBrowserFromWebsite()
         }
+        if (oldDomain != domain) dropBlockedSiteShield()
         WebsiteStateHolder.currentWebsiteDomain.value = domain
         WebsiteStateHolder.currentWebsiteIdentifier.value =
             domain?.let { resolveWebsiteIdentifier(it) }
@@ -780,6 +757,7 @@ class ZenithService : AccessibilityService() {
         OverlayLogBuffer.d("WebBlocker", "No site in $browserPackage, clearing stale domain $oldDomain")
         overlayActionHandler.scheduleWebsiteSessionDismiss(websitePkg)
         overlayActionHandler.restoreBrowserFromWebsite()
+        dropBlockedSiteShield()
         WebsiteStateHolder.currentWebsiteDomain.value = null
         WebsiteStateHolder.currentWebsiteIdentifier.value = null
         lastCheckedWebsiteDomain = null
@@ -795,6 +773,16 @@ class ZenithService : AccessibilityService() {
             tracked
         } else {
             domain
+        }
+    }
+
+    /** The blocker's stand-in limit covers a whole site, so it must not outlive the blocked page. */
+    private fun dropBlockedSiteShield() {
+        val temporary = blockedSiteShield ?: return
+        blockedSiteShield = null
+        if (SharedMonitoringState.allShieldsCache[temporary.packageName] === temporary) {
+            SharedMonitoringState.allShieldsCache = SharedMonitoringState.allShieldsCache - temporary.packageName
+            SharedMonitoringState.updateRestrictedPackages()
         }
     }
 
@@ -823,6 +811,7 @@ class ZenithService : AccessibilityService() {
             SharedMonitoringState.allShieldsCache =
                 SharedMonitoringState.allShieldsCache + (websitePkg to websiteShield)
             SharedMonitoringState.updateRestrictedPackages()
+            blockedSiteShield = websiteShield
         }
 
         val message = if (reason == WebsiteBlocker.REASON_ADULT) {
@@ -1202,14 +1191,14 @@ class ZenithService : AccessibilityService() {
                     prefs.sessionUsageOverlaySize,
                     prefs.sessionUsageOverlayOpacity,
                     isGoal = isGoal,
-                    initialSeconds = if (isGoal) (getTotalUsageToday(websitePkg) / 1000).toInt() else 0,
+                    initialSeconds = if (isGoal) (usageTotals.today(websitePkg) / 1000).toInt() else 0,
                     onSessionEnd = {
                         allowedApps.remove(websitePkg)
                         overlayActionHandler.restoreBrowserFromWebsite()
                     }
                 )
                 if (isGoal) {
-                    sessionUsageOverlayManager.updateHUDUsage(websitePkg, getTotalUsageToday(websitePkg))
+                    sessionUsageOverlayManager.updateHUDUsage(websitePkg, usageTotals.today(websitePkg))
                 }
             }
         }
@@ -1260,7 +1249,7 @@ class ZenithService : AccessibilityService() {
             if (s != null && s.type != FocusType.GOAL && !isPaused(s)) {
                 val limitMs = s.timeLimitMinutes * 60 * 1000L
                 if (limitMs > 0) {
-                    val totalUsage = getTotalUsageToday(currentPkg)
+                    val totalUsage = usageTotals.today(currentPkg)
                     if (totalUsage >= limitMs) {
                         val allowedUntil = allowedApps[currentPkg]
                         if (allowedUntil == null || allowedUntil == 0L || currentTime > allowedUntil) {
@@ -1350,103 +1339,6 @@ class ZenithService : AccessibilityService() {
                 }
             }
         }
-    }
-
-    private fun updateUsageTime(packageName: String, startTime: Long, baseUsage: Long, shield: ShieldEntity?) {
-        if (shield == null) return
-        val currentTime = System.currentTimeMillis()
-
-        val sessionElapsed = currentTime - startTime
-        val currentTotalUsage = baseUsage + sessionElapsed
-        cachedTotalUsage = currentTotalUsage
-
-        if (shield.type == FocusType.GOAL) {
-            val limitMillis = shield.timeLimitMinutes * 60 * 1000L
-            val remaining = (limitMillis - currentTotalUsage).coerceAtLeast(0L)
-
-            val uiUpdateInterval = when {
-                remaining < 60000 -> 5000L
-                remaining < 300000 -> 10000L
-                remaining < 900000 -> 20000L
-                else -> 30000L
-            }
-
-            if (currentTime - lastUsageFetchTime >= uiUpdateInterval) {
-                val usageToReport = currentTotalUsage
-                serviceScope.launch(Dispatchers.Main) {
-                    sessionUsageOverlayManager.updateHUDUsage(packageName, usageToReport)
-                }
-                lastUsageFetchTime = currentTime
-            }
-        } else {
-            if (currentTime - lastUsageFetchTime > SharedMonitoringState.performanceConfig.usageStatsCacheMs) {
-                cachedTotalUsage = getTotalUsageToday(packageName)
-                lastUsageFetchTime = currentTime
-            }
-        }
-
-        val limitMillis = shield.timeLimitMinutes * 60 * 1000L
-        val remainingMillis = (limitMillis - cachedTotalUsage).coerceAtLeast(0L)
-
-        val cfg = SharedMonitoringState.performanceConfig
-        val timeSinceLastUsed = currentTime - shield.lastUsedTimestamp
-        val isNearLimit = remainingMillis < 60000
-        val shouldUpdateDB = timeSinceLastUsed > cfg.shieldDbWriteMs || (isNearLimit && timeSinceLastUsed > cfg.shieldDbWriteNearMs)
-
-        if (shouldUpdateDB) {
-            val updatedShield = shield.copy(
-                remainingTimeMillis = remainingMillis,
-                lastUsedTimestamp = currentTime,
-                lastGoalReminderTimestamp = if (shield.type == FocusType.GOAL) currentTime else shield.lastGoalReminderTimestamp
-            )
-            serviceScope.launch {
-                try {
-                    val exists = shieldRepository.getShieldByPackageName(updatedShield.packageName)
-                    if (exists != null) {
-                        shieldRepository.updateShield(updatedShield)
-                    } else {
-                        if (lastForegroundApp == updatedShield.packageName) {
-                            currentShieldCache = null
-                        }
-                    }
-                } catch (e: Exception) {
-                }
-            }
-            if (currentShieldCache?.packageName == packageName) {
-                currentShieldCache = updatedShield
-            }
-
-            if (shield.type == FocusType.GOAL && !isPaused(shield)) {
-                if (currentTotalUsage >= limitMillis && !SharedMonitoringState.notifiedGoals.contains(packageName)) {
-                    sendGoalReachedNotification(shield.appName, packageName)
-                    SharedMonitoringState.notifiedGoals.add(packageName)
-                }
-            }
-        }
-    }
-
-    private fun sendGoalReachedNotification(appName: String, packageName: String) {
-        val channelId = "zenith_goal_channel"
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (manager.getNotificationChannel(channelId) == null) {
-            val channel = NotificationChannel(
-                channelId, "Goal Reminders", NotificationManager.IMPORTANCE_DEFAULT
-            )
-            manager.createNotificationChannel(channel)
-        }
-
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Goal Achieved!")
-            .setContentText("You've reached your target usage for $appName. Keep it up!")
-            .setSmallIcon(R.drawable.ic_flag)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .build()
-
-        try {
-            manager.notify(packageName.hashCode(), notification)
-        } catch (_: Exception) {}
     }
 
     private fun getMindfulShield(packageName: String, appName: String): ShieldEntity =
@@ -1606,11 +1498,11 @@ class ZenithService : AccessibilityService() {
                 }
                 var totalUsageToday = if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
                     val domain = WebsiteRepository.extractDomainFromPackageName(actualTargetPackage)
-                    getWebsiteUsageToday(domain)
+                    usageTotals.website(domain)
                 } else {
-                    getTotalUsageToday(targetPackageName)
+                    usageTotals.today(targetPackageName)
                 }
-                val totalGlobalUsageToday = getTotalGlobalUsageToday()
+                val totalGlobalUsageToday = usageTotals.global()
                 val delayDurationSeconds = if (isMindfulGateway) 0 else prefs.delayAppDurationSeconds
 
                 if (actualTargetPackage.startsWith("zenith-web:")) {
@@ -1666,11 +1558,11 @@ class ZenithService : AccessibilityService() {
                             Long.MAX_VALUE
                         } else if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
                             val domain = WebsiteRepository.extractDomainFromPackageName(actualTargetPackage)
-                            getWebsiteUsageToday(domain)
+                            usageTotals.website(domain)
                         } else {
                             com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
                             SharedMonitoringState.lastDailyUsageFetchTime = 0L
-                            getTotalUsageToday(targetPackageName)
+                            usageTotals.today(targetPackageName)
                         }
                     },
                 )
@@ -1681,98 +1573,6 @@ class ZenithService : AccessibilityService() {
     }
 
     private fun refreshLauncherCache() = SharedMonitoringState.refreshLauncherCache(this)
-
-    private fun getWebsiteGlobalUsageToday(): Long {
-        val now = System.currentTimeMillis()
-        if (now - lastWebsiteGlobalFetch > 60_000L) {
-            lastWebsiteGlobalFetch = now
-            serviceScope.launch {
-                try {
-                    val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-                    cachedWebsiteGlobalUsage = shieldRepository.getWebsiteUsageListForDate(todayDate).sumOf { it.usageTimeMillis }
-                } catch (_: Exception) { }
-            }
-        }
-        return cachedWebsiteGlobalUsage
-    }
-
-    private fun getTotalGlobalUsageToday(): Long {
-        val currentTime = System.currentTimeMillis()
-        val cfg = SharedMonitoringState.performanceConfig
-        val cacheDuration = (cfg.usageStatsCacheMs / 2).coerceIn(15000L, 60000L)
-        
-        if (currentTime - lastGlobalUsageCacheTime < cacheDuration) {
-            return cachedTotalGlobalUsage
-        }
-
-        if (currentTime - SharedMonitoringState.lastLauncherAppsRefreshTime > 3600000 || SharedMonitoringState.launcherAppsCache.isEmpty()) {
-            refreshLauncherCache()
-        }
-
-        val excludePackages = setOfNotNull(packageName, SharedMonitoringState.defaultLauncherPackage) +
-            SharedMonitoringState.excludedFromTrackingPackages + SharedMonitoringState.privatePackages
-
-        val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute)
-        val accurateUsageMap = detailedUsage.appUsageMap
-
-        var totalToday = 0L
-        accurateUsageMap.forEach { (pkg, time) ->
-            if (pkg !in excludePackages && pkg in SharedMonitoringState.launcherAppsCache) {
-                if (time > 0) {
-                    totalToday += time
-                }
-            }
-        }
-
-        val websiteTotal = getWebsiteGlobalUsageToday()
-        totalToday += websiteTotal
-
-        cachedTotalGlobalUsage = totalToday.coerceAtMost(currentTime - SharedMonitoringState.getStartOfDay())
-        lastGlobalUsageCacheTime = currentTime
-        return cachedTotalGlobalUsage
-    }
-
-    private fun getWebsiteUsageToday(domain: String): Long {
-        val now = System.currentTimeMillis()
-        val cached = websiteDomainUsageCache[domain]
-        if (cached != null && now - (websiteDomainFetchTime[domain] ?: 0L) < 60_000L) return cached
-        websiteDomainFetchTime[domain] = now
-        serviceScope.launch {
-            try {
-                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-                val usage = shieldRepository.getWebsiteUsage(todayDate, domain)
-                if (usage != null) websiteDomainUsageCache[domain] = usage.usageTimeMillis
-            } catch (_: Exception) { }
-        }
-        return cached ?: 0L
-    }
-
-    private fun getTotalUsageToday(packageName: String): Long {
-        if (WebsiteRepository.isWebsitePackageName(packageName)) {
-            val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-            return getWebsiteUsageToday(domain)
-        }
-        val saved = SharedMonitoringState.lastKnownPackageUsage[packageName]
-        if (saved != null && saved > 0L) return saved
-        val systemNow = getSystemUsageToday(packageName)
-        val shield = SharedMonitoringState.allShieldsCache[packageName]
-        if (shield != null && shield.limitPeriod == LimitPeriod.WEEKLY) {
-            val cached = periodUsageCache[packageName]
-            if (cached != null && cached > 0) return cached
-            serviceScope.launch {
-                try {
-                    val loaded = shieldRepository.getWeeklyUsageLive(packageName, systemNow)
-                    if (loaded > 0) periodUsageCache[packageName] = loaded
-                } catch (_: Exception) { }
-            }
-        }
-        return systemNow
-    }
-
-    private fun getSystemUsageToday(packageName: String): Long {
-        SharedMonitoringState.refreshDailyUsageCache(usageStatsManager)
-        return SharedMonitoringState.dailyUsageCache[packageName] ?: 0L
-    }
 
     private fun isHomeLauncherPackage(pkg: String): Boolean = SharedMonitoringState.isLauncherPackage(pkg)
 
@@ -2119,11 +1919,6 @@ class ZenithService : AccessibilityService() {
     }
 
 
-    private fun showScheduleOverlayFromParsed(packageName: String, ps: ParsedSchedule) {
-        val originalSchedule = SharedMonitoringState.activeSchedules.find { it.id == ps.id } ?: return
-        showScheduleOverlay(packageName, originalSchedule)
-    }
-
     private fun isPaused(shield: ShieldEntity): Boolean = overlayActionHandler.isPaused(shield)
 
     private fun isKeyboardApp(packageName: String): Boolean = overlayActionHandler.isKeyboardApp(packageName)
@@ -2133,7 +1928,7 @@ class ZenithService : AccessibilityService() {
     }
 
     private fun showScheduleOverlay(packageName: String, schedule: ScheduleEntity) {
-        val totalGlobalUsageToday = getTotalGlobalUsageToday()
+        val totalGlobalUsageToday = usageTotals.global()
         overlayActionHandler.showScheduleOverlay(
             packageName = packageName,
             schedule = schedule,
@@ -2170,8 +1965,6 @@ class ZenithService : AccessibilityService() {
         super.onTrimMemory(level)
         if (level >= TRIM_MEMORY_MODERATE) {
             currentShieldCache = null
-            lastUsageFetchTime = 0L
-            usageStatsCache = null
             SharedMonitoringState.systemAppCache.clear()
             serviceScope.launch {
                 try {

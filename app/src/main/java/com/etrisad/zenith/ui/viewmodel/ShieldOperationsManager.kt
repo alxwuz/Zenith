@@ -2,6 +2,7 @@ package com.etrisad.zenith.ui.viewmodel
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
@@ -9,7 +10,13 @@ import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+internal suspend fun showSaveFailed(context: Context) = withContext(Dispatchers.Main) {
+    Toast.makeText(context, "Could not save your change", Toast.LENGTH_LONG).show()
+}
 
 class ShieldOperationsManager(
     private val context: Context,
@@ -75,6 +82,7 @@ class ShieldOperationsManager(
                 triggerServiceRefresh()
             } catch (e: Exception) {
                 DbLogBuffer.e("ZenithGoalShield", "OPS_SAVE_ERROR: pkg=$packageName type=$type error=${e.message}")
+                showSaveFailed(context)
             } finally {
                 onComplete()
             }
@@ -83,15 +91,17 @@ class ShieldOperationsManager(
 
     suspend fun pauseShield(shield: ShieldEntity, durationHours: Int?): ShieldEntity {
         val end = if (durationHours != null) System.currentTimeMillis() + (durationHours * 3600000L) else 0L
-        val updated = shield.copy(isPaused = true, pauseEndTimestamp = end)
-        shieldRepository.updateShield(updated)
-        return updated
+        return saveOrKeep(shield, shield.copy(isPaused = true, pauseEndTimestamp = end))
     }
 
     suspend fun resumeShield(shield: ShieldEntity): ShieldEntity {
-        val updated = shield.copy(isPaused = false, pauseEndTimestamp = 0L)
-        shieldRepository.updateShield(updated)
-        return updated
+        return saveOrKeep(shield, shield.copy(isPaused = false, pauseEndTimestamp = 0L))
+    }
+
+    private suspend fun saveOrKeep(old: ShieldEntity, updated: ShieldEntity): ShieldEntity {
+        if (shieldRepository.updateShield(updated)) return updated
+        showSaveFailed(context)
+        return old
     }
 
     suspend fun deleteShield(shield: ShieldEntity) {

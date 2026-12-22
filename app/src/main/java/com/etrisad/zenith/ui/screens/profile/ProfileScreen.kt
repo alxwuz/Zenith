@@ -221,6 +221,7 @@ fun ProfileScreen(
     var installedPackages by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingLifetimeRemoval by remember { mutableStateOf<LifetimeApp?>(null) }
     LaunchedEffect(Unit) {
+        profileViewModel.refresh() // its view model outlives this page
         installedPackages = withContext(Dispatchers.IO) {
             runCatching {
                 val pm = context.packageManager

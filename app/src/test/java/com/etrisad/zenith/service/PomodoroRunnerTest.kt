@@ -48,6 +48,18 @@ class PomodoroRunnerTest {
     }
 
     @Test
+    fun aBreakInsideAFocusIsNeverTheLongOne() {
+        val run = UserPreferences(pomodoroSessionsBeforeLongBreak = 4, pomodoroSessionDurationMinutes = 25)
+        fun isLong(session: Int, focusLeftAfterBreak: Long) = run.copy(
+            pomodoroCurrentSessionNumber = session, pomodoroBreakEndTimestamp = 5 * minute, pomodoroSessionEndTimestamp = (5 + focusLeftAfterBreak) * minute
+        ).isOnLongBreak(now = minute)
+        assertTrue(isLong(session = 5, focusLeftAfterBreak = 25))
+        assertFalse(isLong(session = 4, focusLeftAfterBreak = 25))
+        assertFalse(isLong(session = 1, focusLeftAfterBreak = 10))
+        assertFalse(isLong(session = 5, focusLeftAfterBreak = 10))
+    }
+
+    @Test
     fun aFinishedFocusIsSavedOnceAndTheBreakStartsWithoutTheApp() = runBlocking {
         prefs.setPomodoroStep(session = 1, breakEnd = 0L, sessionEnd = System.currentTimeMillis() - 1_000L)
         prefs.setPomodoroEnabled(true)

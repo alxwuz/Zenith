@@ -573,6 +573,7 @@ class InterceptOverlayManager(
             if (e.message != lastOverlayError || currentTime - lastOverlayErrorTime > 30000) {
                 lastOverlayError = e.message
                 lastOverlayErrorTime = currentTime
+                OverlayLogBuffer.e("OverlayMgr", "OVERLAY_FAILED: $e")
             }
             synchronized(this) {
                 isShowing = false

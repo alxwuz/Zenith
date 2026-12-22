@@ -573,9 +573,8 @@ class AppUsageMonitorService : Service() {
                 if (goal.packageName == lastForegroundApp) return@forEach
                 if (isPaused(goal) || !goal.isActiveToday()) return@forEach
 
-                val usageToday = SharedMonitoringState.dailyUsageCache[goal.packageName] ?: getTotalUsageToday(goal.packageName)
                 // A weekly goal can be reached by earlier days, too.
-                if (shieldRepository.usageInPeriod(goal, usageToday) >= goal.timeLimitMinutes * 60_000L) return@forEach
+                if (shieldRepository.usageInPeriod(goal, usageTotals.todayOnly(goal.packageName)) >= goal.timeLimitMinutes * 60_000L) return@forEach
 
                 val periodMillis = goal.goalReminderPeriodMinutes * 60 * 1000L
                 if (periodMillis > 0 && currentTime - goal.lastGoalReminderTimestamp >= periodMillis) {

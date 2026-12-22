@@ -76,7 +76,10 @@ class TranslationRepository(context: Context) {
             assets.forEach { assetName ->
                 val target = File(directory, assetName)
                 val bundled = appContext.assets.open("translations/$assetName").bufferedReader().use { it.readText() }
-                target.writeText(if (target.exists()) addMissingStrings(target.readText(), bundled) else bundled)
+                val saved = if (target.exists()) target.readText() else ""
+                // A file that can't be read any more is replaced, or its language would be gone for good.
+                val merged = runCatching { addMissingStrings(saved, bundled) }.getOrDefault(bundled)
+                if (merged != saved) replaceFile(target, merged) // this runs at every start: don't touch what is up to date
             }
         }
     }
@@ -460,9 +463,12 @@ class TranslationRepository(context: Context) {
         catalog.strings.forEach { (key, value) -> strings.put(key, value) }
         json.put("strings", strings)
 
-        val target = fileFor(catalog.locale)
+        replaceFile(fileFor(catalog.locale), json.toString(2))
+    }
+
+    private fun replaceFile(target: File, text: String) {
         val temp = File(target.parentFile, "${target.name}.tmp")
-        temp.writeText(json.toString(2))
+        temp.writeText(text)
         // rename replaces the old file in one step; deleting first would lose it on a crash in between
         temp.renameTo(target)
     }
@@ -476,7 +482,9 @@ class TranslationRepository(context: Context) {
             val json = JSONObject(saved)
             val strings = json.optJSONObject("strings") ?: JSONObject()
             val new = JSONObject(bundled).optJSONObject("strings") ?: return saved
-            new.keys().forEach { if (!strings.has(it)) strings.put(it, new.get(it)) }
+            val missing = new.keys().asSequence().filterNot(strings::has).toList()
+            if (missing.isEmpty()) return saved
+            missing.forEach { strings.put(it, new.get(it)) }
             return json.put("strings", strings).toString(2)
         }
 

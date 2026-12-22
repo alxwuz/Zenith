@@ -22,7 +22,15 @@ internal fun UserPreferences.pomodoroNow(now: Long = System.currentTimeMillis())
 internal data class PomodoroStep(val session: Int, val breakEnd: Long, val sessionEnd: Long)
 
 /** True when the break leading into [session] is the long one: it comes after every [every] finished sessions. */
-internal fun isLongBreakBefore(session: Int, every: Int): Boolean = (session - 1) % every.coerceAtLeast(1) == 0
+private fun isLongBreakBefore(session: Int, every: Int): Boolean = (session - 1) % every.coerceAtLeast(1) == 0
+
+/** A break between two sessions leads into a whole focus; one taken inside a focus (after a puzzle) ends sooner. */
+private fun UserPreferences.isBreakBetweenSessions(): Boolean =
+    pomodoroSessionEndTimestamp - pomodoroBreakEndTimestamp >= pomodoroSessionDurationMinutes * 60_000L
+
+internal fun UserPreferences.isOnLongBreak(now: Long = pomodoroNow()): Boolean =
+    pomodoroBreakEndTimestamp > now && isBreakBetweenSessions() &&
+        isLongBreakBefore(pomodoroCurrentSessionNumber, pomodoroSessionsBeforeLongBreak)
 
 /** The break and focus that follow the focus that just ended, or null when that was the last one. */
 internal fun nextPomodoroStep(prefs: UserPreferences, now: Long): PomodoroStep? {
@@ -104,8 +112,7 @@ object PomodoroRunner {
         val breakEnd = prefs.pomodoroBreakEndTimestamp
         if (!prefs.pomodoroEnabled || breakEnd <= clock) return@withLock
         val focus = prefs.pomodoroSessionDurationMinutes * 60_000L
-        val isBetweenSessions = prefs.pomodoroSessionEndTimestamp - breakEnd >= focus
-        val left = if (isBetweenSessions) focus else prefs.pomodoroSessionEndTimestamp - clock
+        val left = if (prefs.isBreakBetweenSessions()) focus else prefs.pomodoroSessionEndTimestamp - clock
         repository.setPomodoroStep(prefs.pomodoroCurrentSessionNumber, now, now + left)
         publish(context, repository)
     }

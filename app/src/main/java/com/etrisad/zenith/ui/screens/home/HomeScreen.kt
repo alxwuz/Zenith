@@ -100,6 +100,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.preferences.HomeQuickActionsDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.service.isOnLongBreak
 import com.etrisad.zenith.service.pomodoroNow
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import java.time.LocalDate
@@ -1821,7 +1822,8 @@ fun rememberPomodoroStatus(prefs: UserPreferences): PomodoroStatus {
     }
     if (!active) return PomodoroStatus(false, false, 0f)
     val onBreak = breakEnd > now
-    val total = if (onBreak) prefs.pomodoroBreakDurationMinutes * 60_000L
+    val total = if (prefs.isOnLongBreak(now)) prefs.pomodoroLongBreakDurationMinutes * 60_000L
+        else if (onBreak) prefs.pomodoroBreakDurationMinutes * 60_000L
         else prefs.pomodoroSessionDurationMinutes * 60_000L
     val remaining = ((if (onBreak) breakEnd else sessionEnd) - now).coerceAtLeast(0L)
     val progress = if (total <= 0L) 0f

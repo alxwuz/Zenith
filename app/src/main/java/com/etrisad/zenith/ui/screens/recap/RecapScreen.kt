@@ -60,7 +60,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -119,7 +118,6 @@ fun RecapScreen(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
-    val time = rememberRecapTime()
     val statusBarsTop = WindowInsets.statusBars.getTop(density).toFloat()
     val topInset = if (statusBarsTop > 0f) statusBarsTop else with(density) { innerPadding.calculateTopPadding().toPx() }
 
@@ -193,9 +191,6 @@ fun RecapScreen(
             preferencesRepository.setRecapLastOpened(stats.range.key)
         }
     }
-    DisposableEffect(Unit) {
-        onDispose { }
-    }
 
     Box(
         modifier = Modifier
@@ -254,7 +249,6 @@ fun RecapScreen(
                         avatarBorderId = preferences.userAvatarBorder,
                         periodLabel = range?.label ?: AppStringsHolder.current.t(StringKey.Text.noRecapYet),
                         stats = stats,
-                        time = time,
                         isInProgress = isInProgress
                     )
                 }
@@ -450,7 +444,7 @@ private fun summaryPages(stats: RecapStats, progress: Int): List<SummaryPage> {
             cards = listOf(
                 SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTotalScreenTime), formatHoursMinutes(stats.totalMs), icon = Icons.Outlined.Schedule),
                 SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryDailyAverage), formatHoursMinutes(stats.averageActiveDayMs), icon = Icons.AutoMirrored.Outlined.TrendingUp),
-                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryDaysTracked), daysLabel(stats.daysActive), "${stats.range.label} is $progress% over", icon = Icons.Outlined.CalendarMonth),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryDaysTracked), daysLabel(stats.daysActive), AppStringsHolder.current.t(StringKey.Text.periodOver, stats.range.label, progress), icon = Icons.Outlined.CalendarMonth),
                 SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryBusiestDay), busiest ?: "—", formatHoursMinutes(stats.busiestDayMs), icon = Icons.Outlined.Today)
             )
         ),
@@ -527,7 +521,7 @@ private fun RecapSummary(stats: RecapStats, progress: Int) {
                 (fadeIn(animationSpec = tween(300)) + slideInHorizontally(animationSpec = tween(300)) { direction * it / 4 })
                     .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally(animationSpec = tween(300)) { -direction * it / 4 })
             },
-            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.recapsummarytabanimation)
+            label = "recapsummarytabanimation"
         ) { pageIndex ->
             val page = pages.getOrElse(pageIndex) { pages.first() }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

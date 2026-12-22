@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.ui.theme.isDark
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -7,7 +8,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.etrisad.zenith.data.model.IncentiveTier
-import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
 import kotlinx.coroutines.launch
 
@@ -47,11 +46,7 @@ fun InterceptBottomSheet(
     onCloseApp: () -> Unit = {},
     content: @Composable ColumnScope.(key: Any?) -> Unit
 ) {
-    val isDark = when (userPreferences?.themeConfig) {
-        ThemeConfig.LIGHT -> false
-        ThemeConfig.DARK -> true
-        else -> isSystemInDarkTheme()
-    }
+    val isDark = userPreferences?.themeConfig.isDark()
     
     val context = LocalContext.current
     val paletteScheme = remember(

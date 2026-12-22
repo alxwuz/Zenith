@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.filled.Add
@@ -35,7 +34,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
@@ -62,7 +60,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var keywords by remember { mutableStateOf(initialKeywords.toMutableList()) }
+    var keywords by remember { mutableStateOf(initialKeywords) }
     var customInput by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -120,27 +118,19 @@ fun WebsiteBlockerKeywordsBottomSheet(
             errorMessage = AppStringsHolder.current.t(StringKey.Text.keywordAlreadyAdded)
             return
         }
-        keywords.add(trimmed)
+        keywords = keywords + trimmed
         customInput = ""
         errorMessage = null
         onSave(keywords)
     }
 
     fun removeKeyword(keyword: String) {
-        keywords.remove(keyword)
+        keywords = keywords - keyword
         onSave(keywords)
     }
 
     fun togglePreset(preset: KeywordPresetCategory, enable: Boolean) {
-        if (enable) {
-            for (kw in preset.keywords) {
-                if (!keywords.contains(kw)) {
-                    keywords.add(kw)
-                }
-            }
-        } else {
-            keywords.removeAll(preset.keywords.toSet())
-        }
+        keywords = if (enable) (keywords + preset.keywords).distinct() else keywords - preset.keywords.toSet()
         onSave(keywords)
     }
 

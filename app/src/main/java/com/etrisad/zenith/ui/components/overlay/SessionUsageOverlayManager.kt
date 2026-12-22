@@ -4,7 +4,6 @@ import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import android.graphics.PixelFormat
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -32,18 +31,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.*
-import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.etrisad.zenith.data.preferences.FontOption
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.website.WebsiteStateHolder
 import com.etrisad.zenith.ui.components.TooltipArrowPosition
 import com.etrisad.zenith.ui.components.ZenithTooltipBox
-import com.etrisad.zenith.ui.theme.GSFlexSettings
 import com.etrisad.zenith.ui.theme.ZenithTheme
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,7 +86,7 @@ class SessionUsageOverlayManager(
 
     private data class HUDInstance(
         val overlayView: ComposeView,
-        val lifecycleOwner: MyLifecycleOwner,
+        val lifecycleOwner: OverlayLifecycleOwner,
         val viewModelStore: ViewModelStore
     )
 
@@ -292,12 +286,7 @@ class SessionUsageOverlayManager(
         synchronized(activeSessions) {
             val now = System.currentTimeMillis()
             activeSessions.forEach { session ->
-                val isWebsiteSession = session.packageName.startsWith("zenith-web:")
-                val isBrowserForWebsite = isWebsiteSession &&
-                        WebsiteRepository.isKnownBrowser(currentForegroundPackage) &&
-                        WebsiteStateHolder.currentWebsiteDomain.value == session.packageName.removePrefix(WebsiteRepository.WEBSITE_PREFIX)
-                val isForeground = currentForegroundPackage.isNotEmpty() &&
-                    (currentForegroundPackage == session.packageName || isBrowserForWebsite || currentForegroundPackage.startsWith("${session.packageName}."))
+                val isForeground = session.isInFront(currentForegroundPackage)
                 if (isForeground) {
                     session.isVisibleState.value = true
                     session.backgroundTimestamp = 0L
@@ -324,7 +313,7 @@ class SessionUsageOverlayManager(
         }
 
         val vStore = ViewModelStore()
-        val lOwner = MyLifecycleOwner()
+        val lOwner = OverlayLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
 
@@ -346,12 +335,7 @@ class SessionUsageOverlayManager(
             setContent {
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
                 
-                ZenithTheme(
-                    fontOption = userPrefs?.fontOption ?: FontOption.SYSTEM,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
-                ) {
+                ZenithTheme(userPrefs) {
                     SessionUsageHUD(
                         secondsLeftProvider = { if (session.isGoal) session.secondsElapsedState.intValue else session.secondsLeftState.intValue },
                         totalSecondsProvider = { session.totalSeconds },
@@ -440,6 +424,15 @@ class SessionUsageOverlayManager(
         }
     }
 
+    /** A site's session is in front when a browser shows that site or one of its subdomains. */
+    private fun Session.isInFront(foreground: String): Boolean {
+        if (foreground.isEmpty()) return false
+        if (foreground == packageName || foreground.startsWith("$packageName.")) return true
+        val domain = WebsiteStateHolder.currentWebsiteDomain.value ?: return false
+        return WebsiteRepository.isWebsitePackageName(packageName) && WebsiteRepository.isKnownBrowser(foreground) &&
+            WebsiteRepository.domainsMatch(domain, WebsiteRepository.extractDomainFromPackageName(packageName))
+    }
+
     private fun startTimer(session: Session) {
         session.timerJob?.cancel()
         session.timerJob = managerScope.launch {
@@ -454,23 +447,14 @@ class SessionUsageOverlayManager(
                 if (!session.isGoal && session.secondsLeftState.intValue <= 0) break
                 if (session.isGoal && session.secondsElapsedState.intValue >= session.totalSeconds) break
 
-                val updateInterval = if (session.isGoal) {
-                    val remainingSeconds = (session.totalSeconds - session.secondsElapsedState.intValue).coerceAtLeast(0)
-                    when {
-                        remainingSeconds < 60 -> 10000L
-                        remainingSeconds < 300 -> 20000L
-                        remainingSeconds < 900 -> 30000L
-                        else -> 60000L
-                    }
-                } else {
-                    val remainingSeconds = session.secondsLeftState.intValue
-                    when {
-                        remainingSeconds < 60 -> 10000L
-                        remainingSeconds < 300 -> 20000L
-                        remainingSeconds < 900 -> 30000L
-                        else -> 60000L
-                    }
-                }
+                val remainingSeconds = if (session.isGoal) session.totalSeconds - session.secondsElapsedState.intValue
+                    else session.secondsLeftState.intValue
+                val updateInterval = when {
+                    remainingSeconds < 60 -> 10000L
+                    remainingSeconds < 300 -> 20000L
+                    remainingSeconds < 900 -> 30000L
+                    else -> 60000L
+                }.coerceAtMost(remainingSeconds * 1000L) // end on time, not up to ten seconds late
 
                 delay(updateInterval)
 
@@ -643,11 +627,7 @@ class SessionUsageOverlayManager(
         if (!isSystemUI) currentForegroundPackage = packageName
         synchronized(activeSessions) {
             activeSessions.forEach { session ->
-                val isWebsiteSession = session.packageName.startsWith("zenith-web:")
-                val isBrowserForWebsite = isWebsiteSession &&
-                        WebsiteRepository.isKnownBrowser(packageName) &&
-                        WebsiteStateHolder.currentWebsiteDomain.value == session.packageName.removePrefix(WebsiteRepository.WEBSITE_PREFIX)
-                val isForeground = (packageName == session.packageName || isBrowserForWebsite || packageName.startsWith("${session.packageName}."))
+                val isForeground = session.isInFront(packageName)
                 if (!isForeground && !isSystemUI) {
                     session.isVisibleState.value = false
                     if (session.backgroundTimestamp == 0L) {
@@ -672,12 +652,7 @@ class SessionUsageOverlayManager(
         foregroundUpdateJob = managerScope.launch {
             val sessionsToProcess = synchronized(activeSessions) { activeSessions.toList() }
             sessionsToProcess.forEach { session ->
-                val isWebsiteSession = session.packageName.startsWith("zenith-web:")
-                val isBrowserForWebsite = isWebsiteSession &&
-                        WebsiteRepository.isKnownBrowser(packageName) &&
-                        WebsiteStateHolder.currentWebsiteDomain.value == session.packageName.removePrefix(WebsiteRepository.WEBSITE_PREFIX)
-                val isForeground = packageName.isNotEmpty() &&
-                                 (packageName == session.packageName || isBrowserForWebsite || packageName.startsWith("${session.packageName}."))
+                val isForeground = session.isInFront(packageName)
                 
                 if (isForeground) {
                     session.isTimerPaused = false
@@ -700,15 +675,6 @@ class SessionUsageOverlayManager(
                 }
             }
         }
-    }
-
-    private class MyLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
-        private val lifecycleRegistry = LifecycleRegistry(this)
-        private val savedStateRegistryController = SavedStateRegistryController.create(this)
-        override val lifecycle: Lifecycle = lifecycleRegistry
-        override val savedStateRegistry: SavedStateRegistry = savedStateRegistryController.savedStateRegistry
-        fun handleLifecycleEvent(event: Lifecycle.Event) = lifecycleRegistry.handleLifecycleEvent(event)
-        fun performRestore(savedState: Bundle?) = savedStateRegistryController.performRestore(savedState)
     }
 }
 
@@ -799,7 +765,7 @@ fun SessionUsageHUD(
         val scaleState = animateFloatAsState(
             targetValue = if (showHUDState.value) scaleFactor.value else 0f,
             animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
-            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.hudscale),
+            label = "hudscale",
             finishedListener = { 
                 if (!showHUDState.value) onFinish()
             }
@@ -897,10 +863,10 @@ private fun HUDProgress(
     val finalColor by animateColorAsState(
         targetValue = if (isCompletedProvider()) tertiaryColor else color,
         animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.progresscolor)
+        label = "progresscolor"
     )
-    val amplitude by animateFloatAsState(if (isCompletedProvider()) 4f else 1f, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.waveamplitude))
-    val waveSpeed by animateDpAsState(if (isCompletedProvider()) 15.dp else 0.dp, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.wavespeed))
+    val amplitude by animateFloatAsState(if (isCompletedProvider()) 4f else 1f, label = "waveamplitude")
+    val waveSpeed by animateDpAsState(if (isCompletedProvider()) 15.dp else 0.dp, label = "wavespeed")
 
     val snappedProgress by remember {
         derivedStateOf {

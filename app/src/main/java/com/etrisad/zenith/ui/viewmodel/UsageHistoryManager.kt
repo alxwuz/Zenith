@@ -3,10 +3,6 @@ package com.etrisad.zenith.ui.viewmodel
 import android.app.usage.UsageStatsManager
 import android.app.usage.UsageEvents
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import androidx.compose.runtime.Immutable
-import androidx.lifecycle.viewModelScope
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.local.database.UsageGraphLogBuffer
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
@@ -14,7 +10,6 @@ import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.service.UsageSyncManager
 import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -76,13 +71,7 @@ class UsageHistoryManager(
     fun getMidnight(offsetDaysFromToday: Int = 0): Long =
         com.etrisad.zenith.util.DateTimeUtils.dayStartBefore(offsetDaysFromToday, dayStartHour, dayStartMinute)
 
-    companion object {
-        private val dateFormatTL = object : ThreadLocal<SimpleDateFormat>() {
-            override fun initialValue() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        }
-    }
-
-    fun getDateFormat(): SimpleDateFormat = dateFormatTL.get()!!
+    fun getDateFormat(): SimpleDateFormat = com.etrisad.zenith.util.DateTimeUtils.getDateFormat()
 
     val allDatabaseUsage: Flow<List<DailyUsageEntity>> = shieldRepository.getRecentUsage(30)
         .debounce(300)
@@ -664,7 +653,6 @@ class UsageHistoryManager(
     }
 
     val todayHourlyUsage: Flow<List<HourlyUsageEntity>> = allDatabaseUsage.flatMapLatest {
-        val today = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), dayStartHour, dayStartMinute)
-        shieldRepository.getHourlyUsageForDate(today)
+        shieldRepository.getHourlyUsageForDate(getDateFormat().format(Date())) // hourly rows are saved per calendar date
     }.flowOn(Dispatchers.Default)
 }

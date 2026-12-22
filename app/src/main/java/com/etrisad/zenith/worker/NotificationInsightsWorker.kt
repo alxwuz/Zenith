@@ -96,7 +96,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 val detailLines = mutableListOf<String>()
                 if (shieldMinutes > 0) detailLines.add(AppStringsHolder.current.t(StringKey.Text.blockedUsage, formatDuration(shieldMinutes)))
                 if (goalMinutes > 0) detailLines.add(AppStringsHolder.current.t(StringKey.Text.goalUsage, formatDuration(goalMinutes)))
-                if (otherMinutes > 0) detailLines.add("Other: ${formatDuration(otherMinutes)}")
+                if (otherMinutes > 0) detailLines.add(AppStringsHolder.current.t(StringKey.Text.otherUsage, formatDuration(otherMinutes)))
 
                 val notification = NotificationCompat.Builder(applicationContext, channelId)
                     .setContentTitle(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.notifDailyFocusRecap))
@@ -145,9 +145,9 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 val message = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.weeklyInsightMessage, formatDuration(weeklyMinutes))
                 val detailLines = mutableListOf<String>()
                 detailLines.add(AppStringsHolder.current.t(StringKey.Text.dailyAvg, formatDuration(avgDaily.toLong())))
-                detailLines.add("Most: ${formatDuration(bestDay)} | Least: ${formatDuration(worstDay)}")
-                if (blockedTotal > 0) detailLines.add("Blocked: ${formatDuration(blockedTotal / 60000)}")
-                if (goalTotal > 0) detailLines.add("Goals: ${formatDuration(goalTotal / 60000)}")
+                detailLines.add(AppStringsHolder.current.t(StringKey.Text.mostAndLeast, formatDuration(bestDay), formatDuration(worstDay)))
+                if (blockedTotal > 0) detailLines.add(AppStringsHolder.current.t(StringKey.Text.blockedUsage, formatDuration(blockedTotal / 60000)))
+                if (goalTotal > 0) detailLines.add(AppStringsHolder.current.t(StringKey.Text.goalUsage, formatDuration(goalTotal / 60000)))
 
                 val notification = NotificationCompat.Builder(applicationContext, channelId)
                     .setContentTitle(title)

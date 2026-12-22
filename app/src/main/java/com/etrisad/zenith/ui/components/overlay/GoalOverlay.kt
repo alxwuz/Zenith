@@ -35,8 +35,6 @@ import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.ZenithButton
-import com.etrisad.zenith.ui.components.ZenithButtonSize
-import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.util.DateTimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -115,7 +113,7 @@ fun GoalOverlay(
                 com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usm, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute)
             }
             
-            val liveAppUsage = if (WebsiteRepository.isWebsitePackageName(packageName)) {
+            val dailyUsage = if (WebsiteRepository.isWebsitePackageName(packageName)) {
                 val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
                 val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                 val websiteUsage = withContext(Dispatchers.IO) {
@@ -123,16 +121,17 @@ fun GoalOverlay(
                 }
                 (websiteUsage?.usageTimeMillis ?: 0L).coerceAtMost(timeSinceMidnight)
             } else {
-                detailedUsage.appUsageMap[packageName] ?: 0L
+                (detailedUsage.appUsageMap[packageName] ?: 0L).coerceAtMost(timeSinceMidnight)
             }
+            val liveAppUsage = shieldRepository.usageInPeriod(shield, dailyUsage)
             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
             val isAchieved = com.etrisad.zenith.service.SharedMonitoringState.notifiedGoals.contains(packageName)
             val usage = if (isAchieved && liveAppUsage < limitMillis) limitMillis else liveAppUsage
 
             value = Triple(
                 shield, 
-                usage.coerceAtMost(timeSinceMidnight), 
-                detailedUsage.totalGlobalUsage.coerceAtMost(timeSinceMidnight)
+                usage,
+                app.usageTotals.globalApps(detailedUsage.appUsageMap)
             )
             delay(30000)
         }

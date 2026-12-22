@@ -40,7 +40,6 @@ import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.CategoryHeader
 import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
 import com.etrisad.zenith.ui.components.appCategoryColor
-import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.appContainerSharedKey
@@ -122,7 +121,7 @@ fun CategoryDetailScreen(
     val categoryTotal = categoryApps.sumOf { it.totalTimeVisible }
     val dayTotal = allUsage.sumOf { it.totalTimeVisible }
     val share = if (dayTotal > 0L) (categoryTotal.toFloat() / dayTotal).coerceIn(0f, 1f) else 0f
-    val animatedShare by animateFloatAsState(targetValue = share, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.categorydetailshare))
+    val animatedShare by animateFloatAsState(targetValue = share, label = "categorydetailshare")
 
     val hourly = remember(uiState.hourlyUsage, categoryCatalog, category) {
         val totals = LongArray(24)
@@ -184,7 +183,8 @@ fun CategoryDetailScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.todaysUsage),
+                        text = if (uiState.selectedDateMillis == 0L) AppStringsHolder.current.t(StringKey.Home.todaysUsage)
+                        else AppStringsHolder.current.t(StringKey.Text.usageOnDay, dayLabel),
                         style = MaterialTheme.typography.titleMedium,
                         color = color,
                         textAlign = TextAlign.Center,
@@ -434,7 +434,7 @@ private fun CategoryHourlyChart(
                             slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 }
                         )
                 },
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.selectedhourtext)
+                label = "selectedhourtext"
             ) { hour ->
                 if (hour != null) {
                     val usage = hourly.getOrNull(hour) ?: 0L
@@ -504,17 +504,24 @@ private fun CategoryHourlyChart(
                 }
 
                 Box(
+                    contentAlignment = Alignment.BottomCenter,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 1.5.dp)
-                        .fillMaxHeight(animatedHeight)
-                        .clip(CircleShape)
-                        .background(barColor)
-                        .clickable(
+                        .fillMaxHeight()
+                        .clickable( // the whole column: a quiet hour's bar is too low to hit
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { selectedHour = if (selectedHour == hour) null else hour }
-                )
+                        .padding(horizontal = 1.5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(animatedHeight)
+                            .clip(CircleShape)
+                            .background(barColor)
+                    )
+                }
             }
         }
         

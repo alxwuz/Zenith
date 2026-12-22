@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
@@ -8,7 +9,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -18,17 +18,13 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.BlockingMode
-import com.etrisad.zenith.data.preferences.PerformanceConfig
-import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.preferences.detectPreset
@@ -324,15 +320,8 @@ fun SettingsScreen(
     }
 
     if (showMajorChangelogSheet && majorReleases.isNotEmpty()) {
-        val isDark = when (preferences.themeConfig) {
-            ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
-            ThemeConfig.LIGHT -> false
-            ThemeConfig.DARK -> true
-        }
         com.etrisad.zenith.ui.components.ChangelogBottomSheet(
             releases = majorReleases,
-            useExpressiveColors = preferences.expressiveColors,
-            isDark = isDark,
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.gleamChangelog),
             subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.updatesImprovements),
             onDismiss = { showMajorChangelogSheet = false }
@@ -340,34 +329,19 @@ fun SettingsScreen(
     }
 
     if (showUpdateSheet && latestRelease != null) {
-        val isDark = when (preferences.themeConfig) {
-            ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
-            ThemeConfig.LIGHT -> false
-            ThemeConfig.DARK -> true
-        }
         com.etrisad.zenith.ui.components.UpdateBottomSheet(
             release = latestRelease!!,
-            useExpressiveColors = preferences.expressiveColors,
-            isDark = isDark,
             onDismiss = { showUpdateSheet = false },
             onUpdate = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(latestRelease!!.htmlUrl))
-                context.startActivity(intent)
+                context.openUrl(latestRelease!!.htmlUrl)
                 showUpdateSheet = false
             }
         )
     }
 
     if (showChangelogSheet && allReleases.isNotEmpty()) {
-        val isDark = when (preferences.themeConfig) {
-            ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
-            ThemeConfig.LIGHT -> false
-            ThemeConfig.DARK -> true
-        }
         com.etrisad.zenith.ui.components.ChangelogBottomSheet(
             releases = allReleases,
-            useExpressiveColors = preferences.expressiveColors,
-            isDark = isDark,
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.changelogHistory),
             subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.allReleaseVersions),
             onDismiss = { showChangelogSheet = false }
@@ -446,11 +420,7 @@ fun SettingsScreen(
                 }
             },
             onOpenGitHub = {
-                val intent = android.content.Intent(
-                    android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse(DiagnosticReportUtils.GITHUB_ISSUES_URL)
-                )
-                context.startActivity(intent)
+                context.openUrl(DiagnosticReportUtils.GITHUB_ISSUES_URL)
             },
             onDismiss = {
                 if (!diagnosticExporting) showDiagnosticSheet = false

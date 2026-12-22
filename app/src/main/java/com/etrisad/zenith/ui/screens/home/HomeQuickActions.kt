@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -648,7 +647,7 @@ internal fun QuickActionCardContent(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessLow
         ),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.quickactiontilescale)
+        label = "quickactiontilescale"
     )
     var showRemainingTime by remember { mutableStateOf(false) }
 
@@ -758,7 +757,7 @@ internal fun QuickActionCardContent(
                 (fadeIn(tween(180)) + slideInVertically { it / 2 })
                     .togetherWith(fadeOut(tween(120)) + slideOutVertically { -it / 2 })
             },
-            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.quickactionlabel)
+            label = "quickactionlabel"
         ) { text ->
             Text(
                 text = text,

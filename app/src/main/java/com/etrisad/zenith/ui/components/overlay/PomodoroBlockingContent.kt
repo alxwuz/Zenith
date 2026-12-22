@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Check
@@ -237,7 +236,7 @@ private fun PuzzleContent(
                     )
                 }.using(SizeTransform(clip = false))
             },
-            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.puzzlephasetransition)
+            label = "puzzlephasetransition"
         ) { p ->
             when (p) {
                 1 -> PgPhaseOne(
@@ -358,16 +357,29 @@ private fun ShieldAfterContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.howLongDoYou),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center
-        )
+        // Solving the Pomodoro puzzle does not give back a limit that is already used up.
+        if (hasSpentShieldBudget(shield, totalUsageToday, isIncentiveActive = false, incentiveTier = null, bonusUsesLeft = 0)) {
+            val isTimeUp = remainingMinutes != null && remainingMinutes <= 0
+            LimitReachedContent(
+                isUsesExceeded = !isTimeUp,
+                isTimeLimitReached = isTimeUp,
+                refreshTimeLeftMillis = shield?.let {
+                    (it.lastPeriodResetTimestamp + it.refreshPeriodMinutes * 60_000L - System.currentTimeMillis()).coerceAtLeast(0L)
+                } ?: 0L,
+                limitPeriod = shield?.limitPeriod ?: LimitPeriod.DAILY
+            )
+        } else {
+            Text(
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.howLongDoYou),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
+            )
 
-        Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-        DurationButtonsGrid(remainingMinutes = remainingMinutes, onAllowUse = onAllowUse)
+            DurationButtonsGrid(remainingMinutes = remainingMinutes, onAllowUse = onAllowUse)
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -585,7 +597,7 @@ private fun PgPhaseOne(leverCount: Int, onComplete: () -> Unit, onFailure: () ->
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            if (isOn) "ON" else "OFF",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(if (isOn) com.etrisad.zenith.i18n.StringKey.Text.leverOn else com.etrisad.zenith.i18n.StringKey.Text.leverOff),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = if (isOn) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
@@ -621,7 +633,7 @@ private fun PgLever(isOn: Boolean, onToggle: (Boolean) -> Unit) {
     val knobColor by animateColorAsState(
         targetValue = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.levercolor)
+        label = "levercolor"
     )
 
     LaunchedEffect(isOn) {

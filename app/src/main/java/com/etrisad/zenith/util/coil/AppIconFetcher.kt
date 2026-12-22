@@ -52,6 +52,11 @@ class AppIconFetcher(
     }
 }
 
+/** Without a key Coil never keeps the icon in memory, and a site's icon is downloaded again on every scroll. */
+class AppIconKeyer : coil.key.Keyer<AppIconData> {
+    override fun key(data: AppIconData, options: Options): String = "app-icon:${data.packageName}"
+}
+
 class AppIconMapper : Mapper<String, AppIconData> {
     override fun map(data: String, options: Options): AppIconData? {
         if (!data.startsWith("app-icon://")) return null

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.content.res.Configuration
@@ -25,7 +26,6 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposePath
@@ -84,13 +84,7 @@ fun AppGoalOverlayContent(
 
     val appInfos = remember(packageNames) {
         packageNames.map { pkg ->
-            val label = try {
-                val appInfo = context.packageManager.getApplicationInfo(pkg, 0)
-                context.packageManager.getApplicationLabel(appInfo).toString()
-            } catch (e: Exception) {
-                pkg
-            }
-            GoalAppInfo(pkg, label)
+            GoalAppInfo(pkg, context.appLabel(pkg))
         }
     }
 

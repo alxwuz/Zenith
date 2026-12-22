@@ -22,17 +22,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,15 +38,11 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -80,7 +71,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -146,7 +136,7 @@ internal class RecapStoryData(
     val avatarBorderId: String = "",
     val expressiveColors: Boolean = false
 ) {
-    val name: String get() = username.trim().ifEmpty { "you" }
+    val name: String get() = username.trim().ifEmpty { AppStringsHolder.current.t(StringKey.Text.you).lowercase() }
 
     val periodName: String get() = stats.range.label
 
@@ -230,11 +220,6 @@ internal class StoryState(
     val headerClip = Animatable(0f)
 
     val toHeader = Animatable(0f)
-    val mesh = Animatable(0f)
-
-    var paletteFrom by mutableStateOf(RecapPalette.fallback(colors.isDark))
-    var paletteTo by mutableStateOf(RecapPalette.fallback(colors.isDark))
-    val paletteMix = Animatable(1f)
 
     val text = GiantTextState("ZENITH", half = 4, filledRows = 0..0).also {
         it.color = { textColor() }
@@ -267,8 +252,6 @@ internal class StoryState(
 
     val gridDrift = Animatable(0f)
     val gridPick = Animatable(0f)
-    val heroIcon = Animatable(0f)
-    val heroIconUp = Animatable(0f)
 
     val hours = Animatable(0f)
 
@@ -278,24 +261,16 @@ internal class StoryState(
     val personaReveal = Animatable(0f)
 
     val journeyArc = Animatable(0f)
-    val journeyReveal = Animatable(0f)
 
     val periodSweep = Animatable(0f)
-    val periodReveal = Animatable(0f)
 
     val weekdayDial = Animatable(0f)
-    val weekdayReveal = Animatable(0f)
 
     val streakDrop = Animatable(0f)
-    val streakReveal = Animatable(0f)
 
     val busiestRise = Animatable(0f)
-    val busiestReveal = Animatable(0f)
 
     val shieldLock = Animatable(0f)
-    val shieldReveal = Animatable(0f)
-
-    fun palette(): RecapPalette = lerp(paletteFrom, paletteTo, paletteMix.value)
 
     fun backgroundColor(): Color = lerp(colors.background, colors.header, toHeader.value)
 
@@ -521,24 +496,20 @@ private fun RecapStory(
         val currentPrimaryGlow by animateColorAsState(
             targetValue = targetAtmosphere.primary,
             animationSpec = tween(durationMillis = 1000, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
-            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.ambientprimaryglow)
+            label = "ambientprimaryglow"
         )
 
         val currentSecondaryGlow by animateColorAsState(
             targetValue = targetAtmosphere.secondary,
             animationSpec = tween(durationMillis = 1000, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
-            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.ambientsecondaryglow)
+            label = "ambientsecondaryglow"
         )
 
         val ambientGlow by animateFloatAsState(
             targetValue = if (s.page >= 0) 1f else 0f,
             animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.ambientglow)
+            label = "ambientglow"
         )
-
-        LaunchedEffect(data, colors.isDark) {
-            director.appPalette = RecapPalettes.fromIcon(context, data.heroApp?.packageName, colors.isDark)
-        }
 
         LaunchedEffect(director) {
             val script = launch { director.run(onCovered = { currentOnCovered() }) }
@@ -783,7 +754,7 @@ private fun StoryLogo(s: StoryState) {
     val animatedLogoTint by animateColorAsState(
         targetValue = targetLogoTint,
         animationSpec = tween(600, easing = FastOutSlowInEasing),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storylogotint)
+        label = "storylogotint"
     )
 
     val targetX = when (s.page) {
@@ -794,7 +765,7 @@ private fun StoryLogo(s: StoryState) {
     val animatedX by animateFloatAsState(
         targetValue = targetX,
         animationSpec = tween(600, easing = FastOutSlowInEasing),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storylogox)
+        label = "storylogox"
     )
 
     Image(
@@ -952,7 +923,6 @@ private fun StoryCard(
             username = data.username,
             periodLabel = data.periodName,
             stats = data.stats,
-            time = time,
             avatarUri = data.avatarUri,
             bannerUri = data.bannerUri,
             profileShapeId = data.profileShapeId,
@@ -968,7 +938,6 @@ internal class StoryDirector(
     private val haptic: (HapticFeedbackType) -> Unit,
     private val setSystemBarsVisible: (Boolean) -> Unit
 ) {
-    var appPalette: RecapPalette = RecapPalette.fallback(s.colors.isDark)
     var covered = false
         private set
 

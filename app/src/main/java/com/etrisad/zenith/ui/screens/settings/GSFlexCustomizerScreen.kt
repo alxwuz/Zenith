@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -7,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -77,14 +78,14 @@ fun GSFlexCustomizerScreen(
                         ), 
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Text("Headline Treatment", style = previewTypography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text("Standard body text for optimized reading experience in the Zenith app.", style = previewTypography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp), textAlign = TextAlign.Center)
+                    Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.headlineTreatment), style = previewTypography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.standardBodyTextFor), style = previewTypography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp), textAlign = TextAlign.Center)
                 }
             }
 
             Column(modifier = Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Design System Presets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                val presetOptions = listOf(GSFlexPreset.ZENITH to "Zenith", GSFlexPreset.NEO to "Neo", GSFlexPreset.COMPACT to "Impact", GSFlexPreset.AIRY to "Airy")
+                Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.designSystemPresets), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                val presetOptions = listOf(GSFlexPreset.ZENITH to AppStringsHolder.current.t(StringKey.GSFlexCustomizer.zenith), GSFlexPreset.NEO to AppStringsHolder.current.t(StringKey.GSFlexCustomizer.neo), GSFlexPreset.COMPACT to AppStringsHolder.current.t(StringKey.GSFlexCustomizer.impact), GSFlexPreset.AIRY to AppStringsHolder.current.t(StringKey.GSFlexCustomizer.airy))
                 ZenithToggleButtonGroup(
                     options = presetOptions.map { ZenithToggleOption(text = it.second) },
                     selectedIndices = setOf(presetOptions.indexOfFirst { it.first == lastNonCustomPreset }),
@@ -100,7 +101,7 @@ fun GSFlexCustomizerScreen(
             }
 
             Column(modifier = Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Customize", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.customize), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
 
                 Row(
                     modifier = Modifier
@@ -112,8 +113,8 @@ fun GSFlexCustomizerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Use Custom Variable", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text("Override preset with your own fine-tuned axes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.useCustomVariable), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.overridePresetWithYour), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(
                         checked = tempSettings.preset == GSFlexPreset.CUSTOM,
@@ -187,19 +188,19 @@ fun GSFlexCustomizerScreen(
                     ) {
                         Icon(Icons.Outlined.ContentCopy, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Copy from Current Preset")
+                        Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.copyFromCurrentPreset))
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.SettingsSuggest, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Fine-tune Axes per Level", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.fineTuneAxesPer), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
 
                     PrimaryTabRow(selectedTabIndex = selectedLevelTab, containerColor = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.clip(RoundedCornerShape(16.dp))) {
-                        Tab(selected = selectedLevelTab == 0, onClick = { selectedLevelTab = 0 }, text = { Text("Display") })
-                        Tab(selected = selectedLevelTab == 1, onClick = { selectedLevelTab = 1 }, text = { Text("Headline") })
-                        Tab(selected = selectedLevelTab == 2, onClick = { selectedLevelTab = 2 }, text = { Text("Body") })
+                        Tab(selected = selectedLevelTab == 0, onClick = { selectedLevelTab = 0 }, text = { Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.display)) })
+                        Tab(selected = selectedLevelTab == 1, onClick = { selectedLevelTab = 1 }, text = { Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.headline)) })
+                        Tab(selected = selectedLevelTab == 2, onClick = { selectedLevelTab = 2 }, text = { Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.body)) })
                     }
                     
                     val currentAxes = when(selectedLevelTab) { 0 -> tempSettings.display; 1 -> tempSettings.headline; else -> tempSettings.body }
@@ -213,12 +214,12 @@ fun GSFlexCustomizerScreen(
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        VariableSlider("Weight", currentAxes.weight, 100f..1000f) { updateAxes(currentAxes.copy(weight = it)) }
-                        VariableSlider("Width", currentAxes.width, 25f..150f) { updateAxes(currentAxes.copy(width = it)) }
-                        VariableSlider("Optical Size", currentAxes.opsz, 6f..72f) { updateAxes(currentAxes.copy(opsz = it)) }
-                        VariableSlider("Grade", currentAxes.grade, -200f..200f) { updateAxes(currentAxes.copy(grade = it)) }
-                        VariableSlider("Slant", currentAxes.slant, -10f..0f) { updateAxes(currentAxes.copy(slant = it)) }
-                        VariableSlider("Roundness", currentAxes.roundness, 0f..100f) { updateAxes(currentAxes.copy(roundness = it)) }
+                        VariableSlider(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.weight), currentAxes.weight, 100f..1000f) { updateAxes(currentAxes.copy(weight = it)) }
+                        VariableSlider(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.width), currentAxes.width, 25f..150f) { updateAxes(currentAxes.copy(width = it)) }
+                        VariableSlider(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.opticalSize), currentAxes.opsz, 6f..72f) { updateAxes(currentAxes.copy(opsz = it)) }
+                        VariableSlider(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.grade), currentAxes.grade, -200f..200f) { updateAxes(currentAxes.copy(grade = it)) }
+                        VariableSlider(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.slant), currentAxes.slant, -10f..0f) { updateAxes(currentAxes.copy(slant = it)) }
+                        VariableSlider(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.roundness), currentAxes.roundness, 0f..100f) { updateAxes(currentAxes.copy(roundness = it)) }
                     }
                 }
             }
@@ -234,7 +235,7 @@ fun GSFlexCustomizerScreen(
                     end = 24.dp
                 ),
             icon = { Icon(Icons.Outlined.Check, null) },
-            text = { Text("Apply Settings") },
+            text = { Text(AppStringsHolder.current.t(StringKey.GSFlexCustomizer.applySettings)) },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
         )

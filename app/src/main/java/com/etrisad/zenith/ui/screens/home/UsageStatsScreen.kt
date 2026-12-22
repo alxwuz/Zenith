@@ -1,17 +1,16 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -24,13 +23,11 @@ import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Stars
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -38,27 +35,21 @@ import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.Shape
 import java.util.Locale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -73,7 +64,6 @@ import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedKey
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.WeekStepperIndicator
-import com.etrisad.zenith.ui.components.CategoryDonutChart
 import com.etrisad.zenith.ui.components.appContainerSharedKey
 import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
@@ -104,9 +94,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 import androidx.compose.runtime.saveable.rememberSaveable
 
@@ -559,7 +547,9 @@ fun UsageStatsScreen(
                                 formatDuration = viewModel::formatDuration,
                                 index = otherWebIndex + 1 + index,
                                 total = hourlyGroupTotal,
-                                onClick = {},
+                                onClick = {
+                                    onAppClick(AppClickTarget(packageName = site.packageName, appName = site.appName, sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS))
+                                },
                                 containerColor = hourlyAccentContainerColor,
                                 accentColor = hourlyAccentColor
                             )
@@ -756,7 +746,7 @@ fun UsageStatsScreen(
                     onAppClick(
                         AppClickTarget(
                             packageName = pkg,
-                            appName = pkg,
+                            appName = context.appLabel(pkg),
                             sharedOrigin = AppSharedTransition.ORIGIN_HEATMAP
                         )
                     )
@@ -1145,7 +1135,9 @@ fun UsageStatsScreen(
                             formatDuration = viewModel::formatDuration,
                             index = otherWebIndex + 1 + index,
                             total = totalAppsCount,
-                            onClick = {}
+                            onClick = {
+                                onAppClick(AppClickTarget(packageName = site.packageName, appName = site.appName, sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS))
+                            }
                         )
                         if (index < lowWebsiteUsage.size - 1) {
                             Spacer(modifier = Modifier.height(4.dp))
@@ -2014,18 +2006,6 @@ fun DashboardSmallCard(
             }
             
             Box(modifier = Modifier.fillMaxSize()) {
-                val animatedHighlightAlpha by animateFloatAsState(
-                    targetValue = if (isHighlighted) 0f else 0f,
-                    animationSpec = spring(stiffness = Spring.StiffnessLow),
-                    label = "HighlightAlpha"
-                )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(iconSectionColor.copy(alpha = animatedHighlightAlpha))
-                )
-
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -2232,17 +2212,24 @@ fun HourlyStatsContent(
                 }
 
                 Box(
+                    contentAlignment = Alignment.BottomCenter,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 1.5.dp)
-                        .fillMaxHeight(animatedHeight)
-                        .clip(CircleShape)
-                        .background(barColor)
-                        .clickable(
+                        .fillMaxHeight()
+                        .clickable( // the whole column: a quiet hour's bar is too low to hit
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { onHourClick(hourInfo.hour) }
-                )
+                        .padding(horizontal = 1.5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(animatedHeight)
+                            .clip(CircleShape)
+                            .background(barColor)
+                    )
+                }
             }
         }
         
@@ -2322,7 +2309,8 @@ fun EfficiencyScoreItem(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (efficiency >= 50) AppStringsHolder.current.t(StringKey.Text.productiveDay) else AppStringsHolder.current.t(StringKey.Text.distractionHeavy),
+                        text = if (goalUsage + shieldUsage <= 0L) AppStringsHolder.current.t(StringKey.General.heatmapEmpty)
+                        else if (efficiency >= 50) AppStringsHolder.current.t(StringKey.Text.productiveDay) else AppStringsHolder.current.t(StringKey.Text.distractionHeavy),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2763,7 +2751,7 @@ fun UsageItem(
     formatDuration: (Long) -> String,
     index: Int,
     total: Int,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     accentColor: Color = MaterialTheme.colorScheme.secondary,
@@ -2807,12 +2795,14 @@ fun UsageItem(
                         "GOAL" -> MaterialTheme.colorScheme.tertiary
                         "SHIELD" -> MaterialTheme.colorScheme.primary
                         "WEBSITE" -> MaterialTheme.colorScheme.secondary
+                        "ALLOWED" -> MaterialTheme.colorScheme.tertiary
                         else -> MaterialTheme.colorScheme.secondary
                     }
                     val badgeText = when (type) {
                         "GOAL" -> AppStringsHolder.current.t(StringKey.General.goal)
                         "SHIELD" -> AppStringsHolder.current.t(StringKey.General.shield)
                         "WEBSITE" -> AppStringsHolder.current.t(StringKey.General.website)
+                        "ALLOWED" -> AppStringsHolder.current.t(StringKey.Text.allowed)
                         else -> AppStringsHolder.current.t(StringKey.General.other)
                     }
                     val isWebsitePackage = app.packageName.startsWith("zenith-web:")
@@ -3183,7 +3173,7 @@ fun AppDiversityInsightItem(
                 trailingContent = {
                     SuggestionChip(
                         onClick = { },
-                        label = { Text("${totalAppsCount + totalWebsitesCount} total") },
+                        label = { Text(AppStringsHolder.current.t(StringKey.Text.timeTotal, totalAppsCount + totalWebsitesCount)) },
                         colors = SuggestionChipDefaults.suggestionChipColors(
                             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                             labelColor = MaterialTheme.colorScheme.onTertiaryContainer

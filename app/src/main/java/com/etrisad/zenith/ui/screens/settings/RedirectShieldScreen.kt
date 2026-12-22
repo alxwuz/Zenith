@@ -188,7 +188,7 @@ fun RedirectShieldScreen(
                         } else {
                             AppStringsHolder.current.t(StringKey.Text.appsSendYouBackToYour, shieldedCount)
                         },
-                        onClick = { pickerRole = RedirectShieldAppRole.SHIELDED },
+                        onClick = { preferences.unlessLockdown(context) { pickerRole = RedirectShieldAppRole.SHIELDED } },
                         icon = Icons.Outlined.Security,
                         shape = RoundedCornerShape(
                             topStart = 24.dp,
@@ -209,7 +209,7 @@ fun RedirectShieldScreen(
                         } else {
                             AppStringsHolder.current.t(StringKey.Text.appsMayOpenShieldedApps, whitelistCount)
                         },
-                        onClick = { pickerRole = RedirectShieldAppRole.WHITELISTED },
+                        onClick = { preferences.unlessLockdown(context) { pickerRole = RedirectShieldAppRole.WHITELISTED } },
                         icon = Icons.Outlined.Apps,
                         shape = RoundedCornerShape(8.dp)
                     )
@@ -225,7 +225,7 @@ fun RedirectShieldScreen(
                         } else {
                             AppStringsHolder.current.t(StringKey.Text.appsArmTheShield, triggerCount)
                         },
-                        onClick = { pickerRole = RedirectShieldAppRole.TRIGGER },
+                        onClick = { preferences.unlessLockdown(context) { pickerRole = RedirectShieldAppRole.TRIGGER } },
                         icon = Icons.Outlined.Shield,
                         shape = RoundedCornerShape(
                             topStart = 8.dp,

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.data.preferences.isPreset
+import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
@@ -9,29 +11,21 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.local.entity.FocusType
-import com.etrisad.zenith.data.preferences.PerformanceLevel
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
-import com.etrisad.zenith.ui.components.ConfirmBottomSheet
-import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.service.UsageSyncManager
@@ -41,7 +35,6 @@ import com.etrisad.zenith.ui.viewmodel.FocusViewModelFactory
 import com.etrisad.zenith.util.BackupUtils
 import com.etrisad.zenith.worker.BackupManager
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 @Composable
 fun SettingsCategoryScreen(
@@ -67,7 +60,6 @@ fun SettingsCategoryScreen(
     var showRestoreSheet by remember { mutableStateOf(false) }
     var showDbLogSheet by remember { mutableStateOf(false) }
     var showOverlayLogSheet by remember { mutableStateOf(false) }
-    var showCategorySettingsSheet by remember { mutableStateOf(false) }
     var showRecordedWebsitesSheet by remember { mutableStateOf(false) }
     var recordedWebsites by remember { mutableStateOf<List<String>>(emptyList()) }
     var latestRelease by remember { mutableStateOf<GitHubRelease?>(null) }
@@ -103,16 +95,13 @@ fun SettingsCategoryScreen(
                         preferencesRepository.setLastBackupTimestamp(System.currentTimeMillis())
                         Toast.makeText(
                             context,
-                            com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.backupSuccessful),
+                            AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.backupSuccessful),
                             Toast.LENGTH_SHORT
                         ).show()
                     }.onFailure { e ->
                         Toast.makeText(
                             context,
-                            String.format(
-                                com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.backupFailed),
-                                e.message ?: ""
-                            ),
+                            AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.backupFailed, e.message ?: ""),
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -153,7 +142,7 @@ fun SettingsCategoryScreen(
                     } else {
                         Toast.makeText(
                             context,
-                            com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.invalidBackup),
+                            AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.invalidBackup),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -164,12 +153,13 @@ fun SettingsCategoryScreen(
 
     val performanceApplyAction = remember { mutableStateOf<() -> Unit>({}) }
     var perfSelectedLevel by remember(preferences.performanceLevel) { mutableStateOf(preferences.performanceLevel) }
+    var perfEdited by remember { mutableStateOf(false) } // a slider moved, also when the level already was "Custom"
     var perfBackPressedOnce by remember { mutableStateOf(false) }
 
     if (category.lowercase() == "performance") {
-        val hasPerfUnsavedChanges = perfSelectedLevel != preferences.performanceLevel
+        val hasPerfUnsavedChanges = perfEdited || perfSelectedLevel != preferences.performanceLevel
 
-        LaunchedEffect(perfSelectedLevel) {
+        LaunchedEffect(perfSelectedLevel, perfEdited) {
             if (hasPerfUnsavedChanges) perfBackPressedOnce = false
         }
 
@@ -264,7 +254,6 @@ fun SettingsCategoryScreen(
                         onNavigateToReelsShield = { navController.navigate(Screen.ReelsShield.route) },
                         onNavigateToRedirectShield = { navController.navigate(Screen.RedirectShield.route) },
                         onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.route) },
-                        onEditCategories = { showCategorySettingsSheet = true },
                         goalCount = goalCount
                     )
                     "appearance" -> AppearanceSettings(
@@ -310,7 +299,7 @@ fun SettingsCategoryScreen(
                                 backupManager.runBackupNow(preferences.backupDirectoryUri)
                                 Toast.makeText(
                             context,
-                            com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.backupStarted),
+                            AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.backupStarted),
                             Toast.LENGTH_SHORT
                         ).show()
                             }
@@ -372,7 +361,10 @@ fun SettingsCategoryScreen(
                         PerformanceSettings(
                             preferences = preferences,
                             selectedLevel = perfSelectedLevel,
-                            onSelectLevel = { level -> perfSelectedLevel = level },
+                            onSelectLevel = { level ->
+                                perfSelectedLevel = level
+                                if (level.isPreset()) perfEdited = false
+                            },
                             preferencesRepository = preferencesRepository,
                             coroutineScope = coroutineScope,
                             onDisableTrackingAtUnusedHoursChange = { enabled -> coroutineScope.launch { preferencesRepository.setDisableTrackingAtUnusedHours(enabled) } },
@@ -384,7 +376,9 @@ fun SettingsCategoryScreen(
                             preferences = preferences,
                             selectedLevel = perfSelectedLevel,
                             onSelectedLevelChange = { perfSelectedLevel = it },
+                            onEdited = { perfEdited = true },
                             onApplyCustomSettings = { config ->
+                                perfEdited = false
                                 coroutineScope.launch {
                                     preferencesRepository.applyPerformanceSettings(config)
                                 }
@@ -498,23 +492,8 @@ fun SettingsCategoryScreen(
                             }
                         },
                             onTestUsageGlimpse = {
-                            val isDark = when (preferences.themeConfig) {
-                                com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                                com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                                else -> {
-                                    val nightModeFlags = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                                    nightModeFlags == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                                }
-                            }
                             val glimpseManager = com.etrisad.zenith.ui.components.overlay.UsageGlimpseOverlayManager(context)
-                            glimpseManager.show(
-                                usageTodayMillis = 3600000L,
-                                isDark = isDark,
-                                fontOption = preferences.fontOption,
-                                dynamicColor = preferences.dynamicColor,
-                                expressiveColors = preferences.expressiveColors,
-                                gsFlexSettings = preferences.gsFlexSettings
-                            )
+                            glimpseManager.show(usageTodayMillis = 3600000L, prefs = preferences)
                             coroutineScope.launch {
                                 kotlinx.coroutines.delay(5000L)
                                 glimpseManager.hide()
@@ -550,19 +529,11 @@ fun SettingsCategoryScreen(
         }
 
         if (showUpdateSheet && latestRelease != null) {
-            val isDark = when (preferences.themeConfig) {
-                com.etrisad.zenith.data.preferences.ThemeConfig.FOLLOW_SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
-                com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-            }
             com.etrisad.zenith.ui.components.UpdateBottomSheet(
                 release = latestRelease!!,
-                useExpressiveColors = preferences.expressiveColors,
-                isDark = isDark,
                 onDismiss = { showUpdateSheet = false },
                 onUpdate = {
-                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, latestRelease!!.htmlUrl.toUri())
-                    context.startActivity(intent)
+                    context.openUrl(latestRelease!!.htmlUrl)
                     showUpdateSheet = false
                 }
             )
@@ -600,17 +571,14 @@ fun SettingsCategoryScreen(
 
                             Toast.makeText(
                                 context,
-                                com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.restoreSuccessful),
+                                AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.restoreSuccessful),
                                 Toast.LENGTH_LONG
                             ).show()
                             BackupUtils.restartApp(context)
                         }.onFailure { e ->
                             Toast.makeText(
                                 context,
-                                String.format(
-                                    com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.restoreFailed),
-                                    e.message ?: ""
-                                ),
+                                AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.restoreFailed, e.message ?: ""),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -636,16 +604,6 @@ fun SettingsCategoryScreen(
                         recordedWebsites = recordedWebsites - domain
                     }
                 }
-            )
-        }
-        if (showCategorySettingsSheet) {
-            CategorySettingsBottomSheet(
-                existingCategory = null,
-                onDismiss = { showCategorySettingsSheet = false },
-                onSave = { name, description, iconKey, colorArgb ->
-                    showCategorySettingsSheet = false
-                },
-                onDelete = null
             )
         }
     }

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings.pausepoint
 
+import com.etrisad.zenith.ui.screens.settings.unlessLockdown
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PauseCircle
@@ -220,7 +220,9 @@ fun PausePointScreen(
                         }
                     } else {
                         val updated = preferences.pausePointTaskTypes - taskType
-                        coroutineScope.launch { preferencesRepository.setPausePointTaskTypes(updated) }
+                        preferences.unlessLockdown(toastContext) {
+                            coroutineScope.launch { preferencesRepository.setPausePointTaskTypes(updated) }
+                        }
                     }
                 }
 
@@ -232,7 +234,7 @@ fun PausePointScreen(
                     onCheckedChange = onCheckedChange,
                     icon = taskType.icon,
                     shape = shape,
-                    onClick = { onTaskTypeClick(taskType) }
+                    onClick = { preferences.unlessLockdown(toastContext) { onTaskTypeClick(taskType) } }
                 )
                 if (index != PausePointTaskType.entries.lastIndex) {
                     Spacer(modifier = Modifier.height(4.dp))

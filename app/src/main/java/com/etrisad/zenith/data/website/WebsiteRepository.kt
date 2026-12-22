@@ -118,9 +118,11 @@ object WebsiteRepository {
         return null
     }
 
-    fun getDisplayName(domain: String, url: String): String {
-        val name = domain.removePrefix("www.").split(".").firstOrNull()?.replaceFirstChar { it.uppercase() } ?: domain
-        return name
+    /** "reddit.com" is Reddit, and so are "m.reddit.com" and "en.reddit.com": a short first part is not the name. */
+    fun getDisplayName(domain: String): String {
+        val parts = domain.removePrefix("www.").split(".")
+        val hasShortPrefix = parts.size > 2 && parts[0].length <= 2 && parts[1].length > 3
+        return parts[if (hasShortPrefix) 1 else 0].replaceFirstChar { it.uppercase() }
     }
 
     fun validateUrl(input: String): String? {
@@ -133,11 +135,13 @@ object WebsiteRepository {
         }
     }
 
-    fun createLaunchIntent(url: String): Intent {
-        return Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-    }
+    private fun createLaunchIntent(url: String): Intent =
+        Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** Opens the app, or the site in a browser; null when the app has no launcher screen. */
+    fun launchIntentFor(context: Context, packageName: String): Intent? =
+        if (isWebsitePackageName(packageName)) createLaunchIntent("https://${extractDomainFromPackageName(packageName)}")
+        else context.packageManager.getLaunchIntentForPackage(packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     val KNOWN_BROWSERS = setOf(
         "com.android.chrome",
@@ -211,10 +215,13 @@ object WebsiteRepository {
         }
     }
 
-    fun redirectBrowserToBlankPage(context: Context) {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("about:blank")).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    /** Blanks the page in [browserPackage]; without the package Android would open the default browser instead. */
+    fun redirectBrowserToBlankPage(context: Context, browserPackage: String?) {
+        val intent = createLaunchIntent("about:blank")
+        try {
+            context.startActivity(Intent(intent).setPackage(browserPackage))
+        } catch (_: Exception) {
+            try { context.startActivity(intent) } catch (_: Exception) { }
         }
-        context.startActivity(intent)
     }
 }

@@ -1,5 +1,6 @@
 package com.etrisad.zenith
 
+import com.etrisad.zenith.ui.theme.isDark
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
@@ -10,8 +11,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModelProvider
 import com.etrisad.zenith.crash.SafeMode
 import com.etrisad.zenith.i18n.AppLocaleSync
-import com.etrisad.zenith.data.local.database.ZenithDatabase
-import com.etrisad.zenith.data.repository.ShieldRepository
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -29,7 +28,6 @@ import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
@@ -102,12 +100,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            val darkTheme = when (appearance.themeConfig) {
-                com.etrisad.zenith.data.preferences.ThemeConfig.FOLLOW_SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
-                com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                else -> androidx.compose.foundation.isSystemInDarkTheme()
-            }
+            val darkTheme = appearance.themeConfig.isDark()
 
             ZenithTheme(
                 darkTheme = darkTheme,

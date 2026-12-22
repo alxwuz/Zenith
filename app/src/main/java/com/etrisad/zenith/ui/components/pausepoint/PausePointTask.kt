@@ -147,13 +147,6 @@ enum class MathOperator(val symbol: String, val displaySymbol: String) {
     MULTIPLY("*", "×"),
     DIVIDE(":", "÷");
 
-    fun apply(a: Int, b: Int): Int = when (this) {
-        ADD -> a + b
-        SUBTRACT -> a - b
-        MULTIPLY -> a * b
-        DIVIDE -> if (b != 0) a / b else 0
-    }
-
     companion object {
         fun fromSymbol(raw: String?): MathOperator {
             if (raw.isNullOrBlank()) return ADD
@@ -224,7 +217,7 @@ object PausePointDefaults {
         PausePointVariant(maxOperand = 12, mathOperator = ":")
     )
     val countingVariants = listOf(PausePointVariant(target = 15))
-    val typingVariants = PausePointTask.sentencePool.map { PausePointVariant(text = it) }
+    val typingVariants get() = PausePointTask.sentencePool.map { PausePointVariant(text = it) }
 
     fun variantsFor(type: PausePointTaskType): List<PausePointVariant> = when (type) {
         PausePointTaskType.WAITING -> waitingVariants
@@ -303,15 +296,7 @@ object PausePointEngine {
         nfcAvailable: Boolean = true
     ): PausePointTask {
         val filteredTypes = enabledTypes
-            .filter { type ->
-                when (type) {
-                    PausePointTaskType.QR_SCAN -> hasUsableQrCodes(qrCodes) && cameraGranted
-                    PausePointTaskType.NFC_SCAN -> hasUsableNfcTags(nfcTagIds) && nfcAvailable
-                    PausePointTaskType.CHOOSE_APP -> goalPackageNames.isNotEmpty()
-                    else -> true
-                }
-            }
-            .toList()
+            .filter { isTypeAvailable(it, qrCodes, nfcTagIds, goalPackageNames, cameraGranted, nfcAvailable) }
         if (filteredTypes.isEmpty()) return PausePointTask.Waiting()
 
         val selectedType = filteredTypes.random()

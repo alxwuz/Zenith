@@ -2,7 +2,6 @@ package com.etrisad.zenith.ui.components.overlay
 
 import android.content.Context
 import android.graphics.PixelFormat
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -25,14 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.*
-import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.etrisad.zenith.data.preferences.FontOption
-import com.etrisad.zenith.ui.theme.GSFlexSettings
+import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.theme.ZenithTheme
-import java.util.Locale
 
 class UsageGlimpseOverlayManager(private val context: Context) {
 
@@ -40,7 +34,7 @@ class UsageGlimpseOverlayManager(private val context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var overlayView: ComposeView? = null
-    private var lifecycleOwner: MyLifecycleOwner? = null
+    private var lifecycleOwner: OverlayLifecycleOwner? = null
     private var viewModelStore: ViewModelStore? = null
     private var hidingRequested: MutableState<Boolean>? = null
 
@@ -49,17 +43,13 @@ class UsageGlimpseOverlayManager(private val context: Context) {
 
     fun show(
         usageTodayMillis: Long,
-        isDark: Boolean,
-        fontOption: FontOption = FontOption.SYSTEM,
-        dynamicColor: Boolean = true,
-        expressiveColors: Boolean = false,
-        gsFlexSettings: GSFlexSettings = GSFlexSettings(),
+        prefs: UserPreferences,
         progressFraction: Float = 1f
     ) {
         if (isShowing) return
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post {
-                show(usageTodayMillis, isDark, fontOption, dynamicColor, expressiveColors, gsFlexSettings, progressFraction)
+                show(usageTodayMillis, prefs, progressFraction)
             }
             return
         }
@@ -67,7 +57,7 @@ class UsageGlimpseOverlayManager(private val context: Context) {
         val vStore = ViewModelStore()
         viewModelStore = vStore
 
-        val lOwner = MyLifecycleOwner()
+        val lOwner = OverlayLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -84,13 +74,7 @@ class UsageGlimpseOverlayManager(private val context: Context) {
             setViewTreeSavedStateRegistryOwner(lOwner)
 
             setContent {
-                ZenithTheme(
-                    darkTheme = isDark,
-                    fontOption = fontOption,
-                    dynamicColor = dynamicColor,
-                    expressiveColors = expressiveColors,
-                    gsFlexSettings = gsFlexSettings
-                ) {
+                ZenithTheme(prefs) {
                     UsageGlimpseHUD(
                         formattedTime = formattedTime,
                         progressFraction = progressFraction,
@@ -179,22 +163,6 @@ class UsageGlimpseOverlayManager(private val context: Context) {
             "${minutes}m"
         }
     }
-
-    private class MyLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
-        private val lifecycleRegistry = LifecycleRegistry(this)
-        private val savedStateRegistryController = SavedStateRegistryController.create(this)
-
-        override val lifecycle: Lifecycle = lifecycleRegistry
-        override val savedStateRegistry: SavedStateRegistry = savedStateRegistryController.savedStateRegistry
-
-        fun handleLifecycleEvent(event: Lifecycle.Event) {
-            lifecycleRegistry.handleLifecycleEvent(event)
-        }
-
-        fun performRestore(savedState: Bundle?) {
-            savedStateRegistryController.performRestore(savedState)
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -215,7 +183,7 @@ fun UsageGlimpseHUD(
     val scaleState = animateFloatAsState(
         targetValue = if (showState.value) 1f else 0f,
         animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.glimpsescale),
+        label = "glimpsescale",
         finishedListener = {
             if (!showState.value) onHidden()
         }

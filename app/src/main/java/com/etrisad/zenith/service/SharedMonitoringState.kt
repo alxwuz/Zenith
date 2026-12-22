@@ -67,7 +67,6 @@ object SharedMonitoringState {
     @Volatile var isPomodoroRelaxedMode = false
     @Volatile var isPomodoroBreakActive = false
     @Volatile var isPomodoroPaused = false
-    @Volatile var pomodoroPauseTimestamp: Long = 0L
     @Volatile var pomodoroAllowedPackages = emptySet<String>()
     @Volatile var pomodoroBlockAllowedApps = true
     @Volatile var pomodoroNextBreakAllowedTimestamp: Long = 0L

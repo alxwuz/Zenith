@@ -1,12 +1,12 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.ui.components.overlay.OverlayLifecycleOwner
 import android.content.Context
 import android.graphics.PixelFormat
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -20,9 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.*
-import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.etrisad.zenith.ui.components.overlay.BedtimeOverlayContent
 import com.etrisad.zenith.ui.components.overlay.PomodoroAfterType
@@ -33,7 +30,6 @@ import com.etrisad.zenith.ui.components.overlay.ScheduleOverlayContent
 import com.etrisad.zenith.ui.components.overlay.WindDownOverlayContent
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.ui.theme.GSFlexSettings
 import com.etrisad.zenith.ui.theme.ZenithTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +37,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class InterceptOverlayManager(
@@ -53,7 +48,6 @@ class InterceptOverlayManager(
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val mainHandler = Handler(Looper.getMainLooper())
     private val managerScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
-    private var overlayUsageState: androidx.compose.runtime.MutableState<Pair<Long, Long>>? = null
     private val sharedPrefs = MutableStateFlow<com.etrisad.zenith.data.preferences.UserPreferences?>(null)
     private var recreateOverlay: (() -> Unit)? = null
     private var overlayWindowParams: WindowManager.LayoutParams? = null
@@ -73,7 +67,7 @@ class InterceptOverlayManager(
         @Volatile
         var isShowing = false
         private var overlayView: ComposeView? = null
-        private var lifecycleOwner: MyLifecycleOwner? = null
+        private var lifecycleOwner: OverlayLifecycleOwner? = null
         private var viewModelStore: ViewModelStore? = null
         @Volatile
         var currentPackage: String? = null
@@ -154,21 +148,6 @@ class InterceptOverlayManager(
         }
     }
 
-    private fun updateOverlayContent(
-        packageName: String,
-        appName: String,
-        shield: com.etrisad.zenith.data.local.entity.ShieldEntity?,
-        totalUsageToday: Long,
-        totalGlobalUsageToday: Long,
-        delayDurationSeconds: Int = 0,
-        forcedTaskType: PausePointTaskType? = null,
-        onAllowUse: (Int, Boolean) -> Unit,
-        onCloseApp: () -> Unit,
-        onGoalDismiss: () -> Unit
-    ) {
-        overlayUsageState?.value = Pair(totalUsageToday, totalGlobalUsageToday)
-    }
-
     fun showOverlay(
         packageName: String,
         appName: String,
@@ -184,8 +163,9 @@ class InterceptOverlayManager(
         synchronized(this) {
             cancelPendingLauncherHide()
             if (isShowing && currentPackage == packageName) return
-            if (isShowing && isScheduleOverlayShowing) return
-            
+            // An app opened during a rest break is checked again once the break is over.
+            if (isShowing && (isScheduleOverlayShowing || currentPackage == EYE_CARE_TAG)) return
+
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
                     showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
@@ -193,15 +173,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (overlayView != null) {
-                OverlayLogBuffer.d("OverlayMgr", "updateOverlayContent: $packageName")
-                updateOverlayContent(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
-                ShieldLatencyTracker.onShown(packageName, shield?.type?.name)
-                isShowing = true
-                isScheduleOverlayShowing = false
-                currentPackage = packageName
-                return
-            }
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false, force = true)
 
             isShowing = true
             isScheduleOverlayShowing = false
@@ -214,13 +186,10 @@ class InterceptOverlayManager(
             showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
         }
 
-        val usageState = androidx.compose.runtime.mutableStateOf(Pair(totalUsageToday, totalGlobalUsageToday))
-        overlayUsageState = usageState
-
         val vStore = ViewModelStore()
         viewModelStore = vStore
         
-        val lOwner = MyLifecycleOwner()
+        val lOwner = OverlayLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -234,27 +203,14 @@ class InterceptOverlayManager(
             
             setContent {
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
-                val darkTheme = when (userPrefs?.themeConfig) {
-                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                    else -> androidx.compose.foundation.isSystemInDarkTheme()
-                }
-
-                ZenithTheme(
-                    darkTheme = darkTheme,
-                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
-                ) {
-                    val (usage, globalUsage) = usageState.value
+                ZenithTheme(userPrefs) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         InterceptOverlayContent(
                             packageName = packageName,
                             appName = appName,
                             shield = shield,
-                            totalUsageToday = usage,
-                            totalGlobalUsageToday = globalUsage,
+                            totalUsageToday = totalUsageToday,
+                            totalGlobalUsageToday = totalGlobalUsageToday,
                             delayDurationSeconds = delayDurationSeconds,
                             onAllowUse = { minutes, isEmergency ->
                                 onAllowUse(minutes, isEmergency)
@@ -309,13 +265,10 @@ class InterceptOverlayManager(
             showScheduleOverlay(packageName, appName, schedule, totalGlobalUsageToday, onAllowUse, onCloseApp)
         }
 
-        val usageState = androidx.compose.runtime.mutableStateOf(Pair(0L, totalGlobalUsageToday))
-        overlayUsageState = usageState
-
         val vStore = ViewModelStore()
         viewModelStore = vStore
         
-        val lOwner = MyLifecycleOwner()
+        val lOwner = OverlayLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -329,26 +282,13 @@ class InterceptOverlayManager(
 
             setContent {
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
-                val darkTheme = when (userPrefs?.themeConfig) {
-                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                    else -> androidx.compose.foundation.isSystemInDarkTheme()
-                }
-
-                ZenithTheme(
-                    darkTheme = darkTheme,
-                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
-                ) {
-                    val (_, globalUsage) = usageState.value
+                ZenithTheme(userPrefs) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         ScheduleOverlayContent(
                             packageName = packageName,
                             appName = appName,
                             schedule = schedule,
-                            totalGlobalUsageToday = globalUsage,
+                            totalGlobalUsageToday = totalGlobalUsageToday,
                             onAllowUse = { minutes, isEmergency ->
                                 onAllowUse(minutes, isEmergency)
                                 hideOverlay()
@@ -394,7 +334,7 @@ class InterceptOverlayManager(
         val vStore = ViewModelStore()
         viewModelStore = vStore
         
-        val lOwner = MyLifecycleOwner()
+        val lOwner = OverlayLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -402,19 +342,7 @@ class InterceptOverlayManager(
         val composeView = ComposeView(context).apply {
             setContent {
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
-                val darkTheme = when (userPrefs?.themeConfig) {
-                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                    else -> androidx.compose.foundation.isSystemInDarkTheme()
-                }
-
-                ZenithTheme(
-                    darkTheme = darkTheme,
-                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
-                ) {
+                ZenithTheme(userPrefs) {
                     val prefs = userPrefs
                     if (prefs != null) {
                         Box(modifier = Modifier.fillMaxSize()) {
@@ -463,7 +391,7 @@ class InterceptOverlayManager(
         val vStore = ViewModelStore()
         viewModelStore = vStore
 
-        val lOwner = MyLifecycleOwner()
+        val lOwner = OverlayLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -473,22 +401,10 @@ class InterceptOverlayManager(
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
                 val prefs = userPrefs
 
-                val darkTheme = when (prefs?.themeConfig) {
-                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                    else -> androidx.compose.foundation.isSystemInDarkTheme()
-                }
-
                 val isLandscape = context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
                 if (prefs != null) {
-                    com.etrisad.zenith.ui.theme.ZenithTheme(
-                        darkTheme = darkTheme,
-                        fontOption = prefs.fontOption,
-                        dynamicColor = prefs.dynamicColor,
-                        expressiveColors = prefs.expressiveColors,
-                        gsFlexSettings = prefs.gsFlexSettings
-                    ) {
+                    ZenithTheme(prefs) {
                         EyeCareOverlayContent(
                             restSeconds = durationSeconds,
                             onRestComplete = { hideOverlay(force = true) },
@@ -533,7 +449,7 @@ class InterceptOverlayManager(
         val vStore = ViewModelStore()
         viewModelStore = vStore
         
-        val lOwner = MyLifecycleOwner()
+        val lOwner = OverlayLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -541,19 +457,7 @@ class InterceptOverlayManager(
         val composeView = ComposeView(context).apply {
             setContent {
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
-                val darkTheme = when (userPrefs?.themeConfig) {
-                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                    else -> androidx.compose.foundation.isSystemInDarkTheme()
-                }
-
-                ZenithTheme(
-                    darkTheme = darkTheme,
-                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
-                ) {
+                ZenithTheme(userPrefs) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         WindDownOverlayContent(
                             packageName = packageName,
@@ -579,7 +483,7 @@ class InterceptOverlayManager(
     private var lastOverlayError: String? = null
     private var lastOverlayErrorTime = 0L
 
-    private fun setupAndAddView(composeView: ComposeView, lOwner: MyLifecycleOwner) {
+    private fun setupAndAddView(composeView: ComposeView, lOwner: OverlayLifecycleOwner) {
         val vStore = viewModelStore ?: return
 
         @Suppress("DEPRECATION")
@@ -630,11 +534,11 @@ class InterceptOverlayManager(
                                 savedPkg = currentPackage
                                 savedRecreate = if (isShowing) recreateOverlay else null
                                 isShowing = false
+                                isScheduleOverlayShowing = false
                                 currentPackage = null
                                 overlayView = null
                                 lifecycleOwner = null
                                 viewModelStore = null
-                                overlayUsageState = null
                             } else {
                                 savedPkg = null
                                 savedRecreate = null
@@ -678,6 +582,7 @@ class InterceptOverlayManager(
             }
             synchronized(this) {
                 isShowing = false
+                isScheduleOverlayShowing = false
                 currentPackage = null
                 overlayView = null
             }
@@ -810,7 +715,7 @@ class InterceptOverlayManager(
      */
     fun hideOverlay(animated: Boolean = true, recordCooldown: Boolean = true, force: Boolean = false) {
         val viewToRemove: ComposeView?
-        val lOwnerToDestroy: MyLifecycleOwner?
+        val lOwnerToDestroy: OverlayLifecycleOwner?
         val vStoreToClear: ViewModelStore?
 
         synchronized(this) {
@@ -845,7 +750,6 @@ class InterceptOverlayManager(
             overlayView = null
             lifecycleOwner = null
             viewModelStore = null
-            overlayUsageState = null
             recreateOverlay = null
         }
 
@@ -864,7 +768,7 @@ class InterceptOverlayManager(
     }
     private fun animateOutAndRemove(
         view: ComposeView,
-        lOwner: MyLifecycleOwner?,
+        lOwner: OverlayLifecycleOwner?,
         vStore: ViewModelStore?
     ) {
         try {
@@ -891,7 +795,7 @@ class InterceptOverlayManager(
 
     private fun removeOverlayViewImmediate(
         view: ComposeView,
-        lOwner: MyLifecycleOwner?,
+        lOwner: OverlayLifecycleOwner?,
         vStore: ViewModelStore?
     ) {
         try {
@@ -1048,7 +952,7 @@ class InterceptOverlayManager(
         val vStore = ViewModelStore()
         viewModelStore = vStore
 
-        val lOwner = MyLifecycleOwner()
+        val lOwner = OverlayLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -1056,19 +960,7 @@ class InterceptOverlayManager(
         val composeView = ComposeView(context).apply {
             setContent {
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
-                val darkTheme = when (userPrefs?.themeConfig) {
-                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                    else -> androidx.compose.foundation.isSystemInDarkTheme()
-                }
-
-                ZenithTheme(
-                    darkTheme = darkTheme,
-                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
-                ) {
+                ZenithTheme(userPrefs) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         PomodoroPuzzleContent(
                             userPreferences = userPrefs,
@@ -1108,22 +1000,6 @@ class InterceptOverlayManager(
         managerScope.cancel()
         synchronized(this) {
             if (activeInstance === this) activeInstance = null
-        }
-    }
-
-    private class MyLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
-        private val lifecycleRegistry = LifecycleRegistry(this)
-        private val savedStateRegistryController = SavedStateRegistryController.create(this)
-
-        override val lifecycle: Lifecycle = lifecycleRegistry
-        override val savedStateRegistry: SavedStateRegistry = savedStateRegistryController.savedStateRegistry
-
-        fun handleLifecycleEvent(event: Lifecycle.Event) {
-            lifecycleRegistry.handleLifecycleEvent(event)
-        }
-
-        fun performRestore(savedState: Bundle?) {
-            savedStateRegistryController.performRestore(savedState)
         }
     }
 }

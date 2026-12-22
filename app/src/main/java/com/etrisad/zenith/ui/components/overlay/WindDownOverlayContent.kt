@@ -61,6 +61,16 @@ fun WindDownOverlayContent(
     var showContent by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    // The first choice wins: not a second tap, and not the countdown after a tap.
+    fun close(then: () -> Unit) {
+        if (!showContent) return
+        showContent = false
+        scope.launch {
+            delay(300)
+            then()
+        }
+    }
+
     val delayDurationSeconds = 30
     val delayProgressAnimatable = remember { Animatable(0f) }
     var isDelaying by remember { mutableStateOf(!sessionUsed) }
@@ -77,9 +87,7 @@ fun WindDownOverlayContent(
                 if (p >= 1f) break
                 delay(16)
             }
-            showContent = false
-            delay(300)
-            onCloseApp()
+            close(onCloseApp)
         } else {
             autoKickProgress.snapTo(0f)
         }
@@ -126,9 +134,7 @@ fun WindDownOverlayContent(
                 if (p >= 1f) break
                 delay(16)
             }
-            showContent = false
-            delay(300)
-            onCloseApp()
+            close(onCloseApp)
         }
     }
 
@@ -152,13 +158,7 @@ fun WindDownOverlayContent(
         maxWidthLandscape = 720.dp,
         showBedtimePill = true,
         userPreferences = userPreferences,
-        onCloseApp = {
-            scope.launch {
-                showContent = false
-                delay(300)
-                onCloseApp()
-            }
-        }
+        onCloseApp = { close(onCloseApp) }
     ) { _ ->
         if (isLandscape) {
             LandscapeWindDownLayout(
@@ -171,20 +171,8 @@ fun WindDownOverlayContent(
                 delayDurationSeconds = delayDurationSeconds,
                 autoKickProgress = autoKickProgress.value,
                 userPrefs = userPreferences,
-                onAllowUse = { minutes ->
-                    scope.launch {
-                        showContent = false
-                        delay(300)
-                        onAllowUse(minutes)
-                    }
-                },
-                onCloseApp = {
-                    scope.launch {
-                        showContent = false
-                        delay(300)
-                        onCloseApp()
-                    }
-                },
+                onAllowUse = { minutes -> close { onAllowUse(minutes) } },
+                onCloseApp = { close(onCloseApp) },
                 isWebsite = isWebsite,
                 packageName = packageName
             )
@@ -199,20 +187,8 @@ fun WindDownOverlayContent(
                 delayDurationSeconds = delayDurationSeconds,
                 autoKickProgress = autoKickProgress.value,
                 userPrefs = userPreferences,
-                onAllowUse = { minutes ->
-                    scope.launch {
-                        showContent = false
-                        delay(300)
-                        onAllowUse(minutes)
-                    }
-                },
-                onCloseApp = {
-                    scope.launch {
-                        showContent = false
-                        delay(300)
-                        onCloseApp()
-                    }
-                },
+                onAllowUse = { minutes -> close { onAllowUse(minutes) } },
+                onCloseApp = { close(onCloseApp) },
                 isWebsite = isWebsite,
                 packageName = packageName
             )

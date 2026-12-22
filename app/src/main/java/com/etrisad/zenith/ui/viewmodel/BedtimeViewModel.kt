@@ -1,10 +1,7 @@
 package com.etrisad.zenith.ui.viewmodel
 
-import android.app.usage.UsageEvents
-import android.app.usage.UsageStatsManager
+import com.etrisad.zenith.util.appLabel
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.etrisad.zenith.data.preferences.UserPreferences
@@ -16,16 +13,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
-import java.time.Instant
-import java.time.ZoneId
 import java.util.Calendar
 import java.util.Locale
 
@@ -62,12 +57,12 @@ class BedtimeViewModel(
 
     init {
         refreshStreak()
-        loadHourlyUsage()
-        loadBedtimeHistory()
         viewModelScope.launch {
-            userPreferences
-                .debounce(2000)
-                .collectLatest {
+            // Only the bedtime itself: loading saves the time of the last sync, which changes the settings again.
+            userPreferencesRepository.userPreferencesFlow
+                .map { it.bedtimeStartTime to it.bedtimeEndTime }
+                .distinctUntilChanged()
+                .collect {
                     loadHourlyUsage()
                     loadBedtimeHistory()
                 }
@@ -86,7 +81,7 @@ class BedtimeViewModel(
                 syncManager.syncUsageData()
             } catch (_: Exception) {}
 
-            val prefs = userPreferences.value
+            val prefs = userPreferencesRepository.userPreferencesFlow.first()
             val now = System.currentTimeMillis()
             
             val (launcherApps, launcherPackage) = getLauncherInfo()
@@ -160,23 +155,7 @@ class BedtimeViewModel(
                             if (entity.usageTimeMillis <= 0) return@mapNotNull null
 
                             val pkg = entity.packageName
-                            val cached = appInfoCache[pkg]
-                            if (cached != null) {
-                                AppUsageInfo(pkg, cached, entity.usageTimeMillis)
-                            } else {
-                                try {
-                                    val appInfo = pm.getApplicationInfo(pkg, 0)
-                                    val label = pm.getApplicationLabel(appInfo).toString()
-                                    appInfoCache[pkg] = label
-                                    AppUsageInfo(pkg, label, entity.usageTimeMillis)
-                                } catch (e: Exception) {
-                                    val label = if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(pkg)) {
-                                        val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(pkg)
-                                        com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
-                                    } else pkg
-                                    AppUsageInfo(pkg, label, entity.usageTimeMillis)
-                                }
-                            }
+                            AppUsageInfo(pkg, appInfoCache.getOrPut(pkg) { context.appLabel(pkg) }, entity.usageTimeMillis)
                         }.sortedByDescending { it.totalTimeVisible }
                 }
 
@@ -223,7 +202,7 @@ class BedtimeViewModel(
 
     fun loadBedtimeHistory() {
         viewModelScope.launch {
-            val prefs = userPreferences.value
+            val prefs = userPreferencesRepository.userPreferencesFlow.first()
             val startH = try { prefs.bedtimeStartTime.split(":")[0].toInt() } catch(_: Exception) { 22 }
             val endH = try { prefs.bedtimeEndTime.split(":")[0].toInt() } catch(_: Exception) { 7 }
             val endM = try { prefs.bedtimeEndTime.split(":")[1].toInt() } catch(_: Exception) { 0 }

@@ -1,7 +1,5 @@
 package com.etrisad.zenith.ui.viewmodel
 
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -11,6 +9,8 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.PomodoroNotificationHelper
 import com.etrisad.zenith.service.PomodoroRunner
+import com.etrisad.zenith.service.ModeStatus
+import com.etrisad.zenith.service.pomodoroNow
 import com.etrisad.zenith.service.SharedMonitoringState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +48,6 @@ data class PomodoroUiState(
     val aodEnabled: Boolean = false,
     val presetsJson: String = "{}",
     val installedApps: List<AppInfo> = emptyList(),
-    val searchQuery: String = "",
     val isLoadingApps: Boolean = false,
     val remainingBreakMillis: Long = 0L,
     val remainingSessionMillis: Long = 0L
@@ -78,10 +77,11 @@ class PomodoroViewModel(
     init {
         viewModelScope.launch {
             userPreferencesRepository.userPreferencesFlow.collect { prefs ->
-                val now = System.currentTimeMillis()
-                val isActive = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
-                val isBreak = isActive && prefs.pomodoroBreakEndTimestamp > now
-                val isPaused = isActive && SharedMonitoringState.isPomodoroPaused
+                ModeStatus.updatePomodoro(prefs)
+                val now = prefs.pomodoroNow()
+                val isActive = SharedMonitoringState.isPomodoroActive
+                val isBreak = SharedMonitoringState.isPomodoroBreakActive
+                val isPaused = SharedMonitoringState.isPomodoroPaused
                 _uiState.update {
                     it.copy(
                         isSessionActive = isActive,
@@ -102,16 +102,10 @@ class PomodoroViewModel(
                         relaxedMode = prefs.pomodoroRelaxedMode,
                         aodEnabled = prefs.pomodoroAod,
                         presetsJson = prefs.pomodoroPresets,
-                        remainingBreakMillis = if (isPaused) it.remainingBreakMillis else (prefs.pomodoroBreakEndTimestamp - now).coerceAtLeast(0L),
-                        remainingSessionMillis = if (isPaused) it.remainingSessionMillis else (prefs.pomodoroSessionEndTimestamp - now).coerceAtLeast(0L)
+                        remainingBreakMillis = (prefs.pomodoroBreakEndTimestamp - now).coerceAtLeast(0L),
+                        remainingSessionMillis = (prefs.pomodoroSessionEndTimestamp - now).coerceAtLeast(0L)
                     )
                 }
-                SharedMonitoringState.isPomodoroActive = isActive
-                SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused && !prefs.pomodoroRelaxedMode
-                SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
-                SharedMonitoringState.isPomodoroBreakActive = isBreak
-                SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
-                SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
                 if (!installedAppsLoaded) {
                     installedAppsLoaded = true
                     loadInstalledApps()
@@ -138,35 +132,25 @@ class PomodoroViewModel(
         timerJob = viewModelScope.launch {
             while (true) {
                 kotlinx.coroutines.delay(1000)
-                if (SharedMonitoringState.isPomodoroPaused &&
-                    System.currentTimeMillis() - SharedMonitoringState.pomodoroPauseTimestamp > 30 * 60 * 1000L
-                ) {
-                    endSession()
-                    timerJob = null
-                    return@launch
-                }
-                val now = System.currentTimeMillis()
                 val state = _uiState.value
+                if (state.isPaused) continue // nothing moves until the run is resumed, which changes the saved times
+                val now = System.currentTimeMillis()
                 val isActive = state.sessionEndTimestamp > now
                 val isBreak = isActive && state.breakEndTimestamp > now
-                val isPaused = isActive && SharedMonitoringState.isPomodoroPaused
                 val wasActive = state.isSessionActive
-                val prevFocusRemaining = state.remainingSessionMillis
-                val newFocusRemaining = if (isPaused) prevFocusRemaining else (state.sessionEndTimestamp - now).coerceAtLeast(0L)
                 _uiState.update {
                     it.copy(
-                        remainingBreakMillis = if (isPaused) it.remainingBreakMillis else (state.breakEndTimestamp - now).coerceAtLeast(0L),
-                        remainingSessionMillis = newFocusRemaining,
+                        remainingBreakMillis = (state.breakEndTimestamp - now).coerceAtLeast(0L),
+                        remainingSessionMillis = (state.sessionEndTimestamp - now).coerceAtLeast(0L),
                         isSessionActive = isActive,
-                        isBreakActive = isBreak,
-                        isPaused = isPaused
+                        isBreakActive = isBreak
                     )
                 }
                 if (wasActive && !isActive && !isBreak) {
                     PomodoroRunner.advance(context)
                     continue
                 }
-                val newBlockingActive = isActive && !isPaused && !state.relaxedMode
+                val newBlockingActive = isActive && !state.relaxedMode
                 val relaxedNow = isActive && state.relaxedMode
                 if (isActive != SharedMonitoringState.isPomodoroActive ||
                     newBlockingActive != SharedMonitoringState.isPomodoroBlockingActive ||
@@ -224,49 +208,11 @@ class PomodoroViewModel(
     }
 
     fun pauseSession() {
-        val state = _uiState.value
-        if (!state.isSessionActive || !state.pauseable || state.isPaused) return
-        val now = System.currentTimeMillis()
-        SharedMonitoringState.isPomodoroPaused = true
-        SharedMonitoringState.pomodoroPauseTimestamp = now
-        SharedMonitoringState.isPomodoroBlockingActive = false
-        _uiState.update { it.copy(isPaused = true) }
-        syncPomodoroNotification(_uiState.value)
+        viewModelScope.launch { PomodoroRunner.pause(context) }
     }
 
     fun resumeSession() {
-        val state = _uiState.value
-        if (!state.isSessionActive || !state.isPaused) return
-        val now = System.currentTimeMillis()
-        val pausedAt = SharedMonitoringState.pomodoroPauseTimestamp
-        val pauseDuration = if (pausedAt > 0L) (now - pausedAt).coerceAtLeast(0L) else 0L
-        val newSessionEnd = state.sessionEndTimestamp + pauseDuration
-        val newBreakEnd = if (state.breakEndTimestamp > 0L) {
-            state.breakEndTimestamp + pauseDuration
-        } else {
-            0L
-        }
-        SharedMonitoringState.isPomodoroPaused = false
-        SharedMonitoringState.pomodoroPauseTimestamp = 0L
-        SharedMonitoringState.isPomodoroBlockingActive = !state.relaxedMode
-        _uiState.update {
-            it.copy(
-                isPaused = false,
-                sessionEndTimestamp = newSessionEnd,
-                breakEndTimestamp = newBreakEnd,
-                remainingSessionMillis = (newSessionEnd - now).coerceAtLeast(0L),
-                remainingBreakMillis = if (newBreakEnd > 0L) {
-                    (newBreakEnd - now).coerceAtLeast(0L)
-                } else {
-                    0L
-                }
-            )
-        }
-        syncPomodoroNotification(_uiState.value)
-        viewModelScope.launch {
-            userPreferencesRepository.setPomodoroSessionEndTimestamp(newSessionEnd)
-            userPreferencesRepository.setPomodoroBreakEndTimestamp(newBreakEnd)
-        }
+        viewModelScope.launch { PomodoroRunner.resume(context) }
     }
 
     fun setPauseable(pauseable: Boolean) {
@@ -317,14 +263,7 @@ class PomodoroViewModel(
             val sessionEnd = System.currentTimeMillis() + (prefs.pomodoroSessionDurationMinutes * 60 * 1000L)
             userPreferencesRepository.setPomodoroStep(session = 1, breakEnd = 0L, sessionEnd = sessionEnd)
             userPreferencesRepository.setPomodoroEnabled(true)
-            SharedMonitoringState.isPomodoroActive = true
-            SharedMonitoringState.isPomodoroBlockingActive = !prefs.pomodoroRelaxedMode
-            SharedMonitoringState.isPomodoroRelaxedMode = prefs.pomodoroRelaxedMode
-            SharedMonitoringState.isPomodoroBreakActive = false
-            SharedMonitoringState.isPomodoroPaused = false
-            SharedMonitoringState.pomodoroPauseTimestamp = 0L
-            SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
-            SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
+            ModeStatus.updatePomodoro(userPreferencesRepository.userPreferencesFlow.first())
             startTimer()
         }
     }
@@ -401,11 +340,6 @@ class PomodoroViewModel(
         }
     }
 
-    fun onSearchQueryChange(query: String) {
-        _uiState.update { it.copy(searchQuery = query) }
-        loadInstalledApps()
-    }
-
     data class PomodoroDayStat(
         val dateMillis: Long,
         val sessions: Int,
@@ -427,87 +361,12 @@ class PomodoroViewModel(
         if (_pomodoroPeriodOffset.value > 0) _pomodoroPeriodOffset.value = _pomodoroPeriodOffset.value - 1
     }
 
-    private fun getPomodoroDateRange(range: StatsRange, offset: Int): Pair<String, String> {
-        val cal = java.util.Calendar.getInstance()
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-        return when (range) {
-            StatsRange.MONTHLY -> {
-                cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
-                cal.add(java.util.Calendar.MONTH, -offset)
-                val start = fmt.format(cal.time)
-                cal.set(java.util.Calendar.DAY_OF_MONTH, cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
-                val end = fmt.format(cal.time)
-                start to end
-            }
-            else -> {
-                cal.set(java.util.Calendar.DAY_OF_YEAR, 1)
-                cal.add(java.util.Calendar.YEAR, -offset)
-                val start = fmt.format(cal.time)
-                cal.set(java.util.Calendar.MONTH, 11)
-                cal.set(java.util.Calendar.DAY_OF_MONTH, 31)
-                val end = fmt.format(cal.time)
-                start to end
-            }
-        }
-    }
+    fun getPomodoroPeriodRangeLabel(range: StatsRange, offset: Int): String = range.label(offset)
 
-    fun getPomodoroPeriodLabel(range: StatsRange, offset: Int): String {
-        val cal = java.util.Calendar.getInstance()
-        return when (range) {
-            StatsRange.MONTHLY -> {
-                cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
-                cal.add(java.util.Calendar.MONTH, -offset)
-                val fmt = java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault())
-                if (offset == 0) AppStringsHolder.current.t(StringKey.Text.thisMonth) else fmt.format(cal.time)
-            }
-            else -> {
-                cal.set(java.util.Calendar.DAY_OF_YEAR, 1)
-                cal.add(java.util.Calendar.YEAR, -offset)
-                val fmt = java.text.SimpleDateFormat("yyyy", java.util.Locale.getDefault())
-                fmt.format(cal.time)
-            }
-        }
-    }
-
-    fun getPomodoroPeriodRangeLabel(range: StatsRange, offset: Int): String {
-        val (startStr, endStr) = getPomodoroDateRange(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-        val start = try { parser.parse(startStr)?.time ?: 0L } catch (_: Exception) { 0L }
-        val end = try { parser.parse(endStr)?.time ?: 0L } catch (_: Exception) { 0L }
-        if (start == 0L || end == 0L) return getPomodoroPeriodLabel(range, offset)
-        return com.etrisad.zenith.util.DateTimeUtils.formatDateRange(start, end)
-    }
-
-    fun getPomodoroPeriodDayMillis(range: StatsRange, offset: Int): List<Long> {
-        val (startStr, endStr) = getPomodoroDateRange(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-        val startDate = try { parser.parse(startStr) } catch (_: Exception) { null } ?: return emptyList()
-        val endDate = try { parser.parse(endStr) } catch (_: Exception) { null } ?: return emptyList()
-        if (endDate.before(startDate)) return emptyList()
-        val cal = java.util.Calendar.getInstance().apply {
-            time = startDate
-            set(java.util.Calendar.HOUR_OF_DAY, 0)
-            set(java.util.Calendar.MINUTE, 0)
-            set(java.util.Calendar.SECOND, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
-        }
-        val endCal = java.util.Calendar.getInstance().apply {
-            time = endDate
-            set(java.util.Calendar.HOUR_OF_DAY, 0)
-            set(java.util.Calendar.MINUTE, 0)
-            set(java.util.Calendar.SECOND, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
-        }
-        return buildList {
-            while (!cal.time.after(endCal.time)) {
-                add(cal.timeInMillis)
-                cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
-            }
-        }
-    }
+    fun getPomodoroPeriodDayMillis(range: StatsRange, offset: Int): List<Long> = range.dayMillis(offset)
 
     fun getPomodoroDailyStats(range: StatsRange, offset: Int): kotlinx.coroutines.flow.Flow<List<PomodoroDayStat>> {
-        val (startStr, endStr) = getPomodoroDateRange(range, offset)
+        val (startStr, endStr) = range.dateKeys(offset)
         val keyFmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ENGLISH)
         val dayKeys = getPomodoroPeriodDayMillis(range, offset).associateBy { keyFmt.format(java.util.Date(it)) }
         return shieldRepository.getPomodoroSessionsBetween(startStr, endStr).map { sessions ->
@@ -524,7 +383,7 @@ class PomodoroViewModel(
     }
 
     fun getPomodoroPeriodTotal(range: StatsRange, offset: Int): kotlinx.coroutines.flow.Flow<Long> {
-        val (startStr, endStr) = getPomodoroDateRange(range, offset)
+        val (startStr, endStr) = range.dateKeys(offset)
         return shieldRepository.getPomodoroSessionsBetween(startStr, endStr).map { sessions ->
             sessions.sumOf { it.focusMillis }
         }
@@ -534,7 +393,6 @@ class PomodoroViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingApps = true) }
             try {
-                val query = _uiState.value.searchQuery
                 val apps = withContext(Dispatchers.IO) {
                     val pm = context.packageManager
                     val installedApps = try {
@@ -565,9 +423,6 @@ class PomodoroViewModel(
                             )
                         }
                         .sortedBy { it.appName.lowercase() }
-                        .filter {
-                            query.isBlank() || it.appName.contains(query, ignoreCase = true) || it.packageName.contains(query, ignoreCase = true)
-                        }
                 }
                 _uiState.update { it.copy(installedApps = apps, isLoadingApps = false) }
             } catch (e: Exception) {

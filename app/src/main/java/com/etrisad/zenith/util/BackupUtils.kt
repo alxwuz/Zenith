@@ -251,11 +251,11 @@ object BackupUtils {
                 var otherU = 0L
 
                 if (hasDb) {
+                    val tempDbFile = File(context.cacheDir, "temp_restore.db")
+                    val tempWalFile = File(context.cacheDir, "temp_restore.db-wal")
+                    val tempShmFile = File(context.cacheDir, "temp_restore.db-shm")
+                    var db: android.database.sqlite.SQLiteDatabase? = null
                     try {
-                        val tempDbFile = File(context.cacheDir, "temp_restore.db")
-                        val tempWalFile = File(context.cacheDir, "temp_restore.db-wal")
-                        val tempShmFile = File(context.cacheDir, "temp_restore.db-shm")
-
                         context.contentResolver.openInputStream(uri)?.use { input ->
                             ZipInputStream(input).use { zipIn ->
                                 var entry = zipIn.nextEntry
@@ -278,7 +278,7 @@ object BackupUtils {
                         }
 
                         if (tempDbFile.exists() && tempDbFile.length() > 0) {
-                            val db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                            db = android.database.sqlite.SQLiteDatabase.openDatabase(
                                 tempDbFile.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
                             )
 
@@ -382,14 +382,14 @@ object BackupUtils {
                                     }
                                 }
                             } catch (_: Exception) {}
-
-                            db.close()
                         }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    } finally {
+                        db?.close()
                         tempDbFile.delete()
                         tempWalFile.delete()
                         tempShmFile.delete()
-                    } catch (e: Exception) {
-                        e.printStackTrace()
                     }
                 }
 

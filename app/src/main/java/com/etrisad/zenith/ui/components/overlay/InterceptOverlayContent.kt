@@ -4,7 +4,6 @@ import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.compose.animation.*
@@ -15,7 +14,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.SwapHoriz
@@ -34,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -324,10 +323,7 @@ fun InterceptOverlayContent(
                         onTaskCompleted = { pauseTaskCompleted = true },
                         onOpenApp = { goalPkg ->
                             try {
-                                val intent = context.packageManager.getLaunchIntentForPackage(goalPkg)
-                                if (intent != null) {
-                                    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                }
+                                WebsiteRepository.launchIntentFor(context, goalPkg)?.let { context.startActivity(it) }
                             } catch (_: Exception) {}
                             closeOverlay()
                         },
@@ -564,10 +560,7 @@ fun ScheduleOverlayContent(
                         onTaskCompleted = { pauseTaskCompleted = true },
                         onOpenApp = { goalPkg ->
                             try {
-                                val intent = context.packageManager.getLaunchIntentForPackage(goalPkg)
-                                if (intent != null) {
-                                    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                }
+                                WebsiteRepository.launchIntentFor(context, goalPkg)?.let { context.startActivity(it) }
                             } catch (_: Exception) {}
                             closeOverlay()
                         },

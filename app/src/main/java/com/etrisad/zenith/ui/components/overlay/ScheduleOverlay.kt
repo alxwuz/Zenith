@@ -106,30 +106,15 @@ fun ScheduleOverlaySheetContent(
         val usm = context.getSystemService(android.content.Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
         val dayStartHour = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartHour
         val dayStartMinute = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartMinute
-        var lastOfDay = 0L
-        var cachedOfDay = 0L
         val pollStart = System.currentTimeMillis()
         while (true) {
             if (System.currentTimeMillis() - pollStart > 10 * 60 * 1000L) break
-            val now = System.currentTimeMillis()
-            if (now - lastOfDay > 60000) {
-                cachedOfDay = DateTimeUtils.getDayStartTime(now, dayStartHour, dayStartMinute)
-                lastOfDay = now
-            }
-            val timeSinceMidnight = (now - cachedOfDay).coerceAtLeast(0L)
 
             val detailedUsage = withContext(kotlinx.coroutines.Dispatchers.IO) {
                 com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usm, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute)
             }
 
-            var totalToday = 0L
-            detailedUsage.appUsageMap.entries.forEach { entry ->
-                if (entry.key != context.packageName) {
-                    totalToday += entry.value
-                }
-            }
-
-            value = totalToday.coerceAtMost(timeSinceMidnight)
+            value = app.usageTotals.globalApps(detailedUsage.appUsageMap)
             delay(30000)
         }
     }
@@ -653,7 +638,7 @@ fun LandscapeScheduleLayout(
                 verticalArrangement = Arrangement.Center
             ) {
                 Spacer(modifier = Modifier.weight(1f))
-                if (isGoalLocked) {
+                if (isGoalLocked && !isEmergencyUnlocked) {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalNotCompleted),
                         style = MaterialTheme.typography.titleMedium,

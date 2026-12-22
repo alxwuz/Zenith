@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
+import androidx.compose.foundation.rememberScrollState
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.app.admin.DevicePolicyManager
@@ -144,6 +146,7 @@ fun TamperProtectionSettings(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScrollWithIndicator(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(
                     top = innerPadding.calculateTopPadding() + 16.dp,
@@ -243,8 +246,8 @@ fun TamperProtectionSettings(
                         description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.optionalWhenOn),
                         checked = preferences.tamperLockToLockdown,
                         onCheckedChange = { enabled ->
-                            coroutineScope.launch {
-                                preferencesRepository.setTamperLockToLockdown(enabled)
+                            preferences.unlessLockdown(context, loosens = !enabled) {
+                                coroutineScope.launch { preferencesRepository.setTamperLockToLockdown(enabled) }
                             }
                         },
                         icon = Icons.Outlined.Lock

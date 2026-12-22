@@ -43,12 +43,14 @@ object ModeStatus {
         ).isActive(now)
     }
 
-    fun updatePomodoro(prefs: UserPreferences, nowMillis: Long = System.currentTimeMillis()) {
-        val active = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > nowMillis
+    fun updatePomodoro(prefs: UserPreferences) {
+        val now = prefs.pomodoroNow()
+        val active = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
+        SharedMonitoringState.isPomodoroPaused = active && prefs.pomodoroPausedAt > 0L
         SharedMonitoringState.isPomodoroActive = active
         SharedMonitoringState.isPomodoroBlockingActive = active && !SharedMonitoringState.isPomodoroPaused && !prefs.pomodoroRelaxedMode
         SharedMonitoringState.isPomodoroRelaxedMode = active && prefs.pomodoroRelaxedMode
-        SharedMonitoringState.isPomodoroBreakActive = active && prefs.pomodoroBreakEndTimestamp > nowMillis
+        SharedMonitoringState.isPomodoroBreakActive = active && prefs.pomodoroBreakEndTimestamp > now
         SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
         SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
     }

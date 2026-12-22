@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.profile
 
+import com.etrisad.zenith.util.appLabel
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,9 +16,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 data class LifetimeApp(
     val packageName: String,
@@ -126,25 +124,11 @@ class ProfileViewModel(
             LifetimeApp(pkg, resolveAppName(pkg), total)
         }
         // A website's time is already part of its browser's time.
-        val total = sorted.sumOf { if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(it.key)) 0L else it.value }
-        LifetimeResult(top3, total, totals.size)
+        val apps = sorted.filterNot { com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(it.key) }
+        LifetimeResult(top3, apps.sumOf { it.value }, apps.size)
     }
 
-    private fun resolveAppName(pkg: String): String {
-        appNameCache[pkg]?.let { return it }
-        return try {
-            val pm = appContext.packageManager
-            val info = pm.getApplicationInfo(pkg, 0)
-            val name = pm.getApplicationLabel(info).toString()
-            appNameCache[pkg] = name
-            name
-        } catch (_: Exception) {
-            if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(pkg)) {
-                val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(pkg)
-                com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
-            } else pkg
-        }
-    }
+    private fun resolveAppName(pkg: String): String = appNameCache.getOrPut(pkg) { appContext.appLabel(pkg) }
 
     companion object {
         fun decodeSnapshot(raw: String): Map<String, Long> {

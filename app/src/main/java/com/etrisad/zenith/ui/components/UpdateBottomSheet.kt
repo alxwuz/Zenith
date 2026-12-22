@@ -1,19 +1,19 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.util.openUrl
+import com.etrisad.zenith.ui.theme.isDarkTheme
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -50,8 +49,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun UpdateBottomSheet(
     release: GitHubRelease,
-    useExpressiveColors: Boolean,
-    isDark: Boolean = isSystemInDarkTheme(),
     onDismiss: () -> Unit,
     onUpdate: () -> Unit
 ) {
@@ -94,10 +91,9 @@ fun UpdateBottomSheet(
 
     val currentScheme = MaterialTheme.colorScheme
     
-    val dynamicColorScheme = remember(seedColor, isDark) {
-        seedColor?.let {
-            generateDynamicColorScheme(it, isDark, currentScheme)
-        } ?: currentScheme
+    val isDark = isDarkTheme
+    val dynamicColorScheme = remember(seedColor, currentScheme) {
+        seedColor?.let { createM3ColorSchemeFromSeed(it, isDark) } ?: currentScheme
     }
 
     val hideAndDismiss = {
@@ -122,8 +118,7 @@ fun UpdateBottomSheet(
 
     val content = @Composable {
         val containerColor by animateColorAsState(
-            targetValue = if (useExpressiveColors) MaterialTheme.colorScheme.surfaceContainerHighest
-            else MaterialTheme.colorScheme.surfaceContainerHigh,
+            targetValue = MaterialTheme.colorScheme.surfaceContainerHigh,
             animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
             label = "containerColor"
         )
@@ -153,10 +148,8 @@ fun UpdateBottomSheet(
 @Composable
 fun ChangelogBottomSheet(
     releases: List<GitHubRelease>,
-    useExpressiveColors: Boolean,
-    isDark: Boolean = isSystemInDarkTheme(),
     title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.changelogHistory),
-    subtitle: String = "Updates & Improvements",
+    subtitle: String,
     onDismiss: () -> Unit
 ) {
     val configuration = LocalConfiguration.current
@@ -230,11 +223,7 @@ fun ChangelogBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         items(displayedReleases) { release ->
-                            ChangelogVersionCard(
-                                release = release,
-                                useExpressiveColors = useExpressiveColors,
-                                isDark = isDark
-                            )
+                            ChangelogVersionCard(release)
                         }
 
                         if (displayCount < releases.size) {
@@ -273,9 +262,7 @@ fun ChangelogBottomSheet(
 
 @Composable
 fun ChangelogVersionCard(
-    release: GitHubRelease,
-    useExpressiveColors: Boolean,
-    isDark: Boolean
+    release: GitHubRelease
 ) {
     val context = LocalContext.current
     var seedColor by remember { mutableStateOf<Color?>(null) }
@@ -311,10 +298,9 @@ fun ChangelogVersionCard(
 
     val currentScheme = MaterialTheme.colorScheme
     
-    val dynamicColorScheme = remember(seedColor, isDark) {
-        seedColor?.let {
-            generateDynamicColorScheme(it, isDark, currentScheme)
-        } ?: currentScheme
+    val isDark = isDarkTheme
+    val dynamicColorScheme = remember(seedColor, currentScheme) {
+        seedColor?.let { createM3ColorSchemeFromSeed(it, isDark) } ?: currentScheme
     }
 
     MaterialTheme(colorScheme = dynamicColorScheme) {
@@ -325,8 +311,7 @@ fun ChangelogVersionCard(
             label = "cardColor"
         )
         
-        val targetMarkdownColor = if (useExpressiveColors) MaterialTheme.colorScheme.surfaceContainerHighest
-        else MaterialTheme.colorScheme.surfaceContainerHigh
+        val targetMarkdownColor = MaterialTheme.colorScheme.surfaceContainerHigh
         
         val animatedMarkdownColor by animateColorAsState(
             targetValue = targetMarkdownColor,
@@ -410,10 +395,6 @@ private fun formatReleaseDate(dateString: String?): String {
     }
 }
 
-private fun generateDynamicColorScheme(seed: Color, isDark: Boolean, currentScheme: ColorScheme): ColorScheme {
-    return createM3ColorSchemeFromSeed(seed, isDark)
-}
-
 @Composable
 fun UpdateBottomSheetContent(
     release: GitHubRelease,
@@ -426,7 +407,7 @@ fun UpdateBottomSheetContent(
     LaunchedEffect(Unit) { startAnim = true }
 
     val iconScale by animateFloatAsState(
-        targetValue = 1f,
+        targetValue = if (startAnim) 1f else 0.5f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioHighBouncy,
             stiffness = Spring.StiffnessLow
@@ -985,6 +966,7 @@ fun MarkdownQuoteItem(text: String) {
 @Composable
 fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString {
     val builder = androidx.compose.ui.text.AnnotatedString.Builder()
+    val context = LocalContext.current
     var i = 0
     val colorScheme = MaterialTheme.colorScheme
     val onSurface = colorScheme.onSurface
@@ -1037,13 +1019,15 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                     if (endUrl != -1) {
                         val linkText = text.substring(i + 1, endText)
                         val url = text.substring(endText + 2, endUrl)
-                        builder.pushStyle(androidx.compose.ui.text.SpanStyle(
-                            color = colorScheme.primary,
-                            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-                            fontWeight = FontWeight.Bold
-                        ))
+                        builder.pushLink(androidx.compose.ui.text.LinkAnnotation.Url(
+                            url,
+                            androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
+                                color = colorScheme.primary,
+                                textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                                fontWeight = FontWeight.Bold
+                            ))
+                        ) { context.openUrl(url) }) // no browser must not mean a crash
                         builder.append(linkText)
-                        builder.addStringAnnotation("URL", url, builder.length - linkText.length, builder.length)
                         builder.pop()
                         i = endUrl + 1
                     } else {
@@ -1188,7 +1172,7 @@ internal fun cleanMarkdownBody(body: String?): String {
 
 @Composable
 private fun getBadgeColor(type: String): Color {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isDarkTheme
     return when (type.lowercase()) {
         "critical fix" -> MaterialTheme.colorScheme.errorContainer
         "bug fixes" -> MaterialTheme.colorScheme.tertiaryContainer
@@ -1202,7 +1186,7 @@ private fun getBadgeColor(type: String): Color {
 
 @Composable
 private fun getBadgeTextColor(type: String): Color {
-    val isDark = isSystemInDarkTheme()
+    val isDark = isDarkTheme
     return when (type.lowercase()) {
         "critical fix" -> MaterialTheme.colorScheme.onErrorContainer
         "bug fixes" -> MaterialTheme.colorScheme.onTertiaryContainer

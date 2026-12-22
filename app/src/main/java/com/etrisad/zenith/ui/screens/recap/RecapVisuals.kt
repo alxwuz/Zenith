@@ -1,7 +1,5 @@
 package com.etrisad.zenith.ui.screens.recap
 
-import android.content.Context
-import android.util.LruCache
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -28,14 +26,9 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -44,25 +37,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.ColorUtils
-import androidx.core.graphics.drawable.toBitmap
-import androidx.palette.graphics.Palette
 import androidx.compose.ui.text.font.FontFamily
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import kotlin.math.ceil
-import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 internal object RecapClock {
     private val epoch = System.nanoTime()
@@ -259,108 +244,6 @@ internal fun Modifier.giantText(
         }
     }
 }
-
-@Stable
-internal class RecapPalette(val c0: Color, val c1: Color, val c2: Color, val c3: Color) {
-    companion object {
-        val Fallback = RecapPalette(Color(0xFF2B2F55), Color(0xFF3A3F74), Color(0xFF1B1F3D), Color(0xFF454B85))
-
-        fun fallback(isDark: Boolean): RecapPalette = if (isDark) {
-            Fallback
-        } else {
-            RecapPalette(Color(0xFFE8EAF6), Color(0xFFEDE7F6), Color(0xFFD1C4E9), Color(0xFFE1BEE7))
-        }
-    }
-}
-
-internal fun lerp(a: RecapPalette, b: RecapPalette, t: Float): RecapPalette = when {
-    t <= 0f -> a
-    t >= 1f -> b
-    else -> RecapPalette(lerp(a.c0, b.c0, t), lerp(a.c1, b.c1, t), lerp(a.c2, b.c2, t), lerp(a.c3, b.c3, t))
-}
-
-internal object RecapPalettes {
-    private val cache = LruCache<String, RecapPalette>(24)
-
-    suspend fun fromIcon(context: Context, packageName: String?, isDark: Boolean = true): RecapPalette {
-        if (packageName.isNullOrBlank()) return RecapPalette.fallback(isDark)
-        val key = "$packageName|$isDark"
-        cache.get(key)?.let { return it }
-        return try {
-            withContext(Dispatchers.IO) {
-                val pm = context.packageManager
-                val drawable = pm.getApplicationIcon(packageName)
-                val bitmap = drawable.toBitmap(width = 96, height = 96)
-                val palette = withContext(Dispatchers.Default) {
-                    val p = Palette.from(bitmap).maximumColorCount(16).generate()
-                    val dominant = p.swatches.maxByOrNull { it.population }?.rgb
-                        ?: return@withContext RecapPalette.fallback(isDark)
-                    if (isDark) {
-                        RecapPalette(
-                            c0 = tone(dominant, 0.28f, 0f),
-                            c1 = tone(p.vibrantSwatch?.rgb ?: p.lightVibrantSwatch?.rgb ?: dominant, 0.32f, 14f),
-                            c2 = tone(p.darkVibrantSwatch?.rgb ?: p.darkMutedSwatch?.rgb ?: dominant, 0.18f, -10f),
-                            c3 = tone(p.mutedSwatch?.rgb ?: p.lightMutedSwatch?.rgb ?: dominant, 0.24f, 24f)
-                        )
-                    } else {
-                        RecapPalette(
-                            c0 = tone(dominant, 0.88f, 0f),
-                            c1 = tone(p.vibrantSwatch?.rgb ?: p.lightVibrantSwatch?.rgb ?: dominant, 0.90f, 14f),
-                            c2 = tone(p.darkVibrantSwatch?.rgb ?: p.darkMutedSwatch?.rgb ?: dominant, 0.82f, -10f),
-                            c3 = tone(p.mutedSwatch?.rgb ?: p.lightMutedSwatch?.rgb ?: dominant, 0.85f, 24f)
-                        )
-                    }
-                }
-                cache.put(key, palette)
-                palette
-            }
-        } catch (_: Exception) {
-            RecapPalette.fallback(isDark)
-        }
-    }
-
-    private fun tone(argb: Int, lightness: Float, hueShift: Float): Color {
-        val hsl = FloatArray(3)
-        ColorUtils.colorToHSL(argb, hsl)
-        val grey = hsl[1] < 0.08f
-        hsl[0] = (hsl[0] + if (grey) 0f else hueShift + 360f) % 360f
-        hsl[1] = if (grey) hsl[1] else hsl[1].coerceIn(0.32f, 0.68f)
-        hsl[2] = lightness
-        return Color(ColorUtils.HSLToColor(hsl))
-    }
-}
-
-private const val MeshShaderSource = """
-uniform float2 resolution;
-uniform float time;
-uniform float2 a;
-uniform float2 b;
-uniform float2 c;
-uniform float2 d;
-uniform float3 c0;
-uniform float3 c1;
-uniform float3 c2;
-uniform float3 c3;
-
-float weight(float2 p, float2 q) {
-    float2 v = p - q;
-    float w = 1.0 / (0.03 + dot(v, v) * 2.4);
-    return w * w;
-}
-
-half4 main(float2 fragCoord) {
-    float2 p = fragCoord / resolution.x;
-    p += 0.06 * float2(sin(p.y * 3.3 + time * 2.1), cos(p.x * 2.9 - time * 1.7));
-    float wa = weight(p, a);
-    float wb = weight(p, b);
-    float wc = weight(p, c);
-    float wd = weight(p, d);
-    float3 col = (c0 * wa + c1 * wb + c2 * wc + c3 * wd) / (wa + wb + wc + wd);
-    float n = fract(sin(dot(fragCoord, float2(12.9898, 78.233))) * 43758.5453);
-    col += (n - 0.5) / 255.0;
-    return half4(half3(col), 1.0);
-}
-"""
 
 @Composable
 internal fun OdometerText(

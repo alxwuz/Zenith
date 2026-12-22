@@ -338,26 +338,8 @@ object StringKey {
         const val today = "general.today"
 
 
-        const val filled = "general.filled"
-        const val tonal = "general.tonal"
-        const val elevated = "general.elevated"
-        const val outlined = "general.outlined"
-        const val text = "general.text"
         const val hold = "general.hold"
-        const val extraLarge = "general.extraLarge"
-        const val large = "general.large"
-        const val medium = "general.medium"
-        const val small = "general.small"
-        const val addItem = "general.addItem"
-        const val loadingIndeterminate = "general.loadingIndeterminate"
-        const val loadingProgress60 = "general.loadingProgress60"
-        const val backgroundProgress40 = "general.backgroundProgress40"
-        const val disabled = "general.disabled"
         const val left = "general.left"
-        const val center = "general.center"
-        const val right = "general.right"
-        const val customColorsRadius = "general.customColorsRadius"
-        const val delayedEnable3s = "general.delayedEnable3s"
 
         const val screenInfo = "general.screenInfo"
 
@@ -388,12 +370,7 @@ object StringKey {
 
 
 
-        const val confirmphasetransition = "general.confirmphasetransition"
-        const val levercolor = "general.levercolor"
 
-        const val zenithloadingindicatorcolor = "general.zenithloadingindicatorcolor"
-        const val zenithcontainedloadingcontainercolor = "general.zenithcontainedloadingcontainercolor"
-        const val zenithcontainedloadingindicatorcolor = "general.zenithcontainedloadingindicatorcolor"
 
         const val database = "general.database"
         const val userPreferences = "general.userPreferences"
@@ -401,52 +378,17 @@ object StringKey {
         const val history = "general.history"
         const val hourly = "general.hourly"
         const val piechart = "general.piechart"
-        const val hourlybarheight = "general.hourlybarheight"
-        const val shieldangle = "general.shieldangle"
-        const val goalangle = "general.goalangle"
-        const val otherangle = "general.otherangle"
         const val shield = "general.shield"
         const val goal = "general.goal"
         const val other = "general.other"
 
-        const val insightaccentcolor = "general.insightaccentcolor"
-        const val insightcontainercolor = "general.insightcontainercolor"
-        const val insightmessage = "general.insightmessage"
-        const val snapshotduration = "general.snapshotduration"
-        const val snapshotindicatorsize = "general.snapshotindicatorsize"
 
-        const val selectedusageanim = "general.selectedusageanim"
-        const val weekprevalpha = "general.weekprevalpha"
-        const val weeknextalpha = "general.weeknextalpha"
-        const val weekrangelabel = "general.weekrangelabel"
-        const val todaybuttonalpha = "general.todaybuttonalpha"
-        const val todaybuttonscale = "general.todaybuttonscale"
 
-        const val smoothedheaderalpha = "general.smoothedheaderalpha"
-        const val smoothedheaderoffset = "general.smoothedheaderoffset"
-        const val titlealignment = "general.titlealignment"
-        const val titleoffset = "general.titleoffset"
-        const val headertitleanimation = "general.headertitleanimation"
-        const val homeappnameanimation = "general.homeappnameanimation"
 
-        const val leftactionscontent = "general.leftactionscontent"
-        const val selectscale = "general.selectscale"
-        const val rightactionscontent = "general.rightactionscontent"
-        const val headerswitchslot = "general.headerswitchslot"
-        const val headerswitchcontent = "general.headerswitchcontent"
-        const val tabbartransition = "general.tabbartransition"
 
-        const val categoryprogress = "general.categoryprogress"
 
-        const val indicatorwidth = "general.indicatorwidth"
-        const val indicatorcolor = "general.indicatorcolor"
-        const val cardcontenttransition = "general.cardcontenttransition"
 
-        const val hudscale = "general.hudscale"
-        const val hudopacity = "general.hudopacity"
 
-        const val reelshistorydetailanim = "general.reelshistorydetailanim"
-        const val reelsheroprogress = "general.reelsheroprogress"
 
         const val currentStreak = "general.currentStreak"
         const val moreApps = "general.moreApps"
@@ -941,14 +883,7 @@ object StringKey {
         const val closeEditor = "home.closeEditor"
         const val removeQuickAction = "home.removeQuickAction"
 
-        const val loadingindicatorscale = "home.loadingindicatorscale"
-        const val pauseresumetransition = "home.pauseresumetransition"
-        const val iconsaturation = "home.iconsaturation"
-        const val iconalpha = "home.iconalpha"
-        const val appusageprogress = "home.appusageprogress"
-        const val selectedhourtext = "home.selectedhourtext"
 
-        const val categorydetailshare = "home.categorydetailshare"
 
         const val weight = "home.weight"
         const val width = "home.width"
@@ -957,8 +892,6 @@ object StringKey {
         const val slant = "home.slant"
         const val roundness = "home.roundness"
 
-        const val quickactiontilescale = "home.quickactiontilescale"
-        const val quickactionlabel = "home.quickactionlabel"
 
     }
 
@@ -1034,19 +967,13 @@ object StringKey {
         const val noSuggestionsFound = "focus.noSuggestionsFound"
         const val typeAWebsiteName2 = "focus.typeAWebsiteName2"
 
-        const val pickersearchbar = "focus.pickersearchbar"
         const val searchApps = "focus.searchApps"
         const val enterWebsiteUrl = "focus.enterWebsiteUrl"
-        const val pickercontent = "focus.pickercontent"
 
         const val system = "focus.system"
         const val file = "focus.file"
 
-        const val multipickersearchbar = "focus.multipickersearchbar"
-        const val multipickercontent = "focus.multipickercontent"
 
-        const val tabcontent = "focus.tabcontent"
-        const val incentiveprogress = "focus.incentiveprogress"
 
         const val moreAppsCount = "focus.moreAppsCount"
     }
@@ -1089,18 +1016,9 @@ object StringKey {
         const val minutesShort = "overlay.minutesShort"
         const val today = "overlay.today"
 
-        const val puzzlephasetransition = "overlay.puzzlephasetransition"
-        const val levercolor = "overlay.levercolor"
 
-        const val reelspillalpha = "overlay.reelspillalpha"
-        const val reelspillscale = "overlay.reelspillscale"
 
-        const val hudscale = "overlay.hudscale"
-        const val progresscolor = "overlay.progresscolor"
-        const val waveamplitude = "overlay.waveamplitude"
-        const val wavespeed = "overlay.wavespeed"
 
-        const val glimpsescale = "overlay.glimpsescale"
 
         const val goalLockedBy = "overlay.goalLockedBy"
         const val goalProgress = "overlay.goalProgress"
@@ -1152,8 +1070,6 @@ object StringKey {
 
 
 
-        const val editalpha = "profile.editalpha"
-        const val editscale = "profile.editscale"
 
     }
 
@@ -1203,13 +1119,6 @@ object StringKey {
 
         const val sessionHistory = "pomodoro.sessionHistory"
 
-        const val pomodoroherosize = "pomodoro.pomodoroherosize"
-        const val pomodorostatusmorph = "pomodoro.pomodorostatusmorph"
-        const val pomodorobuttonsmorph = "pomodoro.pomodorobuttonsmorph"
-        const val pomodoropauseswap = "pomodoro.pomodoropauseswap"
-        const val pomodoroprogress = "pomodoro.pomodoroprogress"
-        const val pomodoroWavy = "pomodoro.pomodoroWavy"
-        const val pomodorocenterswap = "pomodoro.pomodorocenterswap"
 
     }
 
@@ -1366,7 +1275,6 @@ object StringKey {
         const val parameterDetails = "performance.parameter_details"
         const val thisPresetReduces = "performance.this_preset_reduces"
         const val useAnyway = "performance.use_anyway"
-        const val grant = "performance.grant"
         const val cancel = "performance.cancel"
         const val accessibilityActiveNotification = "performance.accessibility_active_notification"
         const val accessibilityService = "performance.accessibility_service"
@@ -1379,6 +1287,15 @@ object StringKey {
     }
 
     object OverlayAppearance {
+        const val paletteMint = "overlayappearance.palette_mint"
+        const val paletteLavender = "overlayappearance.palette_lavender"
+        const val paletteSunset = "overlayappearance.palette_sunset"
+        const val paletteRose = "overlayappearance.palette_rose"
+        const val paletteForest = "overlayappearance.palette_forest"
+        const val paletteOcean = "overlayappearance.palette_ocean"
+        const val paletteMonochrome = "overlayappearance.palette_monochrome"
+        const val paletteCustom = "overlayappearance.palette_custom"
+        const val paletteDynamic = "overlayappearance.palette_dynamic"
         const val sheetFillsScreen = "overlayappearance.sheet_fills_screen"
         const val adjustCustomPalette = "overlayappearance.adjust_custom_palette"
         const val adjustSheetTransparency = "overlayappearance.adjust_sheet_transparency"
@@ -1428,7 +1345,6 @@ object StringKey {
         const val history = "datamanagement.history"
         const val cancel = "datamanagement.cancel"
         const val restore = "datamanagement.restore"
-        const val hourlyUsage = "datamanagement.hourlyUsage"
         const val refreshUsageStats = "datamanagement.refresh_usage_stats"
         const val loadFromBackup = "datamanagement.load_from_backup"
         const val saveFullLocalCopy = "datamanagement.save_full_local_copy"
@@ -1542,7 +1458,6 @@ object StringKey {
 
         const val granted = "permission.granted"
 
-        const val missingPerms = "permission.missingPerms"
     }
 
     object PausePoint {
@@ -1808,15 +1723,8 @@ object StringKey {
 
         const val zenith = "recap.zenith"
 
-        const val recapcardmonthanimation = "recap.recapcardmonthanimation"
 
-        const val recapsummarytabanimation = "recap.recapsummarytabanimation"
 
-        const val ambientprimaryglow = "recap.ambientprimaryglow"
-        const val ambientsecondaryglow = "recap.ambientsecondaryglow"
-        const val ambientglow = "recap.ambientglow"
-        const val storylogotint = "recap.storylogotint"
-        const val storylogox = "recap.storylogox"
 
         const val sharePercent = "recap.sharePercent"
         const val sinceDayOne = "recap.sinceDayOne"
@@ -1850,8 +1758,8 @@ object StringKey {
         const val privateHiddenApps = "appexclusions.private_hidden_apps"
         const val privateHiddenDesc = "appexclusions.private_hidden_desc"
         const val allAppsTrackedNormally = "appexclusions.all_apps_tracked_normally"
-        const val privateAppsFullyIgnored = "appexclusions.private_apps_fully_ignored"
-        const val appsHiddenStillMonitored = "appexclusions.apps_hidden_still_monitored"
+        const val privateAppsIgnored = "appexclusions.privateAppsIgnored"
+        const val hiddenAppsMonitored = "appexclusions.hiddenAppsMonitored"
         const val privateHidden = "appexclusions.private_hidden"
     }
 
@@ -1932,7 +1840,6 @@ object StringKey {
         const val earnUnlockTasks = "featuredcarousel.earn_unlock_tasks"
         const val enableModernNav = "featuredcarousel.enable_modern_nav"
         const val fineTuneFontWeight = "featuredcarousel.fine_tune_font_weight"
-        const val fixUsageSync = "featuredcarousel.fix_usage_sync"
         const val focusTimedSessions = "featuredcarousel.focus_timed_sessions"
         const val freezeShieldEdits = "featuredcarousel.freeze_shield_edits"
         const val fullScreenNudge = "featuredcarousel.full_screen_nudge"
@@ -1954,7 +1861,6 @@ object StringKey {
         const val pausePointTasks = "featuredcarousel.pause_point_tasks"
         const val pomodoroTimer = "featuredcarousel.pomodoro_timer"
         const val sessionOverlay = "featuredcarousel.session_overlay"
-        const val smartDataRepair = "featuredcarousel.smart_data_repair"
         const val supportDevelopment = "featuredcarousel.support_development"
         const val supportOriginalCreator = "featuredcarousel.support_original_creator"
         const val starOnGithub = "featuredcarousel.star_on_github"
@@ -1963,6 +1869,27 @@ object StringKey {
     }
 
     object GSFlexCustomizer {
+        const val applySettings = "gsflexcustomizer.apply_settings"
+        const val roundness = "gsflexcustomizer.roundness"
+        const val slant = "gsflexcustomizer.slant"
+        const val grade = "gsflexcustomizer.grade"
+        const val opticalSize = "gsflexcustomizer.optical_size"
+        const val width = "gsflexcustomizer.width"
+        const val weight = "gsflexcustomizer.weight"
+        const val body = "gsflexcustomizer.body"
+        const val headline = "gsflexcustomizer.headline"
+        const val display = "gsflexcustomizer.display"
+        const val fineTuneAxesPer = "gsflexcustomizer.fine_tune_axes_per"
+        const val copyFromCurrentPreset = "gsflexcustomizer.copy_from_current_preset"
+        const val overridePresetWithYour = "gsflexcustomizer.override_preset_with_your"
+        const val useCustomVariable = "gsflexcustomizer.use_custom_variable"
+        const val customize = "gsflexcustomizer.customize"
+        const val airy = "gsflexcustomizer.airy"
+        const val impact = "gsflexcustomizer.impact"
+        const val neo = "gsflexcustomizer.neo"
+        const val designSystemPresets = "gsflexcustomizer.design_system_presets"
+        const val standardBodyTextFor = "gsflexcustomizer.standard_body_text_for"
+        const val headlineTreatment = "gsflexcustomizer.headline_treatment"
         const val zenith = "gsflexcustomizer.zenith"
     }
 
@@ -2007,14 +1934,6 @@ object StringKey {
         const val titleCategoryDetail = "general.ui_title_category_detail"
         const val noHourlyDataAvailable = "general.ui_no_hourly_data_available"
         const val noAppBreakdownAvailable = "general.ui_no_app_breakdown_available"
-        const val zenithButtonGallery = "general.ui_zenith_button_gallery"
-        const val buttonTypes = "general.ui_button_types"
-        const val buttonSizes = "general.ui_button_sizes"
-        const val withIcons = "general.ui_with_icons"
-        const val states = "general.ui_states"
-        const val groupedButtons = "general.ui_grouped_buttons"
-        const val toggleGroups = "general.ui_toggle_groups"
-        const val customOverrides = "general.ui_custom_overrides"
         const val phase1SecurityPuzzle = "general.ui_phase1_security_puzzle"
         const val matchTheSequence = "general.ui_match_the_sequence"
         const val phase2Verification = "general.ui_phase2_verification"
@@ -2093,6 +2012,18 @@ object StringKey {
 
     /** Texts that used to be fixed in English. */
     object Text {
+        const val permissionsMissing = "text.permissions_missing"
+        const val permissionMissing = "text.permission_missing"
+        const val itsApp = "text.its_app"
+        const val usageOnDay = "text.usage_on_day"
+        const val back = "text.back"
+        const val noBrowserFound = "text.no_browser_found"
+        const val leverOff = "text.lever_off"
+        const val leverOn = "text.lever_on"
+        const val todayLower = "text.today_lower"
+        const val eventWithoutTitle = "text.event_without_title"
+        const val mostAndLeast = "text.most_and_least"
+        const val otherUsage = "text.other_usage"
         const val zenithTamperProtectionIsActiveRemoving = "text.zenith_tamper_protection_is_active_removing"
         const val andItsShieldsChangedWithoutYour = "text.and_its_shields_changed_without_your"
         const val onceYouveUsedATrackedApp = "text.once_youve_used_a_tracked_app"
@@ -2399,7 +2330,6 @@ object StringKey {
         const val notificationAccessIsRequiredToBlock = "text.notification_access_is_required_to_block"
         const val resumeSession = "text.resume_session"
         const val pauseSession = "text.pause_session"
-        const val skipToEnd = "text.skip_to_end"
         const val skipBreak = "text.skip_break"
         const val endPomodoroSession = "text.end_pomodoro_session"
         const val endSession = "text.end_session"
@@ -2452,7 +2382,7 @@ object StringKey {
         const val againAndAgain = "text.again_and_again"
         const val thisApp = "text.this_app"
         const val recognizeThisOne = "text.recognize_this_one"
-        const val thatsWhereTheHoursWentThis = "text.thats_where_the_hours_went_this"
+        const val whereTheHoursWentIn = "text.where_the_hours_went_in"
         const val whenYourDayReachesItsPeak = "text.when_your_day_reaches_its_peak"
         const val whichAppRulesTheClock = "text.which_app_rules_the_clock"
         const val inSixtyMinutes = "text.in_sixty_minutes"
@@ -2666,7 +2596,6 @@ object StringKey {
         const val withTheWeeklyEditLockOn = "text.with_the_weekly_edit_lock_on"
         const val hoursLongThatKeepsTheOther = "text.hours_long_that_keeps_the_other"
         const val failedToUpdateGracePeriod = "text.failed_to_update_grace_period"
-        const val thisMonth = "text.this_month"
         const val dataAvailableSince = "text.data_available_since"
         const val onceYourUsageHasBeenTracked = "text.once_your_usage_has_been_tracked"
         const val couldNotSaveYourChange = "text.could_not_save_your_change"

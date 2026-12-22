@@ -14,6 +14,11 @@ object DateTimeUtils {
         // The cached formatter keeps its first time zone; follow the phone when the user travels.
         dateFormatTL.get()!!.apply { timeZone = java.util.TimeZone.getDefault() }
 
+    /** One letter per day in the phone's language, Sunday first like [Calendar.DAY_OF_WEEK]. */
+    fun weekdayLetters(): List<String> = (0..6).map {
+        java.time.DayOfWeek.SUNDAY.plus(it.toLong()).getDisplayName(java.time.format.TextStyle.NARROW_STANDALONE, Locale.getDefault())
+    }
+
     fun getDayStartTime(
         now: Long = System.currentTimeMillis(),
         dayStartHour: Int = 0,
@@ -76,7 +81,7 @@ object DateTimeUtils {
     fun formatDateRange(
         startMillis: Long,
         endMillis: Long,
-        locale: Locale = Locale.ENGLISH
+        locale: Locale = Locale.getDefault()
     ): String {
         val startCal = Calendar.getInstance().apply { timeInMillis = startMillis }
         val endCal = Calendar.getInstance().apply { timeInMillis = endMillis }

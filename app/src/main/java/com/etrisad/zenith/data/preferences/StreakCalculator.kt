@@ -2,8 +2,6 @@ package com.etrisad.zenith.data.preferences
 
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -128,7 +126,8 @@ class StreakCalculator(
         var total = 0L
         val cal = Calendar.getInstance()
         for (d in 0 until 7) {
-            cal.timeInMillis = weekStartMillis + d * 86400000L
+            cal.timeInMillis = weekStartMillis
+            cal.add(Calendar.DAY_OF_YEAR, d)
             val dayStart = cal.timeInMillis
             val dStr = dateFormat.format(cal.time)
             val dayUsage = resolvePastDayUsage(
@@ -317,6 +316,11 @@ class StreakCalculator(
             com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = prefs.dayStartHour, dayStartMinute = prefs.dayStartMinute).appUsageMap
         }
 
+        // Reading the history takes a while; start from the row as it is then, not as it was in the list.
+        suspend fun save(pkg: String, change: (com.etrisad.zenith.data.local.entity.ShieldEntity) -> com.etrisad.zenith.data.local.entity.ShieldEntity) {
+            shieldRepository.getShieldByPackageName(pkg)?.let { shieldRepository.updateShield(change(it)) }
+        }
+
         shields.forEach { shield ->
             val pkg = shield.packageName
             val history = shieldRepository.getLastNDaysUsageForPackage(pkg, MAX_STREAK_DAYS).first()
@@ -326,7 +330,7 @@ class StreakCalculator(
             val isWeekly = shield.limitPeriod == LimitPeriod.WEEKLY
 
             if (limitMillis <= 0 && shield.type == FocusType.SHIELD) {
-                shieldRepository.updateShield(shield.copy(currentStreak = 0, bestStreak = 0))
+                save(pkg) { it.copy(currentStreak = 0, bestStreak = 0) }
                 return@forEach
             }
 
@@ -460,12 +464,12 @@ class StreakCalculator(
                     }
                 } catch (_: Exception) {}
 
-                shieldRepository.updateShield(shield.copy(
+                save(pkg) { it.copy(
                     currentStreak = currentStreak,
                     bestStreak = maxOf(bestStreak, currentStreak, finishedBest(shield.bestStreak, shield.currentStreak, shield.lastStreakUpdateTimestamp, thisMonday)),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
-                ))
+                ) }
             } else {
                 val rawCurrent = if (!isTodayActive) {
                     pastStreak
@@ -513,12 +517,12 @@ class StreakCalculator(
                     }
                 } catch (_: Exception) {}
 
-                shieldRepository.updateShield(shield.copy(
+                save(pkg) { it.copy(
                     currentStreak = currentStreak,
                     bestStreak = maxOf(bestStreak, currentStreak, finishedBest(shield.bestStreak, shield.currentStreak, shield.lastStreakUpdateTimestamp, todayStart)),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
-                ))
+                ) }
             }
         }
     }

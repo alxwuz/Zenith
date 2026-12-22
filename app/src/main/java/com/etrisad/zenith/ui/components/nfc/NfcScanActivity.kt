@@ -42,10 +42,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.lifecycle.lifecycleScope
 import com.etrisad.zenith.ZenithApplication
-import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -102,18 +100,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
             val userPreferences by userPreferencesRepository.userPreferencesFlow.collectAsState(
                 initial = UserPreferences()
             )
-            val darkTheme = when (userPreferences.themeConfig) {
-                ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
-                ThemeConfig.LIGHT -> false
-                ThemeConfig.DARK -> true
-            }
-            ZenithTheme(
-                darkTheme = darkTheme,
-                dynamicColor = userPreferences.dynamicColor,
-                fontOption = userPreferences.fontOption,
-                expressiveColors = userPreferences.expressiveColors,
-                gsFlexSettings = userPreferences.gsFlexSettings
-            ) {
+            ZenithTheme(userPreferences) {
                 val scanned = lastScannedId.value
                 val error = lastError.value
                 val success = successId.value

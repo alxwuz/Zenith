@@ -53,9 +53,7 @@ import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.focus.PreferenceCategory
 import com.etrisad.zenith.ui.screens.settings.SettingsToggle
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.ui.components.BankingWarningBottomSheet
-import com.etrisad.zenith.ui.components.InfoButton
 import com.etrisad.zenith.util.isAccessibilityServiceEnabled
 import kotlinx.coroutines.launch
 
@@ -298,6 +296,7 @@ fun PerformanceTuningPanel(
     selectedLevel: PerformanceLevel,
     onSelectedLevelChange: (PerformanceLevel) -> Unit,
     onApplyCustomSettings: (PerformanceConfig) -> Unit,
+    onEdited: () -> Unit,
     onSetPerformanceLevel: ((PerformanceLevel) -> Unit)? = null,
     onRegisterApplyAction: ((() -> Unit) -> Unit)? = null,
     onResetPerfMonDelays: (() -> Unit)? = null,
@@ -362,9 +361,8 @@ fun PerformanceTuningPanel(
         if (selectedLevel == PerformanceLevel.CUSTOM) show(preferences.performanceConfig)
     }
 
-    val activeCfg = preferences.buildPerformanceConfig()
-
     val autoSwitch = {
+        onEdited()
         if (selectedLevel.isPreset()) {
             onSelectedLevelChange(PerformanceLevel.CUSTOM)
         }
@@ -374,13 +372,9 @@ fun PerformanceTuningPanel(
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasAccessibility by remember { mutableStateOf(isAccessibilityServiceEnabled(context)) }
     var showBankingWarning by remember { mutableStateOf(false) }
-
-    val installedBankingApps = remember {
-        val allInstalled = context.packageManager.getInstalledApplications(0)
-            .map { it.packageName }
-            .toSet()
-        SharedMonitoringState.FINANCIAL_APPS.filter { it in allInstalled }
-    }
+    fun openAccessibilitySettings() = context.startActivity(
+        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -426,17 +420,17 @@ fun PerformanceTuningPanel(
     }
 
     PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.instantDetection))
-    TuningPermissionItemRow(
+    com.etrisad.zenith.ui.components.PermissionItemRow(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.accessibilityService),
         description = if (hasAccessibility) AppStringsHolder.current.t(StringKey.Text.serviceIsActiveAndDetectingLaunches) 
                       else AppStringsHolder.current.t(StringKey.Text.detectAppLaunchesInstantlyForPeak),
         isGranted = hasAccessibility,
         onClick = {
-            showBankingWarning = true
+            if (preferences.bankingWarningDismissed) openAccessibilitySettings() else showBankingWarning = true
         },
         info = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityInfo),
         icon = Icons.Outlined.AccessibilityNew,
-        position = TuningGroupPosition.Top
+        position = com.etrisad.zenith.ui.components.GroupPosition.Top
     )
     Spacer(modifier = Modifier.height(4.dp))
     SettingsToggle(
@@ -467,10 +461,7 @@ fun PerformanceTuningPanel(
             onDismiss = { showBankingWarning = false },
             onProceed = {
                 showBankingWarning = false
-                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(intent)
+                openAccessibilitySettings()
             },
             onDontShowAgain = {
                 scope.launch {
@@ -555,7 +546,7 @@ fun PerformanceTuningPanel(
                         a11yActive / 1000f, 30f..600f, "s", Icons.Outlined.Visibility,
                         onChange = { a11yActive = (it * 1000).toLong(); autoSwitch() })
                     SliderItem(AppStringsHolder.current.t(StringKey.Text.overlayHidden), AppStringsHolder.current.t(StringKey.Text.howOftenToCheckWhenOverlay2),
-                        a11yInactive / 1000f, 1f..10f, "s", Icons.Outlined.VisibilityOff, 9,
+                        a11yInactive / 1000f, 1f..10f, "s", Icons.Outlined.VisibilityOff, 8,
                         onChange = { a11yInactive = (it * 1000).toLong(); autoSwitch() })
                 }
             }
@@ -571,10 +562,10 @@ fun PerformanceTuningPanel(
                     GroupHeader(AppStringsHolder.current.t(StringKey.Text.powerSaving), Icons.Outlined.BatteryChargingFull)
                     Spacer(modifier = Modifier.height(8.dp))
                     SliderItem(AppStringsHolder.current.t(StringKey.Text.screenOff), AppStringsHolder.current.t(StringKey.Text.howOftenToCheckWhenScreen),
-                        screenOff / 60000f, 1f..30f, "min", Icons.Outlined.ScreenLockPortrait, 29,
+                        screenOff / 60000f, 1f..30f, "min", Icons.Outlined.ScreenLockPortrait, 28,
                         onChange = { screenOff = (it * 60000).toLong(); autoSwitch() })
                     SliderItem(AppStringsHolder.current.t(StringKey.Text.batterySaver), AppStringsHolder.current.t(StringKey.Text.howOftenToCheckDuringPower),
-                        powerSave / 60000f, 1f..30f, "min", Icons.Outlined.BatteryStd, 29,
+                        powerSave / 60000f, 1f..30f, "min", Icons.Outlined.BatteryStd, 28,
                         onChange = { powerSave = (it * 60000).toLong(); autoSwitch() })
                 }
             }
@@ -609,7 +600,7 @@ fun PerformanceTuningPanel(
                     GroupHeader(AppStringsHolder.current.t(StringKey.Text.storage), Icons.Outlined.Save)
                     Spacer(modifier = Modifier.height(8.dp))
                     SliderItem(AppStringsHolder.current.t(StringKey.Text.saveData), AppStringsHolder.current.t(StringKey.Text.writeUsageDataToStorage),
-                        dbWrite / 60000f, 1f..30f, "min", Icons.Outlined.Storage, 29,
+                        dbWrite / 60000f, 1f..30f, "min", Icons.Outlined.Storage, 28,
                         onChange = { dbWrite = (it * 60000).toLong(); autoSwitch() })
                     SliderItem(AppStringsHolder.current.t(StringKey.Text.saveDataNear), AppStringsHolder.current.t(StringKey.Text.moreFrequentSavesNearDailyLimit),
                         dbWriteNear / 60000f, 0.5f..10f, "min", Icons.Outlined.TimerOff,
@@ -961,7 +952,7 @@ private fun BatteryWarningBottomSheet(
     }
 }
 
-private fun fmtDur(ms: Long): String = when {
+internal fun fmtDur(ms: Long): String = when {
     ms >= 3600000 -> {
         val h = ms / 3600000
         val m = (ms % 3600000) / 60000
@@ -1014,7 +1005,7 @@ private fun SliderItem(
                 Text(text = desc, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(text = fmtVal(displayValue, unit), style = MaterialTheme.typography.labelMedium,
+            Text(text = fmtDur((displayValue * if (unit == "min") 60_000 else 1_000).toLong()), style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -1040,135 +1031,10 @@ private fun SliderItem(
     }
 }
 
-private fun fmtVal(value: Float, unit: String): String = when {
-    unit == "min" && value >= 60 -> "${(value / 60).toInt()}h"
-    unit == "min" && value >= 1 -> "${value.toInt()}m"
-    unit == "min" && value < 1 -> "${(value * 60).toInt()}s"
-    unit == "s" && value >= 60 -> {
-        val m = (value / 60).toInt()
-        val s = (value % 60).toInt()
-        if (s > 0) "${m}m ${s}s" else "${m}m"
-    }
-    else -> "${value.toInt()}s"
-}
-
 private fun activeConfigSummary(cfg: PerformanceConfig): String {
     val parts = mutableListOf<String>()
     parts.add(AppStringsHolder.current.t(StringKey.Text.active, fmtDur(cfg.a11yActiveDelay)))
     parts.add(AppStringsHolder.current.t(StringKey.Text.hidden, fmtDur(cfg.a11yInactiveDelay)))
     parts.add(AppStringsHolder.current.t(StringKey.Text.saveEvery, fmtDur(cfg.shieldDbWriteMs)))
     return parts.joinToString(" · ")
-}
-
-private enum class TuningGroupPosition {
-    Top, Middle, Bottom, Single
-}
-
-@Composable
-private fun TuningPermissionItemRow(
-    title: String,
-    description: String,
-    isGranted: Boolean,
-    onClick: () -> Unit,
-    icon: ImageVector,
-    position: TuningGroupPosition = TuningGroupPosition.Middle,
-    info: String? = null
-) {
-    val backgroundColor by animateColorAsState(
-        targetValue = if (isGranted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        else MaterialTheme.colorScheme.surfaceContainerLow,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "bgColor"
-    )
-
-    val shape = when (position) {
-        TuningGroupPosition.Top -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        TuningGroupPosition.Middle -> RoundedCornerShape(8.dp)
-        TuningGroupPosition.Bottom -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        TuningGroupPosition.Single -> RoundedCornerShape(24.dp)
-    }
-
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape),
-        shape = shape,
-        color = backgroundColor
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        if (isGranted) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = if (isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isGranted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isGranted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            if (isGranted) {
-                Icon(
-                    Icons.Outlined.CheckCircle,
-                    AppStringsHolder.current.t(StringKey.Permission.granted),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
-                )
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (info != null) {
-                        InfoButton(title = title, text = info, modifier = Modifier.size(24.dp), iconSize = 18.dp)
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = CircleShape
-                    ) {
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.grant),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                }
-            }
-        }
-    }
 }

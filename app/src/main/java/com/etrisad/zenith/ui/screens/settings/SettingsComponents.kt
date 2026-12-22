@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
@@ -24,7 +26,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -58,7 +59,8 @@ fun SettingsToggle(
     onCheckedChange: (Boolean) -> Unit,
     icon: ImageVector,
     shape: Shape = RoundedCornerShape(24.dp),
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    onDisabledClick: (() -> Unit)? = null
 ) {
     val cardAlpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.5f,
@@ -70,12 +72,13 @@ fun SettingsToggle(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(cardAlpha)
+            .clip(shape)
             .then(
-                if (!enabled) Modifier.clickable(
+                if (!enabled && onDisabledClick != null) Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = { onCheckedChange(!checked) }
-                ) else Modifier
+                    onClick = onDisabledClick
+                ) else Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             ),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = flatTileColor),
@@ -108,7 +111,7 @@ fun SettingsToggle(
             
             Switch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
+                onCheckedChange = null, // the whole row is the switch
                 enabled = enabled,
                 thumbContent = { SwitchThumb(checked) }
             )

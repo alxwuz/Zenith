@@ -23,38 +23,22 @@ class BootCompletedReceiver : BroadcastReceiver() {
             try {
                 val app = context.applicationContext as ZenithApplication
                 val prefs = app.userPreferencesRepository.userPreferencesFlow.first()
-                val hasWidgets = try {
-                    androidx.glance.appwidget.GlanceAppWidgetManager(context)
-                        .getGlanceIds(com.etrisad.zenith.ui.widget.TotalScreenTimeWidget::class.java).isNotEmpty() ||
-                    androidx.glance.appwidget.GlanceAppWidgetManager(context)
-                        .getGlanceIds(com.etrisad.zenith.ui.widget.GlobalStreakWidget::class.java).isNotEmpty()
-                } catch (_: Exception) { false }
                 try {
-                    if (prefs.bedtimeEnabled) {
-                        com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
-                            context,
-                            prefs.dayStartHour,
-                            prefs.dayStartMinute
-                        )
-                    }
+                    com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
+                        context, prefs.dayStartHour, prefs.dayStartMinute
+                    )
                 } catch (_: Exception) {}
                 try {
-                    if (prefs.bedtimeEnabled && prefs.bedtimeDndEnabled) {
-                        com.etrisad.zenith.service.DndStateManager.reconcileWithPrefs(
-                            context,
-                            prefs.bedtimeEnabled,
-                            prefs.bedtimeDndEnabled,
-                            prefs.bedtimeStartTime,
-                            prefs.bedtimeEndTime,
-                            prefs.bedtimeDays
-                        )
-                    }
+                    com.etrisad.zenith.service.DndStateManager.reconcileWithPrefs(
+                        context,
+                        prefs.bedtimeEnabled,
+                        prefs.bedtimeDndEnabled,
+                        prefs.bedtimeStartTime,
+                        prefs.bedtimeEndTime,
+                        prefs.bedtimeDays
+                    )
                 } catch (_: Exception) {}
-                try {
-                    if (hasWidgets) {
-                        (context.applicationContext as com.etrisad.zenith.ZenithApplication).updateAllWidgets()
-                    }
-                } catch (_: Exception) {}
+                app.updateAllWidgets()
             } catch (e: Exception) {
             } finally {
                 pendingResult.finish()

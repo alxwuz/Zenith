@@ -3,9 +3,7 @@ package com.etrisad.zenith.data.preferences
 import com.etrisad.zenith.i18n.StringKey
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -16,10 +14,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
-import com.etrisad.zenith.data.local.entity.FocusType
-import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.ui.components.pausepoint.PausePointConfig
 import com.etrisad.zenith.ui.components.pausepoint.PausePointDefaults
@@ -44,7 +39,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -259,6 +253,10 @@ enum class ForegroundNotificationStatusMode {
 enum class BlockingMode {
     WHITELIST, BLACKLIST
 }
+
+/** A saved name this version does not know (an old backup, a removed option) must not stop the settings from loading. */
+private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
+    enumValues<T>().firstOrNull { it.name == name } ?: default
 
 class UserPreferencesRepository(private val context: Context) {
 
@@ -495,7 +493,6 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val BEDTIME_COUNT_FROM = stringPreferencesKey("bedtime_count_from")
         val LAST_SYNC_TIMESTAMP = longPreferencesKey("last_sync_timestamp")
         val WHITELIST_INITIALIZED = booleanPreferencesKey("whitelist_initialized")
-        val SHORTS_SCREEN_TIME_MS = longPreferencesKey("shorts_screen_time_ms")
         val LAST_CHARGE_TIMESTAMP = longPreferencesKey("last_charge_timestamp")
         val MANUAL_RESET_TIMESTAMPS = stringPreferencesKey("manual_reset_timestamps")
         val STREAK_RECOVERY_PERFORMED = booleanPreferencesKey("streak_recovery_performed")
@@ -508,6 +505,7 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val DISMISSED_UNINSTALLED_APPS = stringPreferencesKey("dismissed_uninstalled_apps")
         val POMODORO_SESSION_END_TIMESTAMP = longPreferencesKey("pomodoro_session_end_timestamp")
         val POMODORO_BREAK_END_TIMESTAMP = longPreferencesKey("pomodoro_break_end_timestamp")
+        val POMODORO_PAUSED_AT = longPreferencesKey("pomodoro_paused_at")
         val POMODORO_NEXT_BREAK_ALLOWED_TIMESTAMP = longPreferencesKey("pomodoro_next_break_allowed_timestamp")
         val POMODORO_CURRENT_SESSION_NUMBER = intPreferencesKey("pomodoro_current_session_number")
         val POMODORO_CURRENT_STREAK = intPreferencesKey("pomodoro_current_streak")
@@ -521,9 +519,9 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
     ) { settings, runtime ->
         val appToday = appDay(settings)
         UserPreferences(
-            themeConfig = ThemeConfig.valueOf(settings[PreferencesKeys.THEME_CONFIG] ?: ThemeConfig.FOLLOW_SYSTEM.name),
+            themeConfig = enumOr(settings[PreferencesKeys.THEME_CONFIG], ThemeConfig.FOLLOW_SYSTEM),
             activeLanguageTag = settings[PreferencesKeys.ACTIVE_LANGUAGE_TAG] ?: "",
-            fontOption = FontOption.valueOf(settings[PreferencesKeys.FONT_OPTION] ?: FontOption.GOOGLE_SANS_FLEX.name),
+            fontOption = enumOr(settings[PreferencesKeys.FONT_OPTION], FontOption.GOOGLE_SANS_FLEX),
             dynamicColor = settings[PreferencesKeys.DYNAMIC_COLOR] ?: true,
             accessibilityDisabled = settings[PreferencesKeys.ACCESSIBILITY_DISABLED] ?: false,
             accessibilityRequired = settings[PreferencesKeys.ACCESSIBILITY_REQUIRED] ?: false,
@@ -612,7 +610,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             hudHideFeatureLearned = settings[PreferencesKeys.HUD_HIDE_FEATURE_LEARNED] ?: false,
             smartRepairOnRefresh = settings[PreferencesKeys.SMART_REPAIR_ON_REFRESH] ?: false,
             allowRepairNonUnavailable = settings[PreferencesKeys.ALLOW_REPAIR_NON_UNAVAILABLE] ?: false,
-            shortsScreenTimeMs = runtime[RuntimeKeys.SHORTS_SCREEN_TIME_MS] ?: 0L,
             mindfulGatewayEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_ENABLED] ?: false,
             mindfulGatewayMaxUses = settings[PreferencesKeys.MINDFUL_GATEWAY_MAX_USES] ?: MindfulGatewayDefaults.MAX_USES_PER_PERIOD,
             mindfulGatewayRefreshMinutes = settings[PreferencesKeys.MINDFUL_GATEWAY_REFRESH_MINUTES] ?: MindfulGatewayDefaults.REFRESH_PERIOD_MINUTES,
@@ -698,7 +695,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                 val date = runtime[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] ?: ""
                 if (date != appToday) 0 else (runtime[RuntimeKeys.INCENTIVE_BONUS_USES_USED] ?: 0)
             }(),
-            performanceLevel = PerformanceLevel.valueOf(settings[PreferencesKeys.PERFORMANCE_LEVEL] ?: PerformanceLevel.BALANCED.name),
+            performanceLevel = enumOr(settings[PreferencesKeys.PERFORMANCE_LEVEL], PerformanceLevel.BALANCED),
             performanceConfig = PerformanceConfig(
                 a11yActiveDelay = settings[PreferencesKeys.PERF_A11Y_ACTIVE_DELAY] ?: PerformanceConfig().a11yActiveDelay,
                 a11yInactiveDelay = settings[PreferencesKeys.PERF_A11Y_INACTIVE_DELAY] ?: PerformanceConfig().a11yInactiveDelay,
@@ -729,7 +726,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                     parts[0] to (parts[1].toLongOrNull() ?: 0L)
                 } ?: emptyMap(),
             gsFlexSettings = GSFlexSettings(
-                preset = GSFlexPreset.valueOf(settings[PreferencesKeys.GS_FLEX_PRESET] ?: GSFlexPreset.ZENITH.name),
+                preset = enumOr(settings[PreferencesKeys.GS_FLEX_PRESET], GSFlexPreset.ZENITH),
                 display = FontAxes(
                     weight = settings[PreferencesKeys.GS_D_WGHT] ?: 400f,
                     width = settings[PreferencesKeys.GS_D_WDTH] ?: 100f,
@@ -796,6 +793,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             pomodoroLastStreakDate = runtime[RuntimeKeys.POMODORO_LAST_STREAK_DATE] ?: "",
             pomodoroSessionEndTimestamp = runtime[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] ?: 0L,
             pomodoroBreakEndTimestamp = runtime[RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP] ?: 0L,
+            pomodoroPausedAt = runtime[RuntimeKeys.POMODORO_PAUSED_AT] ?: 0L,
             pomodoroNextBreakAllowedTimestamp = runtime[RuntimeKeys.POMODORO_NEXT_BREAK_ALLOWED_TIMESTAMP] ?: 0L,
             pausePointEnabled = settings[PreferencesKeys.PAUSE_POINT_ENABLED] ?: false,
             pausePointTaskTypes = settings[PreferencesKeys.PAUSE_POINT_TASK_TYPES]
@@ -1685,10 +1683,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALLOW_REPAIR_NON_UNAVAILABLE] = enabled }
     }
 
-    suspend fun setShortsScreenTimeMs(ms: Long) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.SHORTS_SCREEN_TIME_MS] = ms }
-    }
-
     suspend fun setMindfulGatewayEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.MINDFUL_GATEWAY_ENABLED] = enabled }
     }
@@ -2064,8 +2058,8 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_SESSION_DURATION_MINUTES] = minutes }
     }
 
-    suspend fun setPomodoroSessionEndTimestamp(timestamp: Long) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] = timestamp }
+    suspend fun setPomodoroPausedAt(timestamp: Long) {
+        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.POMODORO_PAUSED_AT] = timestamp }
     }
 
     suspend fun setPomodoroBreakEndTimestamp(timestamp: Long) {
@@ -2096,12 +2090,13 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_SESSIONS_BEFORE_LONG_BREAK] = count }
     }
 
-    /** One write, so nobody sees a new break with the old focus end. */
+    /** One write, so nobody sees a new break with the old focus end. A new step is never paused. */
     suspend fun setPomodoroStep(session: Int, breakEnd: Long, sessionEnd: Long) {
         context.runtimeDataStore.edit { preferences ->
             preferences[RuntimeKeys.POMODORO_CURRENT_SESSION_NUMBER] = session
             preferences[RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP] = breakEnd
             preferences[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] = sessionEnd
+            preferences[RuntimeKeys.POMODORO_PAUSED_AT] = 0L
         }
     }
 
@@ -2461,7 +2456,6 @@ data class UserPreferences(
     val hudHideFeatureLearned: Boolean = false,
     val smartRepairOnRefresh: Boolean = false,
     val allowRepairNonUnavailable: Boolean = false,
-    val shortsScreenTimeMs: Long = 0L,
     val mindfulGatewayEnabled: Boolean = false,
     val mindfulGatewayMaxUses: Int = MindfulGatewayDefaults.MAX_USES_PER_PERIOD,
     val mindfulGatewayRefreshMinutes: Int = MindfulGatewayDefaults.REFRESH_PERIOD_MINUTES,
@@ -2530,6 +2524,8 @@ data class UserPreferences(
     val pomodoroLastStreakDate: String = "",
     val pomodoroSessionEndTimestamp: Long = 0L,
     val pomodoroBreakEndTimestamp: Long = 0L,
+    /** When the running Pomodoro was paused, or 0. */
+    val pomodoroPausedAt: Long = 0L,
     val pomodoroNextBreakAllowedTimestamp: Long = 0L,
     val pausePointEnabled: Boolean = false,
     val pausePointTaskTypes: Set<PausePointTaskType> = emptySet(),

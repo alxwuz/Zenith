@@ -9,6 +9,7 @@ import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.local.entity.isActiveToday
 import com.etrisad.zenith.data.local.entity.WebsiteUsageEntity
 import com.etrisad.zenith.data.preferences.MindfulGatewayDefaults
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -23,10 +24,7 @@ import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 class OverlayActionHandler(
@@ -165,7 +163,7 @@ class OverlayActionHandler(
     fun getAppName(packageName: String): String {
         if (WebsiteRepository.isWebsitePackageName(packageName)) {
             val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-            return WebsiteRepository.getDisplayName(domain, domain)
+            return WebsiteRepository.getDisplayName(domain)
         }
         return try {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
@@ -329,6 +327,7 @@ class OverlayActionHandler(
                 val updatedMindful = if (isEmergency) {
                     currentMindful.copy(
                         emergencyUseCount = (currentMindful.emergencyUseCount - 1).coerceAtLeast(0),
+                        lastEmergencyRechargeTimestamp = if (currentMindful.emergencyUseCount == currentMindful.maxEmergencyUses) currentTimeOnAllow else currentMindful.lastEmergencyRechargeTimestamp,
                         lastSessionEndTimestamp = currentTimeOnAllow
                     )
                 } else {
@@ -412,13 +411,7 @@ class OverlayActionHandler(
             if (!AppStateHolder.isScreenOn.value) {
                 return@Runnable
             }
-            val entryEndTime = allowedApps[packageName]
-            if (entryEndTime == null) {
-                return@Runnable
-            }
-            if (allowedApps[packageName] != entryEndTime) {
-                return@Runnable
-            }
+            if (allowedApps[packageName] != expectedEndTime) return@Runnable // extended or ended meanwhile
             val fg = getForegroundAppName()
             val isWebsitePackage = packageName.startsWith("zenith-web:")
             if (isWebsitePackage) {
@@ -455,13 +448,14 @@ class OverlayActionHandler(
                 return@Runnable
             }
             sessionUsageOverlayManager.hideHUD(packageName, invokeOnSessionEnd = false)
+            if (isPaused(shield) || !shield.isActiveToday()) return@Runnable
             if (shield.isAutoQuitEnabled) {
                 goToHomeScreen()
             } else {
                 showShieldOverlay(
                     targetPackageName = packageName,
                     shield = shield,
-                    isMindfulGateway = mindful != null,
+                    isMindfulGateway = s == null,
                     delayDurationSeconds = 0,
                     totalUsageToday = getTotalUsageToday(packageName),
                     totalGlobalUsageToday = getTotalGlobalUsageToday(),
@@ -685,7 +679,6 @@ class OverlayActionHandler(
         totalGlobalUsageToday: Long,
         updateShieldCache: (ShieldEntity?) -> Unit,
         recheckSchedules: (String) -> Unit = {},
-        onAllowUseExtra: ((minutes: Int) -> Unit)? = null,
     ) {
         if (!AppStateHolder.isScreenOn.value) {
             return
@@ -700,7 +693,6 @@ class OverlayActionHandler(
                 totalGlobalUsageToday = totalGlobalUsageToday,
                 onAllowUse = { minutes, isEmergency ->
                     if (isEmergency) {
-                        onAllowUseExtra?.invoke(minutes)
                         val currentTime = System.currentTimeMillis()
                         allowedApps[packageName] = currentTime + (minutes * 60 * 1000L)
 
@@ -776,7 +768,6 @@ class OverlayActionHandler(
         packageName: String,
         sessionUsed: Boolean,
         recheckSchedules: (String) -> Unit,
-        onAllowUseExtra: ((minutes: Int) -> Unit)? = null,
     ) {
         if (!AppStateHolder.isScreenOn.value) {
             return
@@ -790,7 +781,6 @@ class OverlayActionHandler(
                 sessionUsed = sessionUsed,
                 onAllowUse = { minutes ->
                     val currentTime = System.currentTimeMillis()
-                    onAllowUseExtra?.invoke(minutes)
                     allowedApps[packageName] = currentTime + (minutes * 60 * 1000L)
                     SharedMonitoringState.windDownUsedPackages[packageName] = true
 

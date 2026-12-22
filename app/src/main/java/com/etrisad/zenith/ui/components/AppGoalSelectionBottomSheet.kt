@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.util.appLabel
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -42,12 +43,7 @@ fun AppGoalSelectionBottomSheet(
     
     val apps = remember(packageNames) {
         packageNames.map { pkg ->
-            val label = try {
-                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-            } catch (_: Exception) {
-                pkg
-            }
-            AppSelectionInfo(pkg, label)
+            AppSelectionInfo(pkg, context.appLabel(pkg))
         }
     }
 

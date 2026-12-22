@@ -155,6 +155,23 @@ class ShieldEnforcementPolicyTest {
     @Test fun unshieldedSiteFallsBackToBrowserShield() =
         assertEquals("browser", (resolve(initial = "zenith-web:x.com", isWebsite = true, shields = mapOf("browser" to shieldFor("browser"))) as ShieldEnforcementPolicy.Target.Show).pkg)
 
+    @Test fun siteLimitThatIsOffTodayStillLeavesTheBrowserLimit() {
+        val shields = mapOf("browser" to shieldFor("browser"), "zenith-web:x.com" to shieldFor("zenith-web:x.com", days = setOf(1)))
+        assertEquals("browser", (resolve(initial = "zenith-web:x.com", isWebsite = true, shields = shields, day = 2) as ShieldEnforcementPolicy.Target.Show).pkg)
+        assertEquals("zenith-web:x.com", (resolve(initial = "zenith-web:x.com", isWebsite = true, shields = shields, day = 1) as ShieldEnforcementPolicy.Target.Show).pkg)
+    }
+
+    @Test fun earlyKickSendsHomeOnceWhenFiveMinutesAreLeft() {
+        val manager = com.etrisad.zenith.service.earlykick.EarlyKickManager()
+        fun target(usedMinutes: Int, shield: ShieldEntity = shieldFor("app")) =
+            manager.targetToKick("app", null, mapOf("app" to shield), isPaused = { false }, usageOf = { usedMinutes * 60_000L })
+        assertEquals(null, target(24))
+        assertEquals(null, target(30))
+        assertEquals(null, target(27, shieldFor("app").copy(timeLimitMinutes = 5)))
+        assertEquals("app", target(25))
+        assertEquals(null, target(26))
+    }
+
     @Test fun mindfulGatewayWhenNoShield() {
         assertEquals(ShieldEnforcementPolicy.Target.Show("browser", null, true), resolve(gateway = true))
         assertTrue(resolve(gateway = false) is ShieldEnforcementPolicy.Target.Skip)

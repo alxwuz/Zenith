@@ -67,7 +67,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -151,7 +150,9 @@ fun ReelsShieldScreen(
             onDismiss = { showAppsSheet = false },
             onSave = { selected ->
                 if (selected.isNotEmpty() && selected != preferences.reelsShieldPackages) {
-                    coroutineScope.launch { preferencesRepository.setReelsShieldPackages(selected) }
+                    preferences.unlessLockdown(context, loosens = !selected.containsAll(preferences.reelsShieldPackages)) {
+                        coroutineScope.launch { preferencesRepository.setReelsShieldPackages(selected) }
+                    }
                 }
                 showAppsSheet = false
             },
@@ -172,8 +173,9 @@ fun ReelsShieldScreen(
             poolLimit = preferences.reelsShieldDailyLimit,
             onDismiss = { limitTarget = null },
             onLimitChange = { limit ->
-                coroutineScope.launch {
-                    preferencesRepository.setReelsShieldAppLimit(packageName, limit)
+                val savedLimit = preferences.reelsShieldAppLimits[packageName] ?: preferences.reelsShieldDailyLimit
+                preferences.unlessLockdown(context, loosens = limit > savedLimit || limit <= 0) {
+                    coroutineScope.launch { preferencesRepository.setReelsShieldAppLimit(packageName, limit) }
                 }
             }
         )
@@ -301,7 +303,9 @@ fun ReelsShieldScreen(
                     ReelsShieldPoolCard(
                         limit = preferences.reelsShieldDailyLimit,
                         onLimitChange = { limit ->
-                            coroutineScope.launch { preferencesRepository.setReelsShieldDailyLimit(limit) }
+                            preferences.unlessLockdown(context, loosens = limit > preferences.reelsShieldDailyLimit || limit <= 0) {
+                                coroutineScope.launch { preferencesRepository.setReelsShieldDailyLimit(limit) }
+                            }
                         }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -376,7 +380,7 @@ fun ReelsShieldScreen(
                                             )
                                 )
                         },
-                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.reelshistorydetailanim)
+                        label = "reelshistorydetailanim"
                     ) { dayDetail ->
                         if (dayDetail != null) {
                             Column {
@@ -447,7 +451,7 @@ private fun ReelsShieldHero(
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.reelsheroprogress)
+        label = "reelsheroprogress"
     )
 
     val density = LocalDensity.current
@@ -586,7 +590,7 @@ private fun ReelsShieldStatsGrid(
                 value = formatCompactCount(totalCount),
                 subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.totalReels),
                 icon = Icons.Outlined.History,
-                shape = RoundedCornerShape(bottomEnd = 24.dp, topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp),
+                shape = RoundedCornerShape(bottomEnd = 24.dp, topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp),
                 modifier = Modifier.weight(1f),
                 tooltipText = NumberFormat.getIntegerInstance().format(totalCount)
             )

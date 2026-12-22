@@ -62,6 +62,7 @@ interface RecapDao {
         FROM daily_usage
         WHERE date BETWEEN :start AND :end
           AND packageName NOT IN ('TOTAL', 'SHIELD_TOTAL', 'GOAL_TOTAL', 'OTHER_TOTAL')
+          AND packageName NOT LIKE 'zenith-web:%' -- already part of the browser's time
         """
     )
     suspend fun packageSum(start: String, end: String): Long

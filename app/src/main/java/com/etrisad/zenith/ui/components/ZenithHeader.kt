@@ -40,12 +40,12 @@ private fun rememberSmoothedHeaderValues(state: TopAppBarState): SmoothedHeaderV
     val alpha = animateFloatAsState(
         targetValue = (1f - state.collapsedFraction).coerceIn(0f, 1f),
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.smoothedheaderalpha)
+        label = "smoothedheaderalpha"
     )
     val offset = animateFloatAsState(
         targetValue = state.heightOffset,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.smoothedheaderoffset)
+        label = "smoothedheaderoffset"
     )
     return SmoothedHeaderValues(alpha, offset)
 }
@@ -110,7 +110,7 @@ fun ZenithHeader(
         val titleBias by animateFloatAsState(
             targetValue = if (isDeepScreen) -1f else 0f,
             animationSpec = spring(stiffness = Spring.StiffnessLow),
-            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.titlealignment)
+            label = "titlealignment"
         )
 
         Box(
@@ -132,7 +132,7 @@ fun ZenithHeader(
             val titleXOffset by animateDpAsState(
                 targetValue = if (isDeepScreen) 80.dp else 0.dp,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.titleoffset)
+                label = "titleoffset"
             )
 
             val title = when {
@@ -167,6 +167,7 @@ fun ZenithHeader(
                         "features" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.features)
                         "appearance" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.appearance)
                         "performance" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.performance)
+                        "privacy" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.privacy)
                         "data management" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.data)
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { AppStringsHolder.current.t(StringKey.Features.settings) }
@@ -184,7 +185,7 @@ fun ZenithHeader(
                 transitionSpec = {
                     (fadeIn() + scaleIn(initialScale = 0.92f)).togetherWith(fadeOut() + scaleOut(targetScale = 0.92f))
                 },
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.headertitleanimation),
+                label = "headertitleanimation",
                 modifier = Modifier.offset(x = titleXOffset)
             ) { state ->
                 if (state == "home_header") {
@@ -211,7 +212,7 @@ fun ZenithHeader(
                             (fadeIn() + slideInVertically { it / 2 })
                                 .togetherWith(fadeOut() + slideOutVertically { -it / 2 })
                         },
-                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.homeappnameanimation),
+                        label = "homeappnameanimation",
                         // Clear of the icons on both sides (equal, so the title stays centred).
                         modifier = Modifier.padding(horizontal = 104.dp)
                     ) { currentStage ->
@@ -318,7 +319,7 @@ fun ZenithHeader(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = null,
+                        contentDescription = AppStringsHolder.current.t(StringKey.Text.back),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
                     )

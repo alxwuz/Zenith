@@ -12,7 +12,6 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.Analytics
@@ -190,12 +189,12 @@ object TranslationScreens {
         "profile" to Icons.Outlined.Star,
         "pomodoro" to Icons.Outlined.Timer,
         "bedtime" to Icons.Outlined.Bedtime,
-        "graceperiod" to Icons.Outlined.Lock,
+        "grace" to Icons.Outlined.Lock,
         "developer" to Icons.Outlined.Build,
         "performance" to Icons.Outlined.Speed,
         "overlayappearance" to Icons.Outlined.Palette,
         "lockdown" to Icons.Outlined.Lock,
-        "tamperprotection" to Icons.Outlined.Security,
+        "tamper" to Icons.Outlined.Security,
         "eyecare" to Icons.Outlined.Visibility,
         "datamanagement" to Icons.Outlined.Storage,
         "reelsshield" to Icons.Outlined.Videocam,

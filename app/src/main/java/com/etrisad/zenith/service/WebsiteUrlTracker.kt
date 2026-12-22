@@ -5,7 +5,6 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.website.URL_BAR_ID_LIST
-import com.etrisad.zenith.data.local.database.OverlayLogBuffer
 import java.util.ArrayDeque
 
 class WebsiteUrlTracker(
@@ -125,79 +124,6 @@ class WebsiteUrlTracker(
         return null
     }
 
-    fun extractUrlFromAccessibilityNode(browserPackage: String? = null): String? {
-        try {
-            val allWindows = try { service.windows } catch (_: Exception) { null }
-            if (allWindows != null) {
-                for (win in allWindows) {
-                    val winRoot = win.root ?: continue
-                    val pkg = winRoot.packageName?.toString() ?: "?"
-                    if (browserPackage != null && pkg != browserPackage) {
-                        winRoot.recycle()
-                        continue
-                    }
-                    var found = findUrlByViewIds(winRoot, pkg)
-                    if (found == null) {
-                        found = findUrlNode(winRoot)
-                    }
-                    winRoot.recycle()
-                    if (found != null) return found
-                }
-            }
-
-            val root = service.rootInActiveWindow
-            if (root != null) {
-                val pkg = root.packageName?.toString() ?: "?"
-                if (browserPackage != null && pkg != browserPackage) {
-                    root.recycle()
-                    return null
-                }
-
-                var result = findUrlByViewIds(root, pkg)
-                if (result == null) {
-                    val rText = root.text?.toString()
-                    if (rText != null) {
-                        val d = extractUrlDomain(rText)
-                        if (d != null) { root.recycle(); return d }
-                    }
-                    val rDesc = root.contentDescription?.toString()
-                    if (rDesc != null) {
-                        val d = extractUrlDomain(rDesc)
-                        if (d != null) { root.recycle(); return d }
-                    }
-
-                    val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-                    if (focused != null) {
-                        val fText = focused.text?.toString()
-                        if (fText != null) {
-                            val d = extractUrlDomain(fText)
-                            if (d != null) { focused.recycle(); root.recycle(); return d }
-                        }
-                        val fDesc = focused.contentDescription?.toString()
-                        if (fDesc != null) {
-                            val d = extractUrlDomain(fDesc)
-                            if (d != null) { focused.recycle(); root.recycle(); return d }
-                        }
-                        if (android.os.Build.VERSION.SDK_INT >= 26) {
-                            val fHint = focused.hintText?.toString()
-                            if (fHint != null) {
-                                val d = extractUrlDomain(fHint)
-                                if (d != null) { focused.recycle(); root.recycle(); return d }
-                            }
-                        }
-                        focused.recycle()
-                    }
-                    result = findUrlNode(root)
-                }
-                root.recycle()
-                return result
-            }
-            return null
-        } catch (e: Exception) {
-            return null
-        }
-    }
-
     fun findUrlNodeQuick(node: AccessibilityNodeInfo?): String? {
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         node?.let { queue.add(it) }
@@ -226,7 +152,7 @@ class WebsiteUrlTracker(
                     }
                 }
             }
-            for (i in 0 until current.childCount) {
+            if (!cls.contains("WebView")) for (i in 0 until current.childCount) { // the page itself is not the address bar
                 val child = current.getChild(i) ?: continue
                 queue.add(child)
             }
@@ -239,6 +165,7 @@ class WebsiteUrlTracker(
         if (node == null) return null
 
         val className = node.className?.toString() ?: ""
+        if (className.contains("WebView")) return null
         val viewId = node.viewIdResourceName?.toString() ?: ""
         val text = node.text?.toString()
         val contentDesc = node.contentDescription?.toString()
@@ -306,11 +233,6 @@ class WebsiteUrlTracker(
         if (tld.isEmpty() || !tld.any { it.isLetter() }) return null
 
         lastSiteIdentifier = WebsiteRepository.extractSiteIdentifier(urlText).urlIdentifier
-        val browserPkg = null
-        OverlayLogBuffer.d(
-          "WebBlocker",
-          "extract domain=$domain isKnownBrowser=${WebsiteRepository.isKnownBrowser(text)} searchBarDetected=${hasSearchBar(text)} urlLength=${text.length}"
-        )
         // A blocked subdomain must be reported as itself, or the blocker never sees the change of site.
         if (isBlockedSite(domain)) return domain
         // A limit on reddit.com also covers old.reddit.com: report the limited site, so its session and usage are found.
@@ -321,99 +243,27 @@ class WebsiteUrlTracker(
         )?.let(WebsiteRepository::extractDomainFromPackageName) ?: domain
     }
 
-    private fun hasSearchBar(text: String): Boolean {
-        val searchKeywords = listOf("search", "q", "query", "omnibox", "url_bar", "address_bar")
-        val lower = text.lowercase()
-        return searchKeywords.any { lower.contains(it) }
+    /** The site in [event]'s own view, only when that view is the address bar: page text can hold any address. */
+    private fun domainFromUrlBar(packageName: String, event: AccessibilityEvent): String? {
+        if (!WebsiteRepository.isKnownBrowser(packageName)) return null
+        val source = try { event.source } catch (_: Exception) { null } ?: return null
+        return try {
+            if (source.viewIdResourceName in getUrlBarViewIds(packageName)) source.text?.toString()?.trim()?.let(::extractUrlDomain) else null
+        } finally {
+            source.recycle()
+        }
     }
 
     fun checkAccessibilityEvent(event: AccessibilityEvent): String? {
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
-            val pkg = event.packageName?.toString() ?: return null
-            val isKnown = WebsiteRepository.isKnownBrowser(pkg)
-            val browserSupported = isKnown || pkg.lowercase().contains("browser") || pkg.lowercase().contains("chrome")
-            OverlayLogBuffer.d(
-              "WebBlocker",
-              "checkAccessibilityEvent pkg=$pkg isKnownBrowser=$isKnown browserSupported=$browserSupported"
-            )
-            if (isKnown) {
-                val source = event.source
-                if (source != null) {
-                    val srcText = source.text?.toString()?.trim()
-                    if (!srcText.isNullOrBlank()) {
-                        val domain = extractUrlDomain(srcText)
-                        source.recycle()
-                        return domain
-                    }
-                    source.recycle()
-                }
-            }
-        }
-        return null
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return null
+        return domainFromUrlBar(event.packageName?.toString() ?: return null, event)
     }
 
-    fun checkViewTextChanged(packageName: String, event: AccessibilityEvent): String? {
-        if (!WebsiteRepository.isKnownBrowser(packageName)) return null
-        val className = event.className?.toString() ?: ""
-        val isUrlInput = className.contains("EditText") || className.contains("UrlBar") ||
-                className.contains("Omnibox") || className.contains("Url") ||
-                className.contains("LocationBar")
-        if (!isUrlInput) return null
-
-        val rawText = event.text?.joinToString("") ?: return null
-        if (rawText.isBlank()) return null
-        return extractUrlDomain(rawText)
-    }
+    fun checkViewTextChanged(packageName: String, event: AccessibilityEvent): String? = domainFromUrlBar(packageName, event)
 
     fun extractFromWindowStateChange(packageName: String, event: AccessibilityEvent): String? {
         if (!WebsiteRepository.isKnownBrowser(packageName)) return null
-
-        val isKnown = WebsiteRepository.isKnownBrowser(packageName)
-        val browserSupported = isKnown || packageName.lowercase().contains("browser") || packageName.lowercase().contains("chrome")
-        OverlayLogBuffer.d(
-          "WebBlocker",
-          "extractFromWindowStateChange pkg=$packageName isKnownBrowser=$isKnown browserSupported=$browserSupported"
-        )
-
-        try {
-            val source = event.source
-            if (source != null) {
-                val srcText = source.text?.toString()?.trim()
-                if (!srcText.isNullOrBlank()) {
-                    val srcDomain = extractUrlDomain(srcText)
-                    source.recycle()
-                    return srcDomain
-                }
-                source.recycle()
-            }
-        } catch (_: Exception) {}
-
-        val eventText = event.text?.joinToString("")?.trim()
-        if (eventText != null && eventText.isNotBlank()) {
-            OverlayLogBuffer.d(
-              "WebBlocker",
-              "extractFromWindowStateChange eventText=$eventText (redacted if long)"
-            )
-            return extractUrlDomain(eventText)
-        }
-
-        try {
-            val root = service.rootInActiveWindow
-            if (root != null && root.packageName == packageName) {
-                val result = findUrlNodeQuick(root)
-                root.recycle()
-                if (result != null) OverlayLogBuffer.d(
-                  "WebBlocker",
-                  "extractFromWindowStateChange foundUrl=$result"
-                ) else OverlayLogBuffer.d(
-                  "WebBlocker",
-                  "extractFromWindowStateChange noUrlFound"
-                )
-                if (result != null) return result
-            }
-        } catch (_: Exception) {}
-
-        return null
+        return domainFromUrlBar(packageName, event) ?: extractFromActiveWindow(packageName)
     }
 
     /**

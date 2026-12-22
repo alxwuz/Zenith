@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import java.util.Calendar
+import com.etrisad.zenith.util.TimeWindow
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.core.*
@@ -17,61 +19,40 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.time.Duration
 import java.time.LocalTime
 
 /** The wavy countdown ring of Lockdown, Grace Period and Bedtime. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ScheduleRing(
-    startTime: LocalTime,
-    endTime: LocalTime,
+    window: TimeWindow,
     currentTime: LocalTime,
-    isActive: Boolean = if (endTime.isAfter(startTime)) {
-        currentTime.isAfter(startTime) && currentTime.isBefore(endTime)
-    } else {
-        currentTime.isAfter(startTime) || currentTime.isBefore(endTime)
-    },
+    dayOfWeek: Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK),
     activeIcon: ImageVector,
     endsInLabel: String,
     idleIcon: ImageVector = Icons.Outlined.Schedule,
     startsInLabel: String = AppStringsHolder.current.t(StringKey.Text.startsIn),
     activeColor: Color = MaterialTheme.colorScheme.tertiary
 ) {
-    val (label, remainingText, progressValue) = remember(currentTime, startTime, endTime, isActive, endsInLabel) {
-        if (isActive) {
-            val totalDuration = if (endTime.isAfter(startTime)) {
-                Duration.between(startTime, endTime)
-            } else {
-                Duration.ofHours(24).minus(Duration.between(endTime, startTime))
-            }
-            val elapsed = if (currentTime.isAfter(startTime)) {
-                Duration.between(startTime, currentTime)
-            } else {
-                Duration.between(startTime, LocalTime.MAX).plus(Duration.between(LocalTime.MIDNIGHT, currentTime))
-            }
-            val remaining = totalDuration.minus(elapsed)
-            val hours = remaining.toHours()
-            val minutes = remaining.toMinutes() % 60
-            Triple(
-                endsInLabel,
-                if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
-                (elapsed.toMinutes().toFloat() / totalDuration.toMinutes().toFloat()).coerceIn(0f, 1f)
-            )
-        } else {
-            val timeToStart = if (currentTime.isBefore(startTime)) {
-                Duration.between(currentTime, startTime)
-            } else {
-                Duration.between(currentTime, LocalTime.MAX).plus(Duration.between(LocalTime.MIDNIGHT, startTime))
-            }
-            val hours = timeToStart.toHours()
-            val minutes = timeToStart.toMinutes() % 60
-            Triple(
-                startsInLabel,
-                if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
-                1f - (timeToStart.toMinutes().toFloat() / (24 * 60).toFloat()).coerceIn(0f, 1f)
-            )
-        }
+    val now = currentTime.hour * 60 + currentTime.minute
+    val isActive = window.isActive(dayOfWeek, now)
+    val dayMinutes = 24 * 60
+    // Both can cross midnight, so they are counted around the clock.
+    val total = (window.endMinutes - window.startMinutes + dayMinutes) % dayMinutes
+    val untilEnd = (window.endMinutes - now + dayMinutes) % dayMinutes
+    val untilStart = window.minutesUntilStart(dayOfWeek, now)
+    val label = if (isActive) endsInLabel else startsInLabel
+    val remainingText = (if (isActive) untilEnd else untilStart)?.let {
+        listOfNotNull(
+            "${it / dayMinutes}d".takeIf { _ -> it >= dayMinutes },
+            "${it % dayMinutes / 60}h".takeIf { _ -> it >= 60 },
+            "${it % 60}m".takeIf { _ -> it < dayMinutes }
+        ).joinToString(" ")
+    } ?: "–"
+    val progressValue = when {
+        isActive -> 1f - untilEnd.toFloat() / total
+        untilStart == null -> 0f
+        else -> (1f - untilStart.toFloat() / dayMinutes).coerceAtLeast(0f)
     }
 
     val animatedProgress by animateFloatAsState(

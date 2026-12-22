@@ -5,19 +5,16 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.core.net.toUri
 import com.etrisad.zenith.ZenithApplication
-import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.AppGoalOverlayContent
@@ -63,40 +60,14 @@ class AppGoalOverlayActivity : ComponentActivity() {
                 initial = UserPreferences()
             )
 
-            val darkTheme = when (userPreferences.themeConfig) {
-                ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
-                ThemeConfig.LIGHT -> false
-                ThemeConfig.DARK -> true
-            }
-
-            ZenithTheme(
-                darkTheme = darkTheme,
-                dynamicColor = userPreferences.dynamicColor,
-                fontOption = userPreferences.fontOption,
-                expressiveColors = userPreferences.expressiveColors,
-                gsFlexSettings = userPreferences.gsFlexSettings
-            ) {
+            ZenithTheme(userPreferences) {
                 AppGoalOverlayContent(
                     packageNames = activePackageNames,
                     onAnswer = { pkg ->
-                        if (WebsiteRepository.isWebsitePackageName(pkg)) {
-                            val shieldRepo = (application as ZenithApplication).shieldRepository
-                            lifecycleScope.launch(Dispatchers.IO) {
-                                val shield = shieldRepo.getShieldByPackageName(pkg)
-                                val url = shield?.url ?: "https://${WebsiteRepository.extractDomainFromPackageName(pkg)}"
-                                val intent = WebsiteRepository.createLaunchIntent(url)
-                                withContext(Dispatchers.Main) {
-                                    startActivity(intent)
-                                    finishAndRemoveTask()
-                                }
-                            }
-                        } else {
-                            val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
-                            if (launchIntent != null) {
-                                startActivity(launchIntent)
-                            }
-                            finishAndRemoveTask()
-                        }
+                        try {
+                            WebsiteRepository.launchIntentFor(this, pkg)?.let { startActivity(it) }
+                        } catch (_: Exception) { }
+                        finishAndRemoveTask()
                     },
                     onSnooze = {
                         val shieldRepo = (application as com.etrisad.zenith.ZenithApplication).shieldRepository

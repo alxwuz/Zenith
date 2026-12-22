@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ExitToApp
 import androidx.compose.material.icons.automirrored.outlined.Label
@@ -49,7 +48,6 @@ import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.focus.CardGroup
 import com.etrisad.zenith.ui.components.focus.ZenithDropdown
-import com.etrisad.zenith.ui.navigation.Screen
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 
 @Composable
@@ -95,13 +93,16 @@ fun FeaturesSettings(
     onNavigateToReelsShield: () -> Unit = {},
     onNavigateToRedirectShield: () -> Unit = {},
     onNavigateToAppCategories: () -> Unit = {},
-    onEditCategories: () -> Unit = {},
     goalCount: Int
 ) {
     val context = LocalContext.current
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val F = com.etrisad.zenith.i18n.StringKey.Features
-    val calendarPermissionGranted = remember { hasCalendarPermission(context) }
+    var calendarPermissionGranted by remember { mutableStateOf(hasCalendarPermission(context)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        calendarPermissionGranted = hasCalendarPermission(context) // it may have been given in the phone's settings
+        onPauseOrDispose { }
+    }
     var showConfirmSheet by remember { mutableStateOf(false) }
     var showGatewayDefaultsSheet by remember { mutableStateOf(false) }
     var showKeywordsSheet by remember { mutableStateOf(false) }
@@ -110,7 +111,9 @@ fun FeaturesSettings(
         WebsiteBlockerKeywordsBottomSheet(
             initialKeywords = preferences.websiteBlockerKeywords,
             onDismiss = { showKeywordsSheet = false },
-            onSave = onWebsiteBlockerKeywordsChange
+            onSave = { keywords ->
+                preferences.unlessLockdown(context, loosens = !keywords.containsAll(preferences.websiteBlockerKeywords)) { onWebsiteBlockerKeywordsChange(keywords) }
+            }
         )
     }
 
@@ -196,12 +199,9 @@ fun FeaturesSettings(
             description = if (calendarPermissionGranted) strings.t(F.showCurrentEventDesc)
             else strings.t(F.showCurrentEventNoPermission),
             checked = preferences.showCurrentEvent,
-            onCheckedChange = { enabled ->
-                if (calendarPermissionGranted) {
-                    onShowCurrentEventEnabledChange(enabled)
-                } else {
-                    Toast.makeText(context, strings.t(F.showCurrentEventPermissionToast), Toast.LENGTH_SHORT).show()
-                }
+            onCheckedChange = onShowCurrentEventEnabledChange,
+            onDisabledClick = {
+                Toast.makeText(context, strings.t(F.showCurrentEventPermissionToast), Toast.LENGTH_SHORT).show()
             },
             icon = Icons.Outlined.CalendarMonth,
             enabled = calendarPermissionGranted,
@@ -267,7 +267,7 @@ fun FeaturesSettings(
                 title = strings.t(F.mindfulGateway),
                 description = strings.t(F.mindfulGatewayDesc),
                 checked = preferences.mindfulGatewayEnabled,
-                onCheckedChange = onMindfulGatewayEnabledChange,
+                onCheckedChange = { preferences.unlessLockdown(context, loosens = !it) { onMindfulGatewayEnabledChange(it) } },
                 icon = Icons.Outlined.AutoFixHigh,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
@@ -283,7 +283,7 @@ fun FeaturesSettings(
                 SettingsActionItem(
                     title = strings.t(F.mindfulGatewayDefaults),
                     summary = strings.t(F.mindfulGatewayDefaultsDesc),
-                    onClick = { showGatewayDefaultsSheet = true },
+                    onClick = { preferences.unlessLockdown(context) { showGatewayDefaultsSheet = true } },
                     icon = Icons.Outlined.Tune,
                     shape = RoundedCornerShape(8.dp)
                 )
@@ -298,15 +298,10 @@ fun FeaturesSettings(
             description = strings.t(F.incentiveLockDesc),
             checked = preferences.incentiveLockEnabled,
             onCheckedChange = { enabled ->
-                if (enabled) {
-                    if (goalCount > 0) {
-                        onIncentiveLockEnabledChange(true)
-                    } else {
-                        Toast.makeText(context, strings.t(F.incentiveLockAddGoal), Toast.LENGTH_SHORT).show()
-                    }
-                } else {
-                    showConfirmSheet = true
-                }
+                if (enabled) onIncentiveLockEnabledChange(true) else showConfirmSheet = true
+            },
+            onDisabledClick = {
+                if (goalCount == 0) Toast.makeText(context, strings.t(F.incentiveLockAddGoal), Toast.LENGTH_SHORT).show()
             },
             icon = Icons.Outlined.Lock,
             enabled = (preferences.incentiveLockEnabled || goalCount > 0) && !isDisablingIncentiveLock,
@@ -538,7 +533,7 @@ fun FeaturesSettings(
             title = strings.t(F.blockAdultWebsites),
             description = strings.t(F.blockAdultWebsitesDesc),
             checked = preferences.websiteBlockerBlockAdult,
-            onCheckedChange = onWebsiteBlockerBlockAdultChange,
+            onCheckedChange = { preferences.unlessLockdown(context, loosens = !it) { onWebsiteBlockerBlockAdultChange(it) } },
             icon = Icons.Outlined.Security,
             shape = RoundedCornerShape(8.dp)
         )
@@ -743,11 +738,11 @@ fun HUDAppearanceSettings(
 
                 val animatedScale by animateFloatAsState(
                     targetValue = localSize / 100f,
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hudscale)
+                    label = "hudscale"
                 )
                 val animatedOpacity by animateFloatAsState(
                     targetValue = localOpacity / 100f,
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hudopacity)
+                    label = "hudopacity"
                 )
 
                 Box(

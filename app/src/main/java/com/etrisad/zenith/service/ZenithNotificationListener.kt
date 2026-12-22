@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.app.Notification
@@ -13,7 +14,6 @@ import android.graphics.drawable.BitmapDrawable
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
-import androidx.core.graphics.drawable.toBitmap
 import com.etrisad.zenith.R
 import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.local.entity.InterceptedNotificationEntity
@@ -166,12 +166,7 @@ class ZenithNotificationListener : NotificationListenerService() {
                         PendingIntent.getActivity(context, intercepted.id.toInt(), launchIntent, PendingIntent.FLAG_IMMUTABLE)
                     } else null
 
-                    val appName = try {
-                        val ai = context.packageManager.getApplicationInfo(intercepted.packageName, 0)
-                        context.packageManager.getApplicationLabel(ai).toString()
-                    } catch (e: Exception) {
-                        intercepted.packageName
-                    }
+                    val appName = context.appLabel(intercepted.packageName)
 
                     val appIcon = try {
                         val drawable = context.packageManager.getApplicationIcon(intercepted.packageName)

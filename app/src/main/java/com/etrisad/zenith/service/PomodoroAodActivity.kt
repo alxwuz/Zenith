@@ -231,15 +231,16 @@ private fun AodContent(
             now = System.currentTimeMillis()
         }
     }
+    val timerNow = prefs.pomodoroNow(now)
     val loaded = prefs.pomodoroSessionEndTimestamp > 0L
-    val active = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
+    val active = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > timerNow
     LaunchedEffect(loaded, active) { if (loaded && !active) onDismiss() }
 
     val session = prefs.pomodoroCurrentSessionNumber
-    val isBreak = prefs.pomodoroBreakEndTimestamp > now
+    val isBreak = prefs.pomodoroBreakEndTimestamp > timerNow
     val isLongBreak = isBreak && isLongBreakBefore(session, prefs.pomodoroSessionsBeforeLongBreak)
     val phase = when {
-        SharedMonitoringState.isPomodoroPaused -> AodPhase.PAUSED
+        prefs.pomodoroPausedAt > 0L -> AodPhase.PAUSED
         isLongBreak -> AodPhase.LONG_BREAK
         isBreak -> AodPhase.BREAK
         else -> AodPhase.FOCUS
@@ -277,7 +278,7 @@ private fun AodContent(
         if (loaded) {
             PomodoroAodFace(
                 now = now,
-                remainingMs = PomodoroNotificationHelper.remainingMillis(prefs, now),
+                remainingMs = PomodoroNotificationHelper.remainingMillis(prefs, timerNow),
                 totalMs = totalMinutes * 60_000L,
                 phase = phase,
                 session = session,

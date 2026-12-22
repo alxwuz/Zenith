@@ -7,13 +7,11 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.util.AlarmTasksSchedulingHelper
-import com.etrisad.zenith.util.SharedPrefsHelper
 import kotlinx.coroutines.flow.first
 
 class MidnightResetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return Result.success()
-        SharedPrefsHelper.setShortsScreenTimeMs(applicationContext, 0L)
 
         val prefsRepo = UserPreferencesRepository(applicationContext)
         val prefs = prefsRepo.userPreferencesFlow.first()
@@ -46,16 +44,13 @@ class MidnightResetWorker(context: Context, params: WorkerParameters) : Coroutin
                 )
             }
         }
-        val needsService = com.etrisad.zenith.service.AppUsageMonitorService.isNeeded(applicationContext, prefs)
-        if (needsService) {
+        if (com.etrisad.zenith.service.AppUsageMonitorService.isNeeded(applicationContext, prefs)) {
             com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(
                 applicationContext,
                 ACTION_MIDNIGHT_RESET_SERVICE
             )
         }
-        if (needsService) {
-            AlarmTasksSchedulingHelper.scheduleMidnightResetTask(applicationContext, prefs.dayStartHour, prefs.dayStartMinute)
-        }
+        AlarmTasksSchedulingHelper.scheduleMidnightResetTask(applicationContext, prefs.dayStartHour, prefs.dayStartMinute)
         
         (applicationContext as ZenithApplication).updateAllWidgets()
         

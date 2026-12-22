@@ -1,7 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import android.content.Intent
-import android.net.Uri
+import com.etrisad.zenith.util.openUrl
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -106,12 +105,6 @@ fun FeaturedCarousel(
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Appearance")) }
             ),
             FeaturedItem(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.smartDataRepair),
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.fixUsageSync),
-                icon = Icons.Outlined.Build,
-                onClick = { onNavigate(Screen.SettingsCategory.createRoute("Data Management")) }
-            ),
-            FeaturedItem(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.customizeAppearance),
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.changeThemesFontsColors),
                 icon = Icons.Outlined.Palette,
@@ -177,10 +170,7 @@ fun FeaturedCarousel(
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.supportOriginalCreator),
                 icon = Icons.Outlined.Favorite,
                 isTertiary = true,
-                onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(com.etrisad.zenith.util.ForkLinks.UPSTREAM_KOFI))
-                    context.startActivity(intent)
-                }
+                onClick = { context.openUrl(com.etrisad.zenith.util.ForkLinks.UPSTREAM_KOFI) }
             )
         )
         list.add(
@@ -189,10 +179,7 @@ fun FeaturedCarousel(
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.loveZenithStar),
                 icon = Icons.Outlined.Star,
                 isTertiary = true,
-                onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(com.etrisad.zenith.util.ForkLinks.REPO))
-                    context.startActivity(intent)
-                }
+                onClick = { context.openUrl(com.etrisad.zenith.util.ForkLinks.REPO) }
             )
         )
         
@@ -392,12 +379,12 @@ fun CarouselIndicator(
             dampingRatio = motionSpec.dampingRatio,
             stiffness = motionSpec.stiffness
         ),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.indicatorwidth)
+        label = "indicatorwidth"
     )
     val color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
     val animatedColor by animateColorAsState(
         targetValue = color,
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.indicatorcolor)
+        label = "indicatorcolor"
     )
 
     Box(
@@ -439,7 +426,7 @@ fun RowScope.FeaturedStepCard(
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(),
-                onClick = {}
+                onClick = item.onClick // for TalkBack; taps land on the pager above
             ),
         colors = CardDefaults.cardColors(
             containerColor = containerColor
@@ -473,7 +460,7 @@ fun RowScope.FeaturedStepCard(
                         scaleOut(targetScale = 0.92f, animationSpec = spring(stiffness = motionSpec.stiffness, dampingRatio = motionSpec.dampingRatio))
                     )
             },
-            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.cardcontenttransition),
+            label = "cardcontenttransition",
             modifier = Modifier.fillMaxSize()
         ) { focused ->
             if (focused) {

@@ -1,23 +1,22 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
+import com.etrisad.zenith.ui.screens.settings.unlessLockdown
+import com.etrisad.zenith.ui.screens.home.UsageItem
+import com.etrisad.zenith.ui.screens.home.GroupedCard
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.WbSunny
@@ -28,13 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.layout.ContentScale
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
@@ -44,10 +38,6 @@ import androidx.compose.ui.platform.LocalDensity
 import com.etrisad.zenith.util.hasNotificationPolicyAccess
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.compose.SubcomposeAsyncImage
-import coil.request.ImageRequest
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.website.WebsiteRepository
@@ -56,13 +46,10 @@ import com.etrisad.zenith.ui.components.UsageHistoryCard
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
-import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.BedtimeViewModel
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
 import com.etrisad.zenith.ui.viewmodel.HourlySortType
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.LocalTime
 import java.util.Locale
@@ -82,7 +69,12 @@ fun BedtimeScreen(
     var showAppPicker by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndTimePicker by remember { mutableStateOf(false) }
-    var showPauseSheet by remember { mutableStateOf(false) }
+    var pendingChange by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val screenContext = LocalContext.current
+    // During bedtime a change takes the same puzzle as switching it off, or the puzzle would mean nothing.
+    fun guarded(change: () -> Unit) = preferences.unlessLockdown(screenContext) {
+        if (com.etrisad.zenith.service.SharedMonitoringState.isBedtimeBlockingActive) pendingChange = change else change()
+    }
     var selectedHour by remember { mutableStateOf<Int?>(null) }
     var isOtherHourAppsExpanded by remember(selectedHour) { mutableStateOf(false) }
     var hourlySortType by remember { mutableStateOf(HourlySortType.USAGE_TIME) }
@@ -167,14 +159,7 @@ fun BedtimeScreen(
                         title = AppStringsHolder.current.t(StringKey.Bedtime.bedtimeMode),
                         enabledText = AppStringsHolder.current.t(StringKey.Text.activeBasedOnSchedule),
                         enabled = preferences.bedtimeEnabled,
-                        onToggle = { 
-                            if (preferences.bedtimeEnabled) {
-                                // The puzzle only guards an active bedtime; before it starts, just turn it off (#124).
-                                if (com.etrisad.zenith.service.SharedMonitoringState.isBedtimeBlockingActive) showPauseSheet = true else viewModel.setBedtimeEnabled(false)
-                            } else {
-                                viewModel.setBedtimeEnabled(true)
-                            }
-                        }
+                        onToggle = { viewModel.setBedtimeEnabled(true) } // switching off is in the page header
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                 }
@@ -188,8 +173,7 @@ fun BedtimeScreen(
                         .animateItem()
                 ) {
                     com.etrisad.zenith.ui.components.ScheduleRing(
-                        startTime = runCatching { LocalTime.parse(preferences.bedtimeStartTime) }.getOrDefault(LocalTime.MIDNIGHT),
-                        endTime = runCatching { LocalTime.parse(preferences.bedtimeEndTime) }.getOrDefault(LocalTime.MIDNIGHT),
+                        window = com.etrisad.zenith.util.TimeWindow.of(preferences.bedtimeStartTime, preferences.bedtimeEndTime, preferences.bedtimeDays),
                         currentTime = currentTime,
                         activeIcon = Icons.Default.Bedtime,
                         idleIcon = Icons.Default.WbSunny,
@@ -203,8 +187,8 @@ fun BedtimeScreen(
                     TimeSelectionRow(
                         startTime = preferences.bedtimeStartTime,
                         endTime = preferences.bedtimeEndTime,
-                        onStartTimeClick = { showStartTimePicker = true },
-                        onEndTimeClick = { showEndTimePicker = true }
+                        onStartTimeClick = { guarded { showStartTimePicker = true } },
+                        onEndTimeClick = { guarded { showEndTimePicker = true } }
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                 }
@@ -214,7 +198,7 @@ fun BedtimeScreen(
                 Column(modifier = Modifier.animateItem()) {
                     DaysSelectionCard(
                         selectedDays = preferences.bedtimeDays,
-                        onDaysChange = { viewModel.setBedtimeDays(it) },
+                        onDaysChange = { days -> guarded { viewModel.setBedtimeDays(days) } },
                         containerColor = containerColor,
                         shape = RoundedCornerShape(8.dp)
                     )
@@ -333,7 +317,6 @@ fun BedtimeScreen(
                             formatDuration = viewModel::formatDuration,
                             index = groupIndex,
                             total = hourlyGroupTotal,
-                            onClick = { },
                             containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
                             accentColor = MaterialTheme.colorScheme.tertiary
                         )
@@ -418,8 +401,7 @@ fun BedtimeScreen(
                                     formatDuration = viewModel::formatDuration,
                                     index = otherWebIndex + 1 + index,
                                     total = hourlyGroupTotal,
-                                    onClick = { },
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
+                                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
                                     accentColor = MaterialTheme.colorScheme.tertiary
                                 )
                                 if (index < hourlyWebsiteUsage.size - 1) {
@@ -510,8 +492,7 @@ fun BedtimeScreen(
                                     formatDuration = viewModel::formatDuration,
                                     index = groupIndex,
                                     total = hourlyGroupTotal,
-                                    onClick = { },
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
+                                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
                                     accentColor = MaterialTheme.colorScheme.tertiary
                                 )
                             }
@@ -577,7 +558,7 @@ fun BedtimeScreen(
                 Column(modifier = Modifier.animateItem()) {
                     AllowedAppsCard(
                         allowedCount = preferences.bedtimeWhitelistedPackages.size,
-                        onClick = { showAppPicker = true },
+                        onClick = { guarded { showAppPicker = true } },
                         containerColor = containerColor,
                         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
                     )
@@ -632,7 +613,7 @@ fun BedtimeScreen(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.windDownRestrictions),
                         subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.restrictBefore),
                         enabled = preferences.bedtimeWindDownEnabled,
-                        onToggle = { viewModel.setBedtimeWindDownEnabled(it) },
+                        onToggle = { on -> if (on) viewModel.setBedtimeWindDownEnabled(true) else guarded { viewModel.setBedtimeWindDownEnabled(false) } },
                         containerColor = containerColor,
                         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
@@ -659,12 +640,12 @@ fun BedtimeScreen(
         )
     }
 
-    if (showPauseSheet) {
+    pendingChange?.let { change ->
         ConfirmBottomSheet(
-            onDismiss = { showPauseSheet = false },
+            onDismiss = { pendingChange = null },
             onConfirm = { _ ->
-                viewModel.setBedtimeEnabled(false)
-                showPauseSheet = false
+                pendingChange = null
+                change()
             },
             leverCount = 5,
             puzzleTimeoutSeconds = 30,
@@ -800,16 +781,23 @@ fun BedtimeHourlyUsageChart(
                     }
 
                     Box(
+                        contentAlignment = Alignment.BottomCenter,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight(animatedHeight)
-                            .clip(CircleShape)
-                            .background(barColor)
-                            .clickable(
+                            .fillMaxHeight()
+                            .clickable( // the whole column: a quiet hour's bar is too low to hit
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) { onHourClick(hourInfo.hour) }
-                    )
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(animatedHeight)
+                                .clip(CircleShape)
+                                .background(barColor)
+                        )
+                    }
                 }
             }
             
@@ -1188,139 +1176,20 @@ fun BedtimeStreakCard(
 
 @Composable
 fun DaysSelector(selectedDays: Set<Int>, onDaysChange: (Set<Int>) -> Unit) {
-    val days = listOf("S", "M", "T", "W", "T", "F", "S")
+    val days = com.etrisad.zenith.util.DateTimeUtils.weekdayLetters()
     ZenithToggleButtonGroup(
         options = days.map { ZenithToggleOption(text = it) },
         selectedIndices = selectedDays.map { it - 1 }.toSet(),
         onToggle = { index ->
             val dayNum = index + 1
             val newDays = if (dayNum in selectedDays) selectedDays - dayNum else selectedDays + dayNum
-            onDaysChange(newDays)
+            if (newDays.isNotEmpty()) onDaysChange(newDays) // without a day it would never run
         },
         isMultiSelect = true,
         size = ZenithButtonSize.Medium,
         isInsideContainer = true,
         isShowingCheck = false
     )
-}
-
-@Composable
-fun GroupedCard(
-    index: Int,
-    total: Int,
-    onClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    content: @Composable () -> Unit
-) {
-    val shape = when {
-        total == 1 -> RoundedCornerShape(24.dp)
-        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        index == total - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        else -> RoundedCornerShape(8.dp)
-    }
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        content = { content() }
-    )
-}
-
-@Composable
-fun UsageItem(
-    app: AppUsageInfo,
-    type: String?,
-    formatDuration: (Long) -> String,
-    index: Int,
-    total: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    accentColor: Color = MaterialTheme.colorScheme.secondary
-) {
-    GroupedCard(index = index, total = total, onClick = onClick, modifier = modifier, containerColor = containerColor) {
-        ListItem(
-            headlineContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = app.appName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    val badgeColor = when (type) {
-                        "GOAL" -> MaterialTheme.colorScheme.tertiary
-                        "SHIELD" -> MaterialTheme.colorScheme.primary
-                        "ALLOWED" -> MaterialTheme.colorScheme.tertiary
-                        else -> MaterialTheme.colorScheme.secondary
-                    }
-                    val badgeText = when (type) {
-                        "GOAL" -> AppStringsHolder.current.t(StringKey.General.goal)
-                        "SHIELD" -> AppStringsHolder.current.t(StringKey.General.shield)
-                        "ALLOWED" -> AppStringsHolder.current.t(StringKey.Text.allowed)
-                        else -> AppStringsHolder.current.t(StringKey.General.other)
-                    }
-                    Surface(
-                        color = badgeColor.copy(alpha = 0.1f),
-                        contentColor = badgeColor,
-                        shape = CircleShape,
-                    ) {
-                        Text(
-                            text = badgeText,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-            },
-            trailingContent = {
-                Text(
-                    text = formatDuration(app.totalTimeVisible),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = accentColor
-                )
-            },
-            leadingContent = {
-                SubcomposeAsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data("app-icon://${app.packageName}")
-                        .crossfade(500)
-                        .build(),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                    error = {
-                        val isWebsite = app.packageName.startsWith("zenith-web:")
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android,
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                )
-            },
-            colors = ListItemDefaults.colors(
-                containerColor = Color.Transparent
-            )
-        )
-    }
 }
 
 @Composable

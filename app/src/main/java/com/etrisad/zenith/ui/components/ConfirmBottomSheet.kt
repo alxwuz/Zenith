@@ -7,7 +7,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -73,7 +72,7 @@ fun ConfirmBottomSheet(
                         )
                     }.using(SizeTransform(clip = false))
                 },
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.confirmphasetransition)
+                label = "confirmphasetransition"
             ) { phase ->
                 when (phase) {
                     1 -> PhaseOnePuzzle(
@@ -205,7 +204,7 @@ fun PhaseOnePuzzle(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            if (isOn) "ON" else "OFF",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(if (isOn) com.etrisad.zenith.i18n.StringKey.Text.leverOn else com.etrisad.zenith.i18n.StringKey.Text.leverOff),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = if (isOn) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
@@ -248,7 +247,7 @@ fun Lever(isOn: Boolean, onToggle: (Boolean) -> Unit) {
     val knobColor by animateColorAsState(
         targetValue = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.levercolor)
+        label = "levercolor"
     )
 
     LaunchedEffect(isOn) {

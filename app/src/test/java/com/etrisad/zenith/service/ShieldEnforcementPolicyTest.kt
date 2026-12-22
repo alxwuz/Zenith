@@ -52,47 +52,6 @@ class ShieldEnforcementPolicyTest {
         )
     }
 
-    private fun shield(type: FocusType = FocusType.SHIELD, activeDays: Set<Int> = (1..7).toSet()) =
-        ShieldEntity(packageName = pkg, appName = "Social", type = type, timeLimitMinutes = 30, activeDays = activeDays)
-
-    private fun bypassed(
-        shield: ShieldEntity? = shield(),
-        now: Long = 100_000L,
-        dayOfWeek: Int = 2,
-        allowedUntil: Long? = null,
-        overlayShowing: Boolean = false,
-        paused: Boolean = false,
-    ) = ShieldEnforcementPolicy.isShieldBypassed(shield, now, dayOfWeek, allowedUntil, overlayShowing, paused)
-
-    @Test
-    fun shieldedAppWithoutAllowanceOrOverlay_isBypassed() {
-        assertTrue(bypassed())
-    }
-
-    @Test
-    fun expiredAllowance_isBypassed() {
-        assertTrue(bypassed(allowedUntil = 99_999L))
-        assertTrue(bypassed(allowedUntil = 100_000L))
-    }
-
-    @Test
-    fun activeAllowance_isNotBypassed() {
-        assertFalse(bypassed(allowedUntil = 100_001L))
-    }
-
-    @Test
-    fun overlayShowing_isNotBypassed() {
-        assertFalse(bypassed(overlayShowing = true))
-    }
-
-    @Test
-    fun goalsPausedInactiveDaysAndUnshieldedApps_areNeverBypassed() {
-        assertFalse(bypassed(shield = shield(type = FocusType.GOAL)))
-        assertFalse(bypassed(paused = true))
-        assertFalse(bypassed(shield = shield(activeDays = setOf(1)), dayOfWeek = 2))
-        assertFalse(bypassed(shield = null))
-    }
-
     private fun rebuild(
         detected: String? = pkg,
         hasState: Boolean = false,

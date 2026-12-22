@@ -1,11 +1,9 @@
 package com.etrisad.zenith.service
 
-import com.etrisad.zenith.data.local.entity.ScheduleMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Calendar
 
 class MultiWindowPackageResolverTest {
 
@@ -62,60 +60,6 @@ class MultiWindowPackageResolverTest {
                 targetPackage = "zenith-web:github.com",
                 visiblePackages = listOf(allowedApp, blockedApp),
                 lastBrowserPackage = blockedApp
-            )
-        )
-    }
-
-    @Test
-    fun `parsed schedule active window handles daytime and overnight block or allow modes`() {
-        val daytimeBlock = ParsedSchedule(
-            id = 1L,
-            startMinutes = 9 * 60,
-            endMinutes = 17 * 60,
-            mode = ScheduleMode.BLOCK,
-            packageNames = setOf(blockedApp),
-            activeDays = setOf(Calendar.MONDAY)
-        )
-        val overnightAllow = ParsedSchedule(
-            id = 2L,
-            startMinutes = 22 * 60,
-            endMinutes = 6 * 60,
-            mode = ScheduleMode.ALLOW,
-            packageNames = setOf(allowedApp),
-            activeDays = setOf(Calendar.MONDAY)
-        )
-
-        assertTrue(
-            MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
-                packageName = blockedApp,
-                schedules = listOf(daytimeBlock),
-                dayOfWeek = Calendar.MONDAY,
-                minuteOfDay = 10 * 60
-            )
-        )
-        assertFalse(
-            MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
-                packageName = blockedApp,
-                schedules = listOf(daytimeBlock),
-                dayOfWeek = Calendar.MONDAY,
-                minuteOfDay = 18 * 60
-            )
-        )
-        // Tuesday 02:00 falls inside Monday's 22:00-06:00 overnight ALLOW schedule
-        assertTrue(
-            MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
-                packageName = blockedApp,
-                schedules = listOf(overnightAllow),
-                dayOfWeek = Calendar.TUESDAY,
-                minuteOfDay = 2 * 60
-            )
-        )
-        assertFalse(
-            MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
-                packageName = allowedApp,
-                schedules = listOf(overnightAllow),
-                dayOfWeek = Calendar.TUESDAY,
-                minuteOfDay = 2 * 60
             )
         )
     }

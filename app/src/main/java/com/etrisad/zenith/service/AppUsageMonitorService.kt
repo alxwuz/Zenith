@@ -45,7 +45,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -1323,8 +1322,8 @@ class AppUsageMonitorService : Service() {
                 if (isAllowedExpired || (isLimitUsed && (allowedUntilVal == null || currentTime > allowedUntilVal))) {
                     if (shield.isAutoQuitEnabled && !earlyKickManager.wasKicked(currentApp)) {
                         earlyKickManager.markKicked(currentApp)
-                        lastKickTime = System.currentTimeMillis()
-                        lastKickedPackage = currentApp
+                        InterceptOverlayManager.lastKickTime = System.currentTimeMillis()
+                        InterceptOverlayManager.lastKickedPackage = currentApp
                         goToHomeScreen()
                         allowedApps.remove(currentApp)
                         sessionUsageOverlayManager.hideHUD(currentApp, invokeOnSessionEnd = false)
@@ -1351,8 +1350,8 @@ class AppUsageMonitorService : Service() {
                     if (wsAllowedExpired || (wsRemaining <= 0L && (wsGrant == null || currentTime > wsGrant))) {
                         if (wsShield.isAutoQuitEnabled && !earlyKickManager.wasKicked(wsPkg)) {
                             earlyKickManager.markKicked(wsPkg)
-                            lastKickTime = System.currentTimeMillis()
-                            lastKickedPackage = wsPkg
+                            InterceptOverlayManager.lastKickTime = System.currentTimeMillis()
+                            InterceptOverlayManager.lastKickedPackage = wsPkg
                             goToHomeScreen()
                             allowedApps.remove(wsPkg)
                             sessionUsageOverlayManager.hideHUD(wsPkg, invokeOnSessionEnd = false)
@@ -1446,8 +1445,8 @@ class AppUsageMonitorService : Service() {
                     if (sh != null && sh.isAutoQuitEnabled && allowedUntilVal != null && allowedUntilVal > 0) {
                         if (!earlyKickManager.wasKicked(currentApp)) {
                             earlyKickManager.markKicked(currentApp)
-                            lastKickTime = System.currentTimeMillis()
-                            lastKickedPackage = currentApp
+                            InterceptOverlayManager.lastKickTime = System.currentTimeMillis()
+                            InterceptOverlayManager.lastKickedPackage = currentApp
                             goToHomeScreen()
                             allowedApps.remove(currentApp)
                             sessionUsageOverlayManager.hideHUD(currentApp, invokeOnSessionEnd = false)
@@ -1891,8 +1890,6 @@ class AppUsageMonitorService : Service() {
     }
 
 
-    private var lastKickedPackage: String? = null
-    private var lastKickTime = 0L
 
     private val overlayCheckInProgress = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -1931,16 +1928,6 @@ class AppUsageMonitorService : Service() {
         val websiteDomain = WebsiteStateHolder.currentWebsiteDomain.value
         val isWebsite = WebsiteRepository.isKnownBrowser(targetPackageName) && websiteDomain != null
 
-        if (SharedMonitoringState.isBlockingExempt(targetPackageName)) {
-            val websiteIsTargeted = isWebsite &&
-                !SharedMonitoringState.isBlockingExempt("zenith-web:$websiteDomain")
-            if (!websiteIsTargeted) return
-        }
-        if (!isWebsite) {
-            val allowedUntil = allowedApps[targetPackageName] ?: 0L
-            if (System.currentTimeMillis() < allowedUntil) return
-        }
-
         var actualTargetPackage = if (isWebsite) {
             "zenith-web:$websiteDomain"
         } else {
@@ -1958,23 +1945,8 @@ class AppUsageMonitorService : Service() {
         val currentForeground = getForegroundApp() ?: lastForegroundApp
         if (!isWebsite && actualTargetPackage != currentForeground && actualTargetPackage != lastForegroundApp) return
         if (isWebsite && currentForeground != null && !WebsiteRepository.isKnownBrowser(currentForeground)) return
-        // A shield on a domain also covers its subdomains (m.site.com, old.site.com).
-        if (isWebsite) {
-            WebsiteRepository.findMatchingWebsitePackage(actualTargetPackage, SharedMonitoringState.allShieldsCache.keys)
-                ?.let { actualTargetPackage = it }
-        }
         val prefs = SharedMonitoringState.currentPreferences ?: return
-        val target = ShieldEnforcementPolicy.resolveTarget(
-            appPackage = targetPackageName,
-            initialTarget = actualTargetPackage,
-            isWebsite = isWebsite,
-            now = System.currentTimeMillis(),
-            dayOfWeek = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK),
-            shieldOf = { pkg -> SharedMonitoringState.allShieldsCache[pkg] ?: currentShieldCache?.takeIf { it.packageName == pkg } },
-            allowedUntil = { pkg -> allowedApps[pkg] ?: 0L },
-            gatewayApplies = { pkg -> SharedMonitoringState.appliesMindfulGateway(pkg, prefs.mindfulGatewayEnabled, shouldBypassBlocking(pkg)) },
-            goalAlreadyReached = { pkg -> SharedMonitoringState.notifiedGoals.contains(pkg) },
-        )
+        val target = overlayActionHandler.limitTargetFor(targetPackageName, websiteDomain, currentShieldCache)
         if (target is ShieldEnforcementPolicy.Target.Skip) {
             target.websiteSession?.let { sessionUsageOverlayManager.updateForegroundApp(it) }
             return
@@ -2027,8 +1999,8 @@ class AppUsageMonitorService : Service() {
                 !earlyKickManager.wasKicked(actualTargetPackage)
             ) {
                 earlyKickManager.markKicked(actualTargetPackage)
-                lastKickTime = System.currentTimeMillis()
-                lastKickedPackage = actualTargetPackage
+                InterceptOverlayManager.lastKickTime = System.currentTimeMillis()
+                InterceptOverlayManager.lastKickedPackage = actualTargetPackage
                 allowedApps.remove(actualTargetPackage)
                 sessionUsageOverlayManager.hideHUD(actualTargetPackage, invokeOnSessionEnd = false)
                 goToHomeScreen()
@@ -2205,12 +2177,13 @@ class AppUsageMonitorService : Service() {
     private fun scheduleLauncherRecheck() {
         launcherRecheckJob?.cancel()
         launcherRecheckJob = serviceScope.launch {
-            for (delayMs in longArrayOf(400L, 650L)) {
-                delay(delayMs)
+            // Like with accessibility on, keep looking for about 12 seconds: the gesture bar can be held for a while.
+            repeat(15) { attempt ->
+                delay(if (attempt == 0) 400L else 800L)
                 if (!isScreenOn || ZenithService.isServiceRunning || InterceptOverlayManager.isShowing) {
                     return@launch
                 }
-                val freshApp = getForegroundApp(forceFresh = true) ?: continue
+                val freshApp = getForegroundApp(forceFresh = true) ?: return@repeat
                 if (freshApp != packageName && !isHomeLauncherPackage(freshApp) && !shouldBypassBlocking(freshApp)) {
                     if (AppStateHolder.foregroundApp.value != freshApp) {
                         AppStateHolder.foregroundApp.value = freshApp
@@ -2228,58 +2201,8 @@ class AppUsageMonitorService : Service() {
         }
     }
 
-    private fun isBlockingCandidate(pkg: String): Boolean {
-        if (pkg.isEmpty() || pkg == packageName) return false
-        if (shouldBypassBlocking(pkg)) return false
-        val now = System.currentTimeMillis()
-        val allowedUntil = allowedApps[pkg] ?: 0L
-        val prefs = SharedMonitoringState.currentPreferences
-
-        val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive ||
-            (SharedMonitoringState.isWindDownActive && prefs?.bedtimeWindDownEnabled == true)
-        if (isBedtimeBlocking && pkg !in SharedMonitoringState.bedtimeWhitelistedPackages) return true
-
-        if (SharedMonitoringState.isPomodoroActive &&
-            !SharedMonitoringState.isPomodoroBreakActive &&
-            !SharedMonitoringState.isPomodoroPaused
-        ) {
-            val allowedInPomodoro = pkg in SharedMonitoringState.pomodoroAllowedPackages &&
-                !SharedMonitoringState.pomodoroBlockAllowedApps
-            if (!allowedInPomodoro) return true
-        }
-
-        if (now < allowedUntil) return false
-
-        val nowZdt = Instant.ofEpochMilli(now).atZone(systemZone)
-        val today = if (nowZdt.dayOfWeek == java.time.DayOfWeek.SUNDAY) 1 else nowZdt.dayOfWeek.value + 1
-        val minuteOfDay = nowZdt.hour * 60 + nowZdt.minute
-        if (MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
-                packageName = pkg,
-                schedules = SharedMonitoringState.parsedSchedulesCache,
-                dayOfWeek = today,
-                minuteOfDay = minuteOfDay
-            )
-        ) {
-            return true
-        }
-
-        val shield = SharedMonitoringState.allShieldsCache[pkg]
-        if (shield != null && !isPaused(shield) && today in shield.activeDays) {
-            if (shield.type == FocusType.GOAL) {
-                if (shield.isGoalOverlayEnabled && !SharedMonitoringState.notifiedGoals.contains(pkg)) {
-                    return true
-                }
-            } else {
-                return true
-            }
-        }
-
-        if (prefs != null && SharedMonitoringState.appliesMindfulGateway(pkg, prefs.mindfulGatewayEnabled, false)) {
-            return true
-        }
-
-        return false
-    }
+    private fun isBlockingCandidate(pkg: String): Boolean =
+        pkg.isNotEmpty() && pkg != packageName && overlayActionHandler.isBlocked(pkg)
 
     private fun getForegroundApp(forceFresh: Boolean = false): String? {
         val time = System.currentTimeMillis()

@@ -12,7 +12,6 @@ import android.app.PendingIntent
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.core.app.NotificationCompat
-import java.util.Calendar
 import com.etrisad.zenith.R
 import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.local.entity.FocusType
@@ -71,13 +70,9 @@ class ZenithService : AccessibilityService() {
     private val allowedApps get() = shieldRepository.allowedApps
     private val usageTotals get() = (application as com.etrisad.zenith.ZenithApplication).usageTotals
 
-    private var lastKickTime = 0L
-    private var lastKickedPackage: String? = null
-
     private var monitoringJob: kotlinx.coroutines.Job? = null
     private var deferredRecheckJob: kotlinx.coroutines.Job? = null
-    private var bypassCheckRunnable: Runnable? = null
-    private var bypassRecheckAttempts = 0
+    private var bypassRecheckJob: kotlinx.coroutines.Job? = null
     private var postCloseRecheckJob: kotlinx.coroutines.Job? = null
     private val foregroundTracker = ForegroundAppTracker(
         isLauncherPackage = { pkg -> isHomeLauncherPackage(pkg) },
@@ -97,6 +92,7 @@ class ZenithService : AccessibilityService() {
 
 
     companion object {
+        private const val BYPASS_CHECK_INTERVAL_MS = 500L
         private const val BYPASS_RECHECK_INTERVAL_MS = 800L
         private const val BYPASS_RECHECK_MAX_ATTEMPTS = 15 // about 12s of waiting for the gesture to end
         var isServiceRunning = false
@@ -430,7 +426,7 @@ class ZenithService : AccessibilityService() {
                             sessionUsageOverlayManager.ensureSessionHUDActive(currentPkg)
                             try {
                                 checkAndHandleSessionExpiry(currentPkg, shield)
-                                enforceShieldIfBypassed(currentPkg)
+                                enforceBlockIfBypassed(currentPkg)
                             } catch (_: Exception) {}
                         }
                     }
@@ -448,6 +444,7 @@ class ZenithService : AccessibilityService() {
     private val lastBankingNotificationTime = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     private var lastContentChangeUrlCheck = 0L
+    private var lastBypassCheck = 0L
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         lastEventTime = System.currentTimeMillis()
@@ -504,6 +501,12 @@ class ZenithService : AccessibilityService() {
                 showFinancialAppInUseNotification(packageName)
             }
             return
+        }
+
+        // Letting go of a held gesture bar brings an app back without a window event, but whatever it then draws gives it away.
+        if (!isWindowState && !InterceptOverlayManager.isShowing && now - lastBypassCheck > BYPASS_CHECK_INTERVAL_MS) {
+            lastBypassCheck = now
+            serviceScope.launch { enforceBlockIfBypassed(packageName) }
         }
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
@@ -1010,7 +1013,7 @@ class ZenithService : AccessibilityService() {
             )
             if (multiWindowBlocked != null && multiWindowBlocked != currentApp && !shouldBypassBlocking(multiWindowBlocked)) {
                 OverlayLogBuffer.d("Zenith_HPC", "Multi-window blocked app still visible alongside $currentApp: $multiWindowBlocked")
-                bypassCheckRunnable?.let { mainHandler.removeCallbacks(it) }
+                bypassRecheckJob?.cancel()
                 overlayManager.cancelPendingLauncherHide()
                 lastForegroundApp = multiWindowBlocked
                 AppStateHolder.foregroundApp.value = multiWindowBlocked
@@ -1086,42 +1089,27 @@ class ZenithService : AccessibilityService() {
                     if (!isWebsiteOverlayForThisBrowser) overlayManager.hideOverlay()
                 }
             }
-            bypassCheckRunnable?.let { mainHandler.removeCallbacks(it) }
-            bypassRecheckAttempts = 0
-            bypassCheckRunnable = Runnable {
-                if (SharedMonitoringState.accessibilityLimitedMode) return@Runnable
-                if (!AppStateHolder.isScreenOn.value) {
-                    return@Runnable
+            bypassRecheckJob?.cancel()
+            bypassRecheckJob = serviceScope.launch {
+                // Keep looking for a while: the gesture bar can be held, and letting go puts the app back
+                // without any new window event (#111).
+                repeat(BYPASS_RECHECK_MAX_ATTEMPTS) {
+                    delay(BYPASS_RECHECK_INTERVAL_MS)
+                    if (!AppStateHolder.isScreenOn.value) return@launch
+                    val actualPkg = (if (SharedMonitoringState.accessibilityLimitedMode) queryCurrentForegroundApp()
+                        else withContext(Dispatchers.Main) { rootInActiveWindow?.packageName?.toString() }) ?: return@repeat
+                    if (actualPkg == bypassedPkg) return@repeat
+                    if (actualPkg == packageName || InterceptOverlayManager.isShowingFor(actualPkg)) return@launch
+                    // Only guarded apps, so other foreground trackers don't see spurious changes.
+                    if (!isBlockingCandidate(actualPkg) &&
+                        (shouldBypassBlocking(actualPkg) ||
+                            !(InterceptOverlayManager.isShowing || actualPkg in SharedMonitoringState.restrictedPackages))
+                    ) return@launch
+                    AppStateHolder.foregroundApp.value = actualPkg
+                    packageChangeFlow.tryEmit(actualPkg)
+                    return@launch
                 }
-                val actualPkg = rootInActiveWindow?.packageName?.toString() ?: return@Runnable
-                if (actualPkg == bypassedPkg) {
-                    // Still on the launcher or system UI, e.g. the gesture bar is being held. Keep looking
-                    // for a while: letting go puts the app back without any new window event.
-                    if (++bypassRecheckAttempts <= BYPASS_RECHECK_MAX_ATTEMPTS) {
-                        mainHandler.postDelayed(bypassCheckRunnable!!, BYPASS_RECHECK_INTERVAL_MS)
-                    }
-                    return@Runnable
-                }
-                if (actualPkg == packageName) return@Runnable
-                if (InterceptOverlayManager.isShowingFor(actualPkg)) return@Runnable
-                if (shouldBypassBlocking(actualPkg)) return@Runnable
-                // Re-check whatever app is really in front after a launcher/system UI transition,
-                // even when no overlay is showing: swiping to recents and straight back into a
-                // blocked app hides its overlay without producing a fresh window event (#111).
-                // Limited to guarded apps so other foreground trackers don't see spurious changes.
-                val isGuarded = InterceptOverlayManager.isShowing ||
-                    SharedMonitoringState.allShieldsCache.containsKey(actualPkg) ||
-                    actualPkg in SharedMonitoringState.restrictedPackages ||
-                    SharedMonitoringState.appliesMindfulGateway(
-                        actualPkg,
-                        SharedMonitoringState.currentPreferences?.mindfulGatewayEnabled == true,
-                        false
-                    )
-                if (!isGuarded) return@Runnable
-                AppStateHolder.foregroundApp.value = actualPkg
-                packageChangeFlow.tryEmit(actualPkg)
             }
-            mainHandler.postDelayed(bypassCheckRunnable!!, BYPASS_RECHECK_INTERVAL_MS)
             if (WebsiteRepository.isKnownBrowser(currentApp)) {
                 restoreWebsiteHUD()
             }
@@ -1200,8 +1188,8 @@ class ZenithService : AccessibilityService() {
                 if (!SharedMonitoringState.earlyKickManager.wasKicked(currentPkg)) {
                     SharedMonitoringState.earlyKickManager.markKicked(currentPkg)
                     synchronized(allowedApps) { allowedApps.remove(currentPkg) }
-                    lastKickTime = System.currentTimeMillis()
-                    lastKickedPackage = currentPkg
+                    InterceptOverlayManager.lastKickTime = System.currentTimeMillis()
+                    InterceptOverlayManager.lastKickedPackage = currentPkg
                     goToHomeScreen()
                     sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
                     if (s.isDelayAppEnabled) {
@@ -1234,8 +1222,8 @@ class ZenithService : AccessibilityService() {
                                 if (!SharedMonitoringState.earlyKickManager.wasKicked(currentPkg)) {
                                     SharedMonitoringState.earlyKickManager.markKicked(currentPkg)
                                     synchronized(allowedApps) { allowedApps.remove(currentPkg) }
-                                    lastKickTime = System.currentTimeMillis()
-                                    lastKickedPackage = currentPkg
+                                    InterceptOverlayManager.lastKickTime = System.currentTimeMillis()
+                                    InterceptOverlayManager.lastKickedPackage = currentPkg
                                     goToHomeScreen()
                                     sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
                                 } else if (!InterceptOverlayManager.isShowing) {
@@ -1341,35 +1329,42 @@ class ZenithService : AccessibilityService() {
             if (!AppStateHolder.isScreenOn.value) return@launch
             if (resolveForegroundPackage() != targetPackageName) return@launch
             if (InterceptOverlayManager.isShowingFor(targetPackageName)) return@launch
+            if (isBlockedOnlyByAnOldSite(targetPackageName)) return@launch
             OverlayLogBuffer.d("Zenith_HPC", "Deferred recheck: $targetPackageName")
             checkBlockingInstant(targetPackageName, SharedMonitoringState.allShieldsCache[targetPackageName])
         }
     }
 
     /**
-     * Safety net run from the periodic monitor: a shielded app in front with no overlay and no
-     * active allowance has escaped its shield (e.g. open limit reached and the overlay was
-     * swiped away). Re-show the overlay.
+     * After "Close App" on a website the browser shows a new tab, but the site stays on record for a moment. Unless the
+     * browser itself is blocked there is nothing to cover then.
      */
-    private suspend fun enforceShieldIfBypassed(currentPkg: String) {
+    private fun isBlockedOnlyByAnOldSite(browserPackage: String): Boolean =
+        WebsiteStateHolder.currentWebsiteDomain.value != null && WebsiteRepository.isKnownBrowser(browserPackage) &&
+            websiteUrlTracker.extractFromActiveWindow(browserPackage) == null &&
+            !overlayActionHandler.isBlocked(browserPackage, strict = true, websiteDomain = null)
+
+    /**
+     * Safety net for every feature: an app that should be covered is in front and nothing covers it, e.g. because a held
+     * gesture bar was let go after "Close App". Shows the block screen again.
+     */
+    private suspend fun enforceBlockIfBypassed(currentPkg: String) {
         if (isOverlayCheckInProgress || InterceptOverlayManager.isShowing) return
-        // A browser's own allowance is parked while a website session runs; leave browsers to
-        // the website logic rather than misreading that as a bypass.
-        if (WebsiteRepository.isKnownBrowser(currentPkg)) return
+        if (!overlayActionHandler.isBlocked(currentPkg, strict = true)) return
         if (resolveForegroundPackage() != currentPkg) return
-        val shield = SharedMonitoringState.allShieldsCache[currentPkg] ?: return
-        val now = System.currentTimeMillis()
-        val bypassed = ShieldEnforcementPolicy.isShieldBypassed(
-            shield = shield,
-            now = now,
-            dayOfWeek = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK),
-            allowedUntil = allowedApps[currentPkg],
-            isOverlayShowingForApp = InterceptOverlayManager.isShowingFor(currentPkg),
-            isPaused = isPaused(shield),
+        checkAndHandleSessionExpiry(currentPkg, SharedMonitoringState.allShieldsCache[currentPkg]) // may send the app home instead
+        if (InterceptOverlayManager.isShowing || isBlockedOnlyByAnOldSite(currentPkg)) return
+        val domain = WebsiteStateHolder.currentWebsiteDomain.value?.takeIf { WebsiteRepository.isKnownBrowser(currentPkg) }
+        val suppressedForMs = maxOf(
+            InterceptOverlayManager.suppressionRemainingMs(currentPkg),
+            if (domain != null) InterceptOverlayManager.suppressionRemainingMs("zenith-web:$domain") else 0L,
         )
-        if (!bypassed) return
-        OverlayLogBuffer.d("Zenith_HPC", "Shield bypass detected, re-enforcing: $currentPkg")
-        checkBlockingInstant(currentPkg, shield)
+        if (suppressedForMs > 0L) {
+            scheduleDeferredShieldRecheck(currentPkg, suppressedForMs) // still on its way home
+            return
+        }
+        OverlayLogBuffer.d("Zenith_HPC", "Bypass detected, re-enforcing: $currentPkg")
+        checkBlockingInstant(currentPkg, SharedMonitoringState.allShieldsCache[currentPkg])
     }
 
     private suspend fun checkIfAppIsShielded(targetPackageName: String) {
@@ -1380,8 +1375,6 @@ class ZenithService : AccessibilityService() {
         isOverlayCheckInProgress = true
         try {
             val isBrowser = WebsiteRepository.isKnownBrowser(targetPackageName)
-            val exemptFromBlocking = SharedMonitoringState.isBlockingExempt(targetPackageName)
-            if (exemptFromBlocking && !SharedMonitoringState.isBlacklistMode && !isBrowser) return
 
             var websiteDomain: String? = WebsiteStateHolder.currentWebsiteDomain.value
             if (isBrowser && websiteDomain == null) {
@@ -1393,12 +1386,6 @@ class ZenithService : AccessibilityService() {
                     }
                     delay(150L * i)
                 }
-            }
-
-            if (exemptFromBlocking) {
-                val websiteIsTargeted = isBrowser && websiteDomain != null &&
-                    !SharedMonitoringState.isBlockingExempt("zenith-web:$websiteDomain")
-                if (!websiteIsTargeted) return
             }
 
             if (targetPackageName != lastForegroundApp) {
@@ -1428,23 +1415,8 @@ class ZenithService : AccessibilityService() {
                 scheduleDeferredShieldRecheck(targetPackageName, suppressedForMs)
                 return
             }
-            // A shield on a domain also covers its subdomains (m.site.com, old.site.com).
-            if (isWebsite) {
-                WebsiteRepository.findMatchingWebsitePackage(actualTargetPackage, SharedMonitoringState.allShieldsCache.keys)
-                        ?.let { actualTargetPackage = it }
-            }
             val prefs = SharedMonitoringState.currentPreferences ?: return
-            val target = ShieldEnforcementPolicy.resolveTarget(
-                appPackage = targetPackageName,
-                initialTarget = actualTargetPackage,
-                isWebsite = isWebsite,
-                now = System.currentTimeMillis(),
-                dayOfWeek = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK),
-                shieldOf = { pkg -> SharedMonitoringState.allShieldsCache[pkg] ?: currentShieldCache?.takeIf { it.packageName == pkg } },
-                allowedUntil = { pkg -> allowedApps[pkg] ?: 0L },
-                gatewayApplies = { pkg -> SharedMonitoringState.appliesMindfulGateway(pkg, prefs.mindfulGatewayEnabled, shouldBypassBlocking(pkg)) },
-                goalAlreadyReached = { pkg -> SharedMonitoringState.notifiedGoals.contains(pkg) },
-            )
+            val target = overlayActionHandler.limitTargetFor(targetPackageName, websiteDomain, currentShieldCache)
             if (target is ShieldEnforcementPolicy.Target.Skip) {
                 target.websiteSession?.let { sessionUsageOverlayManager.ensureSessionHUDActive(it) }
                 return
@@ -1476,8 +1448,8 @@ class ZenithService : AccessibilityService() {
                 ) {
                     SharedMonitoringState.earlyKickManager.markKicked(actualTargetPackage)
                     synchronized(allowedApps) { allowedApps.remove(actualTargetPackage) }
-                    lastKickTime = System.currentTimeMillis()
-                    lastKickedPackage = actualTargetPackage
+                    InterceptOverlayManager.lastKickTime = System.currentTimeMillis()
+                    InterceptOverlayManager.lastKickedPackage = actualTargetPackage
                     sessionUsageOverlayManager.hideHUD(actualTargetPackage, invokeOnSessionEnd = false)
                     goToHomeScreen()
                     return
@@ -1612,89 +1584,8 @@ class ZenithService : AccessibilityService() {
         )
     }
 
-    private fun isWebsiteBlockedCandidate(webPkg: String, now: Long, today: Int, minuteOfDay: Int): Boolean {
-        val matchedGrant = WebsiteRepository.findMatchingWebsitePackage(webPkg, allowedApps.keys)
-        if (matchedGrant != null && now < (allowedApps[matchedGrant] ?: 0L)) return false
-        if (MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
-                packageName = webPkg,
-                schedules = SharedMonitoringState.parsedSchedulesCache,
-                dayOfWeek = today,
-                minuteOfDay = minuteOfDay
-            )
-        ) {
-            return true
-        }
-        val matchedShieldKey = WebsiteRepository.findMatchingWebsitePackage(webPkg, SharedMonitoringState.allShieldsCache.keys)
-        val shield = matchedShieldKey?.let { SharedMonitoringState.allShieldsCache[it] }
-        if (shield != null && !isPaused(shield) && today in shield.activeDays) {
-            if (shield.type == FocusType.GOAL) {
-                return shield.isGoalOverlayEnabled && !SharedMonitoringState.notifiedGoals.contains(matchedShieldKey)
-            }
-            return true
-        }
-        return false
-    }
-
-    private fun isBlockingCandidate(pkg: String): Boolean {
-        if (pkg.isEmpty() || pkg == packageName) return false
-        val now = System.currentTimeMillis()
-        val today: Int
-        val minuteOfDay: Int
-        java.util.Calendar.getInstance().apply { timeInMillis = now }.let { cal ->
-            today = cal.get(java.util.Calendar.DAY_OF_WEEK)
-            minuteOfDay = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
-        }
-        val wd = WebsiteStateHolder.currentWebsiteDomain.value
-        val isBrowserWithDomain = wd != null && WebsiteRepository.isKnownBrowser(pkg)
-        if (isBrowserWithDomain && isWebsiteBlockedCandidate("zenith-web:$wd", now, today, minuteOfDay)) {
-            return true
-        }
-        if (shouldBypassBlocking(pkg)) return false
-        val allowedUntil = allowedApps[pkg] ?: 0L
-        val prefs = SharedMonitoringState.currentPreferences
-
-        val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive ||
-            (SharedMonitoringState.isWindDownActive && prefs?.bedtimeWindDownEnabled == true)
-        if (isBedtimeBlocking && pkg !in SharedMonitoringState.bedtimeWhitelistedPackages) return true
-
-        if (SharedMonitoringState.isPomodoroActive &&
-            !SharedMonitoringState.isPomodoroBreakActive &&
-            !SharedMonitoringState.isPomodoroPaused
-        ) {
-            val allowedInPomodoro = pkg in SharedMonitoringState.pomodoroAllowedPackages &&
-                !SharedMonitoringState.pomodoroBlockAllowedApps
-            if (!allowedInPomodoro) return true
-        }
-
-        if (now < allowedUntil) return false
-
-        if (MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
-                packageName = pkg,
-                schedules = SharedMonitoringState.parsedSchedulesCache,
-                dayOfWeek = today,
-                minuteOfDay = minuteOfDay
-            )
-        ) {
-            return true
-        }
-
-        val shield = SharedMonitoringState.allShieldsCache[pkg]
-        if (shield != null && !isPaused(shield) && today in shield.activeDays) {
-            if (shield.type == FocusType.GOAL) {
-                if (shield.isGoalOverlayEnabled && !SharedMonitoringState.notifiedGoals.contains(pkg)) {
-                    return true
-                }
-            } else {
-                return true
-            }
-        }
-
-        if (prefs != null && SharedMonitoringState.appliesMindfulGateway(pkg, prefs.mindfulGatewayEnabled, false)) {
-            return true
-        }
-
-        return false
-    }
+    private fun isBlockingCandidate(pkg: String): Boolean =
+        pkg.isNotEmpty() && pkg != packageName && overlayActionHandler.isBlocked(pkg)
 
     private suspend fun resolveCurrentForegroundApp(): String? {
         val a11yVisible = getVisibleApplicationPackages()
@@ -1909,8 +1800,6 @@ class ZenithService : AccessibilityService() {
         super.onDestroy()
         isServiceRunning = false
         cancelAccessibilityActivePersistentNotification()
-        bypassCheckRunnable?.let { mainHandler.removeCallbacks(it) }
-        bypassCheckRunnable = null
         postCloseRecheckJob?.cancel()
         postCloseRecheckJob = null
         try {

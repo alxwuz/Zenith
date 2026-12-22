@@ -90,19 +90,6 @@ class TranslationRepository(context: Context) {
 
     fun catalog(locale: String): TranslationCatalog? = _catalogs.value[locale]
 
-    fun displayNameOf(locale: String): String = displayNameFor(locale)
-
-    suspend fun ensureCatalog(locale: String): TranslationCatalog? =
-        withContext(io) {
-            val tag = locale.trim()
-            if (tag.isEmpty()) return@withContext null
-            _catalogs.value[tag]?.let { return@withContext it }
-            val created = TranslationCatalog(tag, displayNameFor(tag))
-            write(created)
-            _catalogs.value = _catalogs.value + (tag to created)
-            created
-        }
-
     suspend fun createCatalog(
         locale: String,
         name: String,
@@ -156,13 +143,6 @@ class TranslationRepository(context: Context) {
     suspend fun resetString(locale: String, key: String) = withContext(io) {
         val current = _catalogs.value[locale] ?: return@withContext
         val updated = current.copy(strings = current.strings - key)
-        write(updated)
-        _catalogs.value = _catalogs.value + (locale to updated)
-    }
-
-    suspend fun renameCatalog(locale: String, newName: String) = withContext(io) {
-        val current = _catalogs.value[locale] ?: return@withContext
-        val updated = current.copy(displayName = newName.trim().ifBlank { displayNameFor(locale) })
         write(updated)
         _catalogs.value = _catalogs.value + (locale to updated)
     }

@@ -186,7 +186,7 @@ class FocusViewModel(
                 val liveShields = latestShields.map { shield ->
                     val usage = if (WebsiteRepository.isWebsitePackageName(shield.packageName)) {
                         val domain = WebsiteRepository.extractDomainFromPackageName(shield.packageName)
-                        val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                        val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                         shieldRepository.getWebsiteUsage(todayDate, domain)?.usageTimeMillis ?: 0L
                     } else {
                         accurateUsageMap[shield.packageName] ?: 0L
@@ -360,7 +360,7 @@ class FocusViewModel(
     private fun updateUninstalledShields() {
         if (_allInstalledApps.value.isEmpty()) return
         val installedPkgs = _allInstalledApps.value.map { it.packageName }.toSet()
-        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
         val uninstalled = allShields
             .map { it.packageName }
             .filter { pkg -> pkg !in installedPkgs }
@@ -717,6 +717,7 @@ class FocusViewModel(
                 DbLogBuffer.d("ZenithGoalShield", "SAVE_DONE: pkg=$packageName type=$type - insertShield called, cache will update via Flow")
             } catch (e: Exception) {
                 DbLogBuffer.e("ZenithGoalShield", "SAVE_ERROR: pkg=$packageName type=$type error=${e.message}")
+                showSaveFailed(context)
             } finally {
                 closeSettingsSheet()
             }
@@ -814,10 +815,11 @@ class FocusViewModel(
             val pauseEndTimestamp = if (durationMinutes == -1) 0L else System.currentTimeMillis() + (durationMinutes * 60 * 1000L)
             shieldsToPause.forEach { pkg ->
                 allShields.find { it.packageName == pkg }?.let { shield ->
-                    shieldRepository.updateShield(shield.copy(
+                    val saved = shieldRepository.updateShield(shield.copy(
                         isPaused = true,
                         pauseEndTimestamp = pauseEndTimestamp
                     ))
+                    if (!saved) showSaveFailed(context)
                 }
             }
             toggleSelectionMode()

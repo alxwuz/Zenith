@@ -110,4 +110,19 @@ class WebsiteBlockingMatchingTest {
             SharedMonitoringState.blacklistedPackages = prevBlacklisted
         }
     }
+
+    @Test
+    fun `filterUrlFromText keeps the full host`() {
+        assertEquals("old.reddit.com/r/x", WebsiteRepository.filterUrlFromText("old.reddit.com/r/x"))
+        assertEquals("https://www.youtube.com", WebsiteRepository.filterUrlFromText("https://www.youtube.com"))
+        assertEquals("news.bbc.co.uk", WebsiteRepository.filterUrlFromText("news.bbc.co.uk"))
+        assertEquals("youtube.com", WebsiteRepository.filterUrlFromText("see youtube.com now"))
+        assertNull(WebsiteRepository.filterUrlFromText("by J.Smith today"))
+    }
+
+    @Test
+    fun `rules saved with a shortened host still match`() {
+        assertEquals("zenith-web:bbc.co", WebsiteRepository.findMatchingWebsitePackage("zenith-web:bbc.co.uk", setOf("zenith-web:bbc.co")))
+        assertEquals("zenith-web:old.reddit", WebsiteRepository.findMatchingWebsitePackage("zenith-web:old.reddit.com", setOf("zenith-web:old.reddit")))
+    }
 }

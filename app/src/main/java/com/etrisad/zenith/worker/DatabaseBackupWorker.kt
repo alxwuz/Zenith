@@ -37,7 +37,11 @@ class DatabaseBackupWorker(
             }
 
             val fileName = "AutoBackup_$timestamp.zip"
-            val targetFile = backupFolder.createFile("application/zip", fileName) ?: return@withContext Result.failure()
+            val targetFile = backupFolder.createFile("application/zip", fileName)
+            if (targetFile == null) {
+                sendNotification("Backup Failed", "Could not create the backup file.")
+                return@withContext Result.failure()
+            }
 
             val result = BackupUtils.backupDatabase(applicationContext, targetFile.uri)
 
@@ -50,6 +54,7 @@ class DatabaseBackupWorker(
                 Result.success()
             } else {
                 targetFile.delete()
+                sendNotification("Backup Failed", "Your data could not be saved. Check that there is free space.")
                 Result.failure()
             }
         } catch (e: Exception) {

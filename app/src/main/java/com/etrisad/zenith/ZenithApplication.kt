@@ -88,6 +88,8 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         }
     }
 
+    val usageTotals by lazy { com.etrisad.zenith.service.UsageTotals(this, shieldRepository) }
+
     override fun onCreate() {
         super.onCreate()
         CrashHandler.install(this)

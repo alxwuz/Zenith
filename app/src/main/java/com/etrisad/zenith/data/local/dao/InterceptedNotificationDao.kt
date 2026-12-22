@@ -5,7 +5,6 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Delete
 import com.etrisad.zenith.data.local.entity.InterceptedNotificationEntity
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface InterceptedNotificationDao {
@@ -13,16 +12,13 @@ interface InterceptedNotificationDao {
     suspend fun insert(notification: InterceptedNotificationEntity)
 
     @Query("SELECT * FROM intercepted_notifications WHERE scheduleId = :scheduleId")
-    fun getNotificationsForSchedule(scheduleId: Long): Flow<List<InterceptedNotificationEntity>>
-
-    @Query("SELECT * FROM intercepted_notifications WHERE scheduleId = :scheduleId")
     suspend fun getNotificationsByScheduleId(scheduleId: Long): List<InterceptedNotificationEntity>
+
+    @Query("SELECT DISTINCT scheduleId FROM intercepted_notifications")
+    suspend fun getScheduleIds(): List<Long>
 
     @Query("DELETE FROM intercepted_notifications WHERE scheduleId = :scheduleId")
     suspend fun deleteByScheduleId(scheduleId: Long)
-
-    @Query("DELETE FROM intercepted_notifications")
-    suspend fun deleteAll()
 
     @Query("SELECT COUNT(*) FROM intercepted_notifications")
     suspend fun getTotalCount(): Int

@@ -10,7 +10,9 @@ object DateTimeUtils {
         override fun initialValue() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     }
 
-    fun getDateFormat(): SimpleDateFormat = dateFormatTL.get()!!
+    fun getDateFormat(): SimpleDateFormat =
+        // The cached formatter keeps its first time zone; follow the phone when the user travels.
+        dateFormatTL.get()!!.apply { timeZone = java.util.TimeZone.getDefault() }
 
     fun getDayStartTime(
         now: Long = System.currentTimeMillis(),
@@ -45,21 +47,6 @@ object DateTimeUtils {
     fun weekStartOf(appDay: String): String =
         java.time.LocalDate.parse(appDay).with(java.time.DayOfWeek.MONDAY).toString()
 
-    fun isBeforeDayStart(
-        now: Long = System.currentTimeMillis(),
-        dayStartHour: Int = 0,
-        dayStartMinute: Int = 0
-    ): Boolean {
-        val cal = Calendar.getInstance().apply {
-            timeInMillis = now
-            set(Calendar.HOUR_OF_DAY, dayStartHour)
-            set(Calendar.MINUTE, dayStartMinute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        return now < cal.timeInMillis
-    }
-
     fun getDayStartForDate(
         dateMillis: Long,
         dayStartHour: Int = 0,
@@ -75,14 +62,6 @@ object DateTimeUtils {
         return cal.timeInMillis
     }
 
-    fun getOffsetsFromDayStart(
-        now: Long = System.currentTimeMillis(),
-        dayStartHour: Int = 0,
-        dayStartMinute: Int = 0
-    ): Long {
-        val dayStart = getDayStartTime(now, dayStartHour, dayStartMinute)
-        return (now - dayStart).coerceAtLeast(0L)
-    }
     fun formatDateRange(
         startMillis: Long,
         endMillis: Long,

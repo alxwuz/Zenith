@@ -117,27 +117,35 @@ object BackupUtils {
                 }
             }
 
-            if (tempDb.exists()) {
-                val dbFile = context.getDatabasePath(DATABASE_NAME)
-                dbFile.parentFile?.mkdirs()
-                val staged = File("${dbFile.path}.restore")
-                tempDb.copyTo(staged, overwrite = true)
-                ZenithDatabase.closeDatabase()
-                File("${dbFile.path}-wal").delete()
-                File("${dbFile.path}-shm").delete()
-                if (!staged.renameTo(dbFile)) {
-                    staged.delete()
-                    return@withContext Result.failure(IllegalStateException("Could not replace the database file"))
-                }
+            // Settings first: they can be put back, a replaced database can't.
+            val previousPrefs = if (tempPrefs.exists()) context.dataStore.data.first() else null
+            if (previousPrefs != null) restorePreferences(context, tempPrefs)
+            try {
+                if (tempDb.exists()) replaceDatabase(context, tempDb)
+            } catch (e: Exception) {
+                if (previousPrefs != null) context.dataStore.updateData { previousPrefs }
+                throw e
             }
-
-            if (tempPrefs.exists()) restorePreferences(context, tempPrefs)
 
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         } finally {
             work.deleteRecursively()
+        }
+    }
+
+    private fun replaceDatabase(context: Context, source: File) {
+        val dbFile = context.getDatabasePath(DATABASE_NAME)
+        dbFile.parentFile?.mkdirs()
+        val staged = File("${dbFile.path}.restore")
+        source.copyTo(staged, overwrite = true)
+        ZenithDatabase.closeDatabase()
+        File("${dbFile.path}-wal").delete()
+        File("${dbFile.path}-shm").delete()
+        if (!staged.renameTo(dbFile)) {
+            staged.delete()
+            error("Could not replace the database file")
         }
     }
 

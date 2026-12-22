@@ -1561,6 +1561,8 @@ object StringKey {
     }
 
     object Permission {
+        const val accessibilityInfo = "permission.accessibility_info"
+        const val privacyInfo = "permission.privacy_info"
         const val permissionsRequired = "permission.permissionsRequired"
         const val zenithNeedsThesePermissions = "permission.zenithNeedsThesePermissions"
         const val privacyDataGuarantees = "permission.privacyDataGuarantees"

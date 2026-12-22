@@ -115,7 +115,7 @@ fun GoalOverlay(
             
             val liveAppUsage = if (WebsiteRepository.isWebsitePackageName(packageName)) {
                 val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                 val websiteUsage = withContext(Dispatchers.IO) {
                     shieldRepository.getWebsiteUsage(todayDate, domain)
                 }

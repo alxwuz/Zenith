@@ -123,7 +123,7 @@ import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.ui.components.UpdateBottomSheet
 import com.etrisad.zenith.ui.components.ChangelogBottomSheet
-import com.etrisad.zenith.ui.components.FeatureInfoSheet
+import com.etrisad.zenith.ui.components.FeatureInfo
 import com.etrisad.zenith.ui.components.FeatureInfoRegistry
 import androidx.compose.ui.res.stringResource
 import com.etrisad.zenith.R
@@ -426,7 +426,6 @@ fun MainScreen(
         }
     }
 
-    var showFeatureInfoSheet by remember { mutableStateOf(false) }
     var showPermissionSheet by remember { mutableStateOf(false) }
     var showOnboardingStatsSheet by remember { mutableStateOf(false) }
     var showOnboardingUpdateSheet by remember { mutableStateOf(false) }
@@ -588,21 +587,6 @@ fun MainScreen(
         )
     }
 
-    if (showFeatureInfoSheet) {
-        LaunchedEffect(currentRoute, navBackStackEntry?.arguments?.getString("category")) {
-            val route = currentRoute ?: return@LaunchedEffect
-            val cat = navBackStackEntry?.arguments?.getString("category") ?: ""
-            val key = if (cat.isNotBlank()) "$route:$cat" else route
-            userPreferencesRepository.addInfoVisitedRoute(key)
-        }
-        FeatureInfoSheet(
-            info = FeatureInfoRegistry.infoFor(
-                currentRoute,
-                navBackStackEntry?.arguments?.getString("category")
-            ),
-            onDismissRequest = { showFeatureInfoSheet = false }
-        )
-    }
     Box(modifier = Modifier.fillMaxSize()) {
     Row(
         modifier = Modifier.fillMaxSize()
@@ -697,19 +681,17 @@ fun MainScreen(
                         }
                         if (!intercepted) navController.popBackStack()
                     },
-                    showInfoButton = preferences.headerInfoButtonEnabled && (
-                        (FeatureInfoRegistry.infoFor(
+                    info = when {
+                        !preferences.headerInfoButtonEnabled -> null
+                        currentRoute?.startsWith("category_detail") == true ->
+                            com.etrisad.zenith.data.model.CategoryCatalog(preferences)
+                                .get(navBackStackEntry?.arguments?.getString("category"))
+                                .let { FeatureInfo(it.label, it.description.ifEmpty { "Categories help you organize and track your screen time by app purpose." }) }
+                        focusUiState.isSelectionMode -> null
+                        else -> FeatureInfoRegistry.infoFor(
                             currentRoute,
                             navBackStackEntry?.arguments?.getString("category")
-                        ) != null && !focusUiState.isSelectionMode) ||
-                        currentRoute?.startsWith("category_detail") == true
-                    ),
-                    onInfoClick = {
-                        if (currentRoute?.startsWith("category_detail") == true) {
-                            homeViewModel.openCategoryInfoDialog()
-                        } else {
-                            showFeatureInfoSheet = true
-                        }
+                        )
                     },
                     infoNextToAction = !isDeepScreen || currentRoute?.startsWith("app_detail") == true,
                     navigationIcon = {
@@ -1362,7 +1344,7 @@ fun MainScreen(
                                 homeScope.launch {
                                     userPreferencesRepository.setDismissedUninstalledApp(
                                         pkg,
-                                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                                     )
                                 }
                             }
@@ -1391,7 +1373,7 @@ fun MainScreen(
                                 focusScope.launch {
                                     userPreferencesRepository.setDismissedUninstalledApp(
                                         pkg,
-                                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                                     )
                                 }
                             }

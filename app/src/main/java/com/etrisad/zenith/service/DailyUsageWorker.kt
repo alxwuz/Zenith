@@ -30,17 +30,9 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val dayStartHour = prefs.dayStartHour
         val dayStartMinute = prefs.dayStartMinute
 
-        val isBackup = inputData.getBoolean("is_backup", false)
         val nowCal = Calendar.getInstance()
         val currentHour = nowCal.get(Calendar.HOUR_OF_DAY)
         val currentMinute = nowCal.get(Calendar.MINUTE)
-        val calendar = nowCal.clone() as Calendar
-
-        if (isBackup) {
-            val isLateNight = currentHour == 23
-            val isEarlyMorning = currentHour == 0 && currentMinute <= 30
-            if (!isLateNight && !isEarlyMorning) return Result.success()
-        }
 
         val database = ZenithDatabase.getDatabase(applicationContext)
         val dailyUsageDao = database.dailyUsageDao()
@@ -49,16 +41,6 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val pm = applicationContext.packageManager
 
         val now = System.currentTimeMillis()
-        val isBeforeDayStart = DateTimeUtils.isBeforeDayStart(now, dayStartHour, dayStartMinute)
-        val isProcessingYesterday = (!isBackup && isBeforeDayStart) || (isBackup && currentHour == 0)
-
-        val currentDayStart = DateTimeUtils.getDayStartTime(now, dayStartHour, dayStartMinute)
-        if (isProcessingYesterday) {
-            calendar.timeInMillis = currentDayStart - 1
-        } else {
-            calendar.timeInMillis = currentDayStart
-        }
-
         val dayStartMinutes = dayStartHour * 60 + dayStartMinute
         val nowMinutes = currentHour * 60 + currentMinute
         val minutesSinceDayStart = if (nowMinutes >= dayStartMinutes) nowMinutes - dayStartMinutes else nowMinutes + (1440 - dayStartMinutes)
@@ -76,21 +58,14 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         }
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val dateString = DateTimeUtils.getDayStartDateString(now, dayStartHour, dayStartMinute)
-        val isDateToday = !isBeforeDayStart
-        DbLogBuffer.d("ZenithDB", "DAILY_WORKER_START: isBackup=$isBackup isDateToday=$isDateToday date=$dateString")
+        DbLogBuffer.d("ZenithDB", "DAILY_WORKER_START: date=$dateString")
 
-        calendar.set(Calendar.HOUR_OF_DAY, 0); calendar.set(Calendar.MINUTE, 0); calendar.set(Calendar.SECOND, 0); calendar.set(Calendar.MILLISECOND, 0)
-        val startTime = calendar.timeInMillis
-        calendar.set(Calendar.HOUR_OF_DAY, 23); calendar.set(Calendar.MINUTE, 59); calendar.set(Calendar.SECOND, 59); calendar.set(Calendar.MILLISECOND, 999)
-        val endTime = calendar.timeInMillis
+        // dateString is always the app day in progress, so count from its start (not 00:00) up to now.
+        val startTime = DateTimeUtils.getDayStartTime(now, dayStartHour, dayStartMinute)
+        val endTime = now
 
         val existingDaily = dailyUsageDao.getUsagesForDate(dateString).associateBy { it.packageName }
         val existingTotalVal = existingDaily["TOTAL"]?.usageTimeMillis ?: 0L
-
-        if (!isDateToday && existingTotalVal > 0) {
-            DbLogBuffer.d("ZenithDB", "DAILY_WORKER_SKIP: date=$dateString already has total=$existingTotalVal, skipping")
-            return Result.success()
-        }
 
         val allShields = database.shieldDao().getAllShields().first()
         val finalAppUsages = mutableMapOf<String, Long>()
@@ -100,26 +75,12 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val launcherPackage = launcherInfo.defaultHomePackage
         val excludePackages = setOfNotNull(applicationContext.packageName, launcherPackage) + prefs.excludedFromTrackingPackages + prefs.privatePackages
 
-        val timeSinceMidnight = if (isDateToday) (System.currentTimeMillis() - startTime).coerceAtLeast(0L) else (24 * 60 * 60 * 1000L)
+        val timeSinceMidnight = (now - startTime).coerceAtLeast(0L)
 
-        if (isDateToday) {
-            val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usm, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute)
-            detailedUsage.appUsageMap.forEach { (pkg, time) ->
-                if (pkg !in excludePackages && pkg in launcherApps && time > 0) {
-                    finalAppUsages[pkg] = time.coerceAtMost(timeSinceMidnight)
-                }
-            }
-        } else {
-            val stats = try {
-                usm.queryAndAggregateUsageStats(startTime, endTime)
-            } catch (e: Exception) {
-                null
-            }
-            stats?.forEach { (pkg, stat) ->
-                if (pkg !in excludePackages && pkg in launcherApps) {
-                    val time = stat.totalTimeVisible.coerceAtLeast(stat.totalTimeInForeground)
-                    if (time > 0) finalAppUsages[pkg] = time.coerceAtMost(timeSinceMidnight)
-                }
+        val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usm, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute)
+        detailedUsage.appUsageMap.forEach { (pkg, time) ->
+            if (pkg !in excludePackages && pkg in launcherApps && time > 0) {
+                finalAppUsages[pkg] = time.coerceAtMost(timeSinceMidnight)
             }
         }
 
@@ -196,24 +157,12 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
             }
         }
 
-        if (isDateToday) {
-            val todayStart = calendar.timeInMillis
-            allShields.forEach { shield ->
-                if (shield.lastUsedTimestamp >= todayStart) {
-                    val usageFromShield = (shield.timeLimitMinutes * 60 * 1000L - shield.remainingTimeMillis).coerceAtLeast(0L)
-                    if (usageFromShield > 0) {
-                        finalAppUsages[shield.packageName] = maxOf(finalAppUsages[shield.packageName] ?: 0L, usageFromShield)
-                    }
-                }
-            }
-        }
-
         finalAppUsages.keys.forEach { pkg ->
             finalAppUsages[pkg] = (finalAppUsages[pkg] ?: 0L).coerceAtMost(timeSinceMidnight)
         }
 
         if (finalAppUsages.isEmpty()) {
-            DbLogBuffer.w("ZenithDB", "DAILY_WORKER_NO_DATA: date=$dateString isDateToday=$isDateToday no usage stats found, keeping existing rows untouched")
+            DbLogBuffer.w("ZenithDB", "DAILY_WORKER_NO_DATA: date=$dateString no usage stats found, keeping existing rows untouched")
             return Result.success()
         }
         finalAppUsages.forEach { (pkg, time) ->
@@ -246,9 +195,7 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         dailyUsageDao.insertAll(usagesToInsert)
         DbLogBuffer.d("ZenithDB", "DAILY_WORKER_SAVE: date=$dateString saved ${usagesToInsert.size} records totalUsage=${totalUsage}ms (apps=${finalAppUsages.size})")
 
-        if (!isBackup) {
-            sendDataSavedNotification()
-        }
+        sendDataSavedNotification()
 
         return Result.success()
     }
@@ -276,7 +223,7 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
             if (calendar.timeInMillis <= now) calendar.add(Calendar.DAY_OF_YEAR, 1)
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork("DailyUsageSyncWorker", ExistingPeriodicWorkPolicy.UPDATE,
-                PeriodicWorkRequestBuilder<DailyUsageWorker>(1, TimeUnit.DAYS).setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS).setConstraints(constraints).setInputData(workDataOf("is_backup" to false)).build())
+                PeriodicWorkRequestBuilder<DailyUsageWorker>(1, TimeUnit.DAYS).setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS).setConstraints(constraints).build())
         }
     }
 }

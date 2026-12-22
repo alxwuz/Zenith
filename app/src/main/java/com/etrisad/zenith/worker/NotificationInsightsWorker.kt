@@ -20,10 +20,11 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
     override suspend fun doWork(): Result {
         if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return Result.success()
         val pm = applicationContext.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-        if (!pm.isInteractive) {
+        val type = inputData.getString(KEY_INSIGHT_TYPE) ?: return Result.failure()
+        // A milestone is sent once, so it must not get lost because the screen is off.
+        if (!pm.isInteractive && type != TYPE_MILESTONE) {
             return Result.success()
         }
-        val type = inputData.getString(KEY_INSIGHT_TYPE) ?: return Result.failure()
         val prefsRepo = UserPreferencesRepository(applicationContext)
         val prefs = prefsRepo.userPreferencesFlow.first()
 
@@ -38,7 +39,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
 
         val database = ZenithDatabase.getDatabase(applicationContext)
         val dailyUsageDao = database.dailyUsageDao()
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
         val cal = Calendar.getInstance()
 
@@ -336,10 +337,12 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
         }
 
         fun scheduleMilestone(context: Context, type: String, value: Int) {
-            val constraints = Constraints.Builder().build()
-            WorkManager.getInstance(context).enqueue(
+            // Streaks are counted right after midnight; wait for the morning.
+            val untilMorning = java.time.Duration.between(java.time.LocalTime.now(), java.time.LocalTime.of(9, 0))
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "Milestone-$type", ExistingWorkPolicy.REPLACE,
                 OneTimeWorkRequestBuilder<NotificationInsightsWorker>()
-                    .setConstraints(constraints)
+                    .setInitialDelay(untilMorning.toMillis().coerceAtLeast(0L), TimeUnit.MILLISECONDS)
                     .setInputData(workDataOf(
                         KEY_INSIGHT_TYPE to TYPE_MILESTONE,
                         KEY_MILESTONE_TYPE to type,

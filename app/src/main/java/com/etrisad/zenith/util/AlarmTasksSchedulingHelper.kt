@@ -8,15 +8,17 @@ import com.etrisad.zenith.receiver.MidnightResetReceiver
 import java.util.Calendar
 
 object AlarmTasksSchedulingHelper {
-    fun scheduleMidnightResetTask(context: Context, dayStartHour: Int = 0, dayStartMinute: Int = 0) {
-        val cal = Calendar.getInstance().apply {
-            add(Calendar.DATE, 1)
-            set(Calendar.HOUR_OF_DAY, dayStartHour)
-            set(Calendar.MINUTE, dayStartMinute)
-            set(Calendar.SECOND, 3)
-            set(Calendar.MILLISECOND, 0)
-        }
+    /** The next day start after [now], which is still today when [now] is before it. */
+    internal fun nextResetTime(now: Long, dayStartHour: Int, dayStartMinute: Int): Long = Calendar.getInstance().apply {
+        timeInMillis = now
+        set(Calendar.HOUR_OF_DAY, dayStartHour)
+        set(Calendar.MINUTE, dayStartMinute)
+        set(Calendar.SECOND, 3)
+        set(Calendar.MILLISECOND, 0)
+        if (timeInMillis <= now) add(Calendar.DATE, 1)
+    }.timeInMillis
 
+    fun scheduleMidnightResetTask(context: Context, dayStartHour: Int = 0, dayStartMinute: Int = 0) {
         val intent = Intent(context, MidnightResetReceiver::class.java).apply {
             action = MidnightResetReceiver.ACTION_START_MIDNIGHT_RESET
         }
@@ -26,7 +28,7 @@ object AlarmTasksSchedulingHelper {
         )
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val triggerAtMillis = cal.timeInMillis
+        val triggerAtMillis = nextResetTime(System.currentTimeMillis(), dayStartHour, dayStartMinute)
         try {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
         } catch (e: Exception) {

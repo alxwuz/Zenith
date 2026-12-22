@@ -481,12 +481,6 @@ class UsageHistoryManager(
     private var lastTodayFallbackRefresh = 0L
     private var isUpdatingFullHistory = false
 
-    suspend fun updateGlobalFallback(forceFull: Boolean = false) {
-        refreshMutex.withLock {
-            updateGlobalFallbackInternal(forceFull)
-        }
-    }
-
     suspend fun updateGlobalFallbackInternal(forceFull: Boolean = false) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         if (!forceFull && now - lastTodayFallbackRefresh < 300_000L && _globalFallbackMap.value.isNotEmpty()) {

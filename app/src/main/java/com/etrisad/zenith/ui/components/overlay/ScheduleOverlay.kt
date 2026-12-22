@@ -213,7 +213,7 @@ fun ScheduleOverlaySheetContent(
                 }
             }
 
-            val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+            val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
             val websiteTotal = withContext(kotlinx.coroutines.Dispatchers.IO) {
                 try {
                     val websiteUsages = shieldRepository.getWebsiteUsageForDate(todayDate).first()

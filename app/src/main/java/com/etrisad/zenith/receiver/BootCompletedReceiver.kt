@@ -16,6 +16,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
             intent.action != Intent.ACTION_TIME_CHANGED &&
             intent.action != Intent.ACTION_TIMEZONE_CHANGED
         ) return
+        if (com.etrisad.zenith.crash.SafeMode.isEnabled(context)) return
 
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {

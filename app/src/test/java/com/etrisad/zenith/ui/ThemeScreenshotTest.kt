@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,13 +22,22 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.FeatureInfoRegistry
+import com.etrisad.zenith.ui.components.InfoButton
 import com.etrisad.zenith.ui.components.PermissionBottomSheet
 import com.etrisad.zenith.ui.components.ZenithButton
+import com.etrisad.zenith.ui.components.ZenithHeader
+import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import com.etrisad.zenith.ui.screens.settings.PreferenceCategory
@@ -95,6 +105,39 @@ class ThemeScreenshotTest(private val dark: Boolean) {
         // Infinite animations never go idle, so step the clock instead of waiting.
         compose.mainClock.advanceTimeBy(3_000)
         save("permission-sheet", renderWindows())
+    }
+
+    @Test
+    fun infoBubbleInHeader() = infoBubble("Screen info", FeatureInfoRegistry.infoFor(Screen.Home.route)!!.summary, "info-bubble")
+
+    @Test
+    fun infoBubbleInRow() = infoBubble("Row info", "A bubble in the middle of a row.", "info-bubble-row")
+
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    private fun infoBubble(button: String, text: String, file: String) {
+        val info = FeatureInfoRegistry.infoFor(Screen.Home.route)!!
+        compose.setContent {
+            ZenithTheme(darkTheme = dark) {
+                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    ZenithHeader(
+                        currentRoute = Screen.Home.route,
+                        scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
+                        onBack = {},
+                        info = info,
+                        infoNextToAction = true
+                    )
+                    // Same place as on the tabs, where the profile button sits on the right.
+                    Row(Modifier.fillMaxWidth().padding(end = 60.dp), horizontalArrangement = Arrangement.End) {
+                        InfoButton("Permissions", "A bubble in the middle of a row.", contentDescription = "Row info")
+                    }
+                    Text("Daily Screen Time", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+        compose.onNodeWithText(text).assertDoesNotExist()
+        compose.onNodeWithContentDescription(button).performClick()
+        compose.onNodeWithText(text).assertIsDisplayed()
+        save(file, renderWindows())
     }
 
     @Test

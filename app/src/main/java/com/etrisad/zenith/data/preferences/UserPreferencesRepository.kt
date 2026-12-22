@@ -314,7 +314,6 @@ val USER_PROFILE_SHAPE = stringPreferencesKey("user_profile_shape")
 val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val PROFILE_BANNER_ON_HOME = booleanPreferencesKey("profile_banner_on_home")
         val USER_SHARED_PROFILE = booleanPreferencesKey("user_shared_profile")
-        val INFO_VISITED_ROUTES = stringPreferencesKey("info_visited_routes")
         val LIFETIME_SNAPSHOT = stringPreferencesKey("lifetime_snapshot")
         val LIFETIME_LAST_SYNC_DATE = stringPreferencesKey("lifetime_last_sync_date")
         val EARLY_KICK_ENABLED = booleanPreferencesKey("early_kick_enabled")
@@ -370,7 +369,6 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val EYE_CARE_REST_SECONDS = intPreferencesKey("eye_care_rest_seconds")
         val USAGE_GLIMPSE_ENABLED = booleanPreferencesKey("usage_glimpse_enabled")
         val WEBSITE_AUTO_TRACKING = booleanPreferencesKey("website_auto_tracking")
-        val WEBSITE_BLOCKER_ENABLED = booleanPreferencesKey("website_blocker_enabled")
         val WEBSITE_BLOCKER_BLOCK_ADULT = booleanPreferencesKey("website_blocker_block_adult")
         val WEBSITE_BLOCKER_KEYWORDS = stringPreferencesKey("website_blocker_keywords")
         val LAST_BANKING_APPS_COUNT = intPreferencesKey("last_banking_apps_count")
@@ -518,6 +516,7 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         context.dataStore.data.catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception },
         context.runtimeDataStore.data.catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception }
     ) { settings, runtime ->
+        val appToday = appDay(settings)
         UserPreferences(
             themeConfig = ThemeConfig.valueOf(settings[PreferencesKeys.THEME_CONFIG] ?: ThemeConfig.FOLLOW_SYSTEM.name),
             activeLanguageTag = settings[PreferencesKeys.ACTIVE_LANGUAGE_TAG] ?: "",
@@ -596,8 +595,6 @@ userProfileShape = settings[PreferencesKeys.USER_PROFILE_SHAPE] ?: "",
 userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             profileBannerOnHome = settings[PreferencesKeys.PROFILE_BANNER_ON_HOME] ?: false,
             userSharedProfile = settings[PreferencesKeys.USER_SHARED_PROFILE] ?: false,
-            infoVisitedRoutes = settings[PreferencesKeys.INFO_VISITED_ROUTES]
-                ?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
             lifetimeSnapshot = settings[PreferencesKeys.LIFETIME_SNAPSHOT] ?: "",
             lifetimeLastSyncDate = settings[PreferencesKeys.LIFETIME_LAST_SYNC_DATE] ?: "",
             earlyKickEnabled = settings[PreferencesKeys.EARLY_KICK_ENABLED] ?: false,
@@ -685,7 +682,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             dayStartMinute = settings[PreferencesKeys.DAY_START_MINUTE] ?: 0,
             usageGlimpseEnabled = settings[PreferencesKeys.USAGE_GLIMPSE_ENABLED] ?: false,
             websiteAutoTrackingEnabled = settings[PreferencesKeys.WEBSITE_AUTO_TRACKING] ?: false,
-            websiteBlockerEnabled = settings[PreferencesKeys.WEBSITE_BLOCKER_ENABLED] ?: false,
             websiteBlockerBlockAdult = settings[PreferencesKeys.WEBSITE_BLOCKER_BLOCK_ADULT] ?: true,
             websiteBlockerKeywords = settings[PreferencesKeys.WEBSITE_BLOCKER_KEYWORDS]
                 ?.let { parseKeywordList(it) }
@@ -694,11 +690,10 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             accessibilityActiveNotificationEnabled = settings[PreferencesKeys.ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED] ?: true,
             incentiveLockDisableRequestTimestamp = runtime[RuntimeKeys.INCENTIVE_LOCK_DISABLE_REQUEST_TIMESTAMP] ?: 0L,
             incentiveLockGoalsMetToday = if (runtime[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_TODAY] != true) false
-                else runtime[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_DATE] == SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()),
+                else runtime[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_DATE] == appToday,
             incentiveBonusUsesUsed = {
                 val date = runtime[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] ?: ""
-                val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-                if (date != today) 0 else (runtime[RuntimeKeys.INCENTIVE_BONUS_USES_USED] ?: 0)
+                if (date != appToday) 0 else (runtime[RuntimeKeys.INCENTIVE_BONUS_USES_USED] ?: 0)
             }(),
             performanceLevel = PerformanceLevel.valueOf(settings[PreferencesKeys.PERFORMANCE_LEVEL] ?: PerformanceLevel.BALANCED.name),
             performanceConfig = PerformanceConfig(
@@ -931,39 +926,12 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_BANNER_URI] = uri }
     }
 
-    suspend fun setUserTitle(titleId: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_TITLE] = titleId }
-    }
-
-    suspend fun setUserAvatarBorder(borderId: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_AVATAR_BORDER] = borderId }
-    }
-
-    suspend fun setUserProfileShape(shapeId: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_PROFILE_SHAPE] = shapeId }
-    }
-
-    suspend fun setUserHeroShape(shapeId: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_HERO_SHAPE] = shapeId }
-    }
-
     suspend fun setProfileBannerOnHome(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.PROFILE_BANNER_ON_HOME] = enabled }
     }
 
     suspend fun setUserSharedProfile(shared: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_SHARED_PROFILE] = shared }
-    }
-
-    suspend fun addInfoVisitedRoute(route: String) {
-        if (route.isBlank()) return
-        context.dataStore.edit { preferences ->
-            val current = preferences[PreferencesKeys.INFO_VISITED_ROUTES]
-                ?.split(",")?.filter { it.isNotEmpty() }?.toMutableSet() ?: mutableSetOf()
-            if (current.add(route)) {
-                preferences[PreferencesKeys.INFO_VISITED_ROUTES] = current.joinToString(",")
-            }
-        }
     }
 
     suspend fun removePackageFromLifetimeSnapshot(packageName: String) {
@@ -999,10 +967,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
 
     suspend fun setActiveLanguageTag(localeTag: String) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACTIVE_LANGUAGE_TAG] = localeTag }
-    }
-
-    suspend fun setAccessibilityDisabled(disabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACCESSIBILITY_DISABLED] = disabled }
     }
 
     suspend fun setAccessibilityRequired(required: Boolean) {
@@ -1195,10 +1159,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.WEBSITE_AUTO_TRACKING] = enabled }
     }
 
-    suspend fun setWebsiteBlockerEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.WEBSITE_BLOCKER_ENABLED] = enabled }
-    }
-
     suspend fun setWebsiteBlockerBlockAdult(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.WEBSITE_BLOCKER_BLOCK_ADULT] = enabled }
     }
@@ -1225,8 +1185,14 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_DATE] = date }
     }
 
+    /** Today's date by the user's own day start, the same key daily_usage rows use. */
+    private fun appDay(settings: Preferences): String = DateTimeUtils.getDayStartDateString(
+        dayStartHour = settings[PreferencesKeys.DAY_START_HOUR] ?: 0,
+        dayStartMinute = settings[PreferencesKeys.DAY_START_MINUTE] ?: 0
+    )
+
     suspend fun setIncentiveBonusUsesUsed(uses: Int) {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val today = appDay(context.dataStore.data.first())
         context.runtimeDataStore.edit { preferences ->
             preferences[RuntimeKeys.INCENTIVE_BONUS_USES_USED] = uses
             preferences[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] = today
@@ -1234,7 +1200,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
     }
 
     suspend fun resetIncentiveBonusUsesIfNeeded() {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val today = appDay(context.dataStore.data.first())
         context.runtimeDataStore.edit { preferences ->
             val savedDate = preferences[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] ?: ""
             if (savedDate != today) {
@@ -1297,10 +1263,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                 }
             }
         }
-    }
-
-    suspend fun setLastResetDate(date: String) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.LAST_RESET_DATE] = date }
     }
 
     suspend fun setLastWeeklyResetDate(timestamp: Long) {
@@ -1573,9 +1535,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         const val GRACE_PERIOD_MAX_DURATION_MINUTES = 120
         const val GRACE_PERIOD_EDIT_COOLDOWN_MILLIS = 7 * 24 * 60 * 60 * 1000L
     }
-
-    fun getGracePeriodDurationMinutes(start: String, end: String): Int =
-        com.etrisad.zenith.util.GracePeriodWindow.durationMinutes(start, end)
 
     fun isGracePeriodDurationValid(start: String, end: String): Boolean =
         com.etrisad.zenith.util.GracePeriodWindow.isValid(start, end, GRACE_PERIOD_MAX_DURATION_MINUTES)
@@ -1950,36 +1909,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         }
     }
 
-    suspend fun setPerfMonPowerSave(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_POWER_SAVE] = delay }
-    }
-    suspend fun setPerfMonOverlayShowing(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_OVERLAY_SHOWING] = delay }
-    }
-    suspend fun setPerfMonGoalNear(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_GOAL_NEAR] = delay }
-    }
-    suspend fun setPerfMonGoalMid(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_GOAL_MID] = delay }
-    }
-    suspend fun setPerfMonGoalFar(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_GOAL_FAR] = delay }
-    }
-    suspend fun setPerfMonShieldNear(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_NEAR] = delay }
-    }
-    suspend fun setPerfMonShieldMid(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_MID] = delay }
-    }
-    suspend fun setPerfMonShieldFar(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_FAR] = delay }
-    }
-    suspend fun setPerfMonShieldVeryFar(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_VERY_FAR] = delay }
-    }
-    suspend fun setPerfMonDefault(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_DEFAULT] = delay }
-    }
     suspend fun resetPerfMonDelays() {
         context.dataStore.edit { preferences ->
             preferences.remove(PreferencesKeys.PERF_MON_POWER_SAVE)
@@ -2035,10 +1964,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             preferences[PreferencesKeys.GS_B_SLNT] = settings.body.slant
             preferences[PreferencesKeys.GS_B_ROND] = settings.body.roundness
         }
-    }
-
-    suspend fun setStreakRecoveryPerformed(performed: Boolean) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.STREAK_RECOVERY_PERFORMED] = performed }
     }
 
     suspend fun setLockdownEnabled(enabled: Boolean) {
@@ -2263,11 +2188,6 @@ object ReelsShieldDefaults {
         "app.revanced.android.youtube",
         "app.morphe.android.youtube",
         "com.facebook.lite"
-    )
-
-    val UNTESTED_PACKAGES: Set<String> = setOf(
-        "com.facebook.katana",
-        "com.snapchat.android"
     )
 
     val SUPPORTED_PACKAGES: Set<String> = PACKAGES
@@ -2520,7 +2440,6 @@ data class UserPreferences(
     val userHeroShape: String = "",
     val profileBannerOnHome: Boolean = false,
     val userSharedProfile: Boolean = false,
-    val infoVisitedRoutes: Set<String> = emptySet(),
     val lifetimeSnapshot: String = "",
     val lifetimeLastSyncDate: String = "",
     val earlyKickEnabled: Boolean = false,
@@ -2630,7 +2549,6 @@ data class UserPreferences(
     val dayStartMinute: Int = 0,
     val usageGlimpseEnabled: Boolean = false,
     val websiteAutoTrackingEnabled: Boolean = false,
-    val websiteBlockerEnabled: Boolean = false,
     val websiteBlockerBlockAdult: Boolean = true,
     val websiteBlockerKeywords: List<String> = emptyList(),
     val lastBankingAppsCount: Int = -1,

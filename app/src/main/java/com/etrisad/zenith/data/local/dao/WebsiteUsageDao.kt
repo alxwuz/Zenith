@@ -12,9 +12,6 @@ interface WebsiteUsageDao {
     @Query("SELECT * FROM website_usage WHERE date = :date AND domain = :domain")
     suspend fun getUsageByDateAndDomain(date: String, domain: String): WebsiteUsageEntity?
 
-    @Query("SELECT * FROM website_usage WHERE date = :date AND domain = :domain")
-    fun getUsageByDateAndDomainFlow(date: String, domain: String): Flow<WebsiteUsageEntity?>
-
     @Query("SELECT * FROM website_usage WHERE date = :date")
     fun getUsageForDate(date: String): Flow<List<WebsiteUsageEntity>>
 
@@ -39,9 +36,4 @@ interface WebsiteUsageDao {
     @Query("DELETE FROM website_usage WHERE domain = :domain")
     suspend fun deleteByDomain(domain: String)
 
-    @Query("SELECT COUNT(DISTINCT domain) FROM website_usage")
-    suspend fun getDistinctDomainCount(): Int
-
-    @Query("SELECT COALESCE(SUM(usageTimeMillis), 0) FROM website_usage")
-    suspend fun getTotalMillis(): Long
 }

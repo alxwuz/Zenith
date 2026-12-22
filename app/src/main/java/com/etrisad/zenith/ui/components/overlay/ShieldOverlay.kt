@@ -273,7 +273,7 @@ fun ShieldOverlaySheetContent(
 
             val dailyUsage = if (WebsiteRepository.isWebsitePackageName(packageName)) {
                 val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-                val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
                 val websiteUsage = withContext(Dispatchers.IO) {
                     shieldRepository.getWebsiteUsage(todayDate, domain)
                 }

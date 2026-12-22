@@ -49,7 +49,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
 
@@ -89,18 +88,15 @@ class AppUsageMonitorService : Service() {
     private var baseUsageAtSessionStart = 0L
     private val allowedApps get() = shieldRepository.allowedApps
     private val lastAllowedRemainingTime = ConcurrentHashMap<String, Long>()
-    private val periodUsageCache = ConcurrentHashMap<String, Long>()
     private var lastLauncherRefreshTime = 0L
+    private val usageTotals get() = (application as com.etrisad.zenith.ZenithApplication).usageTotals
     private val systemZone by lazy { ZoneId.systemDefault() }
-    private val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
     private var lastCheckedDayDate: LocalDate? = null
     private var lastCheckedDayStart: Long = 0L
 
     private var lastCheckedDayTimestamp = 0L
     @Volatile
     private var isScreenOn = true
-
-    private var previouslyActiveScheduleIds = setOf<Long>()
 
     @Volatile
     private var baseGlobalUsageAtSessionStart = 0L
@@ -113,7 +109,6 @@ class AppUsageMonitorService : Service() {
 
     @Volatile
     private var lastHUDUpdateTime = 0L
-    private val HUD_UPDATE_INTERVAL = 1000L
 
     private var usageGlimpseManager: UsageGlimpseOverlayManager? = null
     private var usageGlimpseJob: kotlinx.coroutines.Job? = null
@@ -138,12 +133,6 @@ class AppUsageMonitorService : Service() {
     private var cachedBypassPackage: String? = null
     private var cachedBypassResult = false
     private var cachedBypassTime = 0L
-    @Volatile
-    private var cachedWebsiteGlobalUsage = 0L
-    @Volatile
-    private var lastWebsiteGlobalFetch = 0L
-    private val websiteDomainUsageCache = ConcurrentHashMap<String, Long>()
-    private val websiteDomainFetchTime = ConcurrentHashMap<String, Long>()
 
     private var monitoringLoopActive = false
     private var lastLoopTick = 0L
@@ -274,7 +263,9 @@ class AppUsageMonitorService : Service() {
                 }
             }
             "com.etrisad.zenith.action.TEST_GOAL_CALLER_FIRE" -> {
-                serviceScope.launch { sendTestGoalCallerNotification() }
+                sendGoalCallerNotification(
+                    listOf(ShieldEntity(packageName = packageName, appName = "Zenith", type = FocusType.GOAL, timeLimitMinutes = 0))
+                )
             }
         }
         return if (SharedMonitoringState.currentPreferences == null || hasActiveMonitoringWork()) START_STICKY else START_NOT_STICKY
@@ -430,13 +421,10 @@ class AppUsageMonitorService : Service() {
             checkWeeklyReset()
             SharedMonitoringState.notifiedGoals.clear()
             earlyKickManager.reset()
-            SharedMonitoringState.dailyUsageCache.clear()
             lastAllowedRemainingTime.clear()
-            SharedMonitoringState.lastKnownPackageUsage.clear()
-            periodUsageCache.clear()
+            usageTotals.clear()
             refreshPeriodUsageCache()
             SharedMonitoringState.systemAppCache.clear()
-            SharedMonitoringState.launcherPackages = emptySet()
             lastUsageFetchTime = 0L
             cachedTotalUsage = 0L
             cachedTotalGlobalUsage = 0L
@@ -450,7 +438,9 @@ class AppUsageMonitorService : Service() {
             lastHUDUpdateTime = 0L
 
             lastCheckedDayDate = java.time.LocalDate.now()
-            lastCheckedDayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(currentTime)
+            lastCheckedDayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(
+                currentTime, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute
+            )
             lastCheckedDayTimestamp = currentTime
         }
     }
@@ -468,7 +458,7 @@ class AppUsageMonitorService : Service() {
 
         if (lastReset < weekStart) {
             shieldRepository.resetWeeklyRemainingTimes()
-            periodUsageCache.clear()
+            usageTotals.clear()
             preferencesRepository.setLastWeeklyResetDate(weekStart)
             refreshPeriodUsageCache()
         }
@@ -548,6 +538,7 @@ class AppUsageMonitorService : Service() {
             SharedMonitoringState.cachedDayStartMinute = initPrefs.dayStartMinute
             lastCheckedDayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(System.currentTimeMillis(), initPrefs.dayStartHour, initPrefs.dayStartMinute)
             com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(this@AppUsageMonitorService, initPrefs.dayStartHour, initPrefs.dayStartMinute)
+            refreshLauncherCache()
             startMonitoring()
             scheduleHeartbeatAlarm()
         }
@@ -752,93 +743,6 @@ class AppUsageMonitorService : Service() {
                     )
                 }
             }
-        } catch (e: Exception) {
-        }
-    }
-
-    private suspend fun sendTestGoalCallerNotification() {
-        try {
-            val channelId = "zenith_goal_caller_channel"
-            val manager = getSystemService(NotificationManager::class.java)
-
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                if (manager.getNotificationChannel(channelId) == null) {
-                    val channel = NotificationChannel(
-                        channelId, "Goal Caller", NotificationManager.IMPORTANCE_HIGH
-                    ).apply {
-                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.fullScreenGoalCallerAlerts)
-                    }
-                    manager.createNotificationChannel(channel)
-                }
-            }
-
-            val testPackageName = packageName
-        val testAppName = try {
-            packageManager.getApplicationLabel(packageManager.getApplicationInfo(testPackageName, 0)).toString()
-        } catch (_: Exception) { "Zenith" }
-
-        val intent = Intent(this, AppGoalOverlayActivity::class.java).apply {
-            putStringArrayListExtra(
-                AppGoalOverlayActivity.EXTRA_PACKAGE_NAMES,
-                arrayListOf(testPackageName)
-            )
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            this, 9102, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val builder = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Test: Time for $testAppName?")
-            .setContentText("[TEST] Your goal setting suggests it's time to open $testAppName and make some progress!")
-            .setSmallIcon(R.drawable.ic_flag)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setFullScreenIntent(pendingIntent, true)
-            .setAutoCancel(true)
-
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            builder.setTimeoutAfter(5000L)
-        }
-
-        manager.notify(2005, builder.build())
-
-        if (!isScreenOn) {
-            val directIntent = Intent(this, AppGoalOverlayActivity::class.java).apply {
-                putStringArrayListExtra(
-                    AppGoalOverlayActivity.EXTRA_PACKAGE_NAMES,
-                    arrayListOf(testPackageName)
-                )
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-            }
-            val wakePendingIntent = PendingIntent.getActivity(
-                this, 9103, directIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val alarmManager = getSystemService(android.content.Context.ALARM_SERVICE) as AlarmManager
-            try {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        System.currentTimeMillis() + 100,
-                        wakePendingIntent
-                    )
-                } else {
-                    alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        System.currentTimeMillis() + 100,
-                        wakePendingIntent
-                    )
-                }
-            } catch (_: Exception) {
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    System.currentTimeMillis() + 100,
-                    wakePendingIntent
-                )
-            }
-        }
         } catch (e: Exception) {
         }
     }
@@ -1346,14 +1250,14 @@ class AppUsageMonitorService : Service() {
                     com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute)
                 }
                 val systemUsage = detailedUsage.appUsageMap[currentApp] ?: 0L
-                val systemGlobal = getFilteredGlobalUsage(detailedUsage.appUsageMap)
+                val systemGlobal = usageTotals.globalApps(detailedUsage.appUsageMap)
 
                 if (shield.limitPeriod == LimitPeriod.WEEKLY) {
                     val weeklyTotal = withContext(Dispatchers.IO) {
                         shieldRepository.getWeeklyUsageLive(currentApp, systemUsage)
                     }
                     baseUsageAtSessionStart = weeklyTotal.coerceAtLeast(0L)
-                    periodUsageCache[currentApp] = baseUsageAtSessionStart
+                    usageTotals.weekly[currentApp] = baseUsageAtSessionStart
                 } else {
                     baseUsageAtSessionStart = systemUsage.coerceAtMost(timeSinceMidnight)
                 }
@@ -1443,7 +1347,7 @@ class AppUsageMonitorService : Service() {
                 val wsGrant = allowedApps[wsPkg]
                 if (wsShield != null && wsShield.type != FocusType.GOAL && !isPaused(wsShield)) {
                     val wsLimit = wsShield.timeLimitMinutes * 60 * 1000L
-                    val wsUsage = getWebsiteUsageToday(wsDomain)
+                    val wsUsage = usageTotals.website(wsDomain)
                     val wsRemaining = (wsLimit - wsUsage).coerceAtLeast(0L)
                     val wsAllowedExpired = wsGrant != null && wsGrant > 0L && currentTime > wsGrant
                     if (wsAllowedExpired || (wsRemaining <= 0L && (wsGrant == null || currentTime > wsGrant))) {
@@ -1476,7 +1380,7 @@ class AppUsageMonitorService : Service() {
             prefs = prefs,
             isOverlayShowing = isOverlayShowing,
             isAppPaused = this::isPaused,
-            getWebsiteUsageToday = this::getWebsiteUsageToday,
+            getWebsiteUsageToday = usageTotals::website,
             websiteDomainProvider = { WebsiteStateHolder.currentWebsiteDomain.value },
             isKnownBrowser = WebsiteRepository::isKnownBrowser,
             allShieldsCache = SharedMonitoringState.allShieldsCache
@@ -1673,13 +1577,10 @@ class AppUsageMonitorService : Service() {
             }
             SharedMonitoringState.notifiedGoals.clear()
             earlyKickManager.reset()
-            SharedMonitoringState.dailyUsageCache.clear()
             lastAllowedRemainingTime.clear()
-            SharedMonitoringState.lastKnownPackageUsage.clear()
-            periodUsageCache.clear()
+            usageTotals.clear()
             refreshPeriodUsageCache()
             SharedMonitoringState.systemAppCache.clear()
-            SharedMonitoringState.launcherPackages = emptySet()
             lastUsageFetchTime = 0L
             cachedTotalUsage = 0L
             cachedTotalGlobalUsage = 0L
@@ -1696,7 +1597,7 @@ class AppUsageMonitorService : Service() {
         lastCheckedDayTimestamp = currentTime
 
         SharedMonitoringState.currentPreferences?.let { updateBedtimeStatus(it) }
-        checkSchedulesTransition()
+        ZenithNotificationListener.restoreEndedSchedules(this)
     }
 
     private suspend fun checkBlockingInstant(currentApp: String, shield: ShieldEntity?) {
@@ -1746,8 +1647,11 @@ class AppUsageMonitorService : Service() {
             try {
                 val weeklyShields = SharedMonitoringState.allShieldsCache.values.filter { it.limitPeriod == LimitPeriod.WEEKLY }
                 for (shield in weeklyShields) {
-                    val usage = shieldRepository.getWeeklyUsageLive(shield.packageName, 0L)
-                    periodUsageCache[shield.packageName] = usage.coerceAtLeast(0L)
+                    val pkg = shield.packageName
+                    val usage = shieldRepository.getWeeklyUsageLive(pkg, usageTotals.system(pkg)).coerceAtLeast(0L)
+                    // The open app counts live; a reloaded total would set it back.
+                    if (pkg == currentSessionPackage) usageTotals.weekly.putIfAbsent(pkg, usage)
+                    else usageTotals.weekly[pkg] = usage
                 }
             } catch (_: Exception) {}
         }
@@ -1762,7 +1666,7 @@ class AppUsageMonitorService : Service() {
         cachedTotalUsage = baseUsageAtSessionStart + sessionElapsed
         val shield = currentShieldCache
         if (shield != null && shield.limitPeriod == LimitPeriod.WEEKLY) {
-            periodUsageCache[packageName] = cachedTotalUsage
+            usageTotals.weekly[packageName] = cachedTotalUsage
         }
         cachedTotalGlobalUsage = baseGlobalUsageAtSessionStart + sessionElapsed
 
@@ -1800,17 +1704,17 @@ class AppUsageMonitorService : Service() {
                     val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute)
 
                     val systemUsage = detailedUsage.appUsageMap[packageName] ?: 0L
-                    val systemGlobal = getFilteredGlobalUsage(detailedUsage.appUsageMap)
+                    val systemGlobal = usageTotals.globalApps(detailedUsage.appUsageMap)
                     val startOfDay = SharedMonitoringState.getStartOfDay()
                     val now = System.currentTimeMillis()
                     val timeSinceMidnight = (now - startOfDay).coerceAtLeast(0L)
 
                     val s = currentShieldCache
                     if (s != null && s.limitPeriod == LimitPeriod.WEEKLY) {
-                        val weeklyBase = periodUsageCache[packageName] ?: (baseUsageAtSessionStart + sessionElapsed)
+                        val weeklyBase = usageTotals.weekly[packageName] ?: (baseUsageAtSessionStart + sessionElapsed)
                         baseUsageAtSessionStart = weeklyBase
                         cachedTotalUsage = weeklyBase
-                        periodUsageCache[packageName] = weeklyBase
+                        usageTotals.weekly[packageName] = weeklyBase
                     } else {
                         val systemBase = systemUsage.coerceAtMost(timeSinceMidnight)
                         if (systemBase > baseUsageAtSessionStart) {
@@ -1999,7 +1903,7 @@ class AppUsageMonitorService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
 
         val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Test Notification âœ…")
+            .setContentTitle("Test Notification ✅")
             .setContentText("Notifications are working correctly!")
             .setSmallIcon(R.drawable.ic_check)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -2118,7 +2022,7 @@ class AppUsageMonitorService : Service() {
             }
             var totalUsageToday = if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
                 val domain = WebsiteRepository.extractDomainFromPackageName(actualTargetPackage)
-                getWebsiteUsageToday(domain)
+                usageTotals.website(domain)
             } else {
                 getTotalUsageToday(targetPackageName)
             }
@@ -2180,7 +2084,7 @@ class AppUsageMonitorService : Service() {
                         Long.MAX_VALUE
                     } else if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
                         val domain = WebsiteRepository.extractDomainFromPackageName(actualTargetPackage)
-                        getWebsiteUsageToday(domain)
+                        usageTotals.website(domain)
                     } else {
                         updateUsageTime(targetPackageName)
                         com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
@@ -2195,25 +2099,25 @@ class AppUsageMonitorService : Service() {
     private suspend fun checkDayChangeOnStartup() {
         val prefs = preferencesRepository.userPreferencesFlow.first()
         val lastCheckStr = prefs.lastStreakCheckDate
-        val today = LocalDate.now()
-        val todayStr = dateFormatter.format(today)
+        val todayStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+            dayStartHour = prefs.dayStartHour, dayStartMinute = prefs.dayStartMinute
+        )
 
         if (lastCheckStr.isNotEmpty() && lastCheckStr != todayStr) {
             shieldRepository.resetDailyRemainingTimes()
             checkWeeklyReset()
             SharedMonitoringState.notifiedGoals.clear()
-            SharedMonitoringState.dailyUsageCache.clear()
             SharedMonitoringState.systemAppCache.clear()
             com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
             lastAllowedRemainingTime.clear()
-            periodUsageCache.clear()
+            usageTotals.clear()
         }
 
         if (lastCheckStr != todayStr) {
             preferencesRepository.setLastStreakCheckDate(todayStr)
         }
 
-        lastCheckedDayDate = today
+        lastCheckedDayDate = LocalDate.now()
     }
 
     private suspend fun updateStreaks() {
@@ -2226,7 +2130,11 @@ class AppUsageMonitorService : Service() {
             preferencesRepository.refreshBedtimeStreak()
         }
 
-        preferencesRepository.setLastStreakCheckDate(dateFormatter.format(LocalDate.now()))
+        preferencesRepository.setLastStreakCheckDate(
+            com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+                dayStartHour = prefs.dayStartHour, dayStartMinute = prefs.dayStartMinute
+            )
+        )
     }
 
     private fun getTotalGlobalUsageToday(): Long {
@@ -2235,55 +2143,10 @@ class AppUsageMonitorService : Service() {
         if (cachedTotalGlobalUsage > 0 && currentTime - lastGlobalUsageCacheTime < cacheDuration) {
             return cachedTotalGlobalUsage
         }
-        val result = getSystemGlobalUsageToday()
+        val result = usageTotals.global()
         cachedTotalGlobalUsage = result
         lastGlobalUsageCacheTime = currentTime
         return result
-    }
-
-    private fun getSystemGlobalUsageToday(): Long {
-        val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute)
-        val appTotal = getFilteredGlobalUsage(detailedUsage.appUsageMap)
-        val websiteTotal = getWebsiteGlobalUsageToday()
-        return appTotal + websiteTotal
-    }
-
-    private fun getWebsiteGlobalUsageToday(): Long {
-        val now = System.currentTimeMillis()
-        if (now - lastWebsiteGlobalFetch > 60_000L) {
-            lastWebsiteGlobalFetch = now
-            serviceScope.launch {
-                try {
-                    val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                    cachedWebsiteGlobalUsage = shieldRepository.getWebsiteUsageListForDate(todayDate).sumOf { it.usageTimeMillis }
-                } catch (_: Exception) { }
-            }
-        }
-        return cachedWebsiteGlobalUsage
-    }
-
-    private fun getFilteredGlobalUsage(appUsageMap: Map<String, Long>): Long {
-        val currentTime = System.currentTimeMillis()
-        val todayStart = SharedMonitoringState.getStartOfDay()
-        val timeSinceMidnight = (currentTime - todayStart).coerceAtLeast(0L)
-
-        if (currentTime - SharedMonitoringState.lastLauncherAppsRefreshTime > 7200000 || SharedMonitoringState.launcherAppsCache.isEmpty()) {
-            refreshLauncherCache()
-        }
-
-        val excludePackages = setOfNotNull(packageName, SharedMonitoringState.defaultLauncherPackage) +
-            SharedMonitoringState.excludedFromTrackingPackages + SharedMonitoringState.privatePackages
-
-        var totalSum = 0L
-        appUsageMap.forEach { (pkg, time) ->
-            if (pkg !in excludePackages && pkg in SharedMonitoringState.launcherAppsCache) {
-                if (time > 0) {
-                    totalSum += time
-                }
-            }
-        }
-
-        return totalSum.coerceAtMost(timeSinceMidnight)
     }
 
     private fun refreshLauncherCache() {
@@ -2291,60 +2154,9 @@ class AppUsageMonitorService : Service() {
         lastLauncherRefreshTime = SharedMonitoringState.lastLauncherAppsRefreshTime
     }
 
-    private fun getWebsiteUsageToday(domain: String): Long {
-        val now = System.currentTimeMillis()
-        val cached = websiteDomainUsageCache[domain]
-        if (cached != null && now - (websiteDomainFetchTime[domain] ?: 0L) < 60_000L) return cached
-        websiteDomainFetchTime[domain] = now
-        serviceScope.launch {
-            try {
-                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                val usage = shieldRepository.getWebsiteUsage(todayDate, domain)
-                if (usage != null) websiteDomainUsageCache[domain] = usage.usageTimeMillis
-            } catch (_: Exception) { }
-        }
-        return cached ?: 0L
-    }
-
-    private fun getTotalUsageToday(packageName: String): Long {
-        if (WebsiteRepository.isWebsitePackageName(packageName)) {
-            val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-            return getWebsiteUsageToday(domain)
-        }
-        if (packageName == currentSessionPackage && cachedTotalUsage > 0) {
-            return cachedTotalUsage
-        }
-        val saved = SharedMonitoringState.lastKnownPackageUsage[packageName]
-        if (saved != null && saved > 0L) return saved
-        val systemNow = getSystemUsageToday(packageName)
-        val shield = SharedMonitoringState.allShieldsCache[packageName]
-        if (shield != null && shield.limitPeriod != LimitPeriod.DAILY) {
-            val cached = periodUsageCache[packageName]
-            if (cached != null && cached > 0) return cached
-            serviceScope.launch {
-                try {
-                    val loaded = shieldRepository.getWeeklyUsageLive(packageName, systemNow)
-                    if (loaded > 0) periodUsageCache[packageName] = loaded
-                } catch (_: Exception) { }
-            }
-        }
-        return systemNow
-    }
-
-    private fun getSystemUsageToday(packageName: String): Long {
-        getUsageStatsList()
-        return SharedMonitoringState.dailyUsageCache[packageName] ?: 0L
-    }
-
-    private fun getCachedUsageToday(packageName: String): Long {
-        val cached = SharedMonitoringState.dailyUsageCache[packageName]
-        if (cached != null) return cached
-        return getSystemUsageToday(packageName)
-    }
-
-    private fun getUsageStatsList() = SharedMonitoringState.refreshDailyUsageCache(usageStatsManager)
-
-
+    private fun getTotalUsageToday(packageName: String): Long =
+        if (packageName == currentSessionPackage && cachedTotalUsage > 0) cachedTotalUsage
+        else usageTotals.today(packageName)
 
     private fun goToHomeScreen() {
         val closedTarget = InterceptOverlayManager.lastClosedPackage?.let { closed ->
@@ -2408,19 +2220,6 @@ class AppUsageMonitorService : Service() {
     private fun updateGracePeriodStatus(prefs: UserPreferences) = ModeStatus.updateGracePeriod(prefs)
 
     private fun updatePomodoroStatus(prefs: UserPreferences) = ModeStatus.updatePomodoro(prefs)
-
-    private fun checkSchedulesTransition() {
-        val now = Calendar.getInstance()
-        val currentlyActiveIds = SharedMonitoringState.parsedSchedulesCache
-            .filter { it.window.isActive(now) }
-            .mapTo(mutableSetOf()) { it.id }
-
-        val endedSchedules = previouslyActiveScheduleIds - currentlyActiveIds
-        endedSchedules.forEach { id ->
-            ZenithNotificationListener.restoreNotifications(this, id)
-        }
-        previouslyActiveScheduleIds = currentlyActiveIds
-    }
 
     private fun checkSchedules(packageName: String): Boolean {
         return overlayActionHandler.checkSchedules(
@@ -2597,7 +2396,6 @@ class AppUsageMonitorService : Service() {
             currentShieldCache = null
             lastUsageFetchTime = 0L
             SharedMonitoringState.systemAppCache.clear()
-            SharedMonitoringState.launcherPackages = emptySet()
             lastLauncherRefreshTime = 0L
             serviceScope.launch {
                 try {
@@ -2749,6 +2547,17 @@ class AppUsageMonitorService : Service() {
         const val ACTION_ENSURE_CAMERA_FGS = "com.etrisad.zenith.action.ENSURE_CAMERA_FGS"
         @Volatile
         private var serviceInstanceRunning = false
+
+        /** True when any saved setting needs this service; reads the database because no cache is loaded after a boot. */
+        suspend fun isNeeded(context: Context, prefs: UserPreferences): Boolean {
+            if (prefs.bedtimeEnabled || prefs.eyeCareEnabled || prefs.usageGlimpseEnabled ||
+                prefs.pomodoroEnabled || prefs.reelsShieldEnabled
+            ) return true
+            val database = ZenithDatabase.getDatabase(context)
+            return database.shieldDao().getAllShields().first().isNotEmpty() ||
+                database.scheduleDao().getActiveSchedules().isNotEmpty()
+        }
+
         fun startMonitorService(
             context: Context,
             action: String? = null,

@@ -145,7 +145,7 @@ class ProfileViewModel(
     }
 
     private fun dateStr(millis: Long): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(millis))
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(millis))
 
     companion object {
         fun decodeSnapshot(raw: String): Map<String, Long> {

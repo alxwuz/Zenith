@@ -453,13 +453,14 @@ fun SettingsCategoryScreen(
                             coroutineScope.launch {
                                 val shield = app.shieldRepository.getShieldByPackageName(pkg)
                                 if (shield != null) {
-                                    app.shieldRepository.updateShield(shield.copy(currentStreak = streak, bestStreak = maxOf(shield.bestStreak, streak), lastStreakUpdateTimestamp = System.currentTimeMillis()))
+                                    val saved = app.shieldRepository.updateShield(shield.copy(currentStreak = streak, bestStreak = maxOf(shield.bestStreak, streak), lastStreakUpdateTimestamp = System.currentTimeMillis()))
+                                    if (!saved) com.etrisad.zenith.ui.viewmodel.showSaveFailed(context)
                                 }
                             }
                         },
                         onUpdateGlobalScreenTime = { time ->
                             coroutineScope.launch {
-                                val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                                val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                                 preferencesRepository.setLastKnownDailyUsage(time, todayStr)
                             }
                         },

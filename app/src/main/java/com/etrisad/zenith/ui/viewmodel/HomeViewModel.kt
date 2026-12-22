@@ -150,10 +150,9 @@ class HomeViewModel(
     fun selectPerAppRange(range: StatsRange) { _perAppStatsRange.value = range; _perAppPeriodOffset.value = 0 }
     fun prevPerAppPeriod() { _perAppPeriodOffset.value = _perAppPeriodOffset.value + 1 }
     fun nextPerAppPeriod() { if (_perAppPeriodOffset.value > 0) _perAppPeriodOffset.value = _perAppPeriodOffset.value - 1 }
-    fun getPerAppPeriodLabel(range: StatsRange, offset: Int): String = getPeriodLabel(range, offset)
     fun getPeriodRangeLabel(range: StatsRange, offset: Int): String {
         val (startStr, endStr) = getDateRangeForPeriod(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         val start = try { parser.parse(startStr)?.time ?: 0L } catch (_: Exception) { 0L }
         val end = try { parser.parse(endStr)?.time ?: 0L } catch (_: Exception) { 0L }
         if (start == 0L || end == 0L) return getPeriodLabel(range, offset)
@@ -180,7 +179,7 @@ class HomeViewModel(
 
     private fun getDateRangeForPeriod(range: StatsRange, offset: Int): Pair<String, String> {
         val cal = java.util.Calendar.getInstance()
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         return when (range) {
             StatsRange.MONTHLY -> {
                 cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
@@ -203,7 +202,7 @@ class HomeViewModel(
     }
     fun getPeriodDayMillis(range: StatsRange, offset: Int): List<Long> {
         val (startStr, endStr) = getDateRangeForPeriod(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         val startDate = try { parser.parse(startStr) } catch (_: Exception) { null } ?: return emptyList()
         val endDate = try { parser.parse(endStr) } catch (_: Exception) { null } ?: return emptyList()
         if (endDate.before(startDate)) return emptyList()
@@ -281,7 +280,7 @@ class HomeViewModel(
                     .groupBy { it.date }
                     .forEach { (date, list) -> totals[date] = list.sumOf { it.usageTimeMillis } }
             }
-            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
             totals.entries.sortedBy { it.key }.map { (dateStr, total) ->
                 val millis = try { fmt.parse(dateStr)?.time ?: 0L } catch (_: Exception) { 0L }
                 DailyUsage(date = millis, totalTime = total, hasDatabaseRecord = true, hasSystemData = false, isLive = false)
@@ -293,7 +292,7 @@ class HomeViewModel(
         val (startDate, endDate) = getDateRangeForPeriod(range, offset)
         return shieldRepository.getUsageBetween(startDate, endDate).map { entities ->
             val filtered = entities.filter { it.date in startDate..endDate && it.packageName == packageName }
-            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
             filtered.groupBy { it.date }.entries.sortedBy { it.key }.map { (dateStr, list) ->
                 val total = list.sumOf { it.usageTimeMillis }
                 val millis = try { fmt.parse(dateStr)?.time ?: 0L } catch (_: Exception) { 0L }
@@ -555,7 +554,7 @@ class HomeViewModel(
                         shields.map { shield ->
                             val usage = if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(shield.packageName)) {
                                 val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(shield.packageName)
-                                val todayDate = SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                                val todayDate = SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                                 shieldRepository.getWebsiteUsage(todayDate, domain)?.usageTimeMillis ?: 0L
                             } else {
                                 accurateUsageMap[shield.packageName] ?: 0L
@@ -763,14 +762,6 @@ class HomeViewModel(
                 userPreferencesRepository.refreshWebStreaks(shieldRepository)
                 refreshUsageStats(showLoading = false)
             }
-        }
-    }
-
-    fun deleteHourlyPackageUsageToday(packageName: String) {
-        viewModelScope.launch {
-            val today = usageHistoryManager.getDateFormat().format(Date())
-            shieldRepository.deleteHourlyUsageForPackage(today, packageName)
-            refreshUsageStats(showLoading = false)
         }
     }
 
@@ -1093,7 +1084,7 @@ class HomeViewModel(
         val liveShields = allShields.map { shield ->
             val usage = if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(shield.packageName)) {
                 val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(shield.packageName)
-                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     shieldRepository.getWebsiteUsage(todayDate, domain)?.usageTimeMillis ?: 0L
                 }
@@ -1283,9 +1274,6 @@ class HomeViewModel(
         val totalYesterday = globalHistory.find { it.date == yesterdayDateStr }?.usageTimeMillis
             ?: (if (preferSystemUsageHistory) usageHistoryManager.globalFallbackMap.value[yesterdayDateStr]?.find { it.packageName == "TOTAL" }?.usageTimeMillis else null)
             ?: 0L
-
-        val todayDateStr = dateFormat.format(Date(todayStart))
-        val actualTodayDbTotal = allHistory.find { it.date == todayDateStr && it.packageName == "TOTAL" }?.usageTimeMillis ?: 0L
 
         val actualTodayTotal = totalToday.coerceAtMost(timeSinceMidnight)
 
@@ -1649,7 +1637,7 @@ class HomeViewModel(
         if (allShields.isEmpty()) return
         viewModelScope.launch {
             val pm = context.packageManager
-            val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+            val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
             val uninstalled = withContext(Dispatchers.IO) {
                 allShields
                     .map { it.packageName }
@@ -1807,16 +1795,11 @@ class HomeViewModel(
         }
     }
 
-    fun clearAppDetail(packageName: String) {
-        if (_appDetailUiState.value.packageName == packageName) { appDetailJob?.cancel(); _appDetailUiState.value = AppDetailUiState() }
-    }
-
     fun openSettingsSheet() { _appDetailUiState.update { it.copy(isSettingsSheetOpen = true) } }
     fun closeSettingsSheet() { _appDetailUiState.update { it.copy(isSettingsSheetOpen = false) } }
 
     data class CategoryDetailUiState(
-        val isEditSheetOpen: Boolean = false,
-        val isInfoDialogOpen: Boolean = false
+        val isEditSheetOpen: Boolean = false
     )
 
     private val _categoryDetailUiState = MutableStateFlow(CategoryDetailUiState())
@@ -1824,8 +1807,6 @@ class HomeViewModel(
 
     fun openCategoryEditSheet() { _categoryDetailUiState.update { it.copy(isEditSheetOpen = true) } }
     fun closeCategoryEditSheet() { _categoryDetailUiState.update { it.copy(isEditSheetOpen = false) } }
-    fun openCategoryInfoDialog() { _categoryDetailUiState.update { it.copy(isInfoDialogOpen = true) } }
-    fun closeCategoryInfoDialog() { _categoryDetailUiState.update { it.copy(isInfoDialogOpen = false) } }
 
     fun saveFocus(
         packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int, isRemindersEnabled: Boolean,

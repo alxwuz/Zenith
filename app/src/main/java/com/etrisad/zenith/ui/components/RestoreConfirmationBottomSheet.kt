@@ -299,7 +299,7 @@ private fun HistoryDetail(
     preferences: UserPreferences,
     metadata: BackupUtils.BackupMetadata
 ) {
-    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
     val history = remember(metadata.historySnapshot, metadata.latestUsageDate) {
         val calendar = Calendar.getInstance()
         metadata.latestUsageDate?.let {
@@ -344,7 +344,7 @@ private fun SnapshotDetail(
 ) {
     val context = LocalContext.current
     val pm = remember { context.packageManager }
-    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
 
     val latestDateMillis = remember(metadata.latestUsageDate) {
         metadata.latestUsageDate?.let {
@@ -419,7 +419,7 @@ private fun HourlyDetail(preferences: UserPreferences, metadata: BackupUtils.Bac
             Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.noHourlyDataAvailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
-        val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
+        val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
         val latestDateMillis = remember(metadata.latestUsageDate) {
             metadata.latestUsageDate?.let {
                 try {

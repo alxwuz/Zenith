@@ -10,6 +10,7 @@ import java.util.ArrayDeque
 
 class WebsiteUrlTracker(
     private val service: AccessibilityService,
+    private val isBlockedSite: (String) -> Boolean = { false },
 ) {
     @Volatile private var lastSiteIdentifier: String? = null
 
@@ -310,7 +311,14 @@ class WebsiteUrlTracker(
           "WebBlocker",
           "extract domain=$domain isKnownBrowser=${WebsiteRepository.isKnownBrowser(text)} searchBarDetected=${hasSearchBar(text)} urlLength=${text.length}"
         )
-        return domain
+        // A blocked subdomain must be reported as itself, or the blocker never sees the change of site.
+        if (isBlockedSite(domain)) return domain
+        // A limit on reddit.com also covers old.reddit.com: report the limited site, so its session and usage are found.
+        // Schedules are included so a schedule for old.reddit.com alone still wins as the exact match.
+        return WebsiteRepository.findMatchingWebsitePackage(
+            WebsiteRepository.createPackageName(domain),
+            SharedMonitoringState.allShieldsCache.keys + SharedMonitoringState.activeSchedules.flatMap { it.packageNames }
+        )?.let(WebsiteRepository::extractDomainFromPackageName) ?: domain
     }
 
     private fun hasSearchBar(text: String): Boolean {

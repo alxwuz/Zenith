@@ -53,6 +53,7 @@ import com.etrisad.zenith.ui.screens.settings.SettingsToggle
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.ui.components.BankingWarningBottomSheet
+import com.etrisad.zenith.ui.components.InfoButton
 import com.etrisad.zenith.util.isAccessibilityServiceEnabled
 import kotlinx.coroutines.launch
 
@@ -515,7 +516,7 @@ fun PerformanceTuningPanel(
         onClick = {
             showBankingWarning = true
         },
-        onInfoClick = { showBankingWarning = true },
+        info = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityInfo),
         icon = Icons.Outlined.AccessibilityNew,
         position = TuningGroupPosition.Top
     )
@@ -1153,7 +1154,7 @@ private fun TuningPermissionItemRow(
     onClick: () -> Unit,
     icon: ImageVector,
     position: TuningGroupPosition = TuningGroupPosition.Middle,
-    onInfoClick: (() -> Unit)? = null
+    info: String? = null
 ) {
     val backgroundColor by animateColorAsState(
         targetValue = if (isGranted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
@@ -1232,18 +1233,8 @@ private fun TuningPermissionItemRow(
                 )
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (onInfoClick != null) {
-                        IconButton(
-                            onClick = onInfoClick,
-                            modifier = Modifier.size(24.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.Info,
-                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.info),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                    if (info != null) {
+                        InfoButton(title = title, text = info, modifier = Modifier.size(24.dp), iconSize = 18.dp)
                         Spacer(modifier = Modifier.width(4.dp))
                     }
                     Surface(

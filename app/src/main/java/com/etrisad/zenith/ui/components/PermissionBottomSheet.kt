@@ -38,7 +38,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.screens.settings.PrivacyInfoBottomSheet
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -107,7 +106,6 @@ fun PermissionBottomSheet(
     var optionalExpanded by remember { mutableStateOf(false) }
     var showBankingWarning by remember { mutableStateOf(false) }
     var showInterceptWarning by remember { mutableStateOf(false) }
-    var showPrivacyInfoSheet by remember { mutableStateOf(false) }
 
     val installedBankingApps = remember {
         val allInstalled = context.packageManager.getInstalledApplications(0)
@@ -286,19 +284,24 @@ fun PermissionBottomSheet(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(vertical = 4.dp)
             )
-            TextButton(
-                onClick = { showPrivacyInfoSheet = true }
-            ) {
-                Icon(
-                    Icons.Outlined.Info,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.privacyDataGuarantees),
-                    style = MaterialTheme.typography.labelLarge
-                )
+            InfoBubble(
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.privacyDataGuarantees),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.privacyInfo)
+            ) { show ->
+                TextButton(
+                    onClick = show
+                ) {
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.privacyDataGuarantees),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -383,7 +386,7 @@ fun PermissionBottomSheet(
                             openAccessibilitySettings(context)
                         }
                     },
-                    onInfoClick = { showBankingWarning = true },
+                    info = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityInfo),
                     icon = Icons.Outlined.AccessibilityNew,
                     position = GroupPosition.Bottom
                 )
@@ -411,7 +414,7 @@ fun PermissionBottomSheet(
                                     openAccessibilitySettings(context)
                                 }
                             },
-                            onInfoClick = { showBankingWarning = true },
+                            info = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityInfo),
                             icon = Icons.Outlined.AccessibilityNew,
                             position = GroupPosition.Top,
                             isInsideCollapse = true
@@ -432,7 +435,7 @@ fun PermissionBottomSheet(
                                 context.startActivity(intent)
                             }
                         },
-                        onInfoClick = { showInterceptWarning = true },
+                        info = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.notificationInterceptionOptional),
                         icon = Icons.Outlined.PhonelinkErase,
                         position = if (preferences.accessibilityRequired) GroupPosition.Top else GroupPosition.Middle,
                         isInsideCollapse = true
@@ -641,12 +644,6 @@ fun PermissionBottomSheet(
             }
         )
     }
-
-    if (showPrivacyInfoSheet) {
-        PrivacyInfoBottomSheet(
-            onDismiss = { showPrivacyInfoSheet = false }
-        )
-    }
 }
 
 @Composable
@@ -748,7 +745,7 @@ private fun PermissionItemRow(
     icon: ImageVector,
     position: GroupPosition = GroupPosition.Middle,
     isInsideCollapse: Boolean = false,
-    onInfoClick: (() -> Unit)? = null
+    info: String? = null
 ) {
     val backgroundColor by animateColorAsState(
         targetValue = when {
@@ -837,18 +834,8 @@ private fun PermissionItemRow(
                         modifier = Modifier.size(24.dp)
                     )
                 } else {
-                    if (onInfoClick != null) {
-                        IconButton(
-                            onClick = onInfoClick,
-                            modifier = Modifier.size(24.dp)
-                        ) {
-                            Icon(
-                                Icons.Outlined.Info,
-                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.info),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                    if (info != null) {
+                        InfoButton(title = title, text = info, modifier = Modifier.size(24.dp), iconSize = 18.dp)
                         Spacer(modifier = Modifier.width(4.dp))
                     }
                     Surface(

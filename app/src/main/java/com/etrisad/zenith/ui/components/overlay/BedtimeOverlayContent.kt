@@ -324,13 +324,12 @@ private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics
             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bedtimeMode),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.SemiBold
         )
 
         Text(
             text = appName,
             style = if (isSmall) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
@@ -363,13 +362,11 @@ private fun BedtimeProgress(bedtimeUiState: Triple<Float, String, String>, isSma
             Text(
                 text = bedtimeUiState.second,
                 style = if (isSmall && !isFullScreen) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.tertiary
             )
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.untilTime, bedtimeUiState.third),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

@@ -648,7 +648,6 @@ private fun CategoryStatusProgress(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.progressPercent, (progressFraction * 100).roundToInt()),
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(2.dp))
@@ -694,7 +693,7 @@ private fun CategoryMiniPill(icon: ImageVector, label: String) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -762,7 +761,6 @@ private fun AppCategoryRow(
                 Text(
                     text = app.appName,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -787,7 +785,7 @@ private fun AppCategoryRow(
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.suggested),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
@@ -827,8 +825,7 @@ private fun CategorySortHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleMedium
         )
         ZenithToggleButtonGroup(
             modifier = Modifier.width(140.dp),
@@ -870,7 +867,6 @@ private fun CategorySectionHeader(title: String, count: Int) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
@@ -881,7 +877,7 @@ private fun CategorySectionHeader(title: String, count: Int) {
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
             )
@@ -932,7 +928,6 @@ private fun CategoryListRow(
                 Text(
                     text = category.label,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

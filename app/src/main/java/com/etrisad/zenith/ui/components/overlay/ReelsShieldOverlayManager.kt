@@ -431,7 +431,6 @@ private fun PillSegment(
                     Text(
                         text = value,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Black,
                         color = content,
                         maxLines = 1
                     )
@@ -444,7 +443,7 @@ private fun PillSegment(
                             Text(
                                 text = chipText,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = chipContentColor,
                                 maxLines = 1,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

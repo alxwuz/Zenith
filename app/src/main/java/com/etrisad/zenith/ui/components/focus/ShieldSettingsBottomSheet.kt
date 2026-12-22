@@ -154,8 +154,7 @@ fun ShieldSettingsBottomSheet(
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = appInfo.appName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -230,7 +229,7 @@ fun ShieldSettingsBottomSheet(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.hours),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     BasicTextField(
@@ -242,7 +241,6 @@ fun ShieldSettingsBottomSheet(
                                         },
                                         textStyle = MaterialTheme.typography.displayLarge.copy(
                                             fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
                                             textAlign = TextAlign.Center,
                                             color = MaterialTheme.colorScheme.onSurface
                                         ),
@@ -266,7 +264,7 @@ fun ShieldSettingsBottomSheet(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.minutes),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     BasicTextField(
@@ -280,7 +278,6 @@ fun ShieldSettingsBottomSheet(
                                         },
                                         textStyle = MaterialTheme.typography.displayLarge.copy(
                                             fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
                                             textAlign = TextAlign.Center,
                                             color = MaterialTheme.colorScheme.onSurface
                                         ),
@@ -379,8 +376,7 @@ fun ShieldSettingsBottomSheet(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.timesOfUses),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.dailyOpeningLimit),
@@ -436,8 +432,7 @@ fun ShieldSettingsBottomSheet(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.refreshPeriod),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.usageResetInterval),
@@ -480,8 +475,7 @@ fun ShieldSettingsBottomSheet(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.emergencyUses),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.emergencyAccessUses),
@@ -650,7 +644,7 @@ fun ShieldSettingsBottomSheet(
                                 Text(
                                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.settingsAreCurrentlyRestricted),
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Icon(

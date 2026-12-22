@@ -297,8 +297,7 @@ fun BlockingModeBottomSheet(
                 ) {
                     Text(
                         text = strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingMode),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.headlineSmall
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -353,8 +352,7 @@ fun BlockingModeBottomSheet(
                                 text = if (currentMode == BlockingMode.BLACKLIST)
                                     strings.t(com.etrisad.zenith.i18n.StringKey.General.blacklist)
                                 else strings.t(com.etrisad.zenith.i18n.StringKey.General.whitelist),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
@@ -455,8 +453,7 @@ fun DelayAppBottomSheet(
                 ) {
                     Text(
                         text = strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelay),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.headlineSmall
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -481,7 +478,7 @@ fun DelayAppBottomSheet(
                             text = strings.t(com.etrisad.zenith.i18n.StringKey.General.delayDuration),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
@@ -497,8 +494,7 @@ fun DelayAppBottomSheet(
                             Text(
                                 text = if (seconds >= 60) "${seconds / 60}m ${seconds % 60}s" else "${seconds}s",
                                 style = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 36.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 36.sp
                                 ),
                                 modifier = Modifier.padding(horizontal = 24.dp)
                             )
@@ -615,8 +611,7 @@ fun EmergencyRechargeBottomSheet(
                 ) {
                     Text(
                         text = strings.t(com.etrisad.zenith.i18n.StringKey.General.emergencyRechargeTitle),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.headlineSmall
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -641,7 +636,7 @@ fun EmergencyRechargeBottomSheet(
                             text = strings.t(com.etrisad.zenith.i18n.StringKey.General.rechargeDuration),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
@@ -661,8 +656,7 @@ fun EmergencyRechargeBottomSheet(
                                     else -> "${minutes}m"
                                 },
                                 style = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 36.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 36.sp
                                 ),
                                 modifier = Modifier.padding(horizontal = 24.dp)
                             )
@@ -812,8 +806,7 @@ fun DayStartTimeBottomSheet(
                 ) {
                     Text(
                         text = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayStart),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.headlineSmall
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -839,14 +832,13 @@ fun DayStartTimeBottomSheet(
                             text = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayResetsAt),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = String.format(currentLocale, "%02d:%02d", selectedHour, selectedMinute),
                             style = MaterialTheme.typography.displayLarge.copy(
-                                fontSize = 36.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 36.sp
                             )
                         )
                     }

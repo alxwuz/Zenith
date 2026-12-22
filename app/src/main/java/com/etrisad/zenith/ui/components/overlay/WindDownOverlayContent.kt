@@ -365,13 +365,12 @@ private fun WindDownHeader(
         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.windDown),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Bold
+        fontWeight = FontWeight.SemiBold
     )
 
     Text(
         text = appName,
         style = if (isSmall) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface
     )
 
@@ -427,7 +426,7 @@ private fun WindDownActionSection(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.noMoreSessionsTonight),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
             )
         }
@@ -452,7 +451,7 @@ fun WindDownDelaySection(
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 16.dp)
         )
@@ -473,7 +472,6 @@ fun WindDownDelaySection(
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.secondsLeftS, secondsLeft),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.tertiary
             )
         }
@@ -488,8 +486,7 @@ fun WindDownDurationSection(onAllowUse: (Int) -> Unit) {
     ) {
         Text(
             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.selectYourFinalSessionDuration),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            style = MaterialTheme.typography.titleMedium
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -572,7 +569,7 @@ fun WindDownDurationButton(
     ) {
         Text(
             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.minutesMins, minutes),
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             style = MaterialTheme.typography.bodyLarge
         )
     }

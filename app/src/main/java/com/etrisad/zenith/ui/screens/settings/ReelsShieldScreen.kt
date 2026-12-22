@@ -429,7 +429,6 @@ private fun ReelsSectionHeader(title: String) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
         )
@@ -516,7 +515,6 @@ private fun ReelsShieldHero(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.remaining, remaining),
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
@@ -655,7 +653,7 @@ private fun ReelsHeroStatCard(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = iconTint,
                         maxLines = 1
                     )
@@ -664,7 +662,6 @@ private fun ReelsHeroStatCard(
                 Text(
                     text = value,
                     style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     softWrap = false

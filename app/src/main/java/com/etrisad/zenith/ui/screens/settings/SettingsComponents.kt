@@ -39,14 +39,7 @@ import com.etrisad.zenith.ui.theme.RowIcon
 import com.etrisad.zenith.ui.theme.flatTileColor
 
 @Composable
-fun PreferenceCategory(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp)
-    )
-}
+fun PreferenceCategory(title: String) = com.etrisad.zenith.ui.theme.SectionTitle(title, Modifier.padding(top = 12.dp))
 
 @Composable
 fun SettingsToggle(
@@ -94,8 +87,7 @@ fun SettingsToggle(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = description,
@@ -147,8 +139,7 @@ fun SettingsActionItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
+                        style = MaterialTheme.typography.titleMedium
                     )
                     if (badge != null) {
                         Spacer(modifier = Modifier.width(8.dp))
@@ -196,7 +187,6 @@ fun ThemeSelector(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsComponents.themeMode),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -242,7 +232,6 @@ fun FontSelector(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsComponents.fontStyle),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -319,7 +308,6 @@ fun AboutActionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                 modifier = Modifier.weight(1f)
             )
             
@@ -381,8 +369,7 @@ fun FeatureToggleCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = if (enabled) enabledText else disabledText,

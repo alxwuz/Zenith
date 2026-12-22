@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.LocalTime
 
@@ -117,8 +116,7 @@ fun ScheduleRing(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = remainingText,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Black
+                style = MaterialTheme.typography.headlineMedium
             )
             Text(
                 text = label,

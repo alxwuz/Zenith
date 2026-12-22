@@ -173,7 +173,6 @@ internal fun AppListSheet(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
                     Text(
@@ -253,7 +252,7 @@ internal fun AppListSheet(
                                     Text(
                                         com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.userApps),
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.padding(top = 8.dp, bottom = 8.dp, start = 4.dp)
                                     )
@@ -277,7 +276,7 @@ internal fun AppListSheet(
                                     Text(
                                         com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.preinstalledApps),
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 4.dp)
                                     )
@@ -310,8 +309,7 @@ internal fun AppListSheet(
                                             headlineContent = {
                                                 Text(
                                                     com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.systemApps),
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.SemiBold
+                                                    style = MaterialTheme.typography.titleMedium
                                                 )
                                             },
                                             supportingContent = {

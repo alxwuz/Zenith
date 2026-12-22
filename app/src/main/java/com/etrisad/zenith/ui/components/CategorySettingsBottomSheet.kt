@@ -162,7 +162,6 @@ fun CategorySettingsBottomSheet(
                         onValueChange = { name = it.take(24) },
                         textStyle = MaterialTheme.typography.displayLarge.copy(
                             fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         ),
@@ -177,8 +176,7 @@ fun CategorySettingsBottomSheet(
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.nameYourCategory),
                                         style = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold
+                                            fontSize = 24.sp
                                         ),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                         textAlign = TextAlign.Center,
@@ -240,8 +238,7 @@ fun CategorySettingsBottomSheet(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.description),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.describeWhatThisCategory),
@@ -291,8 +288,7 @@ fun CategorySettingsBottomSheet(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectApps),
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold
+                                                style = MaterialTheme.typography.titleMedium
                                             )
                                             Text(
                                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appsThatBelongTo),
@@ -371,8 +367,7 @@ fun CategorySettingsBottomSheet(
                                                     Column(modifier = Modifier.weight(1f)) {
                                                         Text(
                                                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectedcountSelected, selectedCount),
-                                                            style = MaterialTheme.typography.titleMedium,
-                                                            fontWeight = FontWeight.Bold
+                                                            style = MaterialTheme.typography.titleMedium
                                                         )
                                                         Text(
                                                             text = buildString {
@@ -417,7 +412,7 @@ fun CategorySettingsBottomSheet(
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.icon),
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
@@ -476,7 +471,7 @@ fun CategorySettingsBottomSheet(
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.color),
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
@@ -554,7 +549,6 @@ fun CategorySettingsBottomSheet(
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.customColor),
                                         style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Icon(
@@ -585,7 +579,7 @@ fun CategorySettingsBottomSheet(
                                         Text(
                                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hue),
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                         CategoryHueSlider(
                                             hue = hue,
@@ -598,7 +592,7 @@ fun CategorySettingsBottomSheet(
                                         Text(
                                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.saturation),
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                         Slider(
                                             value = saturation,
@@ -611,7 +605,7 @@ fun CategorySettingsBottomSheet(
                                         Text(
                                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.brightness),
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                         Slider(
                                             value = brightness,

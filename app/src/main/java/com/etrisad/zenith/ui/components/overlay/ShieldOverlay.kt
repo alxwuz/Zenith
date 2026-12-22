@@ -559,13 +559,12 @@ fun PortraitInterceptLayout(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.mindfulPause),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Text(
                     text = appName,
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
@@ -730,7 +729,6 @@ fun LandscapeInterceptLayout(
                 Text(
                     text = appName,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
@@ -740,7 +738,7 @@ fun LandscapeInterceptLayout(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.mindfulPause),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -809,7 +807,7 @@ fun ShieldProgressSection(
             Text(
                 text = formatMillis(totalUsageToday),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.CenterStart)
             )
             if (totalLimitMillis > 0) {
@@ -858,7 +856,7 @@ fun ShieldProgressMini(shield: ShieldEntity?, totalUsageToday: Long, totalGlobal
             Text(
                 text = formatMillis(totalUsageToday),
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.align(Alignment.CenterStart)
             )
             if (totalLimitMillis > 0) {
@@ -951,7 +949,6 @@ fun ShieldLandscapeContent(
                 Text(
                     text = if (isEmergencyUnlocked) AppStringsHolder.current.t(StringKey.Overlay.emergencyUseSelectDuration) else AppStringsHolder.current.t(StringKey.Pomodoro.howLongDoYou),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -1008,7 +1005,7 @@ fun LimitReachedContent(
             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usesLimitReachedNrefresh, countdownText),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
         )
     } else {
@@ -1016,7 +1013,7 @@ fun LimitReachedContent(
             text = if (limitPeriod == LimitPeriod.WEEKLY) AppStringsHolder.current.t(StringKey.Text.weeklyLimitReachedComeBackNext) else AppStringsHolder.current.t(StringKey.Text.dailyLimitReachedComeBackTomorrow),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
         )
     }
@@ -1036,7 +1033,7 @@ fun DelayInProgressSection(
         Text(
             text = randomMessage,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 16.dp)
         )
@@ -1057,7 +1054,6 @@ fun DelayInProgressSection(
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.secondsLeft, secondsLeft),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.tertiary
             )
         }
@@ -1076,8 +1072,7 @@ fun DurationSelectionSection(
     ) {
         Text(
             text = if (isEmergencyUnlocked) AppStringsHolder.current.t(StringKey.Overlay.emergencyUseSelectDuration) else AppStringsHolder.current.t(StringKey.Pomodoro.howLongDoYou),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            style = MaterialTheme.typography.titleMedium
         )
 
         Spacer(modifier = Modifier.height(16.dp))

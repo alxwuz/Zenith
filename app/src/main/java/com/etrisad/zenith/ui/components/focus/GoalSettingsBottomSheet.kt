@@ -137,8 +137,7 @@ fun GoalSettingsBottomSheet(
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = appInfo.appName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -215,7 +214,7 @@ fun GoalSettingsBottomSheet(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.hours),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     BasicTextField(
@@ -227,7 +226,6 @@ fun GoalSettingsBottomSheet(
                                         },
                                         textStyle = MaterialTheme.typography.displayLarge.copy(
                                             fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
                                             textAlign = TextAlign.Center,
                                             color = MaterialTheme.colorScheme.onSurface
                                         ),
@@ -251,7 +249,7 @@ fun GoalSettingsBottomSheet(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.minutes),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     BasicTextField(
@@ -265,7 +263,6 @@ fun GoalSettingsBottomSheet(
                                         },
                                         textStyle = MaterialTheme.typography.displayLarge.copy(
                                             fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
                                             textAlign = TextAlign.Center,
                                             color = MaterialTheme.colorScheme.onSurface
                                         ),
@@ -336,8 +333,7 @@ fun GoalSettingsBottomSheet(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.remindOfGoal),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.dailyTargetNudges),

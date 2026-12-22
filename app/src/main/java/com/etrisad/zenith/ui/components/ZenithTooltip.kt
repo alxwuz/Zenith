@@ -76,7 +76,7 @@ fun ZenithTooltip(
                 Text(
                     text = text,
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     letterSpacing = 0.3.sp,
                     textAlign = TextAlign.Center

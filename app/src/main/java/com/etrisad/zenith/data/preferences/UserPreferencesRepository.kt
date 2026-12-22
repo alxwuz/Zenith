@@ -139,9 +139,6 @@ class UserPreferencesRepository(private val context: Context) {
         val SHARED_TRANSITIONS_ENABLED = booleanPreferencesKey("shared_transitions_enabled")
         val HEADER_INFO_BUTTON_ENABLED = booleanPreferencesKey("header_info_button_enabled")
         val EXPRESSIVE_COLORS = booleanPreferencesKey("expressive_colors")
-        val HERO_GRADIENT_BALLS_ENABLED = booleanPreferencesKey("hero_gradient_balls_enabled")
-        val HERO_BALLS_IDLE_ANIMATION_ENABLED = booleanPreferencesKey("hero_balls_idle_animation_enabled")
-        val HERO_AMBIENT_GLOW_SCALE = floatPreferencesKey("hero_ambient_glow_scale")
         val USAGE_STATS_SHOW_CATEGORIES = booleanPreferencesKey("usage_stats_show_categories")
         val FOREGROUND_NOTIFICATION_STATUS_MODE = stringPreferencesKey("foreground_notification_status_mode")
 
@@ -338,9 +335,6 @@ val USER_TITLE = stringPreferencesKey("user_title")
             sharedTransitionsEnabled = settings[PreferencesKeys.SHARED_TRANSITIONS_ENABLED] ?: true,
             headerInfoButtonEnabled = settings[PreferencesKeys.HEADER_INFO_BUTTON_ENABLED] ?: true,
             expressiveColors = settings[PreferencesKeys.EXPRESSIVE_COLORS] ?: false,
-            heroGradientBallsEnabled = settings[PreferencesKeys.HERO_GRADIENT_BALLS_ENABLED] ?: false,
-            heroBallsIdleAnimationEnabled = settings[PreferencesKeys.HERO_BALLS_IDLE_ANIMATION_ENABLED] ?: true,
-            heroAmbientGlowScale = settings[PreferencesKeys.HERO_AMBIENT_GLOW_SCALE] ?: 1.4f,
             usageStatsShowCategories = settings[PreferencesKeys.USAGE_STATS_SHOW_CATEGORIES] ?: false,
             foregroundNotificationStatusMode = settings[PreferencesKeys.FOREGROUND_NOTIFICATION_STATUS_MODE]
                 ?.let { runCatching { ForegroundNotificationStatusMode.valueOf(it) }.getOrNull() }
@@ -468,9 +462,6 @@ userTitle = settings[PreferencesKeys.USER_TITLE] ?: "",
         val dynamicColor: Boolean = true,
         val fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
         val expressiveColors: Boolean = false,
-        val heroGradientBallsEnabled: Boolean = false,
-        val heroBallsIdleAnimationEnabled: Boolean = true,
-        val heroAmbientGlowScale: Float = 1.4f,
     )
 
     val appearanceFlow: Flow<AppearancePrefs> = userPreferencesFlow.map {
@@ -479,9 +470,6 @@ userTitle = settings[PreferencesKeys.USER_TITLE] ?: "",
             dynamicColor = it.dynamicColor,
             fontOption = it.fontOption,
             expressiveColors = it.expressiveColors,
-            heroGradientBallsEnabled = it.heroGradientBallsEnabled,
-            heroBallsIdleAnimationEnabled = it.heroBallsIdleAnimationEnabled,
-            heroAmbientGlowScale = it.heroAmbientGlowScale,
         )
     }.distinctUntilChanged()
 
@@ -953,18 +941,6 @@ userTitle = settings[PreferencesKeys.USER_TITLE] ?: "",
 
     suspend fun setExpressiveColors(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.EXPRESSIVE_COLORS] = enabled }
-    }
-
-    suspend fun setHeroGradientBallsEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.HERO_GRADIENT_BALLS_ENABLED] = enabled }
-    }
-
-    suspend fun setHeroBallsIdleAnimationEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.HERO_BALLS_IDLE_ANIMATION_ENABLED] = enabled }
-    }
-
-    suspend fun setHeroAmbientGlowScale(scale: Float) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.HERO_AMBIENT_GLOW_SCALE] = scale }
     }
 
     suspend fun setUsageStatsShowCategories(enabled: Boolean) {
@@ -1660,9 +1636,6 @@ data class UserPreferences(
     val sharedTransitionsEnabled: Boolean = true,
     val headerInfoButtonEnabled: Boolean = true,
     val expressiveColors: Boolean = false,
-    val heroGradientBallsEnabled: Boolean = false,
-    val heroBallsIdleAnimationEnabled: Boolean = true,
-    val heroAmbientGlowScale: Float = 1.4f,
     val usageStatsShowCategories: Boolean = false,
     val foregroundNotificationStatusMode: ForegroundNotificationStatusMode = ForegroundNotificationStatusMode.DEFAULT,
     val lastKnownDailyUsage: Long = 0L,

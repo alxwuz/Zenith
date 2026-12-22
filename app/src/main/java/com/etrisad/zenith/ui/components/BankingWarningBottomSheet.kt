@@ -99,8 +99,7 @@ fun BankingWarningBottomSheet(
 
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.beforeYouContinue),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -149,7 +148,6 @@ fun BankingWarningBottomSheet(
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.whatYouNeedTo),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
@@ -160,7 +158,7 @@ fun BankingWarningBottomSheet(
                         Text(
                             text = "1.",
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.width(24.dp)
                         )
@@ -181,7 +179,7 @@ fun BankingWarningBottomSheet(
                         Text(
                             text = "2.",
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.width(24.dp)
                         )
@@ -204,7 +202,7 @@ fun BankingWarningBottomSheet(
                         Text(
                             text = "3.",
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.width(24.dp)
                         )
@@ -225,7 +223,7 @@ fun BankingWarningBottomSheet(
                         Text(
                             text = "4.",
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.width(24.dp)
                         )
@@ -372,7 +370,7 @@ fun BankingWarningBottomSheet(
                             withStyle(
                                 SpanStyle(
                                     color = MaterialTheme.colorScheme.error,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             ) { append("*") }
                         },

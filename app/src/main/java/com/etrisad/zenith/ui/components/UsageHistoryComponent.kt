@@ -92,7 +92,6 @@ fun UsageHistoryCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
@@ -111,7 +110,7 @@ fun UsageHistoryCard(
                         Text(
                             text = formatDuration(usage.totalTime),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.wrapContentHeight()
                         )
@@ -223,7 +222,7 @@ fun WeekStepperIndicator(
                     Text(
                         text = label.ifEmpty { " " },
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)

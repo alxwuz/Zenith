@@ -83,12 +83,13 @@ class AppTourScreenshotTest(private val dark: Boolean) {
     private fun installApps() {
         val pm = shadowOf(app.packageManager)
         apps.forEach { a ->
+            pm.installPackage(android.content.pm.PackageInfo().apply {
+                packageName = a.pkg
+                applicationInfo = ApplicationInfo().apply { packageName = a.pkg; name = a.name; nonLocalizedLabel = a.name; enabled = true }
+            })
             val activity = ComponentName(a.pkg, "${a.pkg}.Main")
             pm.addActivityIfNotPresent(activity)
             pm.addIntentFilterForActivity(activity, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
-            val info = app.packageManager.getPackageInfo(a.pkg, 0)
-            info.applicationInfo = (info.applicationInfo ?: ApplicationInfo()).apply { packageName = a.pkg; name = a.name; nonLocalizedLabel = a.name; flags = 0; enabled = true }
-            pm.installPackage(info)
             val icon = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
             Canvas(icon).apply {
                 drawCircle(72f, 72f, 72f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.color.toInt() })
@@ -99,7 +100,10 @@ class AppTourScreenshotTest(private val dark: Boolean) {
     }
 
     private fun seed() = runBlocking {
+        androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(app)
         installApps()
+        com.etrisad.zenith.util.LauncherAppsRegistry.invalidate()
+        com.etrisad.zenith.service.SharedMonitoringState.refreshLauncherCache(app)
         val ops = shadowOf(app.getSystemService(AppOpsManager::class.java))
         listOf(AppOpsManager.OPSTR_GET_USAGE_STATS).forEach { ops.setMode(it, android.os.Process.myUid(), app.packageName, AppOpsManager.MODE_ALLOWED) }
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
@@ -121,18 +125,19 @@ class AppTourScreenshotTest(private val dark: Boolean) {
             val date = today.minusDays(back.toLong())
             val mood = 0.65 + random.nextDouble() * 0.7 + (if (date.dayOfWeek.value >= 6) 0.35 else 0.0) - (if (back < 14) 0.18 else 0.0)
             val daily = apps.map { DailyUsageEntity(date = date.toString(), packageName = it.pkg, usageTimeMillis = (it.minutes * 60_000 * mood * (0.6 + random.nextDouble() * 0.8)).toLong()) }
-            db.dailyUsageDao().insertAll(daily)
-            db.hourlyUsageDao().insertAll(daily.flatMap { d ->
+            db.dailyUsageDao().insertAll(daily + DailyUsageEntity(date = date.toString(), packageName = "TOTAL", usageTimeMillis = daily.sumOf { it.usageTimeMillis }))
+            val hourly = daily.flatMap { d ->
                 val hours = (0..3).map { 8 + random.nextInt(15) }.distinct()
                 hours.map { h -> HourlyUsageEntity(date = d.date, hour = h, packageName = d.packageName, usageTimeMillis = d.usageTimeMillis / hours.size) }
-            })
+            }
+            db.hourlyUsageDao().insertAll(hourly + hourly.groupBy { it.hour }.map { (h, rows) -> HourlyUsageEntity(date = date.toString(), hour = h, packageName = "TOTAL", usageTimeMillis = rows.sumOf { it.usageTimeMillis }) })
             if (back % 3 != 0) repeat(1 + random.nextInt(4)) { n -> db.pomodoroSessionDao().insert(PomodoroSessionEntity(date = date.toString(), focusMillis = 25 * 60_000L, sessionNumber = n + 1)) }
         }
         fun limit(i: Int, minutes: Int, type: FocusType = FocusType.SHIELD, streak: Int) = ShieldEntity(
             packageName = apps[i].pkg, appName = apps[i].name, type = type, timeLimitMinutes = minutes, currentStreak = streak, bestStreak = streak + 6, emergencyUseCount = 3,
         )
         listOf(limit(0, 60, streak = 4), limit(1, 45, streak = 12), limit(2, 30, streak = 2), limit(6, 15, FocusType.GOAL, 21)).forEach { db.shieldDao().insertShield(it) }
-        db.scheduleDao().insertSchedule(ScheduleEntity(name = "School", packageNames = listOf(apps[0].pkg, apps[1].pkg, apps[2].pkg), startTime = "08:30", endTime = "15:00", mode = ScheduleMode.BLOCK, activeDays = setOf(2, 3, 4, 5, 6)))
+        db.scheduleDao().insertSchedule(ScheduleEntity(id = 1, name = "School", packageNames = listOf(apps[0].pkg, apps[1].pkg, apps[2].pkg), startTime = "08:30", endTime = "15:00", mode = ScheduleMode.BLOCK, activeDays = setOf(2, 3, 4, 5, 6)))
 
         // Today, as Android itself reports it.
         val usage = shadowOf(app.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager)
@@ -174,6 +179,7 @@ class AppTourScreenshotTest(private val dark: Boolean) {
             }
         }
         settle(60)
+        File(System.getProperty("screenshot.dir") ?: "build/screenshots", "tour-log.txt").writeText(com.etrisad.zenith.data.local.database.DbLogBuffer.copyAll())
         val only = System.getProperty("tour.only")?.split(",")
         pages.filter { only == null || it.first in only }.forEach { (name, route) ->
             if (name != "home") compose.runOnUiThread { nav.navigate(route) { launchSingleTop = true } }
@@ -186,20 +192,20 @@ class AppTourScreenshotTest(private val dark: Boolean) {
                 settle(6)
                 save("$name-$part")
             }
-            if (name != "home") compose.runOnUiThread { nav.popBackStack(Screen.Home.route, false) }
+            if (name != "home") compose.runOnUiThread { nav.popBackStack(Screen.Home.route, false) } else scrollDown(-20)
             settle(12)
         }
     }
 
     private fun settle(steps: Int) = repeat(steps) { Thread.sleep(20); shadowOf(android.os.Looper.getMainLooper()).idle(); compose.mainClock.advanceTimeBy(64) }
 
-    private fun scrollDown(): Boolean {
+    private fun scrollDown(pages: Int = 1): Boolean {
         val scrollables = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange), useUnmergedTree = true)
             .fetchSemanticsNodes(atLeastOneRootRequired = false)
         val node = scrollables.maxByOrNull { it.size.height } ?: return false
         val range = node.config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
-        if (range.value() >= range.maxValue()) return false
-        compose.runOnUiThread { node.config[androidx.compose.ui.semantics.SemanticsActions.ScrollBy].action?.invoke(0f, node.size.height * 0.8f) }
+        if (pages > 0 && range.value() >= range.maxValue()) return false
+        compose.runOnUiThread { node.config[androidx.compose.ui.semantics.SemanticsActions.ScrollBy].action?.invoke(0f, node.size.height * 0.8f * pages) }
         return true
     }
 

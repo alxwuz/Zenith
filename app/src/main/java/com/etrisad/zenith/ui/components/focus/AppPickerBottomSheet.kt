@@ -80,7 +80,6 @@ fun AppPickerBottomSheet(
                     Text(
                         text = title ?: defaultTitle,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
 
@@ -344,8 +343,7 @@ private fun WebsitesContent(
                         headlineContent = {
                             Text(
                                 text = displayName,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium
                             )
                         },
                         supportingContent = {
@@ -441,8 +439,7 @@ private fun WebsitesContent(
                     headlineContent = {
                         Text(
                             text = displayName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleMedium
                         )
                     },
                     supportingContent = {
@@ -507,8 +504,7 @@ private fun WebsitesContent(
                         headlineContent = {
                             Text(
                                 text = displayName,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium
                             )
                         },
                         supportingContent = {

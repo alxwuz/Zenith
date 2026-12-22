@@ -369,8 +369,7 @@ fun ForegroundNotificationStatusSelector(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.statusNotification),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.chooseWhatZenithShows),
@@ -431,7 +430,6 @@ fun HUDAppearanceSettings(
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.hudAppearance),
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             
@@ -537,7 +535,6 @@ fun HUDAppearanceSettings(
                     Text(
                         text = "15m",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -640,7 +637,6 @@ fun MindfulGatewayDefaultsBottomSheet(
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.mindfulGatewayDefaults),
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(4.dp))
@@ -695,8 +691,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.timesOfUses),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.skipAllowancePerRefresh),
@@ -754,8 +749,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.refreshPeriod),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.usageResetInterval),
@@ -798,8 +792,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.emergencyUses),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.emergencyAccessUses),

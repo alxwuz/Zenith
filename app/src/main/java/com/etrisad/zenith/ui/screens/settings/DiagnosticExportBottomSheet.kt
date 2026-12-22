@@ -131,8 +131,7 @@ fun DiagnosticExportBottomSheet(
 
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.diagnosticZipSaved),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.headlineSmall
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -168,7 +167,7 @@ fun DiagnosticExportBottomSheet(
                                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.savedFile),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
                                     text = targetDisplayName.orEmpty(),
@@ -195,8 +194,7 @@ fun DiagnosticExportBottomSheet(
 
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.reportBug),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.headlineSmall
                     )
 
                     Spacer(modifier = Modifier.height(20.dp))
@@ -230,7 +228,6 @@ fun DiagnosticExportBottomSheet(
                                 Text(
                                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.whatIncluded),
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                             }
@@ -291,7 +288,7 @@ fun DiagnosticExportBottomSheet(
                                 Text(
                                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.neverIncluded),
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
@@ -334,7 +331,7 @@ fun DiagnosticExportBottomSheet(
                                 Text(
                                     com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.saveLocation),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
                                     text = targetDisplayName ?: AppStringsHolder.current.t(StringKey.Text.notSelectedTap),
@@ -557,7 +554,7 @@ private fun DiagnosticIncludedRow(number: String, text: String) {
         Text(
             text = number,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.width(24.dp)
         )

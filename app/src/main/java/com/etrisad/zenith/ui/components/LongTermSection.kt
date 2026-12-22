@@ -294,7 +294,7 @@ fun LongTermSection(
                                     Text(
                                         letter,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -530,15 +530,14 @@ fun LongTermSection(
                                         Text(
                                             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.apps) + com.etrisad.zenith.util.DateTimeUtils.formatDateRange(animWeek.first(), animWeek.last()),
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                     } else {
                                         val dayMillis = animDay
                                         if (dayMillis != null) {
                                             Text(
                                                 dayDateFmt.format(java.util.Date(dayMillis)),
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold
+                                                style = MaterialTheme.typography.titleMedium
                                             )
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
@@ -547,7 +546,6 @@ fun LongTermSection(
                                                 Text(
                                                     formatDuration(dayMap[dayMillis]?.totalTime ?: 0L),
                                                     style = MaterialTheme.typography.headlineSmall,
-                                                    fontWeight = FontWeight.ExtraBold,
                                                     color = accentColor
                                                 )
                                                 Text(
@@ -605,7 +603,6 @@ fun LongTermSection(
                                                         Text(
                                                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.otherApps),
                                                             style = MaterialTheme.typography.titleMedium,
-                                                            fontWeight = FontWeight.Bold,
                                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                                         )
                                                     },
@@ -621,7 +618,7 @@ fun LongTermSection(
                                                             Text(
                                                                 text = formatDuration(restTotal),
                                                                 style = MaterialTheme.typography.bodyMedium,
-                                                                fontWeight = FontWeight.Bold,
+                                                                fontWeight = FontWeight.SemiBold,
                                                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                                                             )
                                                             Icon(
@@ -800,7 +797,6 @@ private fun DayAppRow(
                     Text(
                         text = app.appName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier
                             .weight(1f, fill = false)
@@ -845,7 +841,7 @@ private fun DayAppRow(
                         Text(
                             text = badgeText,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -855,7 +851,7 @@ private fun DayAppRow(
                 Text(
                     text = timeLabel,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.secondary
                 )
             },
@@ -933,7 +929,7 @@ private fun StatTile(
                 Text(
                     animatedValue,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     maxLines = 1
                 )

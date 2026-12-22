@@ -444,8 +444,7 @@ fun PomodoroScreen(
             ) {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.saveAppSelection),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.headlineSmall
                 )
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.namePreset),
@@ -514,8 +513,7 @@ fun PomodoroScreen(
             ) {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.applyPreset),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.headlineSmall
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 
@@ -672,7 +670,7 @@ private fun TimeAdjustmentCard(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(8.dp))
             BasicTextField(
@@ -680,7 +678,6 @@ private fun TimeAdjustmentCard(
                 onValueChange = { if (it.all { c -> c.isDigit() } && it.length <= 3) onValueChange(it) },
                 textStyle = MaterialTheme.typography.displayLarge.copy(
                     fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
@@ -721,8 +718,7 @@ fun ToggleOptionRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     subtitle,
@@ -851,8 +847,7 @@ fun AppSelectionCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.allowedApps),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleMedium
                         )
                         Text(
                             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.allAppsWillBeBlocked),
@@ -889,8 +884,7 @@ fun AppSelectionCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.selectedAppsCount, selectedCount),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleMedium
                         )
                         Text(
                             text = buildString {
@@ -1113,8 +1107,7 @@ fun PomodoroStatusProgress(
                 val seconds = ((remaining % 60000) / 1000).toInt()
                 Text(
                     text = if (isPreview) "${minutes}m" else "${minutes}m ${seconds}s",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Black
+                    style = MaterialTheme.typography.headlineLarge
                 )
                 Text(
                     text = when {

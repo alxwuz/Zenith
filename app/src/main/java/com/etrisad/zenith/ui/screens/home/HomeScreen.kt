@@ -9,7 +9,6 @@ import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,7 +20,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -33,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -44,15 +41,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
-import com.etrisad.zenith.data.model.AppCategory
-import com.etrisad.zenith.data.model.CategoryCatalog
 import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.appContainerSharedKey
@@ -67,7 +61,6 @@ import com.etrisad.zenith.ui.components.focus.activeTypeTabRow
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
-import com.etrisad.zenith.ui.components.appCategoryColor
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.ShieldSortHeader
 import com.etrisad.zenith.ui.components.UsageHistoryCard
@@ -86,19 +79,17 @@ import androidx.compose.material.icons.automirrored.outlined.TrendingFlat
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import java.util.Calendar
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.math.pow
 
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import com.etrisad.zenith.data.preferences.HomeQuickActionsDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.service.isOnLongBreak
 import com.etrisad.zenith.service.pomodoroNow
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.etrisad.zenith.ui.components.SkyArc
+import com.etrisad.zenith.ui.components.SkyBody
+import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 
@@ -192,12 +183,6 @@ fun HomeScreenContent(
     val pullToRefreshState = rememberPullToRefreshState()
     val bedtimeStatus = rememberBedtimeStatus(preferences)
     val pomodoroStatus = rememberPomodoroStatus(preferences)
-    val categoryCatalog = remember(preferences) { CategoryCatalog(preferences) }
-    val todayCategoryUsage = remember(uiState.allAppsUsage, categoryCatalog) {
-        uiState.allAppsUsage.groupBy { categoryCatalog.resolve(it.packageName, it.appName) }
-            .mapValues { (_, apps) -> apps.sumOf { it.totalTimeVisible } }
-            .filter { it.value > 0L }
-    }
     var activeTab by remember { mutableStateOf(AppTypeTab.APPS) }
     val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
@@ -208,12 +193,6 @@ fun HomeScreenContent(
     val isAccessibilityEnabled = rememberAccessibilityServiceEnabled()
 
     val listState = rememberLazyListState()
-    var isResumed by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(Unit) {
-        isResumed = true
-        onPauseOrDispose { isResumed = false }
-    }
-    val isHeroVisible by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     val editorScrollOffsetPx = with(LocalDensity.current) {
         -(innerPadding.calculateTopPadding() + 16.dp).roundToPx()
     }
@@ -314,31 +293,17 @@ fun HomeScreenContent(
             )
         ) {
             item(key = "usage_dashboard") {
-                UsageDashboard(
+                DayHero(
                     totalScreenTime = uiState.totalScreenTime,
-                    globalCurrentStreak = uiState.globalCurrentStreak,
-                    screenTimeTargetMinutes = preferences.screenTimeTargetMinutes,
+                    hourlyUsage = uiState.hourlyUsage,
+                    nowMillis = nowMillis,
+                    yesterdayScreenTime = uiState.yesterdayScreenTime,
+                    percentageChange = uiState.percentageChange,
+                    streak = uiState.globalCurrentStreak,
+                    targetMinutes = preferences.screenTimeTargetMinutes,
                     formatDuration = formatDuration,
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                    heroGradientBallsEnabled = preferences.heroGradientBallsEnabled,
-                    heroBallsIdleAnimationEnabled = preferences.heroBallsIdleAnimationEnabled && isResumed && isHeroVisible,
-                    heroAmbientGlowScale = preferences.heroAmbientGlowScale,
-                    dataDayKey = uiState.selectedDateMillis,
-                    dataReady = !uiState.isLoading,
-                    todayCategoryUsage = todayCategoryUsage
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-
-            item(key = "usage_trends") {
-                Box(modifier = Modifier) {
-                    UsageTrendsRow(
-                        yesterdayScreenTime = uiState.yesterdayScreenTime,
-                        percentageChange = uiState.percentageChange,
-                        formatDuration = formatDuration
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(24.dp))
             }
 
             item(key = "data_warning") {
@@ -435,44 +400,6 @@ fun HomeScreenContent(
                 }
             }
 
-            item(key = "usage_history") {
-                UsageHistoryCard(
-                    history = uiState.dailyUsageHistory,
-                    targetMillis = targetMillis,
-                    selectedDateMillis = uiState.selectedDateMillis,
-                    formatDuration = formatDuration,
-                    onDaySelected = { usage ->
-                        onDaySelected(usage?.date)
-                    },
-                    olderWeekLoader = olderWeekLoader,
-                    loaderKey = "global",
-                    shape = RoundedCornerShape(8.dp)
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-
-            item(key = "top_apps") {
-                Box(modifier = Modifier) {
-                    TopAppsSection(
-                        topApps = uiState.topApps,
-                        formatDuration = formatDuration,
-                        expressiveColors = preferences.expressiveColors,
-                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
-                        onSeeFullList = onSeeFullList,
-                        onAppClick = { app ->
-                            onAppClick(
-                                AppClickTarget(
-                                    packageName = app.packageName,
-                                    appName = app.appName,
-                                    sharedOrigin = AppSharedTransition.ORIGIN_TOP_APPS
-                                )
-                            )
-                        }
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
             item(key = "quick_actions") {
                 Box(modifier = Modifier) {
                 AnimatedContent(
@@ -541,7 +468,7 @@ fun HomeScreenContent(
                 showHeader = true
             )
 
-            item { Spacer(modifier = Modifier.height(24.dp)) }
+            item { Spacer(modifier = Modifier.height(16.dp)) }
 
             item(key = "shields_header") {
                 ShieldSortHeader(
@@ -575,6 +502,45 @@ fun HomeScreenContent(
                 onDismissUninstalled = onDismissUninstalled,
                 showHeader = false
             )
+
+            item(key = "usage_history") {
+                Spacer(modifier = Modifier.height(32.dp))
+                UsageHistoryCard(
+                    history = uiState.dailyUsageHistory,
+                    targetMillis = targetMillis,
+                    selectedDateMillis = uiState.selectedDateMillis,
+                    formatDuration = formatDuration,
+                    onDaySelected = { usage ->
+                        onDaySelected(usage?.date)
+                    },
+                    olderWeekLoader = olderWeekLoader,
+                    loaderKey = "global",
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+            }
+
+            item(key = "top_apps") {
+                Box(modifier = Modifier) {
+                    TopAppsSection(
+                        topApps = uiState.topApps,
+                        formatDuration = formatDuration,
+                        expressiveColors = preferences.expressiveColors,
+                        shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                        onSeeFullList = onSeeFullList,
+                        onAppClick = { app ->
+                            onAppClick(
+                                AppClickTarget(
+                                    packageName = app.packageName,
+                                    appName = app.appName,
+                                    sharedOrigin = AppSharedTransition.ORIGIN_TOP_APPS
+                                )
+                            )
+                        }
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
     }
 
@@ -646,388 +612,8 @@ fun HomeScreenContent(
     }
 }
 
-private const val QUICK_ACTIONS_ITEM_INDEX = 5
+private const val QUICK_ACTIONS_ITEM_INDEX = 2
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
-@Composable
-fun UsageDashboard(
-    totalScreenTime: Long,
-    globalCurrentStreak: Int,
-    screenTimeTargetMinutes: Int,
-    formatDuration: (Long) -> String,
-    shape: Shape = RoundedCornerShape(32.dp),
-    heroGradientBallsEnabled: Boolean = false,
-    heroBallsIdleAnimationEnabled: Boolean = false,
-    heroAmbientGlowScale: Float = 1.4f,
-    dataDayKey: Long = 0L,
-    dataReady: Boolean = true,
-    todayCategoryUsage: Map<AppCategory, Long> = emptyMap()
-) {
-    val baseContainerColor = if (heroGradientBallsEnabled) {
-        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f)
-    } else {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = baseContainerColor
-        ),
-        shape = shape
-    ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            if (heroGradientBallsEnabled && todayCategoryUsage.isNotEmpty()) {
-                HeroGradientBalls(
-                    categories = todayCategoryUsage,
-                    dataKey = dataDayKey,
-                    dataReady = dataReady,
-                    idleAnimationEnabled = heroBallsIdleAnimationEnabled,
-                    baseScale = heroAmbientGlowScale,
-                    modifier = Modifier.matchParentSize()
-                )
-            }
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                if (screenTimeTargetMinutes > 0) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .background(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                                CircleShape
-                            )
-                            .padding(horizontal = 12.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.LocalFireDepartment,
-                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.streak),
-                            tint = if (globalCurrentStreak > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        AnimatedContent(
-                            targetState = globalCurrentStreak,
-                            transitionSpec = {
-                                (slideInVertically { height -> height } + fadeIn()).togetherWith(
-                                    slideOutVertically { height -> -height } + fadeOut())
-                            },
-                            label = "StreakAnimation"
-                        ) { targetStreak ->
-                            Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.targetStreak, targetStreak),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.dailyScreenTime),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            val hours = totalScreenTime / (1000 * 60 * 60)
-            val minutes = (totalScreenTime / (1000 * 60)) % 60
-            val seconds = (totalScreenTime / 1000) % 60
-
-            Row(
-                modifier = Modifier.animateContentSize(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy, 
-                        stiffness = Spring.StiffnessMediumLow
-                    )
-                ),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                AnimatedVisibility(
-                    visible = hours > 0,
-                    enter = fadeIn() + expandHorizontally(),
-                    exit = fadeOut() + shrinkHorizontally()
-                ) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        DigitTicker(hours.toString(), MaterialTheme.typography.displayLarge, MaterialTheme.colorScheme.onSurface, prefix = "h")
-                        TickerUnit("h")
-                        Spacer(modifier = Modifier.width(12.dp))
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = minutes > 0 || hours > 0,
-                    enter = fadeIn() + expandHorizontally(),
-                    exit = fadeOut() + shrinkHorizontally()
-                ) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        DigitTicker(minutes.toString(), MaterialTheme.typography.displayLarge, MaterialTheme.colorScheme.onSurface, prefix = "m")
-                        TickerUnit("m")
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = hours == 0L && minutes == 0L,
-                    enter = fadeIn() + expandHorizontally(),
-                    exit = fadeOut() + shrinkHorizontally()
-                ) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        DigitTicker(seconds.toString(), MaterialTheme.typography.displayLarge, MaterialTheme.colorScheme.onSurface, prefix = "s")
-                        TickerUnit("s")
-                    }
-                }
-            }
-
-            val targetMillis = screenTimeTargetMinutes * 60 * 1000L
-            val isTargetSet = screenTimeTargetMinutes > 0
-            val isExceeded = isTargetSet && totalScreenTime > targetMillis
-
-            if (isTargetSet) {
-                AnimatedContent(
-                    targetState = isExceeded to (targetMillis - totalScreenTime),
-                    transitionSpec = {
-                        fadeIn(animationSpec = tween(300)).togetherWith(fadeOut(animationSpec = tween(300)))
-                    },
-                    label = "TargetStatusAnimation"
-                ) { (exceeded, remaining) ->
-                    Text(
-                        text = if (exceeded)
-                            AppStringsHolder.current.t(StringKey.Text.limitExceededTimeToRestAnd)
-                        else
-                            AppStringsHolder.current.t(StringKey.Text.targetLeft, formatDuration(targetMillis), formatDuration(remaining)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (exceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            val progress = if (isTargetSet) {
-                if (isExceeded) 0f
-                else ((targetMillis - totalScreenTime).toFloat() / targetMillis).coerceIn(0f, 1f)
-            } else {
-                0.7f
-            }
-
-            val dashboardProgress by animateFloatAsState(
-                targetValue = progress,
-                animationSpec = spring(dampingRatio = 0.4f, stiffness = 50f),
-                label = "DashboardProgress"
-            )
-
-            LinearWavyProgressIndicator(
-                progress = { dashboardProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(12.dp),
-                color = if (isExceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                trackColor = (if (isExceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary).copy(alpha = 0.1f)
-            )
-        }
-        }
-    }
-}
-
-@Composable
-fun HeroGradientBalls(
-    categories: Map<AppCategory, Long>,
-    dataKey: Long,
-    dataReady: Boolean,
-    idleAnimationEnabled: Boolean,
-    modifier: Modifier = Modifier,
-    baseScale: Float = 1.4f
-) {
-    val density = LocalDensity.current
-    val total = categories.values.fold(0L) { acc, millis -> acc + millis }.toFloat().coerceAtLeast(1f)
-    val brightness = categories.size.coerceIn(1, 5) / 5f
-    val baseAlpha = 0.3f + brightness * 0.35f
-
-    val categoryColors = HashMap<AppCategory, Color>(categories.size)
-    for (category in categories.keys) {
-        categoryColors[category] = appCategoryColor(category)
-    }
-
-    val specs = remember(categories, categoryColors, density) {
-        categories.entries
-            .sortedWith(
-                compareByDescending<Map.Entry<AppCategory, Long>> { it.value }
-                    .thenBy { it.key.id }
-            )
-            .mapIndexed { index, entry ->
-                val (category, millis) = entry
-                val share = millis.toFloat() / total
-                val rnd = java.util.Random(category.id.hashCode().toLong() * 31)
-                HeroBallSpec(
-                    id = category.id,
-                    color = categoryColors.getValue(category),
-                    radius = ((36f + share * 150f) * density.density) / 2f,
-                    alpha = (baseAlpha * (0.55f + share * 0.6f)).coerceIn(0f, 0.72f),
-                    anchorX = 0.12f + rnd.nextFloat() * 0.76f,
-                    anchorY = 0.12f + rnd.nextFloat() * 0.76f,
-                    driftX = 0.018f + rnd.nextFloat() * 0.032f,
-                    driftY = 0.014f + rnd.nextFloat() * 0.028f,
-                    phaseOffset = rnd.nextFloat() * TWO_PI,
-                    speedX = if (rnd.nextBoolean()) 1 else 2,
-                    speedY = if (rnd.nextBoolean()) 1 else 2,
-                    order = index
-                )
-            }
-    }
-    val specsById = remember(specs) { specs.associateBy { it.id } }
-    val orderedIds = remember(specs) { specs.map { it.id } }
-    val states = remember { mutableStateMapOf<String, HeroBallState>() }
-
-    LaunchedEffect(dataReady, dataKey, orderedIds) {
-        if (!dataReady) return@LaunchedEffect
-        val desired = orderedIds.toSet()
-
-        orderedIds.forEachIndexed { index, id ->
-            val state = states.getOrPut(id) { HeroBallState(specsById.getValue(id)) }
-            state.presenceJob?.cancel()
-            state.presenceJob = launch {
-                if (state.presence.value <= 0.01f) {
-                    val remaining = state.createdAt + index * HERO_BALL_STAGGER_MS -
-                        android.os.SystemClock.uptimeMillis()
-                    if (remaining > 0L) delay(remaining)
-                }
-                state.presence.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
-            }
-        }
-
-        states.values
-            .filter { it.id !in desired }
-            .sortedByDescending { it.order }
-            .forEachIndexed { index, state ->
-                state.presenceJob?.cancel()
-                state.presenceJob = launch {
-                    delay(index * (HERO_BALL_STAGGER_MS / 2))
-                    state.presence.animateTo(0f, tween(240, easing = FastOutLinearInEasing))
-                    states.remove(state.id)
-                }
-            }
-    }
-
-    LaunchedEffect(specs, dataReady) {
-        if (!dataReady) return@LaunchedEffect
-        specs.forEach { spec ->
-            val state = states[spec.id] ?: return@forEach
-            state.spec = spec
-            launch {
-                state.radius.animateTo(
-                    spec.radius,
-                    spring(dampingRatio = 0.7f, stiffness = 45f)
-                )
-            }
-            launch {
-                state.peakAlpha.animateTo(spec.alpha, tween(600, easing = FastOutSlowInEasing))
-            }
-        }
-    }
-
-    val idlePhase = if (idleAnimationEnabled) {
-        rememberInfiniteTransition(label = "hero_balls_idle").animateFloat(
-            initialValue = 0f,
-            targetValue = TWO_PI,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 16000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "hero_balls_phase"
-        )
-    } else {
-        null
-    }
-
-    Canvas(modifier = modifier) {
-        val width = size.width
-        val height = size.height
-        if (width <= 0f || height <= 0f) return@Canvas
-
-        val phase = idlePhase?.value
-
-        states.values.forEach { state ->
-            val presence = state.presence.value
-            if (presence <= 0.001f) return@forEach
-            val ball = state.spec
-
-            val driftX: Float
-            val driftY: Float
-            if (phase != null) {
-                driftX = (sin(phase * ball.speedX + ball.phaseOffset) - sin(ball.phaseOffset)) * ball.driftX * width * 0.5f
-                driftY = (cos(phase * ball.speedY + ball.phaseOffset * 1.7f) - cos(ball.phaseOffset * 1.7f)) * ball.driftY * height * 0.5f
-            } else {
-                driftX = 0f
-                driftY = 0f
-            }
-            val cx = ball.anchorX * width + driftX
-            val cy = ball.anchorY * height + driftY
-            val pulse = if (phase != null) {
-                1f + 0.04f * (sin(phase * 2f + ball.phaseOffset) - sin(ball.phaseOffset)) * 0.5f
-            } else {
-                1f
-            }
-            val scale = 0.6f + 0.4f * presence
-            val radius = (state.radius.value * scale * pulse * baseScale).coerceAtLeast(1f)
-            val alpha = state.peakAlpha.value
-
-            drawCircle(
-                brush = Brush.radialGradient(
-                    0f to ball.color.copy(alpha = alpha),
-                    0.45f to ball.color.copy(alpha = alpha * 0.55f),
-                    0.78f to ball.color.copy(alpha = alpha * 0.18f),
-                    1f to Color.Transparent,
-                    center = Offset(cx, cy),
-                    radius = radius
-                ),
-                radius = radius,
-                center = Offset(cx, cy),
-                alpha = presence
-            )
-        }
-    }
-}
-
-private const val TWO_PI = 6.2831855f
-private const val HERO_BALL_STAGGER_MS = 70L
-
-private data class HeroBallSpec(
-    val id: String,
-    val color: Color,
-    val radius: Float,
-    val alpha: Float,
-    val anchorX: Float,
-    val anchorY: Float,
-    val driftX: Float,
-    val driftY: Float,
-    val phaseOffset: Float,
-    val speedX: Int,
-    val speedY: Int,
-    val order: Int
-)
-
-private class HeroBallState(initial: HeroBallSpec) {
-    val id: String = initial.id
-    val order: Int = initial.order
-    val createdAt: Long = android.os.SystemClock.uptimeMillis()
-    var spec by mutableStateOf(initial)
-    val presence = Animatable(0f)
-    val radius = Animatable(initial.radius)
-    val peakAlpha = Animatable(initial.alpha)
-    var presenceJob: kotlinx.coroutines.Job? = null
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1073,8 +659,7 @@ fun ScreenTimeTargetBottomSheet(
                 ) {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.dailyScreenTimeTarget),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.headlineSmall
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -1104,7 +689,7 @@ fun ScreenTimeTargetBottomSheet(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hours),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             BasicTextField(
@@ -1116,7 +701,6 @@ fun ScreenTimeTargetBottomSheet(
                                 },
                                 textStyle = MaterialTheme.typography.displayLarge.copy(
                                     fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
                                     color = MaterialTheme.colorScheme.onSurface
                                 ),
@@ -1140,7 +724,7 @@ fun ScreenTimeTargetBottomSheet(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.minutes),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             BasicTextField(
@@ -1154,7 +738,6 @@ fun ScreenTimeTargetBottomSheet(
                                 },
                                 textStyle = MaterialTheme.typography.displayLarge.copy(
                                     fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
                                     color = MaterialTheme.colorScheme.onSurface
                                 ),
@@ -1240,6 +823,97 @@ fun ScreenTimeTargetBottomSheet(
     }
 }
 
+/** The whole day as the sun's way across the sky: a bar for each hour the phone was used, the sun where it is now. */
+@Composable
+private fun DayHero(
+    totalScreenTime: Long,
+    hourlyUsage: List<HourlyUsageInfo>,
+    nowMillis: Long,
+    yesterdayScreenTime: Long,
+    percentageChange: Float,
+    streak: Int,
+    targetMinutes: Int,
+    formatDuration: (Long) -> String,
+) {
+    val strings = AppStringsHolder.current
+    val liveIndex = hourlyUsage.indexOfFirst { it.isLive }
+    val clock = remember(nowMillis) { java.util.Calendar.getInstance().apply { timeInMillis = nowMillis } }
+    val hour = clock.get(java.util.Calendar.HOUR_OF_DAY)
+    val progress = if (liveIndex < 0) 1f else (liveIndex + clock.get(java.util.Calendar.MINUTE) / 60f) / hourlyUsage.size
+    var tappedHour by remember(hourlyUsage.size) { mutableStateOf<Int?>(null) }
+    val tapped = tappedHour?.let(hourlyUsage::getOrNull)
+    val targetMillis = targetMinutes * 60_000L
+    val isOver = targetMinutes > 0 && totalScreenTime > targetMillis
+    val accent = if (isOver) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        SkyArc(
+            progress = progress,
+            body = if (liveIndex < 0) SkyBody.NONE else if (hour in 6..18) SkyBody.SUN else SkyBody.MOON,
+            color = accent,
+            maxRadius = 148.dp,
+            bodySize = 26.dp,
+            bars = hourlyUsage.map { it.usageTimeMillis / 3_600_000f },
+            selectedBar = tappedHour,
+            onBarTap = { index -> tappedHour = index?.takeIf { it != tappedHour && hourlyUsage[it].usageTimeMillis > 0L } },
+        ) {
+            val timeFormat = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+            fun oClock(h: Int) = timeFormat.format(java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, h % 24); set(java.util.Calendar.MINUTE, 0) }.time)
+            Text(
+                text = tapped?.let { strings.t(StringKey.Home.hourRange, oClock(it.hour), oClock(it.hour + 1)) } ?: strings.t(StringKey.Home.today),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            AnimatedContent(
+                targetState = formatDuration(tapped?.usageTimeMillis ?: totalScreenTime),
+                transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) using SizeTransform(clip = false) },
+                contentAlignment = Alignment.Center,
+                label = "dayTotal",
+            ) { total ->
+                Text(total, style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            }
+            Text(
+                text = when {
+                    targetMinutes <= 0 -> ""
+                    isOver -> strings.t(StringKey.Home.overTarget, formatDuration(totalScreenTime - targetMillis))
+                    else -> strings.t(StringKey.Home.leftOfTarget, formatDuration(targetMillis - totalScreenTime), formatDuration(targetMillis))
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (isOver) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 14.dp),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+            Text(
+                text = if (yesterdayScreenTime > 0) strings.t(StringKey.Home.yesterdayTotal, formatDuration(yesterdayScreenTime)) else "",
+                style = MaterialTheme.typography.bodyMedium, color = quiet,
+            )
+            if (yesterdayScreenTime > 0 && liveIndex >= 0) {
+                val percent = abs(percentageChange).toInt().let { if (it > 100) "100%+" else "$it%" }
+                Text(
+                    text = when {
+                        abs(percentageChange) < 1f -> strings.t(StringKey.Home.sameByNow)
+                        percentageChange > 0 -> strings.t(StringKey.Home.moreByNow, percent)
+                        else -> strings.t(StringKey.Home.lessByNow, percent)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (percentageChange >= 1f) MaterialTheme.colorScheme.error else quiet,
+                )
+            }
+        }
+        if (targetMinutes > 0 && streak > 0) Text(
+            text = strings.t(StringKey.Home.dayStreak, streak),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.Start).padding(start = 4.dp, top = 2.dp),
+        )
+    }
+}
+
 @Composable
 fun UsageTrendsRow(
     yesterdayScreenTime: Long,
@@ -1266,8 +940,7 @@ fun UsageTrendsRow(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     if (yesterdayScreenTime > 0) formatDuration(yesterdayScreenTime) else "-",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
         }
@@ -1320,7 +993,6 @@ fun UsageTrendsRow(
                             Text(
                                 text = targetText,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
                                 color = trendColor
                             )
                         }
@@ -1328,7 +1000,6 @@ fun UsageTrendsRow(
                         Text(
                             "-",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -1347,7 +1018,7 @@ fun TopAppsSection(
     onSeeFullList: () -> Unit,
     onAppClick: (AppUsageInfo) -> Unit
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(true) }
 
     Card(
         modifier = Modifier
@@ -1367,7 +1038,6 @@ fun TopAppsSection(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.topUsedApps),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -1457,7 +1127,6 @@ fun TopAppsSection(
                                     Text(
                                         text = app.appName,
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
                                         modifier = Modifier.appSharedBounds(
                                             key = titleKey,
                                             scaleToBounds = true,
@@ -1469,7 +1138,7 @@ fun TopAppsSection(
                                     Text(
                                         text = formatDuration(app.totalTimeVisible),
                                         style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.secondary
                                     )
                                 },
@@ -1545,7 +1214,7 @@ fun TopAppsSection(
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.seeFullList),
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -1658,71 +1327,5 @@ fun QuickActionsSection(
             }
         }
     }
-}
-
-@Composable
-fun DigitTicker(
-    text: String,
-    style: androidx.compose.ui.text.TextStyle,
-    color: Color,
-    modifier: Modifier = Modifier,
-    prefix: String = ""
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.Bottom
-    ) {
-        text.forEachIndexed { index, char ->
-            val key = "${prefix}_${text.length - index}"
-            AnimatedContent(
-                targetState = char,
-                transitionSpec = {
-                    if (targetState.isDigit() && initialState.isDigit()) {
-                        if (targetState > initialState) {
-                            (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut())
-                        } else {
-                            (slideInVertically { -it / 2 } + fadeIn()) togetherWith (slideOutVertically { it / 2 } + fadeOut())
-                        }
-                    } else {
-                        fadeIn() togetherWith fadeOut()
-                    }
-                },
-                label = "DigitTicker_$key",
-                contentAlignment = Alignment.BottomStart
-            ) { targetChar ->
-                Text(
-                    text = targetChar.toString(),
-                    style = style.copy(
-                        letterSpacing = (-2).sp,
-                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                        lineHeightStyle = LineHeightStyle(
-                            alignment = LineHeightStyle.Alignment.Bottom,
-                            trim = LineHeightStyle.Trim.Both
-                        )
-                    ),
-                    fontWeight = FontWeight.Bold,
-                    color = color,
-                    softWrap = false
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun TickerUnit(unit: String) {
-    Text(
-        text = unit,
-        style = MaterialTheme.typography.displayLarge.copy(
-            letterSpacing = (-2).sp,
-            platformStyle = PlatformTextStyle(includeFontPadding = false),
-            lineHeightStyle = LineHeightStyle(
-                alignment = LineHeightStyle.Alignment.Bottom,
-                trim = LineHeightStyle.Trim.Both
-            )
-        ),
-        fontWeight = FontWeight.ExtraBold,
-        color = MaterialTheme.colorScheme.onSurface
-    )
 }
 

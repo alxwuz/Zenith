@@ -333,9 +333,6 @@ class HomeViewModel(
             old.screenTimeTargetMinutes == new.screenTimeTargetMinutes &&
                     old.homeQuickActions == new.homeQuickActions &&
                     old.expressiveColors == new.expressiveColors &&
-                    old.heroGradientBallsEnabled == new.heroGradientBallsEnabled &&
-                    old.heroBallsIdleAnimationEnabled == new.heroBallsIdleAnimationEnabled &&
-                    old.heroAmbientGlowScale == new.heroAmbientGlowScale &&
                     old.bedtimeEnabled == new.bedtimeEnabled &&
                     old.bedtimeStartTime == new.bedtimeStartTime &&
                     old.bedtimeEndTime == new.bedtimeEndTime &&

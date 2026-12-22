@@ -314,13 +314,12 @@ fun PortraitScheduleLayout(
                     text = if (isGoalLockExtended) AppStringsHolder.current.t(StringKey.Text.goalLockActive, schedule.name) else AppStringsHolder.current.t(StringKey.Text.scheduleActive, schedule.name),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Text(
                     text = appName,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.headlineSmall
                 )
 
                 if (isGoalLocked) {
@@ -339,7 +338,7 @@ fun PortraitScheduleLayout(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalLockedBy, linkedGoal?.appName ?: AppStringsHolder.current.t(StringKey.Text.unknownGoal)),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.tertiary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -352,7 +351,6 @@ fun PortraitScheduleLayout(
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalProgress, (goalProgress * 100).toInt()),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -396,7 +394,7 @@ fun PortraitScheduleLayout(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeRange, schedule.startTime, schedule.endTime),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
@@ -425,8 +423,7 @@ fun PortraitScheduleLayout(
             } else {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.emergencyUseSelectDuration),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 DurationButtonsGrid(null, onAllowUse)
@@ -538,7 +535,6 @@ fun LandscapeScheduleLayout(
                 Text(
                     text = appName,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
@@ -546,7 +542,7 @@ fun LandscapeScheduleLayout(
                     text = if (isGoalLockExtended) AppStringsHolder.current.t(StringKey.Text.goalLocked, schedule.name) else AppStringsHolder.current.t(StringKey.Text.activeName, schedule.name),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -559,14 +555,14 @@ fun LandscapeScheduleLayout(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalLocked, linkedGoal?.appName ?: AppStringsHolder.current.t(StringKey.Text.unknown)),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.tertiary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.progress, (goalProgress * 100).toInt()),
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 } else {
@@ -590,7 +586,7 @@ fun LandscapeScheduleLayout(
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeRange, schedule.startTime, schedule.endTime),
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
@@ -620,7 +616,6 @@ fun LandscapeScheduleLayout(
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalNotCompleted),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.tertiary
                     )
@@ -653,7 +648,6 @@ fun LandscapeScheduleLayout(
                     Text(
                         text = if (schedule.mode == ScheduleMode.BLOCK) AppStringsHolder.current.t(StringKey.Text.blockedBySchedule) else AppStringsHolder.current.t(StringKey.Text.notOnAllowList),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
                     if (schedule.emergencyUseCount > 0) {
@@ -664,7 +658,6 @@ fun LandscapeScheduleLayout(
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.emergencyUseSelectDuration),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(12.dp))

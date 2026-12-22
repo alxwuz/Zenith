@@ -276,13 +276,12 @@ fun PortraitGoalLayout(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalPursuit),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Text(
                     text = appName,
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
@@ -378,7 +377,6 @@ fun LandscapeGoalLayout(
                 Text(
                     text = appName,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
@@ -388,7 +386,7 @@ fun LandscapeGoalLayout(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalPursuit),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -471,7 +469,7 @@ private fun GoalProgressHeaderRow(
         Text(
             text = if (progress >= 1f) AppStringsHolder.current.t(StringKey.Text.goalAchieved2) else AppStringsHolder.current.t(StringKey.Text.percentDone, (progress * 100).toInt()),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.align(Alignment.CenterStart)
         )
@@ -554,7 +552,6 @@ private fun GoalAchievedMessage() {
     Text(
         text = randomAchievedMessage,
         style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
         modifier = Modifier.padding(horizontal = 16.dp)
@@ -578,13 +575,11 @@ private fun GoalEstimatedFinish(remainingMillis: Long) {
     Text(
         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.estimatedFinish),
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontWeight = FontWeight.Medium
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Text(
         text = estimateTime,
         style = MaterialTheme.typography.headlineLarge,
-        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface
     )
 }
@@ -603,7 +598,7 @@ fun GoalProgressMini(shield: ShieldEntity, totalUsageToday: Long, totalGlobalUsa
             Text(
                 text = if (progress >= 1f) AppStringsHolder.current.t(StringKey.Text.achieved) else "${(progress * 100).toInt()}%",
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.align(Alignment.CenterStart)
             )
@@ -644,8 +639,7 @@ fun GoalLandscapeContent(onGoalDismiss: () -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.keepItUp),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.headlineSmall
         )
         Spacer(modifier = Modifier.weight(1f))
         ZenithButton(

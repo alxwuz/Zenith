@@ -193,7 +193,6 @@ fun CategoryDetailScreen(
                     Text(
                         text = viewModel.formatDuration(categoryTotal),
                         style = MaterialTheme.typography.displayMedium,
-                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
@@ -283,7 +282,6 @@ fun CategoryDetailScreen(
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsInCategory),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 4.dp)
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -376,7 +374,6 @@ private fun CategoryMiniStat(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -419,8 +416,7 @@ private fun CategoryHourlyChart(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hourlyUsage),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleSmall
                 )
             }
 
@@ -442,13 +438,11 @@ private fun CategoryHourlyChart(
                         Text(
                             text = String.format(java.util.Locale.US, "%02d:00 - %02d:00", hour, (hour + 1) % 24),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = formatDuration(usage),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
                             color = color
                         )
                     }
@@ -621,7 +615,6 @@ private fun CategoryAppRow(
                 Text(
                     text = app.appName,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.appSharedBounds(
@@ -651,7 +644,7 @@ private fun CategoryAppRow(
                 Text(
                     text = formatDuration(app.totalTimeVisible),
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.percent, (share * 100).roundToInt()),

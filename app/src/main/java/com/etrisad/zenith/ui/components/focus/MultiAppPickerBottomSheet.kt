@@ -87,7 +87,6 @@ fun MultiAppPickerBottomSheet(
                         Text(
                             text = title,
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
                         )
                         if (maxSelection != null) {
@@ -352,7 +351,6 @@ private fun MultiWebsitesContent(
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.recentlyOpened),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
@@ -382,8 +380,7 @@ private fun MultiWebsitesContent(
                     headlineContent = {
                         Text(
                             text = WebsiteRepository.getDisplayName(domain),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleMedium
                         )
                     },
                     supportingContent = {
@@ -444,7 +441,6 @@ private fun MultiWebsitesContent(
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.suggestions),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
@@ -493,8 +489,7 @@ private fun MultiWebsitesContent(
                     headlineContent = {
                         Text(
                             text = displayName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleMedium
                         )
                     },
                     supportingContent = {
@@ -551,7 +546,6 @@ private fun MultiWebsitesContent(
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.selectedWebsites),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
@@ -576,8 +570,7 @@ private fun MultiWebsitesContent(
                     headlineContent = {
                         Text(
                             text = displayName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleMedium
                         )
                     },
                     supportingContent = {

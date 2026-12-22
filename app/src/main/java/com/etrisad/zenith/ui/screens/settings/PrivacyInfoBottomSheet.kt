@@ -130,7 +130,6 @@ fun PrivacyInfoBottomSheet(
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.privacyDataGuarantees),
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
 
@@ -255,7 +254,6 @@ private fun PrivacySectionCard(
                 Text(
                     text = section.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -296,7 +294,7 @@ private fun PrivacySectionCard(
                             Text(
                                 text = "•",
                                 style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.width(14.dp)
                             )

@@ -700,7 +700,7 @@ fun AppHeader(
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.displayStreak, displayStreak),
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onTertiary,
                             modifier = Modifier.padding(start = 4.dp)
                         )
@@ -776,7 +776,6 @@ fun AppHeader(
         Text(
             text = appName,
             style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             modifier = Modifier.appSharedBounds(
                 key = titleSharedKey,
@@ -790,7 +789,7 @@ fun AppHeader(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usesExhausted, remainingResetMillis / 60000),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
@@ -812,7 +811,7 @@ fun AppHeader(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = typeColor,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -858,7 +857,6 @@ fun UsageCard(
             Text(
                 text = time,
                 style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
@@ -954,13 +952,12 @@ fun StreakCard(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appNameStreak, appName),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "$bestStreak",
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -980,7 +977,6 @@ fun StreakCard(
                             Text(
                                 text = "$currentStreak",
                                 style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Black,
                                 color = MaterialTheme.colorScheme.onTertiary
                             )
                         }
@@ -989,7 +985,7 @@ fun StreakCard(
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.daysToday),
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -1006,7 +1002,7 @@ fun StreakCard(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.streakProgress),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.streakOfDays, streak, StreakBonus.CAP_DAYS),
@@ -1051,7 +1047,6 @@ fun PauseShieldCard(
                     Text(
                         com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.pauseShieldGoal),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.secondary
                     )
                     Text(
@@ -1118,8 +1113,7 @@ fun ResumeCard(
                     Column {
                         Text(
                             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.shieldPaused),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleSmall
                         )
                         Text(
                             if (remainingMillis == -1L) AppStringsHolder.current.t(StringKey.Text.pausedIndefinitely)
@@ -1193,8 +1187,7 @@ fun SecondaryStatsRow(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     averageUsage,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
         }
@@ -1222,8 +1215,7 @@ fun SecondaryStatsRow(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         "$totalSessions",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
             }
@@ -1270,8 +1262,7 @@ fun PeakHourCard(
                     }
                     Text(
                         AppStringsHolder.current.t(StringKey.Text.mostActiveAround, displayHour, amPm),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleSmall
                     )
                 }
             }
@@ -1338,8 +1329,7 @@ fun HourlyUsageChart(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hourlyUsage),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleSmall
                     )
                 }
 
@@ -1359,13 +1349,11 @@ fun HourlyUsageChart(
                             Text(
                                 text = String.format(java.util.Locale.US, "%02d:00 - %02d:00", hour, (hour + 1) % 24),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.SemiBold
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = formatDuration(usage),
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
                                 color = accentColor
                             )
                         }
@@ -1479,7 +1467,6 @@ fun DeleteShieldCard(
                     Text(
                         com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.removeFromZenith),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error
                     )
                     Text(

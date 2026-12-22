@@ -170,8 +170,7 @@ fun PhaseOnePuzzle(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.phase1SecurityPuzzle),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleLarge
         )
         if (timeoutSeconds != null) {
             Spacer(modifier = Modifier.height(4.dp))
@@ -179,7 +178,7 @@ fun PhaseOnePuzzle(
                 AppStringsHolder.current.t(StringKey.Text.timeRemainingS, timeLeft),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (timeLeft < 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Black
+                fontWeight = FontWeight.SemiBold
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -208,7 +207,7 @@ fun PhaseOnePuzzle(
                         Text(
                             com.etrisad.zenith.i18n.AppStringsHolder.current.t(if (isOn) com.etrisad.zenith.i18n.StringKey.Text.leverOn else com.etrisad.zenith.i18n.StringKey.Text.leverOff),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (isOn) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -443,7 +442,7 @@ fun PhaseFourSelection(onConfirm: (Int?) -> Unit) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }

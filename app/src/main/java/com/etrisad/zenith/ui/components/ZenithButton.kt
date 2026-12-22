@@ -493,7 +493,7 @@ private fun ZenithButtonCore(
                                     Text(
                                         text = secondsLeft.toString(),
                                         style = resTextS,
-                                        fontWeight = FontWeight.Black,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = animatedContentColor
                                     )
                                 }
@@ -538,7 +538,7 @@ private fun ZenithButtonCore(
                                     Text(
                                         text = text ?: "",
                                         style = resTextS,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         textAlign = TextAlign.Center,
                                         maxLines = 1
                                     )

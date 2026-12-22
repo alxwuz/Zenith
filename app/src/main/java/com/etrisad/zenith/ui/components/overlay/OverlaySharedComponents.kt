@@ -260,7 +260,7 @@ fun BedtimeAlertPill(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.itSBedtime),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 Text(
@@ -276,7 +276,7 @@ fun BedtimeAlertPill(
             Text(
                 text = bedtimeInfo.second,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.tertiary
             )
 
@@ -397,7 +397,6 @@ fun EmergencyButton(onEmergencyUse: () -> Unit, onHoldingChange: (Boolean) -> Un
             val secondsRemaining = kotlin.math.ceil(5 * (1f - holdProgress.value)).toInt()
             Text(
                 text = if (isPressed) AppStringsHolder.current.t(StringKey.Text.holdForS, secondsRemaining) else AppStringsHolder.current.t(StringKey.Text.holdFor5sToUseEmergency),
-                fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium
             )
         }
@@ -575,7 +574,7 @@ fun DurationButton(
                         Text(
                             text = secondsLeft.toString(),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.tertiary
                         )
                     }
@@ -583,7 +582,7 @@ fun DurationButton(
             } else {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.minutesMins, minutes),
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.bodyLarge
                 )
             }

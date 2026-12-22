@@ -401,7 +401,7 @@ fun UsageStatsScreen(
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsUsedAt, String.format(java.util.Locale.US, "%02d:00", currentTargetHour)),
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = hourlyAccentColor,
                                 modifier = Modifier.weight(1f)
                             )
@@ -470,8 +470,7 @@ fun UsageStatsScreen(
                                 headlineContent = {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherWebsites),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                 },
                                 supportingContent = {
@@ -486,7 +485,7 @@ fun UsageStatsScreen(
                                         Text(
                                             text = viewModel.formatDuration(hourlyWebsiteUsage.sumOf { it.totalTimeVisible }),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = hourlyAccentColor
                                         )
                                         Icon(
@@ -566,8 +565,7 @@ fun UsageStatsScreen(
                                 headlineContent = {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherApps),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                 },
                                 supportingContent = {
@@ -582,7 +580,7 @@ fun UsageStatsScreen(
                                         Text(
                                             text = viewModel.formatDuration(totalLowUsageHourTime),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = hourlyAccentColor
                                         )
                                         Icon(
@@ -679,7 +677,6 @@ fun UsageStatsScreen(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.highlight),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                 )
             }
@@ -790,7 +787,6 @@ fun UsageStatsScreen(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.aboutYou),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                 )
             }
@@ -1005,7 +1001,6 @@ fun UsageStatsScreen(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appUsage),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                 )
             }
@@ -1053,8 +1048,7 @@ fun UsageStatsScreen(
                             headlineContent = {
                                 Text(
                                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherWebsites),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleMedium
                                 )
                             },
                             supportingContent = {
@@ -1069,7 +1063,7 @@ fun UsageStatsScreen(
                                     Text(
                                         text = viewModel.formatDuration(lowWebsiteUsage.sumOf { it.totalTimeVisible }),
                                         style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.secondary
                                     )
                                     Icon(
@@ -1148,8 +1142,7 @@ fun UsageStatsScreen(
                             headlineContent = {
                                 Text(
                                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherApps),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleMedium
                                 )
                             },
                             supportingContent = {
@@ -1164,7 +1157,7 @@ fun UsageStatsScreen(
                                     Text(
                                         text = viewModel.formatDuration(totalLowUsageTime),
                                         style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.secondary
                                     )
                                     Icon(
@@ -1396,7 +1389,7 @@ private fun UsageBreakdownDashboard(
                         Text(
                             text = if (showAllCategories) AppStringsHolder.current.t(StringKey.Text.showLess) else AppStringsHolder.current.t(StringKey.Text.showMore),
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -1537,7 +1530,6 @@ private fun CategoryZenithDashboard(
                     Text(
                         text = formatDuration(visibleSlices.sumOf { it.second }),
                         style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
-                        fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -1674,7 +1666,7 @@ private fun CategoryLegendRow(
             Text(
                 text = category.label,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1687,7 +1679,7 @@ private fun CategoryLegendRow(
         Text(
             text = formatDuration(millis),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = color
         )
     }
@@ -1854,7 +1846,6 @@ fun ZenithDashboard(
                     Text(
                         text = formatDuration(targetTimeValue),
                         style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
-                        fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -1981,7 +1972,7 @@ fun DashboardSmallCard(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
                         color = textColor.copy(alpha = 0.7f),
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1996,7 +1987,6 @@ fun DashboardSmallCard(
                         Text(
                             text = targetValue,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Black,
                             color = textColor
                         )
                     }
@@ -2104,8 +2094,7 @@ fun HourlyStatsContent(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hourlyUsage),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleSmall
                 )
             }
 
@@ -2125,13 +2114,11 @@ fun HourlyStatsContent(
                         Text(
                             text = String.format(java.util.Locale.US, "%02d:00 - %02d:00", hour, (hour + 1) % 24),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = formatDuration(usage),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
                             color = accentColor
                         )
                     }
@@ -2243,8 +2230,7 @@ fun EfficiencyScoreItem(
                 Column {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.focusEfficiency),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         text = if (goalUsage + shieldUsage <= 0L) AppStringsHolder.current.t(StringKey.General.heatmapEmpty)
@@ -2257,7 +2243,6 @@ fun EfficiencyScoreItem(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.efficiencyPercent, efficiency.roundToInt()),
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -2277,13 +2262,13 @@ fun EfficiencyScoreItem(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.goalUsage, formatDuration(goalUsage)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.tertiary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldUsage, formatDuration(shieldUsage)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -2315,8 +2300,7 @@ fun TimeProfileItem(
                 headlineContent = {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.dailyChronotype),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                 },
                 supportingContent = {
@@ -2406,8 +2390,7 @@ fun UsagePatternItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usagePattern),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.totalUnlocks, totalSessions),
@@ -2419,14 +2402,13 @@ fun UsagePatternItem(
                 Text(
                     text = formatDuration(avgSessionMillis),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.tertiary
                 )
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.avgPerSession),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -2447,8 +2429,7 @@ fun GoalHeatmapItem(
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.goalConsistency),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleMedium
             )
             Spacer(modifier = Modifier.height(12.dp))
             Row(
@@ -2543,7 +2524,7 @@ fun WeeklyStatsDoubleCard(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.weeklyAvg),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 AnimatedContent(
@@ -2557,7 +2538,6 @@ fun WeeklyStatsDoubleCard(
                     Text(
                         text = formatDuration(targetAvg),
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -2577,7 +2557,7 @@ fun WeeklyStatsDoubleCard(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.topActivities),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 AnimatedContent(
@@ -2719,7 +2699,6 @@ fun UsageItem(
                     Text(
                         text = app.appName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .appSharedBounds(
@@ -2769,7 +2748,7 @@ fun UsageItem(
                         Text(
                             text = badgeText,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -2800,7 +2779,7 @@ fun UsageItem(
                 Text(
                     text = formatDuration(app.totalTimeVisible),
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = accentColor
                 )
             },
@@ -2887,8 +2866,7 @@ fun CategoryInsightItem(
                 headlineContent = {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.topCategory),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                 },
                 supportingContent = {
@@ -2992,8 +2970,7 @@ fun PeakHourInsightItem(
                 headlineContent = {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.peakActivityHour),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                 },
                 supportingContent = {
@@ -3081,8 +3058,7 @@ fun AppDiversityInsightItem(
                 headlineContent = {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appActivityDiversity),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                 },
                 supportingContent = {
@@ -3152,8 +3128,7 @@ fun MoreInsightsHeaderCard(
             headlineContent = {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherAnalytics),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
             },
             supportingContent = {
@@ -3225,7 +3200,6 @@ private fun AnalyticsMiniCard(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

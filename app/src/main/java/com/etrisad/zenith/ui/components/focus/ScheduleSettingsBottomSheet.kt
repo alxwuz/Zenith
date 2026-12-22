@@ -166,7 +166,6 @@ fun ScheduleSettingsBottomSheet(
                             onValueChange = { name = it },
                             textStyle = MaterialTheme.typography.displayLarge.copy(
                                 fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center
                             ),
@@ -245,7 +244,7 @@ fun ScheduleSettingsBottomSheet(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.startTime),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
@@ -256,8 +255,7 @@ fun ScheduleSettingsBottomSheet(
                                             startTimeState.minute
                                         ),
                                         style = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 28.sp,
-                                            fontWeight = FontWeight.Bold
+                                            fontSize = 28.sp
                                         )
                                     )
                                 }
@@ -277,7 +275,7 @@ fun ScheduleSettingsBottomSheet(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.endTime),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
@@ -288,8 +286,7 @@ fun ScheduleSettingsBottomSheet(
                                             endTimeState.minute
                                         ),
                                         style = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 28.sp,
-                                            fontWeight = FontWeight.Bold
+                                            fontSize = 28.sp
                                         )
                                     )
                                 }
@@ -356,8 +353,7 @@ fun ScheduleSettingsBottomSheet(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.emergencyUses),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = if (mode == ScheduleMode.ALLOW) AppStringsHolder.current.t(StringKey.Text.usesForRestrictedApps) else AppStringsHolder.current.t(StringKey.Text.usesForBlockedApps),
@@ -444,8 +440,7 @@ fun ScheduleSettingsBottomSheet(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.linkAGoal),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appsStayBlockedUntil),

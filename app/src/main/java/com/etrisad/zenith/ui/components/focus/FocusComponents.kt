@@ -195,7 +195,7 @@ fun MultiAppIconGroup(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.moreAppsCount, totalCount - 3),
                                         color = MaterialTheme.colorScheme.onPrimary,
                                         style = androidx.compose.ui.text.TextStyle(fontSize = (size.value * 0.2f).sp),
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 }
                             }
@@ -211,18 +211,11 @@ fun formatRemainingTime(millis: Long): String {
     val totalSeconds = millis / 1000
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60
-    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
+    return if (hours > 0 && minutes == 0L) "${hours}h" else if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
 }
 
 @Composable
-fun PreferenceCategory(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp)
-    )
-}
+fun PreferenceCategory(title: String) = com.etrisad.zenith.ui.theme.SectionTitle(title, Modifier.padding(top = 12.dp))
 
 @Composable
 fun CardGroup(
@@ -285,7 +278,6 @@ fun SettingsToggle(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 AnimatedContent(
@@ -357,7 +349,6 @@ fun PickerSectionHeader(title: String, modifier: Modifier = Modifier) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier.fillMaxWidth()
     )
@@ -415,7 +406,7 @@ fun <T> ZenithDropdown(
                     text = selectedText,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1
                 )
                 
@@ -537,8 +528,7 @@ fun AppPickerItem(
             headlineContent = {
                 Text(
                     text = app.appName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
             },
             supportingContent = {
@@ -686,7 +676,6 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.accessibilityRequired),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
@@ -706,7 +695,7 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.enable),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.labelMedium
                 )
             }

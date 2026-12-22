@@ -177,7 +177,7 @@ fun FocusScreen(
                         Text(
                             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.lockdownRestricted),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.weight(1f)
                         )
@@ -455,7 +455,7 @@ fun FocusScreenContent(
 
     // Side padding lives inside the list, not around it, so the scroll bar sits in that margin instead of over the cards.
     Column(modifier = Modifier.fillMaxSize()) {
-        Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + 16.dp))
+        Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + 4.dp))
         Box(modifier = Modifier.padding(horizontal = 16.dp)) {
             AppTypeTabRow(
                 selectedTab = activeTab,

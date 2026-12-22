@@ -43,11 +43,9 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,9 +60,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.Tab
 import androidx.compose.material3.toShape
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -86,7 +82,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import androidx.compose.foundation.layout.*
@@ -124,23 +119,15 @@ fun AppTypeTabRow(
     onTabChange: (AppTypeTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    SecondaryTabRow(
-        selectedTabIndex = if (selectedTab == AppTypeTab.APPS) 0 else 1,
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.primary,
-        modifier = modifier.clip(RoundedCornerShape(24.dp))
-    ) {
-        Tab(
-            selected = selectedTab == AppTypeTab.APPS,
-            onClick = { onTabChange(AppTypeTab.APPS) },
-            text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyApps)) }
-        )
-        Tab(
-            selected = selectedTab == AppTypeTab.WEBSITES,
-            onClick = { onTabChange(AppTypeTab.WEBSITES) },
-            text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.websites)) }
-        )
-    }
+    val strings = AppStringsHolder.current
+    com.etrisad.zenith.ui.components.ZenithToggleButtonGroup(
+        options = listOf(StringKey.Recap.storyApps, StringKey.AppCategories.websites)
+            .map { com.etrisad.zenith.ui.components.ZenithToggleOption(text = strings.t(it)) },
+        selectedIndices = setOf(selectedTab.ordinal),
+        onToggle = { onTabChange(AppTypeTab.entries[it]) },
+        modifier = modifier.fillMaxWidth(),
+        isShowingCheck = false,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
@@ -238,7 +225,7 @@ fun ActiveShieldCard(
 
     val cardColor by animateColorAsState(
         targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                      else MaterialTheme.colorScheme.surfaceContainerLow,
+                      else com.etrisad.zenith.ui.theme.flatTileColor,
         animationSpec = spring(stiffness = Spring.StiffnessLow)
     )
 
@@ -254,6 +241,7 @@ fun ActiveShieldCard(
         animationSpec = spring(stiffness = Spring.StiffnessLow)
     )
 
+    val strings = AppStringsHolder.current
     val isWebsite = shield.isWebsiteType()
     val iconSharedKey = remember(shield.packageName, sharedOrigin) {
         appIconSharedKey(shield.packageName, sharedOrigin)
@@ -358,42 +346,6 @@ fun ActiveShieldCard(
                         }
                     )
 
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = shield.currentStreak > 0,
-                        enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) +
-                                scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
-                        exit = fadeOut(spring(stiffness = Spring.StiffnessLow)) +
-                                scaleOut(spring(stiffness = Spring.StiffnessLow)),
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            tonalElevation = 2.dp,
-                            shadowElevation = 2.dp
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.LocalFireDepartment,
-                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.streak),
-                                    modifier = Modifier.size(10.dp),
-                                    tint = MaterialTheme.colorScheme.onTertiary
-                                )
-                                Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.currentStreak, shield.currentStreak),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onTertiary,
-                                    modifier = Modifier.padding(start = 2.dp)
-                                )
-                            }
-                        }
-                    }
-
                     if (isLocked) {
                         val (badgeProgress, badgeIcon, badgeColor) = when {
                             isEffectivelyPaused -> {
@@ -454,7 +406,6 @@ fun ActiveShieldCard(
                     Text(
                         text = shield.appName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = contentColor,
                         modifier = Modifier.appSharedBounds(
                             key = titleSharedKey,
@@ -472,71 +423,50 @@ fun ActiveShieldCard(
                         )
                     }
 
-                    if (!isHomeScreen) {
-                        val hours = shield.timeLimitMinutes / 60
-                        val mins = shield.timeLimitMinutes % 60
-                        val periodText = when (shield.limitPeriod) {
-                            LimitPeriod.DAILY -> AppStringsHolder.current.t(StringKey.Text.perDay)
-                            LimitPeriod.WEEKLY -> AppStringsHolder.current.t(StringKey.Text.perWeek)
-                        }
-                        val limitText = AppStringsHolder.current.t(
-                            if (shield.type == FocusType.GOAL) StringKey.Text.targetWord else StringKey.Text.limitWord,
-                            if (hours > 0 && mins == 0) "${hours}h" else if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
-                        )
-                        val statusText = if (shield.type == FocusType.GOAL) AppStringsHolder.current.t(StringKey.AppCategory.productiveLabel) else {
-                            if (shield.isStrictModeEnabled) AppStringsHolder.current.t(StringKey.Text.strict) else AppStringsHolder.current.t(StringKey.Text.normal)
-                        }
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.limittextPeriodtextStatustext, limitText, periodText, statusText),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = secondaryColor
-                        )
-                    }
-
-                    val timeLabel = if (shield.type == FocusType.GOAL) AppStringsHolder.current.t(StringKey.Text.toGo) else AppStringsHolder.current.t(StringKey.General.left)
-                    AnimatedContent(
-                        targetState = Triple(usesExhausted, remainingMillis, remainingResetMillis),
-                        transitionSpec = {
-                            fadeIn(animationSpec = tween(200)).togetherWith(fadeOut(animationSpec = tween(200)))
-                        },
-                        label = "ShieldRemainingTimeAnimation"
-                    ) { (isExhausted, remaining, resetMillis) ->
-                        val displayText = if (isExhausted && resetMillis > 0) {
-                            AppStringsHolder.current.t(StringKey.Text.resetIn, formatRemainingTime(resetMillis))
-                        } else {
-                            "${formatRemainingTime(remaining)} $timeLabel"
-                        }
-                        Text(
-                            text = displayText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isExhausted && resetMillis > 0) {
-                                MaterialTheme.colorScheme.error
-                            } else if (isSelected) {
-                                contentColor
-                            } else if (shield.type == FocusType.GOAL) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                            }
-                        )
-                    }
+                    val limitText = strings.t(
+                        if (shield.limitPeriod == LimitPeriod.WEEKLY) StringKey.Home.perWeekLimit else StringKey.Home.perDayLimit,
+                        formatRemainingTime(shield.timeLimitMinutes * 60_000L)
+                    )
+                    Text(
+                        text = if (shield.currentStreak > 1) "$limitText  ·  ${strings.t(StringKey.Home.dayStreak, shield.currentStreak)}" else limitText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = secondaryColor,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                val percentage = if (shield.type == FocusType.GOAL) {
-                    ((1f - progress) * 100).toInt()
-                } else {
-                    (progress * 100).toInt()
+                val isGoal = shield.type == FocusType.GOAL
+                AnimatedContent(
+                    targetState = Triple(usesExhausted, remainingMillis, remainingResetMillis),
+                    transitionSpec = { fadeIn(animationSpec = tween(200)).togetherWith(fadeOut(animationSpec = tween(200))) },
+                    contentAlignment = Alignment.CenterEnd,
+                    label = "ShieldRemainingTimeAnimation"
+                ) { (isExhausted, remaining, resetMillis) ->
+                    val waits = isExhausted && resetMillis > 0
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = if (waits) formatRemainingTime(resetMillis) else formatRemainingTime(remaining),
+                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                            color = when {
+                                isSelected -> contentColor
+                                waits || (!isGoal && progress < 0.2f) -> MaterialTheme.colorScheme.error
+                                else -> contentColor
+                            }
+                        )
+                        Text(
+                            text = when {
+                                waits -> strings.t(StringKey.Home.untilReset)
+                                isGoal -> strings.t(StringKey.Home.toGo)
+                                else -> strings.t(StringKey.Home.left)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = secondaryColor
+                        )
+                    }
                 }
-
-                Text(
-                    text = "$percentage%",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = secondaryColor
-                )
 
                 if (!isHomeScreen) {
                     Spacer(modifier = Modifier.width(8.dp))
@@ -574,12 +504,12 @@ fun ActiveShieldCard(
             } else if (shield.type == FocusType.GOAL) {
                 MaterialTheme.colorScheme.primary
             } else {
-                if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
+                if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             }
 
-            LinearWavyProgressIndicator(
+            com.etrisad.zenith.ui.theme.ThinBar(
                 progress = { if (shield.type == FocusType.GOAL) 1f - animatedProgress else animatedProgress },
-                modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                modifier = Modifier.fillMaxWidth(),
                 color = indicatorColor,
                 trackColor = if (isSelected) contentColor.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant
             )
@@ -657,7 +587,7 @@ fun ActiveScheduleCard(
 
     val cardColor by animateColorAsState(
         targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                      else MaterialTheme.colorScheme.surfaceContainerLow,
+                      else com.etrisad.zenith.ui.theme.flatTileColor,
         animationSpec = spring(stiffness = Spring.StiffnessLow)
     )
 
@@ -701,7 +631,7 @@ fun ActiveScheduleCard(
                     }
                     Column {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleStarttimeScheduleEndtime, schedule.startTime, schedule.endTime, modeText, statusText, schedule.packageNames.size),
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleStarttimeScheduleEndtime, schedule.startTime, schedule.endTime, statusText),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isEnforcingNow) {
                                 if (isSelected) contentColor else MaterialTheme.colorScheme.primary
@@ -716,7 +646,7 @@ fun ActiveScheduleCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleEmergencyusecountScheduleMaxemer, schedule.emergencyUseCount, schedule.maxEmergencyUses),
+                                text = AppStringsHolder.current.t(StringKey.Home.scheduleLine, modeText, schedule.packageNames.size, schedule.emergencyUseCount),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = secondaryColor
                             )
@@ -756,9 +686,6 @@ fun ActiveScheduleCard(
                 trailingContent = {
                     if (!isHomeScreen && !isSelectionMode) {
                         Row {
-                            IconButton(onClick = onEdit) {
-                                Icon(Icons.Outlined.Edit, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.edit), tint = if (isSelected) contentColor else MaterialTheme.colorScheme.primary)
-                            }
                             if (onDelete != null) {
                                 IconButton(onClick = onDelete) {
                                     Icon(Icons.Outlined.Delete, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.delete), tint = if (isSelected) contentColor else MaterialTheme.colorScheme.error)
@@ -771,11 +698,10 @@ fun ActiveScheduleCard(
             )
 
             if (isActiveNow) {
-                LinearWavyProgressIndicator(
+                com.etrisad.zenith.ui.theme.ThinBar(
                     progress = { progress },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp).height(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     color = if (isSelected) contentColor else MaterialTheme.colorScheme.primary,
-                    trackColor = (if (isSelected) contentColor else MaterialTheme.colorScheme.primary).copy(alpha = 0.1f)
                 )
             }
         }
@@ -994,13 +920,7 @@ fun LazyListScope.activeScheduleSection(
     }
 
     item(key = "${key}_header") {
-        Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.activeSchedules),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(vertical = 16.dp)
-        )
+        com.etrisad.zenith.ui.theme.SectionTitle(AppStringsHolder.current.t(StringKey.Home.schedules), Modifier.padding(top = 24.dp))
     }
 
     if (filteredSchedules.isEmpty()) {

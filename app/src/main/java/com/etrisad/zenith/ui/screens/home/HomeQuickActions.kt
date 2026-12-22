@@ -518,7 +518,7 @@ internal fun QuickActionDragLayer(
             Text(
                 text = type?.label ?: AppStringsHolder.current.t(StringKey.Text.move),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -758,7 +758,7 @@ internal fun QuickActionCardContent(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = if (isPressed || launching) {
                     MaterialTheme.colorScheme.primary
                 } else {

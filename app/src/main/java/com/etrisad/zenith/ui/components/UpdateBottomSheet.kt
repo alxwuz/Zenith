@@ -191,7 +191,6 @@ fun ChangelogBottomSheet(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -331,7 +330,7 @@ fun ChangelogVersionCard(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onTertiary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
 
@@ -349,7 +348,7 @@ fun ChangelogVersionCard(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = getBadgeTextColor(badgeType),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -529,7 +528,6 @@ private fun UpdateHeaderSection(
         Text(
             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.newVersionAvailable),
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center
         )
 
@@ -547,7 +545,7 @@ private fun UpdateHeaderSection(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onTertiary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
@@ -562,7 +560,7 @@ private fun UpdateHeaderSection(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = getBadgeTextColor(badgeType),
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -578,7 +576,7 @@ private fun UpdateHeaderSection(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -621,7 +619,6 @@ fun MarkdownBody(
                     Text(
                         text = parseInlineMarkdown(section.text),
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Black,
                             fontSize = 28.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
@@ -779,7 +776,6 @@ fun MarkdownGroupedCard(
                                     Text(
                                         text = parseInlineMarkdown(sub.header.text),
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -878,7 +874,7 @@ fun MarkdownHeaderItem(
         Text(
             text = parseInlineMarkdown(text),
             style = style,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
@@ -1015,7 +1011,7 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                             androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
                                 color = colorScheme.primary,
                                 textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             ))
                         ) { context.openUrl(url) }) // no browser must not mean a crash
                         builder.append(linkText)
@@ -1046,7 +1042,7 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                 }
                 builder.pushStyle(androidx.compose.ui.text.SpanStyle(
                     color = colorScheme.secondary,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.SemiBold
                 ))
                 builder.append(text.substring(i, j))
                 builder.pop()

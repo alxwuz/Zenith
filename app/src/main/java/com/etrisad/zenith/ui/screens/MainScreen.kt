@@ -36,7 +36,6 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -1205,7 +1204,6 @@ fun MainScreen(
                                                         Text(
                                                             text = screen.tabLabel(),
                                                             style = MaterialTheme.typography.titleMedium,
-                                                            fontWeight = FontWeight.ExtraBold,
                                                             maxLines = 1,
                                                             modifier = Modifier.padding(start = 2.dp, end = 4.dp)
                                                         )

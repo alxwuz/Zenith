@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -179,8 +178,7 @@ fun TamperProtectionSettings(
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.howItWorks),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleSmall
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -220,8 +218,7 @@ fun TamperProtectionSettings(
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.ifSomethingGoesWrong),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleSmall
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -432,7 +429,6 @@ private fun TamperStatusCard(active: Boolean, revoked: Boolean) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = statusColor
                 )
                 Text(
@@ -481,8 +477,7 @@ private fun TamperPinSheet(
         ) {
             Text(
                 text = if (mode == TamperPinMode.SETUP) AppStringsHolder.current.t(StringKey.Text.setYourProtectionPin) else AppStringsHolder.current.t(StringKey.Text.enterYourPin),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleLarge
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(

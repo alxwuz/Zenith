@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
@@ -89,7 +90,12 @@ class ShieldRepository(
     private fun startShieldCollectors() {
         collectorJob?.cancel()
         collectorJob = repositoryScope.launch {
-            shieldDao.getAllShields().collect {
+            shieldDao.getAllShields().retryWhen { e, _ ->
+                // A read that fails must not take the whole app down, blocking included; try again shortly.
+                DbLogBuffer.e("ZenithDB", "Reading the limits failed: ${e.message}")
+                kotlinx.coroutines.delay(5_000)
+                true
+            }.collect {
                 _allShieldsCache.value = it
                 _isShieldsLoaded.value = true
                 DbLogBuffer.d("ZenithGoalShield", "DB_LOADED: ${it.size} shields from DB [${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.SHIELD }.size} shields, ${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL }.size} goals]")

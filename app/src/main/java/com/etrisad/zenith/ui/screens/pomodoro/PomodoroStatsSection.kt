@@ -106,7 +106,7 @@ fun PomodoroStatsSection(
                     Text(
                         text = AppStringsHolder.current.count(count, StringKey.Text.oneSession, StringKey.Text.manySessions),
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.tertiary
                     )
                 }

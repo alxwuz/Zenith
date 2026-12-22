@@ -6,7 +6,6 @@ import android.graphics.PixelFormat
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -511,10 +510,8 @@ class InterceptOverlayManager(
         ).apply {
             gravity = Gravity.FILL
             
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                setFitInsetsTypes(0)
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
+            setFitInsetsTypes(0)
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
 
         try {
@@ -560,18 +557,15 @@ class InterceptOverlayManager(
                 activeInstance = this@InterceptOverlayManager
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                composeView.post {
-                    try {
-                        composeView.windowInsetsController?.setSystemBarsAppearance(
-                            0,
-                            android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                                    android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                        )
-                    } catch (_: Exception) {}
-                }
+            composeView.post {
+                try {
+                    composeView.windowInsetsController?.setSystemBarsAppearance(
+                        0,
+                        android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                    )
+                } catch (_: Exception) {}
             }
-
             lOwner.handleLifecycleEvent(Lifecycle.Event.ON_START)
             lOwner.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         } catch (e: Exception) {
@@ -831,26 +825,17 @@ class InterceptOverlayManager(
                 AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val playbackAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                val focusRequest = AudioFocusRequest.Builder(focusType)
-                    .setAudioAttributes(playbackAttributes)
-                    .setAcceptsDelayedFocusGain(false)
-                    .setOnAudioFocusChangeListener(afChangeListener)
-                    .build()
-                audioFocusRequest = focusRequest
-                audioManager.requestAudioFocus(focusRequest)
-            } else {
-                @Suppress("DEPRECATION")
-                audioManager.requestAudioFocus(
-                    afChangeListener,
-                    AudioManager.STREAM_MUSIC,
-                    focusType
-                )
-            }
+            val playbackAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val focusRequest = AudioFocusRequest.Builder(focusType)
+                .setAudioAttributes(playbackAttributes)
+                .setAcceptsDelayedFocusGain(false)
+                .setOnAudioFocusChangeListener(afChangeListener)
+                .build()
+            audioFocusRequest = focusRequest
+            audioManager.requestAudioFocus(focusRequest)
         }
     }
 
@@ -869,9 +854,7 @@ class InterceptOverlayManager(
 
         return try {
             val appInfo = context.packageManager.getApplicationInfo(packageName, 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_VIDEO
-            } else false
+            appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_VIDEO
         } catch (_: Exception) {
             false
         }
@@ -896,12 +879,10 @@ class InterceptOverlayManager(
 
         return try {
             val appInfo = context.packageManager.getApplicationInfo(packageName, 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_VIDEO ||
+            appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_VIDEO ||
                 appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_GAME ||
                 appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_SOCIAL ||
                 appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_AUDIO
-            } else false
         } catch (_: Exception) {
             false
         }
@@ -909,14 +890,9 @@ class InterceptOverlayManager(
 
     private fun resumeMedia() {
         focusRequestJob?.cancel()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            audioFocusRequest?.let {
-                audioManager.abandonAudioFocusRequest(it)
-                audioFocusRequest = null
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            audioManager.abandonAudioFocus(afChangeListener)
+        audioFocusRequest?.let {
+            audioManager.abandonAudioFocusRequest(it)
+            audioFocusRequest = null
         }
     }
 

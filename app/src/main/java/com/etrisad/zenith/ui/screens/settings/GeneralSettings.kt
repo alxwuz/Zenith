@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -26,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -142,7 +142,7 @@ fun GeneralSettings(
                 val m = preferences.dayStartMinute
                 strings.t(
                     com.etrisad.zenith.i18n.StringKey.General.dayStartAt,
-                    String.format("%02d:%02d", h, m)
+                    String.format(java.util.Locale.US, "%02d:%02d", h, m)
                 )
             },
             onClick = { preferences.unlessLockdown(context) { showDayStartSheet = true } },
@@ -264,8 +264,7 @@ fun BlockingModeBottomSheet(
     onSave: (BlockingMode) -> Unit
 ) {
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
-    val configuration = LocalConfiguration.current
-    val screenHeight = configuration.screenHeightDp.dp
+    val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -417,8 +416,7 @@ fun DelayAppBottomSheet(
 ) {
     val context = LocalContext.current
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
-    val configuration = LocalConfiguration.current
-    val screenHeight = configuration.screenHeightDp.dp
+    val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -578,8 +576,7 @@ fun EmergencyRechargeBottomSheet(
 ) {
     val context = LocalContext.current
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
-    val configuration = LocalConfiguration.current
-    val screenHeight = configuration.screenHeightDp.dp
+    val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -748,8 +745,7 @@ fun DayStartTimeBottomSheet(
 ) {
     val context = LocalContext.current
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
-    val configuration = LocalConfiguration.current
-    val screenHeight = configuration.screenHeightDp.dp
+    val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -861,7 +857,7 @@ fun DayStartTimeBottomSheet(
                     val presets = listOf(0 to 0, 6 to 0, 9 to 0, 12 to 0)
                     presets.forEachIndexed { index, (ph, pm) ->
                         val isSelected = selectedHour == ph && selectedMinute == pm
-                        val label = if (ph == 0 && pm == 0) strings.t(com.etrisad.zenith.i18n.StringKey.General.midnight) else String.format("%02d:%02d", ph, pm)
+                        val label = if (ph == 0 && pm == 0) strings.t(com.etrisad.zenith.i18n.StringKey.General.midnight) else String.format(java.util.Locale.US, "%02d:%02d", ph, pm)
                         val pShape = when (index) {
                             0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
                             presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)

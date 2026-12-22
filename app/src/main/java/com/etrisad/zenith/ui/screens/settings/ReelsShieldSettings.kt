@@ -715,9 +715,9 @@ fun ReelsShieldHistoryCard(
 @Composable
 fun ReelsShieldHistoryDetailHeader(
     detail: ReelsHistoryDayDetail,
+    modifier: Modifier = Modifier,
     index: Int = 1,
-    total: Int = 1,
-    modifier: Modifier = Modifier
+    total: Int = 1
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
     val dateLabel = remember(detail.date, detail.isToday) {
@@ -763,9 +763,9 @@ fun ReelsShieldHistoryDetailHeader(
 @Composable
 fun ReelsShieldHistoryEmptyDetail(
     detail: ReelsHistoryDayDetail,
+    modifier: Modifier = Modifier,
     index: Int = 2,
-    total: Int = 1,
-    modifier: Modifier = Modifier
+    total: Int = 1
 ) {
     ReelsGroupedCard(
         index = index,

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
@@ -16,7 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,7 +53,6 @@ fun GoalSettingsBottomSheet(
     onDismiss: () -> Unit,
     onSave: (Int, Boolean, Int, Boolean, Boolean, String?, LimitPeriod, Boolean, Boolean) -> Unit
 ) {
-    val configuration = LocalConfiguration.current
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val scope = rememberCoroutineScope()
@@ -65,7 +64,7 @@ fun GoalSettingsBottomSheet(
         label = "containerColor"
     )
 
-    val screenHeight = configuration.screenHeightDp.dp
+    val screenHeight = windowHeight()
     val initialMinutes = existingShield?.timeLimitMinutes ?: 60
     var hourText by remember { mutableStateOf((initialMinutes / 60).toString()) }
     var minuteText by remember { mutableStateOf((initialMinutes % 60).toString()) }

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.viewmodel
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -54,10 +55,13 @@ data class PomodoroUiState(
 )
 
 class PomodoroViewModel(
-    private val context: Context,
+    context: Context,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val shieldRepository: com.etrisad.zenith.data.repository.ShieldRepository
 ) : ViewModel() {
+
+    @SuppressLint("StaticFieldLeak") // the application context lives as long as the app
+    private val context = context.applicationContext
 
     private val _uiState = MutableStateFlow(PomodoroUiState())
     val uiState: StateFlow<PomodoroUiState> = _uiState.asStateFlow()
@@ -124,7 +128,6 @@ class PomodoroViewModel(
     override fun onCleared() {
         timerJob?.cancel()
         timerJob = null
-        super.onCleared()
     }
 
     private fun startTimer() {

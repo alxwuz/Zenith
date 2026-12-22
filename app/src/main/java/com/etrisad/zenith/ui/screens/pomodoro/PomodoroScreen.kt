@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import androidx.core.net.toUri
 import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -251,7 +252,7 @@ fun PomodoroScreen(
                                     pomoContext.startActivity(
                                         android.content.Intent(
                                             android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                                            android.net.Uri.parse("package:${pomoContext.packageName}")
+                                            "package:${pomoContext.packageName}".toUri()
                                         )
                                     )
                                 } catch (_: Exception) {

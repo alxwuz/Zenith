@@ -183,7 +183,7 @@ fun ZenithHeader(
                     (fadeIn() + scaleIn(initialScale = 0.92f)).togetherWith(fadeOut() + scaleOut(targetScale = 0.92f))
                 },
                 label = "headertitleanimation",
-                modifier = Modifier.offset(x = titleXOffset)
+                modifier = Modifier.offset { IntOffset(titleXOffset.roundToPx(), 0) }
             ) { state ->
                 if (state == "home_header") {
                     val greeting = remember {
@@ -195,7 +195,7 @@ fun ZenithHeader(
                             AppStringsHolder.current.t(StringKey.Text.youGotThis)
                         ).random()
                     }
-                    var stage by remember { mutableStateOf(0) }
+                    var stage by remember { mutableIntStateOf(0) }
                     LaunchedEffect(Unit) {
                         delay(1700)
                         stage = 1

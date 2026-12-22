@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.nfc
 
+import androidx.compose.runtime.mutableFloatStateOf
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
@@ -63,7 +64,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
     private var lastScannedId = mutableStateOf<String?>(null)
     private var lastError = mutableStateOf<String?>(null)
     private var successId = mutableStateOf<String?>(null)
-    private var kickProgress = mutableStateOf(0f)
+    private var kickProgress = mutableFloatStateOf(0f)
     private var kickJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,7 +105,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                 val scanned = lastScannedId.value
                 val error = lastError.value
                 val success = successId.value
-                val kickP = kickProgress.value
+                val kickP = kickProgress.floatValue
                 val supported = remember { isNfcSupported(this@NfcScanActivity) }
                 val windowFocused = LocalWindowInfo.current.isWindowFocused
                 val enabled = remember(scanned, error, success, windowFocused) {
@@ -175,7 +176,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                                 success != null -> AppStringsHolder.current.t(StringKey.Text.tagId, success)
                                 !supported -> AppStringsHolder.current.t(StringKey.Text.thisDeviceHasNoNfcHardware)
                                 !enabled -> AppStringsHolder.current.t(StringKey.Text.turnOnNfcInSystemSettings)
-                                error != null -> error ?: ""
+                                error != null -> error
                                 else -> if (acceptAny || expectedIds.isEmpty()) {
                                     AppStringsHolder.current.t(StringKey.Text.anyNfcTagWillDo)
                                 } else {
@@ -258,13 +259,13 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
     }
     private fun restartKickTimer() {
         kickJob?.cancel()
-        kickProgress.value = 0f
+        kickProgress.floatValue = 0f
         kickJob = lifecycleScope.launch {
             delay(KICK_GRACE_MS)
             val startTime = System.currentTimeMillis()
             while (true) {
                 val p = ((System.currentTimeMillis() - startTime) / (KICK_COUNTDOWN_S * 1000f)).coerceIn(0f, 1f)
-                kickProgress.value = p
+                kickProgress.floatValue = p
                 if (p >= 1f) break
                 delay(50)
             }
@@ -275,7 +276,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
     private fun cancelKickTimer() {
         kickJob?.cancel()
         kickJob = null
-        kickProgress.value = 0f
+        kickProgress.floatValue = 0f
     }
 
     private fun kickToLauncher() {

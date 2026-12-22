@@ -66,16 +66,8 @@ class ReelsShieldOverlayManager(private val context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val isAccessibilityOverlay = context is AccessibilityService
     private val verticalOffsetPx: Int by lazy {
-        val resourceId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
-        val statusBar = if (resourceId > 0) {
-            try {
-                context.resources.getDimensionPixelSize(resourceId)
-            } catch (_: Exception) {
-                0
-            }
-        } else {
-            0
-        }
+        val statusBar = windowManager.currentWindowMetrics.windowInsets
+            .getInsetsIgnoringVisibility(android.view.WindowInsets.Type.statusBars()).top
         statusBar + (PILL_TOP_MARGIN_DP * context.resources.displayMetrics.density).roundToInt()
     }
 

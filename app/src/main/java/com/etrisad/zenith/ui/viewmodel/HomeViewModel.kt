@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.viewmodel
 
+import android.annotation.SuppressLint
 import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -127,6 +128,7 @@ class HomeViewModel(
     private val userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
 
+    @SuppressLint("StaticFieldLeak") // the application context lives as long as the app
     private val context = context.applicationContext
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -1695,7 +1697,6 @@ class HomeViewModel(
 
     override fun onCleared() {
         DbLogBuffer.e("ZenithDB", "HOME_VM_CLEARED: HomeViewModel being destroyed - viewModelScope will cancel all coroutines")
-        super.onCleared()
     }
 
 }

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.etrisad.zenith.ui.screens.settings
 
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -113,7 +115,7 @@ fun AppCategoriesScreen(
     var editingCategory by remember { mutableStateOf<AppCategory?>(null) }
     var pendingNewApps by remember { mutableStateOf<Set<String>>(emptySet()) }
     var wizardQueue by remember { mutableStateOf<List<CategorisedApp>>(emptyList()) }
-    var wizardIndex by remember { mutableStateOf(0) }
+    var wizardIndex by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
         recentWebsites = withContext(Dispatchers.IO) {

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.crash
 
+import androidx.core.content.edit
 import android.content.Context
 import android.os.Build
 import com.etrisad.zenith.BuildConfig
@@ -166,7 +167,7 @@ object CrashStore {
 
     fun markSeen(context: Context) {
         try {
-            prefs(context).edit().putBoolean(KEY_UNSEEN, false).apply()
+            prefs(context).edit { putBoolean(KEY_UNSEEN, false) }
         } catch (_: Throwable) {
         }
     }
@@ -185,10 +186,10 @@ object CrashStore {
             val existing = prefs(context).getString(KEY_TIMES, "") ?: ""
             val times = (existing.split(",").mapNotNull { it.trim().toLongOrNull() } + timestamp)
                 .takeLast(20)
-            prefs(context).edit()
-                .putBoolean(KEY_UNSEEN, true)
-                .putString(KEY_TIMES, times.joinToString(","))
-                .commit()
+            prefs(context).edit(commit = true) { // the process is about to die, so it must be on disk now
+                putBoolean(KEY_UNSEEN, true)
+                putString(KEY_TIMES, times.joinToString(","))
+            }
         } catch (_: Throwable) {
         }
     }

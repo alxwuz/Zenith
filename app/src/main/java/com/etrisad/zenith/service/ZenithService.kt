@@ -538,7 +538,7 @@ class ZenithService : AccessibilityService() {
         reelsShield.onForegroundChanged(
             packageName,
             event.className?.toString(),
-            event.text?.joinToString(" ")
+            event.text.joinToString(" ")
         )
 
         val lastPkgTime = lastA11yPackageTime[packageName] ?: 0L
@@ -1287,7 +1287,7 @@ class ZenithService : AccessibilityService() {
             if (isScheduled) return
         }
 
-        if (isBrowserWithDomain && wd != null && !isOverlayCheckInProgress) {
+        if (isBrowserWithDomain && !isOverlayCheckInProgress) {
             val websitePkg = "zenith-web:$wd"
             isScheduled = checkSchedules(websitePkg)
             if (isScheduled) return
@@ -1411,7 +1411,7 @@ class ZenithService : AccessibilityService() {
             }
 
             val isWebsite = isBrowser && websiteDomain != null
-            var actualTargetPackage = if (isWebsite && websiteDomain != null) {
+            var actualTargetPackage = if (isWebsite) {
                 "zenith-web:$websiteDomain"
             } else {
                 targetPackageName
@@ -1504,7 +1504,7 @@ class ZenithService : AccessibilityService() {
                     }
                 }
 
-                OverlayLogBuffer.d("Zenith_HPC", "SHOWING overlay for: $actualTargetPackage (shield=${effectiveShield?.type})")
+                OverlayLogBuffer.d("Zenith_HPC", "SHOWING overlay for: $actualTargetPackage (shield=${effectiveShield.type})")
                 ShieldLatencyTracker.onShowRequested(actualTargetPackage, "shield")
                 overlayActionHandler.showShieldOverlay(
                     targetPackageName = actualTargetPackage,
@@ -1643,7 +1643,7 @@ class ZenithService : AccessibilityService() {
         }
         val wd = WebsiteStateHolder.currentWebsiteDomain.value
         val isBrowserWithDomain = wd != null && WebsiteRepository.isKnownBrowser(pkg)
-        if (isBrowserWithDomain && wd != null && isWebsiteBlockedCandidate("zenith-web:$wd", now, today, minuteOfDay)) {
+        if (isBrowserWithDomain && isWebsiteBlockedCandidate("zenith-web:$wd", now, today, minuteOfDay)) {
             return true
         }
         if (shouldBypassBlocking(pkg)) return false
@@ -1819,15 +1819,13 @@ class ZenithService : AccessibilityService() {
     private fun updatePomodoroStatus(prefs: UserPreferences) = ModeStatus.updatePomodoro(prefs)
 
     private fun createBedtimeNotificationChannel() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            if (notificationManager.getNotificationChannel(BEDTIME_CHANNEL_ID) == null) {
-                val channel = NotificationChannel(
-                    BEDTIME_CHANNEL_ID, AppStringsHolder.current.t(StringKey.Text.bedtimeWindDown), NotificationManager.IMPORTANCE_DEFAULT
-                ).apply {
-                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsBedtimeWindDown)
-                }
-                notificationManager.createNotificationChannel(channel)
+        if (notificationManager.getNotificationChannel(BEDTIME_CHANNEL_ID) == null) {
+            val channel = NotificationChannel(
+                BEDTIME_CHANNEL_ID, AppStringsHolder.current.t(StringKey.Text.bedtimeWindDown), NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsBedtimeWindDown)
             }
+            notificationManager.createNotificationChannel(channel)
         }
     }
 

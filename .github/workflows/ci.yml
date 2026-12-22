@@ -16,10 +16,10 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
-        run: bash ./gradlew testFullDebugUnitTest --no-configuration-cache
+        run: bash .github/gradle.sh testFullDebugUnitTest
       # Releases ship minified (R8); build that variant here so shrinker breakage fails the PR, not the release.
       - name: Minified release build
-        run: bash ./gradlew assembleFullRelease --no-configuration-cache
+        run: bash .github/gradle.sh assembleFullRelease
 
   # Opens the app on an emulator, walks the main tabs and fails on a crash or raw translation keys.
   android:
@@ -37,6 +37,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      # Before the emulator starts, so a slow or refused download can't break the test itself.
+      - name: Build the app and its tests
+        run: bash .github/gradle.sh assembleFullDebug assembleFullDebugAndroidTest
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

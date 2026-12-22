@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import androidx.core.content.edit
 import android.app.NotificationManager
 import android.content.Context
 
@@ -33,12 +34,11 @@ object DndStateManager {
     @Synchronized
     private fun persist(context: Context) {
         try {
-            val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val e = sp.edit()
-            e.putBoolean(KEY_OWNED, owned == true)
-            val p = previous
-            if (p == null) e.remove(KEY_PREVIOUS) else e.putInt(KEY_PREVIOUS, p)
-            e.apply()
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+                putBoolean(KEY_OWNED, owned == true)
+                val p = previous
+                if (p == null) remove(KEY_PREVIOUS) else putInt(KEY_PREVIOUS, p)
+            }
         } catch (_: Exception) {}
     }
 

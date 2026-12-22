@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
@@ -35,7 +36,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -1076,8 +1076,8 @@ fun HeroGradientBalls(
     dataKey: Long,
     dataReady: Boolean,
     idleAnimationEnabled: Boolean,
-    baseScale: Float = 1.4f,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    baseScale: Float = 1.4f
 ) {
     val density = LocalDensity.current
     val total = categories.values.fold(0L) { acc, millis -> acc + millis }.toFloat().coerceAtLeast(1f)
@@ -1265,8 +1265,7 @@ fun ScreenTimeTargetBottomSheet(
     onDismiss: () -> Unit,
     onSave: (Int) -> Unit
 ) {
-    val configuration = LocalConfiguration.current
-    val screenHeight = configuration.screenHeightDp.dp
+    val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -1806,7 +1805,7 @@ data class PomodoroStatus(
 
 @Composable
 fun rememberPomodoroStatus(prefs: UserPreferences): PomodoroStatus {
-    var tick by remember { mutableStateOf(System.currentTimeMillis()) }
+    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val now = prefs.pomodoroNow(tick)
     val sessionEnd = prefs.pomodoroSessionEndTimestamp
     val breakEnd = prefs.pomodoroBreakEndTimestamp

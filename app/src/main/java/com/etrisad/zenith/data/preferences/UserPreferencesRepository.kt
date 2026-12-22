@@ -1377,7 +1377,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                     android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND -> {
                         if (activePkg != null) {
                             val duration = time - activeStartTime
-                            if (duration > 0) usageMap[activePkg!!] = (usageMap[activePkg!!] ?: 0L) + duration
+                            if (duration > 0) usageMap[activePkg] = (usageMap[activePkg] ?: 0L) + duration
                         }
                         activePkg = pkg
                         activeStartTime = time

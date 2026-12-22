@@ -166,7 +166,7 @@ class WebsiteUrlTracker(
 
         val className = node.className?.toString() ?: ""
         if (className.contains("WebView")) return null
-        val viewId = node.viewIdResourceName?.toString() ?: ""
+        val viewId = node.viewIdResourceName ?: ""
         val text = node.text?.toString()
         val contentDesc = node.contentDescription?.toString()
 
@@ -182,8 +182,8 @@ class WebsiteUrlTracker(
 
         val hasText = text != null && !text.isBlank() && text.length < 2048
         val hasDesc = contentDesc != null && !contentDesc.isBlank() && contentDesc.length < 2048
-        val isPotentialUrl = (hasText && (text!!.contains(".") || text.startsWith("http") || text.startsWith("www"))) ||
-                (hasDesc && (contentDesc!!.contains(".") || contentDesc.startsWith("http") || contentDesc.startsWith("www")))
+        val isPotentialUrl = (hasText && (text.contains(".") || text.startsWith("http") || text.startsWith("www"))) ||
+                (hasDesc && (contentDesc.contains(".") || contentDesc.startsWith("http") || contentDesc.startsWith("www")))
 
         if (isUrlInput || isUrlId || isPotentialUrl) {
             if (text != null && !text.isBlank()) {
@@ -226,7 +226,7 @@ class WebsiteUrlTracker(
             }
         }
         val domain = WebsiteRepository.extractDomain(urlText)
-        if (domain == null || !domain.contains(".") || domain.endsWith(".")) return null
+        if (!domain.contains(".") || domain.endsWith(".")) return null
 
         val parts = domain.split(".")
         val tld = parts.lastOrNull() ?: ""
@@ -281,7 +281,7 @@ class WebsiteUrlTracker(
                 var hasSite = false
                 for (node in nodes) {
                     sawUrlBar = true
-                    val hint = if (android.os.Build.VERSION.SDK_INT >= 26) node.hintText?.toString() else null
+                    val hint = node.hintText?.toString()
                     if (!com.etrisad.zenith.data.website.NewTabDetector.showsNoWebsite(node.text?.toString(), hint)) {
                         hasSite = true
                     }

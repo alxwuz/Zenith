@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import androidx.core.graphics.createBitmap
 import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -8,7 +9,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.service.notification.NotificationListenerService
@@ -151,15 +151,12 @@ class ZenithNotificationListener : NotificationListenerService() {
                 }
 
                 val channelId = "zenith_restored_notifications"
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    val channel = NotificationChannel(
-                        channelId,
-                        AppStringsHolder.current.t(StringKey.Text.restoredNotifications),
-                        NotificationManager.IMPORTANCE_DEFAULT
-                    )
-                    notificationManager.createNotificationChannel(channel)
-                }
-
+                val channel = NotificationChannel(
+                    channelId,
+                    AppStringsHolder.current.t(StringKey.Text.restoredNotifications),
+                    NotificationManager.IMPORTANCE_DEFAULT
+                )
+                notificationManager.createNotificationChannel(channel)
                 notifications.forEach { intercepted ->
                     val launchIntent = context.packageManager.getLaunchIntentForPackage(intercepted.packageName)
                     val pendingIntent = if (launchIntent != null) {
@@ -173,10 +170,9 @@ class ZenithNotificationListener : NotificationListenerService() {
                         if (drawable is BitmapDrawable) {
                             drawable.bitmap
                         } else {
-                            val bitmap = Bitmap.createBitmap(
+                            val bitmap = createBitmap(
                                 drawable.intrinsicWidth.coerceAtLeast(1),
-                                drawable.intrinsicHeight.coerceAtLeast(1),
-                                Bitmap.Config.ARGB_8888
+                                drawable.intrinsicHeight.coerceAtLeast(1)
                             )
                             val canvas = Canvas(bitmap)
                             drawable.setBounds(0, 0, canvas.width, canvas.height)

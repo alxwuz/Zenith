@@ -6,4 +6,15 @@
     <string name="total_screen_time_widget_description">Shows total screen time today.</string>
     <string name="remaining_target_widget_description">Shows remaining time before daily screen time target.</string>
     <string name="phone_free_time_widget_description">Shows phone-free time today - how long you haven\'t used your phone, resets daily.</string>
+    <!-- Example numbers in the widget picker. -->
+    <string name="widget_preview_streak" translatable="false">5</string>
+    <string name="widget_preview_best_streak" translatable="false">15</string>
+    <string name="widget_preview_global_streak" translatable="false">7</string>
+    <string name="widget_preview_global_best_streak" translatable="false">30</string>
+    <string name="widget_preview_phone_free" translatable="false">1h 20m</string>
+    <string name="widget_preview_away">AWAY</string>
+    <string name="widget_preview_remaining" translatable="false">45m</string>
+    <string name="widget_preview_left">LEFT</string>
+    <string name="widget_preview_total" translatable="false">2h 15m</string>
+    <string name="widget_preview_today">TODAY</string>
 </resources>

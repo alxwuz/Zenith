@@ -156,7 +156,7 @@ fun RecapScreen(
         stage = CardStage.Story
         story = RecapStoryData(
             stats = data,
-            periodProgress = ready?.periodProgress ?: 100,
+            periodProgress = ready.periodProgress,
             username = preferences.userName,
             avatarUri = preferences.userAvatarUri,
             bannerUri = preferences.userBannerUri,
@@ -256,7 +256,7 @@ fun RecapScreen(
 
             if (stats != null && !stats.isEmpty) {
                 item(key = "summary") {
-                    RecapSummary(stats = stats, progress = ready?.periodProgress ?: 100)
+                    RecapSummary(stats = stats, progress = ready.periodProgress)
                 }
             }
 
@@ -281,7 +281,7 @@ fun RecapScreen(
                     }
 
                     if (stats != null && !stats.isEmpty) {
-                        PeriodFacts(stats, ready?.periodProgress ?: 100)
+                        PeriodFacts(stats, ready.periodProgress)
                         Spacer(Modifier.height(14.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

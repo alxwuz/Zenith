@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.etrisad.zenith.ui.widget
 
 import android.annotation.SuppressLint
@@ -27,8 +29,6 @@ import com.etrisad.zenith.R
 import com.etrisad.zenith.ZenithApplication
 import androidx.glance.Image
 import androidx.glance.ColorFilter
-import androidx.glance.unit.ColorProvider
-import android.os.Build
 import androidx.core.graphics.drawable.toBitmap
 import android.graphics.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -42,15 +42,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
-import androidx.glance.background
 import com.etrisad.zenith.MainActivity
 import com.etrisad.zenith.data.local.entity.FocusType
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 class AppStreakWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact

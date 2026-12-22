@@ -503,9 +503,9 @@ private fun ReportStatsRow(stats: RecapStats?) {
 @Composable
 private fun ReportApps(
     stats: RecapStats?,
+    modifier: Modifier = Modifier,
     limit: Int = 5,
-    rowHeight: Dp? = null,
-    modifier: Modifier = Modifier
+    rowHeight: Dp? = null
 ) {
     val cs = MaterialTheme.colorScheme
     val apps = stats?.topApps?.take(limit).orEmpty()
@@ -558,9 +558,9 @@ private fun ReportApps(
 @Composable
 private fun ReportCategories(
     stats: RecapStats?,
+    modifier: Modifier = Modifier,
     limit: Int = 5,
-    rowHeight: Dp? = null,
-    modifier: Modifier = Modifier
+    rowHeight: Dp? = null
 ) {
     val cs = MaterialTheme.colorScheme
     val categories = stats?.categories?.take(limit).orEmpty()

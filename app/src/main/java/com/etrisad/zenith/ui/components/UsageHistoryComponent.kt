@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 fun UsageHistoryCard(
     history: List<DailyUsage>,
     targetMillis: Long,
+    modifier: Modifier = Modifier,
     focusType: FocusType? = null,
     showDatabaseIndicator: Boolean = false,
     selectedDateMillis: Long? = null,
@@ -56,8 +57,7 @@ fun UsageHistoryCard(
     showGoalMarkers: Boolean = true,
     shape: Shape = RoundedCornerShape(24.dp),
     containerColor: Color = com.etrisad.zenith.ui.theme.flatTileColor,
-    title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.historyTitle),
-    modifier: Modifier = Modifier
+    title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.historyTitle)
 ) {
     var internalSelectedDate by rememberSaveable { mutableStateOf<Long?>(null) }
     val effectiveSelectedDate = selectedDateMillis ?: internalSelectedDate
@@ -297,7 +297,7 @@ fun UsageGraph(
     var olderChunks by remember(loaderKey) { mutableStateOf(listOf<List<DailyUsage>>()) }
     var loadingOlder by remember(loaderKey) { mutableStateOf(false) }
     var olderExhausted by remember(loaderKey) { mutableStateOf(false) }
-    var emptyStreak by remember(loaderKey) { mutableStateOf(0) }
+    var emptyStreak by remember(loaderKey) { mutableIntStateOf(0) }
 
     val totalPages = olderChunks.size + basePageCount
 

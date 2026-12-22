@@ -1,5 +1,6 @@
 package com.etrisad.zenith.i18n
 
+import androidx.core.content.edit
 import android.app.LocaleManager
 import android.content.Context
 import android.os.Build
@@ -54,7 +55,7 @@ object AppLocaleSync {
         val tag = currentSystemTag(context) ?: return null
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getString(KEY_LAST_SYSTEM_TAG, null) == tag) return null
-        prefs.edit().putString(KEY_LAST_SYSTEM_TAG, tag).apply()
+        prefs.edit { putString(KEY_LAST_SYSTEM_TAG, tag) }
         return tag.takeIf { isBundled(it) }
     }
 

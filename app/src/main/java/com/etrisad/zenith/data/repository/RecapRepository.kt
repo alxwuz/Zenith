@@ -41,7 +41,7 @@ internal fun recapLongestStreak(days: List<Pair<LocalDate, Long>>): Int {
             previous = null
             return@forEach
         }
-        streak = if (previous != null && date == previous!!.plusDays(1)) streak + 1 else 1
+        streak = if (previous != null && date == previous.plusDays(1)) streak + 1 else 1
         previous = date
         if (streak > best) best = streak
     }

@@ -35,13 +35,10 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
 
         val channelId = "zenith_insights"
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            if (manager.getNotificationChannel(channelId) == null) {
-                val channel = NotificationChannel(channelId, AppStringsHolder.current.t(StringKey.ReelsShield.insights), NotificationManager.IMPORTANCE_DEFAULT)
-                manager.createNotificationChannel(channel)
-            }
+        if (manager.getNotificationChannel(channelId) == null) {
+            val channel = NotificationChannel(channelId, AppStringsHolder.current.t(StringKey.ReelsShield.insights), NotificationManager.IMPORTANCE_DEFAULT)
+            manager.createNotificationChannel(channel)
         }
-
         val database = ZenithDatabase.getDatabase(applicationContext)
         val dailyUsageDao = database.dailyUsageDao()
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)

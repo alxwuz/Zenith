@@ -6,21 +6,23 @@ plugins {
 
 // The version name is the only number to manage. The release workflow passes -PappVersionName
 // (auto-bumped), and versionCode is derived from it so newer names always install over older ones.
-val appVersionName = (findProperty("appVersionName") as String?) ?: "1.9.5"
+val appVersionName = (findProperty("appVersionName") as String?) ?: "1.9.6"
 val appVersionCode = appVersionName.split(".").map(String::toInt)
     .let { (major, minor, patch) -> major * 10000 + minor * 100 + patch } // shortcut: minor and patch must stay below 100
 
 android {
     namespace = "com.etrisad.zenith"
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
+        version = release(37) {
+            minorApiLevel = 2
         }
     }
 
     defaultConfig {
         applicationId = "com.etrisad.zenith"
         minSdk = 30
+        // shortcut: 37 limits sound in the background, which pausing videos and goal calls need; raise it once that is tested on a phone.
+        //noinspection OldTargetApi
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
@@ -130,6 +132,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.moshi.kotlin)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.documentfile)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.material)
     implementation(libs.zxing.core)

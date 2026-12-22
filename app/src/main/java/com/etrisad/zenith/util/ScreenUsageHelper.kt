@@ -1,5 +1,6 @@
 package com.etrisad.zenith.util
 
+import androidx.core.util.size
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.util.SparseArray
@@ -299,7 +300,7 @@ object ScreenUsageHelper {
 
         val resultHourlyMap = if (includeHourly) {
             val hMap = mutableMapOf<Int, MutableMap<String, Long>>()
-            for (i in 0 until accumulatedHourlyMap.size()) {
+            for (i in 0 until accumulatedHourlyMap.size) {
                 val h = accumulatedHourlyMap.keyAt(i)
                 hMap[h] = accumulatedHourlyMap.valueAt(i).toMutableMap()
             }
@@ -444,7 +445,7 @@ object ScreenUsageHelper {
             val segmentStart = maxOf(activeStartTime, startTime)
             val segmentEnd = currentTime
             if (segmentStart < segmentEnd) {
-                usageMap[activePkg!!] = (usageMap[activePkg!!] ?: 0L) + (segmentEnd - segmentStart)
+                usageMap[activePkg] = (usageMap[activePkg] ?: 0L) + (segmentEnd - segmentStart)
             }
         }
 

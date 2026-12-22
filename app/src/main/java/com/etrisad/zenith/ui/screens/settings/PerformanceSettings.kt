@@ -306,25 +306,25 @@ fun PerformanceTuningPanel(
     var delayExpanded by remember { mutableStateOf(selectedLevel == PerformanceLevel.CUSTOM) }
 
     val initial = if (selectedLevel.isPreset()) selectedLevel.toConfig() else preferences.performanceConfig
-    var a11yActive by remember { mutableStateOf(initial.a11yActiveDelay) }
-    var a11yInactive by remember { mutableStateOf(initial.a11yInactiveDelay) }
-    var screenOff by remember { mutableStateOf(initial.screenOffDelay) }
-    var powerSave by remember { mutableStateOf(initial.powerSaveDelay) }
-    var usageCache by remember { mutableStateOf(initial.usageStatsCacheMs) }
-    var dbWrite by remember { mutableStateOf(initial.shieldDbWriteMs) }
-    var dbWriteNear by remember { mutableStateOf(initial.shieldDbWriteNearMs) }
-    var launcherCache by remember { mutableStateOf(initial.launcherCacheMs) }
+    var a11yActive by remember { mutableLongStateOf(initial.a11yActiveDelay) }
+    var a11yInactive by remember { mutableLongStateOf(initial.a11yInactiveDelay) }
+    var screenOff by remember { mutableLongStateOf(initial.screenOffDelay) }
+    var powerSave by remember { mutableLongStateOf(initial.powerSaveDelay) }
+    var usageCache by remember { mutableLongStateOf(initial.usageStatsCacheMs) }
+    var dbWrite by remember { mutableLongStateOf(initial.shieldDbWriteMs) }
+    var dbWriteNear by remember { mutableLongStateOf(initial.shieldDbWriteNearMs) }
+    var launcherCache by remember { mutableLongStateOf(initial.launcherCacheMs) }
 
-    var delayPowerSave by remember { mutableStateOf(initial.monPowerSave) }
-    var delayOverlayShowing by remember { mutableStateOf(initial.monOverlayShowing) }
-    var delayGoalNear by remember { mutableStateOf(initial.monGoalNear) }
-    var delayGoalMid by remember { mutableStateOf(initial.monGoalMid) }
-    var delayGoalFar by remember { mutableStateOf(initial.monGoalFar) }
-    var delayShieldNear by remember { mutableStateOf(initial.monShieldNear) }
-    var delayShieldMid by remember { mutableStateOf(initial.monShieldMid) }
-    var delayShieldFar by remember { mutableStateOf(initial.monShieldFar) }
-    var delayShieldVeryFar by remember { mutableStateOf(initial.monShieldVeryFar) }
-    var delayDefault by remember { mutableStateOf(initial.monDefault) }
+    var delayPowerSave by remember { mutableLongStateOf(initial.monPowerSave) }
+    var delayOverlayShowing by remember { mutableLongStateOf(initial.monOverlayShowing) }
+    var delayGoalNear by remember { mutableLongStateOf(initial.monGoalNear) }
+    var delayGoalMid by remember { mutableLongStateOf(initial.monGoalMid) }
+    var delayGoalFar by remember { mutableLongStateOf(initial.monGoalFar) }
+    var delayShieldNear by remember { mutableLongStateOf(initial.monShieldNear) }
+    var delayShieldMid by remember { mutableLongStateOf(initial.monShieldMid) }
+    var delayShieldFar by remember { mutableLongStateOf(initial.monShieldFar) }
+    var delayShieldVeryFar by remember { mutableLongStateOf(initial.monShieldVeryFar) }
+    var delayDefault by remember { mutableLongStateOf(initial.monDefault) }
 
     fun show(cfg: PerformanceConfig) {
         a11yActive = cfg.a11yActiveDelay

@@ -24,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Check
@@ -42,7 +41,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,7 +74,6 @@ fun CategorySettingsBottomSheet(
     onAppsChange: ((Set<String>) -> Unit)? = null,
     recentWebsites: List<String> = emptyList()
 ) {
-    val configuration = LocalConfiguration.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -86,14 +83,14 @@ fun CategorySettingsBottomSheet(
         label = "categorySheetContainerColor"
     )
 
-    val screenHeight = configuration.screenHeightDp.dp
+    val screenHeight = windowHeight()
 
     val existingColor = if (existingCategory != null) appCategoryColor(existingCategory) else null
     var name by remember { mutableStateOf(existingCategory?.label ?: "") }
     var description by remember { mutableStateOf(existingCategory?.description ?: com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourCustomCategory)) }
     var iconKey by remember { mutableStateOf(categoryIconPickerKey(existingCategory)) }
     var colorArgb by remember {
-        mutableStateOf(existingCategory?.colorArgb ?: existingColor?.toArgb() ?: customCategoryColors.first())
+        mutableIntStateOf(existingCategory?.colorArgb ?: existingColor?.toArgb() ?: customCategoryColors.first())
     }
 
     var selectedApps by remember { mutableStateOf(assignedApps) }

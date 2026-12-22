@@ -997,7 +997,7 @@ private fun ProfileHero(
             Spacer(modifier = Modifier.height(8.dp))
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = userBio.ifBlank { "Add a bio..." },
+                    text = userBio.ifBlank { AppStringsHolder.current.t(StringKey.Text.addABio) },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (userBio.isBlank()) {
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -1062,7 +1062,7 @@ private fun LifetimeTopAppsCard(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = if (lifetimeAppCount > 0) {
-                    "$lifetimeAppCount apps - ${formatDuration(lifetimeTotal)} total"
+                    AppStringsHolder.current.t(StringKey.Text.appsTotal, AppStringsHolder.current.count(lifetimeAppCount, StringKey.Text.oneApp, StringKey.Text.manyApps), formatDuration(lifetimeTotal))
                 } else {
                     AppStringsHolder.current.t(StringKey.Text.cumulativeTotalsBuildUpAsYou)
                 },

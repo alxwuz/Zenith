@@ -86,6 +86,7 @@ import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
 import com.etrisad.zenith.ui.components.LocalSharedTransitionScope
 import com.etrisad.zenith.ui.navigation.Screen
+import com.etrisad.zenith.ui.navigation.tabLabel
 import com.etrisad.zenith.ui.navigation.navItems
 import com.etrisad.zenith.ui.screens.focus.FocusScreen
 import com.etrisad.zenith.ui.screens.home.HomeScreen
@@ -639,7 +640,7 @@ fun MainScreen(
                                     contentDescription = null
                                 )
                             },
-                            label = { Text(screen.title) },
+                            label = { Text(screen.tabLabel()) },
                             selected = selected,
                             onClick = {
                                 if (currentDestination?.route != screen.route) {
@@ -1811,7 +1812,7 @@ fun MainScreen(
                                                     ) {
                                                         Icon(
                                                             imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                                            contentDescription = screen.title,
+                                                            contentDescription = screen.tabLabel(),
                                                             modifier = Modifier.size(26.dp)
                                                         )
                                                     }
@@ -1832,7 +1833,7 @@ fun MainScreen(
                                                         )
                                                     ) {
                                                         Text(
-                                                            text = screen.title,
+                                                            text = screen.tabLabel(),
                                                             style = MaterialTheme.typography.titleMedium,
                                                             fontWeight = FontWeight.ExtraBold,
                                                             maxLines = 1,
@@ -1869,7 +1870,7 @@ fun MainScreen(
                                                     contentDescription = null
                                                 )
                                             },
-                                            label = { Text(screen.title) },
+                                            label = { Text(screen.tabLabel()) },
                                             selected = selected,
                                             modifier = Modifier.testTag("nav_${screen.route}"),
                                             onClick = {

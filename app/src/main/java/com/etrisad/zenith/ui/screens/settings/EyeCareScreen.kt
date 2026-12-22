@@ -120,7 +120,7 @@ fun EyeCareScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            "${localWorkMinutes.toInt()} min",
+                            AppStringsHolder.current.t(StringKey.Text.minutesValue, localWorkMinutes.toInt()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -179,7 +179,7 @@ fun EyeCareScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            "${localRestSeconds.toInt()} sec",
+                            AppStringsHolder.current.t(StringKey.Text.secondsValue, localRestSeconds.toInt()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,

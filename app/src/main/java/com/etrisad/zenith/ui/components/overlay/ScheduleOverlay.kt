@@ -571,7 +571,7 @@ fun LandscapeScheduleLayout(
                 )
 
                 Text(
-                    text = if (isGoalLockExtended) AppStringsHolder.current.t(StringKey.Text.goalLocked, schedule.name) else "Active: ${schedule.name}",
+                    text = if (isGoalLockExtended) AppStringsHolder.current.t(StringKey.Text.goalLocked, schedule.name) else AppStringsHolder.current.t(StringKey.Text.activeName, schedule.name),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold

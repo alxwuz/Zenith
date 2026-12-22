@@ -623,11 +623,11 @@ private fun formatTimeAgo(dateString: String?): String {
         val now = java.time.Instant.now()
         val duration = java.time.Duration.between(instant, now)
         when {
-            duration.toDays() > 365 -> "${duration.toDays() / 365}y ago"
+            duration.toDays() > 365 -> AppStringsHolder.current.t(StringKey.Text.yearsAgo, duration.toDays() / 365)
             duration.toDays() > 30 -> AppStringsHolder.current.t(StringKey.Text.moAgo, duration.toDays() / 30)
-            duration.toDays() > 0 -> "${duration.toDays()}d ago"
-            duration.toHours() > 0 -> "${duration.toHours()}h ago"
-            duration.toMinutes() > 0 -> "${duration.toMinutes()}m ago"
+            duration.toDays() > 0 -> AppStringsHolder.current.t(StringKey.Text.daysAgo, duration.toDays())
+            duration.toHours() > 0 -> AppStringsHolder.current.t(StringKey.Text.hoursAgo, duration.toHours())
+            duration.toMinutes() > 0 -> AppStringsHolder.current.t(StringKey.Text.minutesAgo, duration.toMinutes())
             else -> AppStringsHolder.current.t(StringKey.Text.justNow)
         }
     } catch (e: Exception) {

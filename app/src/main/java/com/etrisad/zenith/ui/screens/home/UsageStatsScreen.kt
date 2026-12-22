@@ -830,11 +830,11 @@ fun UsageStatsScreen(
 
                 val max = listOf(morningUsage, afternoonUsage, eveningUsage, nightUsage).maxOrNull() ?: 0L
                 when {
-                    max == 0L -> "No usage yet"
-                    max == morningUsage -> "Early Bird"
-                    max == afternoonUsage -> "Day Runner"
-                    max == eveningUsage -> "Evening Active"
-                    else -> "Night Owl"
+                    max == 0L -> StringKey.Text.noUsageYet
+                    max == morningUsage -> StringKey.Text.earlyBird
+                    max == afternoonUsage -> StringKey.Text.dayRunner
+                    max == eveningUsage -> StringKey.Text.eveningActive
+                    else -> StringKey.Text.nightOwl
                 }
             }
             Column(modifier = Modifier.animateItem()) {
@@ -844,10 +844,10 @@ fun UsageStatsScreen(
                     total = aboutYouTotal,
                     onClick = {
                         val peakHour = when(profile) {
-                            "Early Bird" -> 8
-                            "Day Runner" -> 14
-                            "Evening Active" -> 20
-                            "Night Owl" -> 0
+                            StringKey.Text.earlyBird -> 8
+                            StringKey.Text.dayRunner -> 14
+                            StringKey.Text.eveningActive -> 20
+                            StringKey.Text.nightOwl -> 0
                             else -> null
                         }
                         if (peakHour != null) selectedHour = peakHour
@@ -931,24 +931,23 @@ fun UsageStatsScreen(
 
         if (isMoreInsightsExpanded) {
             val websiteTotal = uiState.websiteUsage.sumOf { it.totalTimeVisible }
-            val appTotal = uiState.allAppsUsage.sumOf { it.totalTimeVisible }
-            val combinedTotal = appTotal + websiteTotal
-            val webShare = if (combinedTotal > 0L) (websiteTotal.toFloat() / combinedTotal) * 100f else 0f
-            val appShare = if (combinedTotal > 0L) (appTotal.toFloat() / combinedTotal) * 100f else 0f
+            // Website time is part of the browser's time, so apps alone are the whole.
+            val appTotal = uiState.allAppsUsage.sumOf { if (WebsiteRepository.isWebsitePackageName(it.packageName)) 0L else it.totalTimeVisible }
+            val webShare = if (appTotal > 0L) ((websiteTotal.toFloat() / appTotal) * 100f).coerceAtMost(100f) else 0f
 
             val weeklyAvg = uiState.weeklyAvgTime
             val screenTime = uiState.totalScreenTime
             val trendStr = if (weeklyAvg > 0L) {
                 val diffPct = (((screenTime - weeklyAvg).toFloat() / weeklyAvg) * 100f).roundToInt()
-                if (diffPct < 0) "${-diffPct}% vs 7d avg"
-                else if (diffPct > 0) "+${diffPct}% vs 7d avg"
+                if (diffPct < 0) AppStringsHolder.current.t(StringKey.Text.vs7dAvg, "$diffPct%")
+                else if (diffPct > 0) AppStringsHolder.current.t(StringKey.Text.vs7dAvg, "+$diffPct%")
                 else AppStringsHolder.current.t(StringKey.Text.equalTo7dAvg)
             } else {
-                "No 7d avg"
+                AppStringsHolder.current.t(StringKey.Text.no7dAvg)
             }
 
             val avgAppFocus = if (regularApps.isNotEmpty()) screenTime / regularApps.size else 0L
-            val focusSpanStr = "${viewModel.formatDuration(avgAppFocus)} / app"
+            val focusSpanStr = AppStringsHolder.current.t(StringKey.Text.perApp, viewModel.formatDuration(avgAppFocus))
 
             item(key = "insight_grid_row1") {
                 Column(modifier = Modifier.animateItem()) {
@@ -1008,7 +1007,7 @@ fun UsageStatsScreen(
                     ) {
                         AnalyticsMiniCard(
                             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appVsWebRatio),
-                            value = "Apps: ${appShare.roundToInt()}% · Web: ${webShare.roundToInt()}%",
+                            value = AppStringsHolder.current.t(StringKey.Text.appsWebShare, 100 - webShare.roundToInt(), webShare.roundToInt()),
                             icon = Icons.Outlined.Language,
                             shape = leftBottomCardShape,
                             modifier = Modifier.weight(1f)
@@ -1404,7 +1403,7 @@ private fun UsageBreakdownDashboard(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
-            val options = listOf("Type", "Categories")
+            val options = listOf(AppStringsHolder.current.t(StringKey.Text.type), AppStringsHolder.current.t(StringKey.General.categories))
             WeekStepperIndicator(
                 rangeLabel = options[selectedIndex],
                 showPrevious = true,
@@ -2374,10 +2373,10 @@ fun TimeProfileItem(
 ) {
     var isExpanded by remember { mutableStateOf(false) }
     val profileDetails = when (profile) {
-        "Early Bird" -> AppStringsHolder.current.t(StringKey.Text.yourProductivityPeaksInTheMorning)
-        "Day Runner" -> AppStringsHolder.current.t(StringKey.Text.youAreMostActiveDuringCore)
-        "Evening Active" -> AppStringsHolder.current.t(StringKey.Text.yourEnergyIncreasesAsTheDay)
-        "Night Owl" -> AppStringsHolder.current.t(StringKey.Text.youPreferToBeActiveLate)
+        StringKey.Text.earlyBird -> AppStringsHolder.current.t(StringKey.Text.yourProductivityPeaksInTheMorning)
+        StringKey.Text.dayRunner -> AppStringsHolder.current.t(StringKey.Text.youAreMostActiveDuringCore)
+        StringKey.Text.eveningActive -> AppStringsHolder.current.t(StringKey.Text.yourEnergyIncreasesAsTheDay)
+        StringKey.Text.nightOwl -> AppStringsHolder.current.t(StringKey.Text.youPreferToBeActiveLate)
         else -> AppStringsHolder.current.t(StringKey.Text.continueUsingTheDeviceToDetermine)
     }
 

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.widget
 
+import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.i18n.AppStringsHolder
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -139,8 +141,8 @@ class RemainingTargetWidget : GlanceAppWidget() {
         }
         val badgeLabel = when {
             targetMinutes == 0 -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Widgets.noTarget)
-            isOver -> "OVER"
-            else -> "LEFT"
+            isOver -> AppStringsHolder.current.t(StringKey.Text.over)
+            else -> AppStringsHolder.current.t(StringKey.Text.left)
         }
         val sunnyIcon = if (isOver) R.drawable.ic_warning else R.drawable.ic_flag
         val sunnyTint = if (isOver) GlanceTheme.colors.error else GlanceTheme.colors.primary

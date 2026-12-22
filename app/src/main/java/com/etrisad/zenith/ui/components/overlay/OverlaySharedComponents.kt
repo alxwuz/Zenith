@@ -469,7 +469,7 @@ fun OverlayDragHandleWithIndicators(
                 val tier = incentiveTier ?: IncentiveTier.LOCKED
                 val displayText = when {
                     tier == IncentiveTier.LOCKED -> AppStringsHolder.current.t(StringKey.Text.locked)
-                    tier.bonusUses < Int.MAX_VALUE -> "$bonusUsesLeft left"
+                    tier.bonusUses < Int.MAX_VALUE -> AppStringsHolder.current.t(StringKey.Text.amountLeft, bonusUsesLeft)
                     else -> AppStringsHolder.current.t(StringKey.Text.unlocked)
                 }
                 val icon = when {

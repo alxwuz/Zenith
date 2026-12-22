@@ -20,6 +20,9 @@ class AppStrings(
         }
     }
 
+    /** [one] for exactly 1, otherwise [many]; both show the number. */
+    fun count(number: Int, one: String, many: String): String = t(if (number == 1) one else many, number)
+
     val overrideCount: Int get() = overrides.size
 }
 

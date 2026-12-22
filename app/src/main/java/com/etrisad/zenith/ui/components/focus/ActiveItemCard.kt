@@ -482,16 +482,14 @@ fun ActiveShieldCard(
                     if (!isHomeScreen) {
                         val hours = shield.timeLimitMinutes / 60
                         val mins = shield.timeLimitMinutes % 60
-                        val typeText = if (shield.type == FocusType.GOAL) "target" else "limit"
                         val periodText = when (shield.limitPeriod) {
-                            LimitPeriod.DAILY -> "/day"
-                            LimitPeriod.WEEKLY -> "/week"
+                            LimitPeriod.DAILY -> AppStringsHolder.current.t(StringKey.Text.perDay)
+                            LimitPeriod.WEEKLY -> AppStringsHolder.current.t(StringKey.Text.perWeek)
                         }
-                        val limitText = when {
-                            hours > 0 && mins == 0 -> "${hours}h $typeText"
-                            hours > 0 -> "${hours}h ${mins}m $typeText"
-                            else -> "${mins}m $typeText"
-                        }
+                        val limitText = AppStringsHolder.current.t(
+                            if (shield.type == FocusType.GOAL) StringKey.Text.targetWord else StringKey.Text.limitWord,
+                            if (hours > 0 && mins == 0) "${hours}h" else if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
+                        )
                         val statusText = if (shield.type == FocusType.GOAL) AppStringsHolder.current.t(StringKey.AppCategory.productiveLabel) else {
                             if (shield.isStrictModeEnabled) AppStringsHolder.current.t(StringKey.Text.strict) else AppStringsHolder.current.t(StringKey.Text.normal)
                         }

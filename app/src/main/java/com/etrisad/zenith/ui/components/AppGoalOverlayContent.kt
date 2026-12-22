@@ -98,7 +98,7 @@ fun AppGoalOverlayContent(
         if (appInfos.size == 1) {
             appInfos[0].appName
         } else {
-            "${appInfos[0].appName} +${appInfos.size - 1} Others"
+            AppStringsHolder.current.t(StringKey.Text.appAndOthers, appInfos[0].appName, appInfos.size - 1)
         }
     }
 

@@ -242,7 +242,7 @@ fun ThemeSelector(
             Spacer(modifier = Modifier.height(16.dp))
             
             val themeOptions = listOf(
-                ThemeConfig.FOLLOW_SYSTEM to "System",
+                ThemeConfig.FOLLOW_SYSTEM to AppStringsHolder.current.t(StringKey.Focus.system),
                 ThemeConfig.LIGHT to AppStringsHolder.current.t(StringKey.Text.light),
                 ThemeConfig.DARK to AppStringsHolder.current.t(StringKey.Text.dark)
             )
@@ -289,7 +289,7 @@ fun FontSelector(
             Spacer(modifier = Modifier.height(16.dp))
             
             val fontOptions = listOf(
-                FontOption.SYSTEM to "System",
+                FontOption.SYSTEM to AppStringsHolder.current.t(StringKey.Focus.system),
                 FontOption.GOOGLE_SANS_FLEX to AppStringsHolder.current.t(StringKey.Text.gsFlex),
                 FontOption.NUNITO to "Nunito"
             )

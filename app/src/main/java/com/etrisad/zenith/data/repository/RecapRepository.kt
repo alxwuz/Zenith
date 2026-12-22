@@ -185,8 +185,10 @@ class RecapRepository(
             if (unlocked(stats)) return Ready(stats, 100)
             val unlock = today.withDayOfMonth(RecapFirstDay)
             return RecapAvailability.NotYet(
-                "on ${unlock.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} $RecapFirstDay, " +
+                AppStringsHolder.current.t(
+                    StringKey.Text.onMonthDay, unlock.month.getDisplayName(TextStyle.FULL, Locale.getDefault()), RecapFirstDay,
                     AppStringsHolder.current.t(StringKey.Text.onceYouveTrackedDays, RecapMinDays)
+                )
             )
         }
         val current = RecapRange.monthOf(today)
@@ -196,12 +198,12 @@ class RecapRepository(
         val missingDays = (RecapMinDays - stats.daysActive).coerceAtLeast(0)
         if (missingDays > 0) {
             return RecapAvailability.NotYet(
-                AppStringsHolder.current.t(StringKey.Text.whenYouveTrackedMoreThisMonth, missingDays, if (missingDays == 1) "day" else "days")
+                AppStringsHolder.current.count(missingDays, StringKey.Text.trackedOneMoreDay, StringKey.Text.trackedMoreDays)
             )
         }
         val missingApps = (RecapMinApps - stats.appCount).coerceAtLeast(1)
         return RecapAvailability.NotYet(
-            AppStringsHolder.current.t(StringKey.Text.whenYouveUsedMoreThisMonth, missingApps, if (missingApps == 1) "app" else "apps")
+            AppStringsHolder.current.count(missingApps, StringKey.Text.usedOneMoreApp, StringKey.Text.usedMoreApps)
         )
     }
 

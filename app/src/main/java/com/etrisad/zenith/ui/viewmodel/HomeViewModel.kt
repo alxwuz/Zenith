@@ -115,9 +115,11 @@ data class HomeUiState(
     val bonusUsesLeft: Int = 0
 )
 
-enum class StatsRange(val days: Int, val label: String) {
-    MONTHLY(30, AppStringsHolder.current.t(StringKey.General.monthly)),
-    YEARLY(365, AppStringsHolder.current.t(StringKey.General.yearly))
+enum class StatsRange(val days: Int, private val labelKey: String) {
+    MONTHLY(30, StringKey.General.monthly),
+    YEARLY(365, StringKey.General.yearly);
+
+    val label: String get() = AppStringsHolder.current.t(labelKey)
 }
 
 @OptIn(kotlinx.coroutines.FlowPreview::class, ExperimentalCoroutinesApi::class)

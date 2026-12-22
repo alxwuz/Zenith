@@ -659,7 +659,7 @@ private fun ReportStatsRow(stats: RecapStats?) {
     val items = listOf(
         AppStringsHolder.current.t(StringKey.Text.averageDay) to formatHoursMinutes(stats?.averageActiveDayMs ?: 0L),
         AppStringsHolder.current.t(StringKey.Recap.storyBusiestDay) to formatHoursMinutes(stats?.busiestDayMs ?: 0L),
-        AppStringsHolder.current.t(StringKey.Recap.summaryLongestStreak) to "${stats?.longestStreak ?: 0} days"
+        AppStringsHolder.current.t(StringKey.Recap.summaryLongestStreak) to daysLabel(stats?.longestStreak ?: 0)
     )
     Row(
         modifier = Modifier.fillMaxWidth(),

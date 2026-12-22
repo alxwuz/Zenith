@@ -275,7 +275,7 @@ fun ZenithHeader(
                             val coroutineScope = rememberCoroutineScope()
                             val tooltipState = rememberTooltipState(isPersistent = true)
                             ZenithTooltipBox(
-                                tooltipText = "Beta",
+                                tooltipText = AppStringsHolder.current.t(StringKey.Text.beta),
                                 state = tooltipState,
                                 arrowPosition = TooltipArrowPosition.TopCenter
                             ) {

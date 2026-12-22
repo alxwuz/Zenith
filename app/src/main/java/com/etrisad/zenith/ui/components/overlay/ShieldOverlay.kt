@@ -383,7 +383,7 @@ fun ShieldOverlaySheetContent(
             AppStringsHolder.current.t(StringKey.Text.stayFocusedStayMindful),
             AppStringsHolder.current.t(StringKey.Text.rememberYourHomeworkOrTasks),
             AppStringsHolder.current.t(StringKey.Text.doOneSmallProductiveThingNow),
-            "Do 15 Pushup"
+            AppStringsHolder.current.t(StringKey.Text.do15PushUps)
         )
     }
     val randomMessage = remember(isDelaying) {
@@ -809,7 +809,7 @@ fun LandscapeInterceptLayout(
                             val tier = incentiveTier ?: IncentiveTier.LOCKED
                             val displayText = when {
                                 tier == IncentiveTier.LOCKED -> AppStringsHolder.current.t(StringKey.Text.locked)
-                                tier.bonusUses < Int.MAX_VALUE -> "$bonusUsesLeft left"
+                                tier.bonusUses < Int.MAX_VALUE -> AppStringsHolder.current.t(StringKey.Text.amountLeft, bonusUsesLeft)
                                 else -> AppStringsHolder.current.t(StringKey.Text.unlocked)
                             }
                             val icon = when {

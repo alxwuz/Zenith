@@ -481,7 +481,7 @@ private fun GoalProgressHeaderRow(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = if (progress >= 1f) AppStringsHolder.current.t(StringKey.Text.goalAchieved2) else "${(progress * 100).toInt()}% Done",
+            text = if (progress >= 1f) AppStringsHolder.current.t(StringKey.Text.goalAchieved2) else AppStringsHolder.current.t(StringKey.Text.percentDone, (progress * 100).toInt()),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,

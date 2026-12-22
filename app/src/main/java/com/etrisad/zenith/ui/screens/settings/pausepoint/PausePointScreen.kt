@@ -339,16 +339,16 @@ private fun PausePointToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) 
 }
 
 private fun pausePointSummary(taskType: PausePointTaskType, preferences: UserPreferences): String = when (taskType) {
-    PausePointTaskType.WAITING -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointWaitingVariants.size, if (preferences.pausePointWaitingVariants.size == 1) "" else "s")
-    PausePointTaskType.BREATHING -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointBreathingVariants.size, if (preferences.pausePointBreathingVariants.size == 1) "" else "s")
-    PausePointTaskType.WALK -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointWalkVariants.size, if (preferences.pausePointWalkVariants.size == 1) "" else "s")
-    PausePointTaskType.QR_SCAN -> AppStringsHolder.current.t(StringKey.Text.savedCode, preferences.pausePointQrCodes.count { it.isNotBlank() }, if (preferences.pausePointQrCodes.count { it.isNotBlank() } == 1) "" else "s")
-    PausePointTaskType.NFC_SCAN -> AppStringsHolder.current.t(StringKey.Text.savedTag, preferences.pausePointNfcTagIds.count { com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(it).isNotEmpty() }, if (preferences.pausePointNfcTagIds.count { com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(it).isNotEmpty() } == 1) "" else "s")
-    PausePointTaskType.NUMBER_SLIDE -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointNumberSlideVariants.size, if (preferences.pausePointNumberSlideVariants.size == 1) "" else "s")
-    PausePointTaskType.SWITCH -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointSwitchVariants.size, if (preferences.pausePointSwitchVariants.size == 1) "" else "s")
-    PausePointTaskType.MATH -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointMathVariants.size, if (preferences.pausePointMathVariants.size == 1) "" else "s")
-    PausePointTaskType.COUNTING -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointCountingVariants.size, if (preferences.pausePointCountingVariants.size == 1) "" else "s")
-    PausePointTaskType.TYPING -> "${preferences.pausePointTypingVariants.size} text${if (preferences.pausePointTypingVariants.size == 1) "" else "s"}"
+    PausePointTaskType.WAITING -> AppStringsHolder.current.count(preferences.pausePointWaitingVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.BREATHING -> AppStringsHolder.current.count(preferences.pausePointBreathingVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.WALK -> AppStringsHolder.current.count(preferences.pausePointWalkVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.QR_SCAN -> AppStringsHolder.current.count(preferences.pausePointQrCodes.count { it.isNotBlank() }, StringKey.Text.oneCode, StringKey.Text.manyCodes)
+    PausePointTaskType.NFC_SCAN -> AppStringsHolder.current.count(preferences.pausePointNfcTagIds.count { com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(it).isNotEmpty() }, StringKey.Text.oneTag, StringKey.Text.manyTags)
+    PausePointTaskType.NUMBER_SLIDE -> AppStringsHolder.current.count(preferences.pausePointNumberSlideVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.SWITCH -> AppStringsHolder.current.count(preferences.pausePointSwitchVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.MATH -> AppStringsHolder.current.count(preferences.pausePointMathVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.COUNTING -> AppStringsHolder.current.count(preferences.pausePointCountingVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.TYPING -> AppStringsHolder.current.count(preferences.pausePointTypingVariants.size, StringKey.Text.oneText, StringKey.Text.manyTexts)
     PausePointTaskType.CHOOSE_APP -> AppStringsHolder.current.t(StringKey.Text.usesGoalAppsAutomatically)
 }
 

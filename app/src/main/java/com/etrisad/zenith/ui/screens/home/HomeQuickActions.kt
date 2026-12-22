@@ -108,23 +108,25 @@ import kotlinx.coroutines.launch
 import kotlin.math.pow
 enum class QuickActionType(
     val id: String,
-    val label: String,
+    private val labelKey: String,
     val icon: ImageVector,
     val route: String? = null
 ) {
-    POMODORO("pomodoro", AppStringsHolder.current.t(StringKey.Features.pomodoro), Icons.Outlined.Timer),
-    STATS("stats", AppStringsHolder.current.t(StringKey.Text.stats), Icons.Outlined.Insights),
-    BEDTIME("bedtime", AppStringsHolder.current.t(StringKey.Language.moduleBedtime), Icons.Outlined.Bedtime),
+    POMODORO("pomodoro", StringKey.Features.pomodoro, Icons.Outlined.Timer),
+    STATS("stats", StringKey.Text.stats, Icons.Outlined.Insights),
+    BEDTIME("bedtime", StringKey.Language.moduleBedtime, Icons.Outlined.Bedtime),
     REELS_SHIELD(
-        "reels_shield", AppStringsHolder.current.t(StringKey.Features.reelsShield), Icons.Outlined.SwapVert,
+        "reels_shield", StringKey.Features.reelsShield, Icons.Outlined.SwapVert,
         Screen.ReelsShield.route
     ),
-    FOCUS("focus", AppStringsHolder.current.t(StringKey.Language.moduleFocus), Icons.Outlined.Shield, Screen.Focus.route),
-    SETTINGS("settings", AppStringsHolder.current.t(StringKey.Features.settings), Icons.Outlined.Settings, Screen.Settings.route),
-    EYE_CARE("eye_care", AppStringsHolder.current.t(StringKey.Features.eyeCare), Icons.Outlined.RemoveRedEye, Screen.EyeCare.route),
-    GRACE_PERIOD("grace_period", AppStringsHolder.current.t(StringKey.Features.gracePeriod), Icons.Outlined.FreeBreakfast, Screen.GracePeriod.route),
-    LOCKDOWN("lockdown", AppStringsHolder.current.t(StringKey.Features.lockdown), Icons.Outlined.Lock, Screen.Lockdown.route),
-    PAUSE_POINT("pause_point", AppStringsHolder.current.t(StringKey.Focus.pausePoint), Icons.Outlined.PauseCircle, Screen.PausePoint.route);
+    FOCUS("focus", StringKey.Language.moduleFocus, Icons.Outlined.Shield, Screen.Focus.route),
+    SETTINGS("settings", StringKey.Features.settings, Icons.Outlined.Settings, Screen.Settings.route),
+    EYE_CARE("eye_care", StringKey.Features.eyeCare, Icons.Outlined.RemoveRedEye, Screen.EyeCare.route),
+    GRACE_PERIOD("grace_period", StringKey.Features.gracePeriod, Icons.Outlined.FreeBreakfast, Screen.GracePeriod.route),
+    LOCKDOWN("lockdown", StringKey.Features.lockdown, Icons.Outlined.Lock, Screen.Lockdown.route),
+    PAUSE_POINT("pause_point", StringKey.Focus.pausePoint, Icons.Outlined.PauseCircle, Screen.PausePoint.route);
+
+    val label: String get() = AppStringsHolder.current.t(labelKey)
 
     companion object {
         val ALL: List<QuickActionType> = entries.toList()

@@ -182,7 +182,7 @@ fun GracePeriodScreen(
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                                 Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.GracePeriod.nextChangeAvailable, cooldownText.removeSuffix(" remaining")) + AppStringsHolder.current.t(StringKey.Text.onlyEditingTheseSettingsIsPaused),
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.GracePeriod.nextChangeAvailable, cooldownText) + AppStringsHolder.current.t(StringKey.Text.onlyEditingTheseSettingsIsPaused),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )

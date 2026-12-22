@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
@@ -151,7 +152,7 @@ fun TranslationLanguageListScreen(
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }
                 }.getOrNull()
                 if (text == null) {
-                    Toast.makeText(context, strings.t(StringKey.Language.importFailed, "unreadable file"), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, strings.t(StringKey.Language.importFailed, AppStringsHolder.current.t(StringKey.Text.unreadableFile)), Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 val onImported: (String) -> Unit = { label ->

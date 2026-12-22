@@ -457,7 +457,7 @@ fun AppCategoryPickerSheet(
                 val website = com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(packageName)
                 Text(
                     text = if (website) {
-                        "Website · ${com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(packageName)}"
+                        AppStringsHolder.current.t(StringKey.Text.websiteName, com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(packageName))
                     } else {
                         packageName
                     },

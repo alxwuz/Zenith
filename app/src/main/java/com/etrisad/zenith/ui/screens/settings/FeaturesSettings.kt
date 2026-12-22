@@ -821,12 +821,12 @@ fun MindfulGatewayDefaultsBottomSheet(
     var autoQuitEnabled by remember { mutableStateOf(initialAutoQuitEnabled) }
 
     val refreshOptions = listOf(
-        "Every 30 Minutes" to 30,
-        "Every 1 Hour" to 60,
-        "Every 2 Hours" to 120,
-        "Every 6 Hours" to 360,
-        "Every 12 Hours" to 720,
-        "Every 24 Hours" to 1440
+        AppStringsHolder.current.t(StringKey.Text.everyMinutes, 30) to 30,
+        AppStringsHolder.current.t(StringKey.Text.everyHour) to 60,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 2) to 120,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 6) to 360,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 12) to 720,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 24) to 1440
     )
 
     val currentMaxUses = maxUsesText.toIntOrNull() ?: initialMaxUses

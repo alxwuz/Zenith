@@ -117,11 +117,11 @@ fun GoalSettingsBottomSheet(
     }
 
     val goalReminderOptions = listOf(
-        "Every 1 Hour" to 60,
-        "Every 2 Hours" to 120,
-        "Every 4 Hours" to 240,
-        "Every 8 Hours" to 480,
-        "Once a Day" to 1440
+        AppStringsHolder.current.t(StringKey.Text.everyHour) to 60,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 2) to 120,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 4) to 240,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 8) to 480,
+        AppStringsHolder.current.t(StringKey.Text.onceADay) to 1440
     )
 
     ModalBottomSheet(

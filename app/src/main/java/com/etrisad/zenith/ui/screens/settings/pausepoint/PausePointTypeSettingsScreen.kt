@@ -763,7 +763,7 @@ private fun defaultEditorValue(taskType: PausePointTaskType): Int = when (taskTy
 
 private fun variantSummary(taskType: PausePointTaskType, variant: PausePointVariant): String = when (taskType) {
     PausePointTaskType.WAITING -> AppStringsHolder.current.t(StringKey.Text.waitSec, variant.seconds)
-    PausePointTaskType.BREATHING -> "${variant.rounds} breath${if (variant.rounds == 1) "" else "s"}"
+    PausePointTaskType.BREATHING -> AppStringsHolder.current.count(variant.rounds, StringKey.Text.oneBreath, StringKey.Text.manyBreaths)
     PausePointTaskType.WALK -> AppStringsHolder.current.t(StringKey.Text.walkSteps, variant.steps)
     PausePointTaskType.NUMBER_SLIDE -> AppStringsHolder.current.t(StringKey.Text.xSlidePuzzle, variant.size, variant.size)
     PausePointTaskType.SWITCH ->
@@ -771,7 +771,7 @@ private fun variantSummary(taskType: PausePointTaskType, variant: PausePointVari
         else AppStringsHolder.current.t(StringKey.Text.leverPuzzle, variant.levers)
     PausePointTaskType.MATH -> {
         val op = MathOperator.fromSymbol(variant.mathOperator)
-        "${op.displaySymbol} • Max ${variant.maxOperand}"
+        AppStringsHolder.current.t(StringKey.Text.maxOperandValue, op.displaySymbol, variant.maxOperand)
     }
     PausePointTaskType.COUNTING ->
         if (variant.label.isNotBlank()) "${variant.target} ${variant.label}" else AppStringsHolder.current.t(StringKey.Text.countTo, variant.target)

@@ -74,7 +74,7 @@ object PomodoroNotificationHelper {
         }
 
         val text = when {
-            isPaused -> "${formatClock(remaining)} left • $sessionLabel"
+            isPaused -> AppStringsHolder.current.t(StringKey.Text.amountLeft, formatClock(remaining)) + " • $sessionLabel"
             isBreakActive -> AppStringsHolder.current.t(StringKey.Text.breakEndsAt, sessionLabel, formatEnd(endsAtMillis))
             else -> AppStringsHolder.current.t(StringKey.Text.endsAt, sessionLabel, formatEnd(endsAtMillis))
         }

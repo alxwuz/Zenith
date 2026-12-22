@@ -1,5 +1,6 @@
 package com.etrisad.zenith.data.preferences
 
+import com.etrisad.zenith.i18n.StringKey
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -102,13 +103,14 @@ enum class GSFlexPreset {
     ZENITH, NEO, COMPACT, AIRY, CUSTOM
 }
 
-enum class PerformanceLevel(val labelRes: String, val descriptionRes: String) {
-    MAX_RESPONSIVENESS("Max Responsiveness", "Maximum speed for gaming and time-sensitive moments."),
-    RESPONSIVE("Responsive", "A snappier experience than the default profile."),
-    BALANCED("Balanced", "Tuned for everyday use."),
-    BATTERY_SAVER("Battery Saver", "Gentler on battery with reduced background checks."),
-    MAX_BATTERY("Max Battery", "Maximum battery savings with minimal background activity."),
-    CUSTOM("Custom", "Your personalized configuration.")
+/** [label] and [description] are translation keys. */
+enum class PerformanceLevel(val label: String, val description: String) {
+    MAX_RESPONSIVENESS(StringKey.Text.perfMaxResponsive, StringKey.Text.perfMaxResponsiveDesc),
+    RESPONSIVE(StringKey.Text.perfResponsive, StringKey.Text.perfResponsiveDesc),
+    BALANCED(StringKey.Text.perfBalanced, StringKey.Text.perfBalancedDesc),
+    BATTERY_SAVER(StringKey.Text.perfSaver, StringKey.Text.perfSaverDesc),
+    MAX_BATTERY(StringKey.Text.perfMaxBattery, StringKey.Text.perfMaxBatteryDesc),
+    CUSTOM(StringKey.Text.perfCustom, StringKey.Text.perfCustomDesc)
 }
 
 fun PerformanceLevel.isPreset() = this != PerformanceLevel.CUSTOM

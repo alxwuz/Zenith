@@ -187,12 +187,12 @@ fun AppExclusionsBottomSheet(
                         Tab(
                             selected = mode == AppExclusionMode.PRIVATE,
                             onClick = { mode = AppExclusionMode.PRIVATE },
-                            text = { Text("Private (${privateApps.size})", fontWeight = FontWeight.Bold) }
+                            text = { Text(AppStringsHolder.current.t(StringKey.Text.privateCount, privateApps.size), fontWeight = FontWeight.Bold) }
                         )
                         Tab(
                             selected = mode == AppExclusionMode.USAGE_ONLY,
                             onClick = { mode = AppExclusionMode.USAGE_ONLY },
-                            text = { Text("Hidden (${usageOnlyApps.size})", fontWeight = FontWeight.Bold) }
+                            text = { Text(AppStringsHolder.current.t(StringKey.Text.hiddenCount, usageOnlyApps.size), fontWeight = FontWeight.Bold) }
                         )
                     }
 

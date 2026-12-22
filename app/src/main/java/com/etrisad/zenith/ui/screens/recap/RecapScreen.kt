@@ -239,9 +239,9 @@ fun RecapScreen(
                         .onGloballyPositioned { cardRect = it.boundsInWindow() }
                         .semantics {
                             contentDescription = if (canPlay) {
-                                AppStringsHolder.current.t(StringKey.Text.focusRecapCapsuleForTapTo, range?.label ?: "this period")
+                                AppStringsHolder.current.t(StringKey.Text.focusRecapCapsuleForTapTo, range?.label ?: AppStringsHolder.current.t(StringKey.Text.thisPeriodWord))
                             } else {
-                                AppStringsHolder.current.t(StringKey.Text.focusRecapCapsuleForNotEnough, range?.label ?: "this period")
+                                AppStringsHolder.current.t(StringKey.Text.focusRecapCapsuleForNotEnough, range?.label ?: AppStringsHolder.current.t(StringKey.Text.thisPeriodWord))
                             }
                         }
                         .clickable(enabled = !covering) { openStory() }
@@ -319,7 +319,7 @@ fun RecapScreen(
                                 copyRecap(context, stats)
                             }
                             RecapAction(
-                                label = if (sharingCard) "Rendering..." else AppStringsHolder.current.t(StringKey.Text.shareCard),
+                                label = if (sharingCard) AppStringsHolder.current.t(StringKey.Text.rendering) else AppStringsHolder.current.t(StringKey.Text.shareCard),
                                 icon = Icons.Outlined.Image
                             ) {
                                 if (!sharingCard) {
@@ -482,7 +482,7 @@ private fun summaryPages(stats: RecapStats, progress: Int): List<SummaryPage> {
                     if (stats.peakHour >= 0) formatHoursMinutes(stats.peakHourMs) else AppStringsHolder.current.t(StringKey.Text.noHourlyHistory),
                     icon = Icons.Outlined.AccessTime
                 ),
-                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryLongestStreak), "${stats.longestStreak} days", icon = Icons.Outlined.LocalFireDepartment),
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryLongestStreak), daysLabel(stats.longestStreak), icon = Icons.Outlined.LocalFireDepartment),
                 SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryShieldedTime), formatHoursMinutes(stats.shieldTimeMs), AppStringsHolder.current.t(StringKey.Text.inGoalApps, formatHoursMinutes(stats.goalTimeMs)), icon = Icons.Outlined.Shield)
             )
         )
@@ -628,7 +628,7 @@ private fun PeriodFacts(stats: RecapStats, progress: Int) {
     val days = stats.bucketMs
     Column {
         Text(
-            "${stats.range.label} is $progress% over.",
+            AppStringsHolder.current.t(StringKey.Text.periodOver, stats.range.label, progress),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

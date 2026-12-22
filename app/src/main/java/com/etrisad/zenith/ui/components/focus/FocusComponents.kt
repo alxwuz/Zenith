@@ -771,7 +771,7 @@ fun TimePickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onConfirm) { Text("OK") } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(AppStringsHolder.current.t(StringKey.Text.ok)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.cancel)) } },
         text = { content() }
     )

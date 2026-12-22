@@ -26,7 +26,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import com.etrisad.zenith.data.local.entity.FocusType
@@ -206,7 +207,7 @@ fun FocusScreen(
                 expanded = isFabMenuExpanded,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .navigationBarsPadding().padding(bottom = if (LocalConfiguration.current.screenWidthDp < 600) 0.dp else 8.dp), // level with the tab bar
+                    .navigationBarsPadding().padding(bottom = if (with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < 600.dp) 78.dp else 8.dp), // just above the tab bar
                 button = {
                     ToggleFloatingActionButton(
                         checked = isFabMenuExpanded,
@@ -449,7 +450,7 @@ fun FocusScreenContent(
     LazyColumn(
         state = listState,
         modifier = Modifier.scrollIndicator(listState).fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 130.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 190.dp)
     ) {
             item(key = "sky") {
                 SkyHero(hourOf(nowMillis), innerPadding.calculateTopPadding(), listState::skyScroll, SkySize.SHORT) {

@@ -566,6 +566,7 @@ fun PortraitInterceptLayout(
 
                 Text(
                     text = if (shield != null && shield.timeLimitMinutes >= 0) AppStringsHolder.current.t(StringKey.Text.zenithShieldIsActiveForThis) else AppStringsHolder.current.t(StringKey.Text.mindfulGatewayIsGuardingYourFocus),
+                    textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

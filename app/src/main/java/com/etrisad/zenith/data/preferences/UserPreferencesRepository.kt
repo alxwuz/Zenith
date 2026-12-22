@@ -1443,13 +1443,13 @@ object HomeQuickActionsDefaults {
     const val MIN = 1
     const val MAX = 4
 
-    val DEFAULT_ORDER: List<String> = listOf("pomodoro", "stats", "bedtime", "grace_period") // Focus has its own tab
+    val DEFAULT_ORDER: List<String> = listOf("pomodoro", "stats", "bedtime", "lockdown") // Focus has its own tab
 
     val ALL_IDS: List<String> = DEFAULT_ORDER + listOf(
         "focus",
         "reels_shield",
         "settings",
-        "lockdown"
+        "grace_period"
     )
 }
 

@@ -14,7 +14,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -202,11 +203,11 @@ fun SkyHero(
     sidePadding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val screen = LocalConfiguration.current
-    val tall = minOf(screen.screenWidthDp * 1.10f, screen.screenHeightDp * 0.54f).dp.coerceAtLeast(topPadding + 210.dp)
+    val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.toSize().toDpSize() }
+    val tall = minOf(screen.width * 1.10f, screen.height * 0.54f).coerceAtLeast(topPadding + 210.dp)
     val height = when (size) {
         SkySize.TALL -> tall
-        SkySize.SHORT -> topPadding + 176.dp
+        SkySize.SHORT -> topPadding + 216.dp
         SkySize.STRIP -> topPadding + 92.dp
     }
     val bar = LocalSkyBar.current

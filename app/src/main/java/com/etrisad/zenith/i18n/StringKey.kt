@@ -406,7 +406,6 @@ object StringKey {
     }
 
     object Privacy {
-        const val title = "privacy.title"
         const val recordedWebsites = "privacy.recorded_websites"
         const val recordedWebsitesDesc = "privacy.recorded_websites_desc"
         const val guarantees = "privacy.guarantees"
@@ -526,7 +525,6 @@ object StringKey {
         const val shieldApps = "home.shield_apps"
         const val percent = "home.percent"
         const val appsWebsitesToday = "home.apps_websites_today"
-        const val efficiencyPercent = "home.efficiency_percent"
         const val domainsVisited = "home.domains_visited"
         const val appsMinimalUsage = "home.apps_minimal_usage"
         const val aboutYou = "home.about_you"
@@ -534,15 +532,11 @@ object StringKey {
         const val appUsage = "home.app_usage"
         const val appsUsedAt = "home.apps_used_at"
         const val dailyChronotype = "home.daily_chronotype"
-        const val focusEfficiency = "home.focus_efficiency"
-        const val goalConsistency = "home.goal_consistency"
-        const val goalUsage = "home.goal_usage"
         const val noCategoryUsage = "home.no_category_usage"
         const val otherAnalytics = "home.other_analytics"
         const val otherWebsites = "home.other_websites"
         const val peakActivityHour = "home.peak_activity_hour"
         const val recent = "home.recent"
-        const val shieldUsage = "home.shield_usage"
         const val topActivities = "home.top_activities"
         const val topCategory = "home.top_category"
         const val totalUnlocks = "home.total_unlocks"
@@ -878,7 +872,6 @@ object StringKey {
     object ReelsShield {
         const val appsToday = "reelsshield.apps_today"
         const val lifetime = "reelsshield.lifetime"
-        const val reelsLeft = "reelsshield.reels_left"
         const val usedToday = "reelsshield.used_today"
         const val reelsShield = "reelsshield.reels_shield"
         const val limitedAccessibilityWarning = "reelsshield.limited_accessibility_warning"
@@ -1098,8 +1091,6 @@ object StringKey {
         const val searchAppsAndWebsites = "general.ui_search_apps_and_websites"
         const val saveLocation = "general.ui_save_location"
         const val timeDistribution = "general.ui_time_distribution"
-        const val last14Days = "general.ui_last14_days"
-        const val targetMet = "general.ui_target_met"
         const val yesterday = "general.ui_yesterday"
         const val trend = "general.ui_trend"
         const val pauseShieldGoal = "general.ui_pause_shield_goal"
@@ -1114,7 +1105,6 @@ object StringKey {
         const val gracePeriodSettingsCanOnly = "general.ui_grace_period_settings_can_only"
         const val applyNow = "general.ui_apply_now"
         const val noPresetsSavedYet = "general.ui_no_presets_saved_yet"
-        const val allAppsWillBeBlocked = "general.ui_all_apps_will_be_blocked"
     }
 
     /** Texts that used to be fixed in English. */
@@ -1325,8 +1315,6 @@ object StringKey {
         const val equalTo7dAvg = "text.equal_to7d_avg"
         const val showLess = "text.show_less"
         const val showMore = "text.show_more"
-        const val productiveDay = "text.productive_day"
-        const val distractionHeavy = "text.distraction_heavy"
         const val yourProductivityPeaksInTheMorning = "text.your_productivity_peaks_in_the_morning"
         const val youAreMostActiveDuringCore = "text.you_are_most_active_during_core"
         const val yourEnergyIncreasesAsTheDay = "text.your_energy_increases_as_the_day"
@@ -1395,7 +1383,6 @@ object StringKey {
         const val reelsLeft = "text.reels_left"
         const val activeApp = "text.active_app"
         const val activeApps = "text.active_apps"
-        const val remainingLimit = "text.remaining_limit"
         const val limitOnly = "text.limit_only"
         const val text1ReelToday = "text.text1_reel_today"
         const val reelsToday = "text.reels_today"

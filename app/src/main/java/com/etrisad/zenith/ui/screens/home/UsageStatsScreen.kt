@@ -1734,6 +1734,7 @@ fun ZenithDashboard(
                 Text("${(millis / rawTotal * 100).roundToInt()}%", style = MaterialTheme.typography.headlineMedium)
                 Text(
                     AppStringsHolder.current.t(when (kind) { "SHIELD" -> StringKey.Home.shieldApps; "GOAL" -> StringKey.Home.goalApps; else -> StringKey.Home.otherApps }),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(84.dp),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

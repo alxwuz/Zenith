@@ -468,26 +468,16 @@ fun ActiveShieldCard(
                     }
                 }
 
-                if (!isHomeScreen) {
+                if (isSelectionMode) {
                     Spacer(modifier = Modifier.width(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (!isSelectionMode) {
-                            if (onEdit != null) {
-                                IconButton(onClick = onEdit) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.edit), tint = if (isSelected) contentColor else MaterialTheme.colorScheme.primary)
-                                }
-                            }
-                        } else {
-                            Checkbox(
-                                checked = isSelected,
-                                onCheckedChange = { onToggleSelection?.invoke() },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = MaterialTheme.colorScheme.primary,
-                                    uncheckedColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
-                        }
-                    }
+                    Checkbox(
+                        checked = isSelected,
+                        onCheckedChange = { onToggleSelection?.invoke() },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = MaterialTheme.colorScheme.primary,
+                            uncheckedColor = MaterialTheme.colorScheme.outline
+                        )
+                    )
                 }
             }
 

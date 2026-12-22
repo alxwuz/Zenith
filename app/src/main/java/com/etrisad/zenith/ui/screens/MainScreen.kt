@@ -138,7 +138,8 @@ fun MainScreen(
     initialPackageName: String? = null,
     onInitialPackageHandled: () -> Unit = {},
     initialRecap: Boolean = false,
-    onInitialRecapHandled: () -> Unit = {}
+    onInitialRecapHandled: () -> Unit = {},
+    navController: androidx.navigation.NavHostController = rememberNavController(),
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val bedtimeViewModel: BedtimeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
@@ -153,7 +154,6 @@ fun MainScreen(
     val profileViewModel: ProfileViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         factory = ProfileViewModelFactory(context, shieldRepository, userPreferencesRepository)
     )
-    val navController = rememberNavController()
     LaunchedEffect(Unit) {
         userPreferencesRepository.userPreferencesFlow
             .map { it.globalCurrentStreak to it.globalBestStreak }

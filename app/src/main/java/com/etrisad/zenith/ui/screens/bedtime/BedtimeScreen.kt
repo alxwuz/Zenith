@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
@@ -604,7 +606,7 @@ fun BedtimeScreen(
                         enabled = preferences.bedtimeDndEnabled,
                         onToggle = {
                             if (it && !hasNotificationPolicyAccess(bedtimeContext)) {
-                                Toast.makeText(bedtimeContext, "Allow Do Not Disturb access in settings", Toast.LENGTH_LONG).show()
+                                Toast.makeText(bedtimeContext, AppStringsHolder.current.t(StringKey.Text.allowDoNotDisturbAccessIn), Toast.LENGTH_LONG).show()
                                 bedtimeContext.startActivity(
                                     Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -721,7 +723,7 @@ fun BedtimeStatusProgress(
             val minutes = remaining.toMinutes() % 60
             
             Triple(
-                "Bedtime ends in",
+                AppStringsHolder.current.t(StringKey.Text.bedtimeEndsIn),
                 if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
                 (elapsed.toMinutes().toFloat() / totalDuration.toMinutes().toFloat()).coerceIn(0f, 1f)
             )
@@ -736,7 +738,7 @@ fun BedtimeStatusProgress(
             val minutes = timeToStart.toMinutes() % 60
             
             Triple(
-                "Starts in",
+                AppStringsHolder.current.t(StringKey.Text.startsIn),
                 if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
                 1f - (timeToStart.toMinutes().toFloat() / (24 * 60).toFloat()).coerceIn(0f, 1f)
             )
@@ -996,7 +998,7 @@ fun BedtimeEfficiencyCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (isGoalMet) "Great job! Very low usage." else "High usage during bedtime.",
+                        text = if (isGoalMet) AppStringsHolder.current.t(StringKey.Text.greatJobVeryLowUsage) else AppStringsHolder.current.t(StringKey.Text.highUsageDuringBedtime),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1084,7 +1086,7 @@ fun BedtimeEfficiencyCard(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = if (isExceeded) "Exceeded" else "Left",
+                        text = if (isExceeded) AppStringsHolder.current.t(StringKey.Text.exceeded) else AppStringsHolder.current.t(StringKey.General.left),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1146,7 +1148,7 @@ fun BedtimeToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (enabled) "Active based on schedule" else "Currently disabled",
+                    text = if (enabled) AppStringsHolder.current.t(StringKey.Text.activeBasedOnSchedule) else AppStringsHolder.current.t(StringKey.Text.currentlyDisabled),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1479,10 +1481,10 @@ fun UsageItem(
                         else -> MaterialTheme.colorScheme.secondary
                     }
                     val badgeText = when (type) {
-                        "GOAL" -> "Goal"
-                        "SHIELD" -> "Shield"
-                        "ALLOWED" -> "Allowed"
-                        else -> "Other"
+                        "GOAL" -> AppStringsHolder.current.t(StringKey.General.goal)
+                        "SHIELD" -> AppStringsHolder.current.t(StringKey.General.shield)
+                        "ALLOWED" -> AppStringsHolder.current.t(StringKey.Text.allowed)
+                        else -> AppStringsHolder.current.t(StringKey.General.other)
                     }
                     Surface(
                         color = badgeColor.copy(alpha = 0.1f),

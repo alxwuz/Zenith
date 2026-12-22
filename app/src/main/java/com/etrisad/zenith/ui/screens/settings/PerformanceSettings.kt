@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
@@ -510,8 +512,8 @@ fun PerformanceTuningPanel(
     PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.instantDetection))
     TuningPermissionItemRow(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.accessibilityService),
-        description = if (hasAccessibility) "Service is active and detecting launches instantly" 
-                      else "Detect app launches instantly for peak performance",
+        description = if (hasAccessibility) AppStringsHolder.current.t(StringKey.Text.serviceIsActiveAndDetectingLaunches) 
+                      else AppStringsHolder.current.t(StringKey.Text.detectAppLaunchesInstantlyForPeak),
         isGranted = hasAccessibility,
         onClick = {
             showBankingWarning = true
@@ -602,15 +604,15 @@ fun PerformanceTuningPanel(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (tuningExpanded) "Drag any slider then tap Apply to save"
-                    else "Tap to expand custom tuning",
+                    text = if (tuningExpanded) AppStringsHolder.current.t(StringKey.Text.dragAnySliderThenTapApply)
+                    else AppStringsHolder.current.t(StringKey.Text.tapToExpandCustomTuning),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Icon(
                 Icons.Outlined.ExpandMore,
-                contentDescription = if (tuningExpanded) "Collapse" else "Expand",
+                contentDescription = if (tuningExpanded) AppStringsHolder.current.t(StringKey.Text.collapse) else AppStringsHolder.current.t(StringKey.Developer.expand),
                 modifier = Modifier.rotate(tuningChevronRotation),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -631,12 +633,12 @@ fun PerformanceTuningPanel(
             border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Check Interval", Icons.Outlined.Timer)
+                    GroupHeader(AppStringsHolder.current.t(StringKey.Text.checkInterval), Icons.Outlined.Timer)
                     Spacer(modifier = Modifier.height(8.dp))
-                    SliderItem("Overlay Active", "How often to check when overlay is visible",
+                    SliderItem(AppStringsHolder.current.t(StringKey.Text.overlayActive), AppStringsHolder.current.t(StringKey.Text.howOftenToCheckWhenOverlay),
                         a11yActive / 1000f, 30f..600f, "s", Icons.Outlined.Visibility,
                         onChange = { a11yActive = (it * 1000).toLong(); autoSwitch() })
-                    SliderItem("Overlay Hidden", "How often to check when overlay is hidden",
+                    SliderItem(AppStringsHolder.current.t(StringKey.Text.overlayHidden), AppStringsHolder.current.t(StringKey.Text.howOftenToCheckWhenOverlay2),
                         a11yInactive / 1000f, 1f..10f, "s", Icons.Outlined.VisibilityOff, 9,
                         onChange = { a11yInactive = (it * 1000).toLong(); autoSwitch() })
                 }
@@ -650,12 +652,12 @@ fun PerformanceTuningPanel(
             border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Power Saving", Icons.Outlined.BatteryChargingFull)
+                    GroupHeader(AppStringsHolder.current.t(StringKey.Text.powerSaving), Icons.Outlined.BatteryChargingFull)
                     Spacer(modifier = Modifier.height(8.dp))
-                    SliderItem("Screen Off", "How often to check when screen is off",
+                    SliderItem(AppStringsHolder.current.t(StringKey.Text.screenOff), AppStringsHolder.current.t(StringKey.Text.howOftenToCheckWhenScreen),
                         screenOff / 60000f, 1f..30f, "min", Icons.Outlined.ScreenLockPortrait, 29,
                         onChange = { screenOff = (it * 60000).toLong(); autoSwitch() })
-                    SliderItem("Battery Saver", "How often to check during power saving",
+                    SliderItem(AppStringsHolder.current.t(StringKey.Text.batterySaver), AppStringsHolder.current.t(StringKey.Text.howOftenToCheckDuringPower),
                         powerSave / 60000f, 1f..30f, "min", Icons.Outlined.BatteryStd, 29,
                         onChange = { powerSave = (it * 60000).toLong(); autoSwitch() })
                 }
@@ -669,12 +671,12 @@ fun PerformanceTuningPanel(
             border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Data Refresh", Icons.Outlined.Storage)
+                    GroupHeader(AppStringsHolder.current.t(StringKey.Text.dataRefresh), Icons.Outlined.Storage)
                     Spacer(modifier = Modifier.height(8.dp))
-                    SliderItem("Usage Stats", "Refresh app usage from system",
+                    SliderItem(AppStringsHolder.current.t(StringKey.Permission.usageStats), AppStringsHolder.current.t(StringKey.Text.refreshAppUsageFromSystem),
                         usageCache / 60000f, 0.17f..60f, "min", Icons.Outlined.Refresh,
                         onChange = { usageCache = (it * 60000).toLong(); autoSwitch() })
-                    SliderItem("App List", "Refresh list of installed apps",
+                    SliderItem(AppStringsHolder.current.t(StringKey.Text.appList), AppStringsHolder.current.t(StringKey.Text.refreshListOfInstalledApps),
                         launcherCache / 60000f, 5f..240f, "min", Icons.Outlined.Apps,
                         onChange = { launcherCache = (it * 60000).toLong(); autoSwitch() })
                 }
@@ -688,12 +690,12 @@ fun PerformanceTuningPanel(
             border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Storage", Icons.Outlined.Save)
+                    GroupHeader(AppStringsHolder.current.t(StringKey.Text.storage), Icons.Outlined.Save)
                     Spacer(modifier = Modifier.height(8.dp))
-                    SliderItem("Save Data", "Write usage data to storage",
+                    SliderItem(AppStringsHolder.current.t(StringKey.Text.saveData), AppStringsHolder.current.t(StringKey.Text.writeUsageDataToStorage),
                         dbWrite / 60000f, 1f..30f, "min", Icons.Outlined.Storage, 29,
                         onChange = { dbWrite = (it * 60000).toLong(); autoSwitch() })
-                    SliderItem("Save Data (Near)", "More frequent saves near daily limit",
+                    SliderItem(AppStringsHolder.current.t(StringKey.Text.saveDataNear), AppStringsHolder.current.t(StringKey.Text.moreFrequentSavesNearDailyLimit),
                         dbWriteNear / 60000f, 0.5f..10f, "min", Icons.Outlined.TimerOff,
                         onChange = { dbWriteNear = (it * 60000).toLong(); autoSwitch() })
                 }
@@ -740,7 +742,7 @@ fun PerformanceTuningPanel(
             }
             Icon(
                 Icons.Outlined.ExpandMore,
-                contentDescription = if (delayExpanded) "Collapse" else "Expand",
+                contentDescription = if (delayExpanded) AppStringsHolder.current.t(StringKey.Text.collapse) else AppStringsHolder.current.t(StringKey.Developer.expand),
                 modifier = Modifier.rotate(delayChevronRotation),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -808,7 +810,7 @@ fun PerformanceTuningPanel(
             border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Default", Icons.Outlined.TouchApp)
+                    GroupHeader(AppStringsHolder.current.t(StringKey.Focus.default), Icons.Outlined.TouchApp)
                     Spacer(modifier = Modifier.height(8.dp))
                     DelaySliderItem(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.defaultInterval), description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.usedWhenNothingActive), icon = Icons.Outlined.TouchApp, value = delayDefault, onValueChange = { v -> delayDefault = v; autoSwitch() }, onReset = { delayDefault = 1200L; autoSwitch() }, range = 100f..10000f)
                     Row(
@@ -999,8 +1001,8 @@ private fun BatteryWarningBottomSheet(
 
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Performance.thisPresetReduces) +
-                        "Consider enabling Accessibility Service for instant app detection " +
-                        "without polling.",
+                        AppStringsHolder.current.t(StringKey.Text.considerEnablingAccessibilityServiceForInstant) +
+                        AppStringsHolder.current.t(StringKey.Text.withoutPolling),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -1227,7 +1229,7 @@ private fun TuningPermissionItemRow(
             if (isGranted) {
                 Icon(
                     Icons.Outlined.CheckCircle,
-                    "Granted",
+                    AppStringsHolder.current.t(StringKey.Permission.granted),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
                 )

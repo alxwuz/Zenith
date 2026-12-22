@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -267,7 +269,7 @@ fun ReelsShieldAppsCard(
                         color = MaterialTheme.colorScheme.surfaceContainerHighest
                     ) {
                         Text(
-                            text = if (customCaps == 0) "Limit only" else "$customCaps custom",
+                            text = if (customCaps == 0) AppStringsHolder.current.t(StringKey.Text.limitOnly) else "$customCaps custom",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -311,7 +313,7 @@ fun ReelsShieldAppsCard(
                     },
                     supportingContent = {
                         Text(
-                            text = if (used == 1) "1 reel today" else "$used reels today",
+                            text = if (used == 1) AppStringsHolder.current.t(StringKey.Text.text1ReelToday) else AppStringsHolder.current.t(StringKey.Text.reelsToday, used),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (used >= cap) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurfaceVariant
@@ -333,7 +335,7 @@ fun ReelsShieldAppsCard(
                                     else MaterialTheme.colorScheme.surfaceContainerHighest
                                 ) {
                                     Text(
-                                        text = if (capped) "$cap / day" else "Limit only",
+                                        text = if (capped) "$cap / day" else AppStringsHolder.current.t(StringKey.Text.limitOnly),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = if (capped) MaterialTheme.colorScheme.onPrimaryContainer
@@ -482,7 +484,7 @@ fun ReelsShieldAppLimitSheet(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = if (usedToday == 1) "1 reel today" else "$usedToday reels today",
+                    text = if (usedToday == 1) AppStringsHolder.current.t(StringKey.Text.text1ReelToday) else AppStringsHolder.current.t(StringKey.Text.reelsToday, usedToday),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Medium
@@ -718,7 +720,7 @@ fun ReelsShieldHistoryDetailHeader(
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
     val dateLabel = remember(detail.date, detail.isToday) {
-        if (detail.isToday) "Today"
+        if (detail.isToday) AppStringsHolder.current.t(StringKey.Overlay.today)
         else SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(detail.date))
     }
 
@@ -772,9 +774,9 @@ fun ReelsShieldHistoryEmptyDetail(
     ) {
         Text(
             text = if (detail.dayCount > 0) {
-                "Per-app detail wasn't recorded for this day."
+                AppStringsHolder.current.t(StringKey.Text.perAppDetailWasntRecordedFor)
             } else {
-                "No reels on this day."
+                AppStringsHolder.current.t(StringKey.Text.noReelsOnThisDay)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -107,14 +109,14 @@ fun BankingWarningBottomSheet(
 
             Text(
                 text = buildAnnotatedString {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Zenith is safe. ") }
-                    append("All data is ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("processed entirely on your device") }
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.zenithIsSafe)) }
+                    append(AppStringsHolder.current.t(StringKey.Text.allDataIs))
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.processedEntirelyOnYourDevice)) }
                     append(" and ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("never leaves it") }
-                    append(". The accessibility service is ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("only used to detect which app is currently open") }
-                    append(" nothing else.")
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.neverLeavesIt)) }
+                    append(AppStringsHolder.current.t(StringKey.Text.theAccessibilityServiceIs))
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.onlyUsedToDetectWhichApp)) }
+                    append(AppStringsHolder.current.t(StringKey.Text.nothingElse))
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
@@ -166,8 +168,8 @@ fun BankingWarningBottomSheet(
                         )
                         Text(
                             text = buildAnnotatedString {
-                                append("After enabling Zenith, ")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("disable it before opening any mobile banking app") }
+                                append(AppStringsHolder.current.t(StringKey.Text.afterEnablingZenith))
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.disableItBeforeOpeningAnyMobile)) }
                                 append(".")
                             },
                             style = MaterialTheme.typography.bodyMedium,
@@ -187,11 +189,11 @@ fun BankingWarningBottomSheet(
                         )
                         Text(
                             text = buildAnnotatedString {
-                                append("If a banking app ")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("blocks your access") }
-                                append(" or shows a security warning, go to ")
+                                append(AppStringsHolder.current.t(StringKey.Text.ifABankingApp))
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.blocksYourAccess)) }
+                                append(AppStringsHolder.current.t(StringKey.Text.orShowsASecurityWarningGo))
                                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Settings > Accessibility > Zenith") }
-                                append(" and turn it off.")
+                                append(AppStringsHolder.current.t(StringKey.Text.andTurnItOff))
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -210,9 +212,9 @@ fun BankingWarningBottomSheet(
                         )
                         Text(
                             text = buildAnnotatedString {
-                                append("You can safely ")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("re-enable Zenith afterwards") }
-                                append(" no data was collected or shared during the time it was off.")
+                                append(AppStringsHolder.current.t(StringKey.Text.youCanSafely))
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.reEnableZenithAfterwards)) }
+                                append(AppStringsHolder.current.t(StringKey.Text.noDataWasCollectedOrShared))
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -231,11 +233,11 @@ fun BankingWarningBottomSheet(
                         )
                         Text(
                             text = buildAnnotatedString {
-                                append("You can also add sensitive apps to ")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Settings > Privacy & Data > Private & Hidden Apps > Private") }
-                                append(" so Zenith will completely ignore them. You can also enable ")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Limited Mode") }
-                                append(" under Privacy & Data to reduce accessibility access to app-switch events only.")
+                                append(AppStringsHolder.current.t(StringKey.Text.youCanAlsoAddSensitiveApps))
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.settingsPrivacyDataPrivateHiddenApps)) }
+                                append(AppStringsHolder.current.t(StringKey.Text.soZenithWillCompletelyIgnoreThem))
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.limitedMode)) }
+                                append(AppStringsHolder.current.t(StringKey.Text.underPrivacyDataToReduceAccessibility))
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -253,8 +255,8 @@ fun BankingWarningBottomSheet(
 
                     Text(
                         text = buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Why does this happen?") }
-                            append(" Some banking apps detect third-party accessibility services as a security measure. This is unrelated to Zenith. The same block happens with any accessibility service.")
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.whyDoesThisHappen)) }
+                            append(AppStringsHolder.current.t(StringKey.Text.someBankingAppsDetectThirdParty))
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
@@ -272,7 +274,7 @@ fun BankingWarningBottomSheet(
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             text = buildAnnotatedString {
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Banking apps detected on your device:") }
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.bankingAppsDetectedOnYourDevice)) }
                             },
                             style = MaterialTheme.typography.labelLarge
                         )
@@ -367,7 +369,7 @@ fun BankingWarningBottomSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = buildAnnotatedString {
-                            append("I have read and understand the above. I accept the risks of using Zenith alongside my banking apps.")
+                            append(AppStringsHolder.current.t(StringKey.Text.iHaveReadAndUnderstandThe))
                             append(" ")
                             withStyle(
                                 SpanStyle(

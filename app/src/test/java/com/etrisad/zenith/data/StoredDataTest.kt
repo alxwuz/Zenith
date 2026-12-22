@@ -6,19 +6,24 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.net.Uri
+import android.os.Looper
 import android.os.PowerManager
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import androidx.work.WorkManager
-import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.work.workDataOf
 import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
 import com.etrisad.zenith.data.local.entity.FocusType
+import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.local.entity.LimitPeriod
+import com.etrisad.zenith.data.local.entity.ScheduleEntity
+import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.local.entity.WebsiteUsageEntity
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.preferences.dataStore
 import com.etrisad.zenith.data.preferences.runtimeDataStore
@@ -26,16 +31,32 @@ import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.service.DailyUsageWorker
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.service.UsageTotals
+import com.etrisad.zenith.ui.screens.profile.ProfileViewModel
+import com.etrisad.zenith.ui.viewmodel.UsageHistoryManager
+import com.etrisad.zenith.ui.viewmodel.trySave
 import com.etrisad.zenith.util.BackupUtils
 import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.LauncherAppsRegistry
 import com.etrisad.zenith.util.ScreenUsageHelper
 import com.etrisad.zenith.worker.NotificationInsightsWorker
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -43,11 +64,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.io.File
-import java.time.LocalDate
-import java.time.LocalTime
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
@@ -143,6 +160,95 @@ class StoredDataTest {
             "New best streak: 7 days! Keep the momentum going!",
             shown.allNotifications.single().extras.getString(Notification.EXTRA_TEXT)
         )
+    }
+
+    /** Starts the app day an hour from now, so "today" is still yesterday's date (except in the last hour of the day). */
+    private suspend fun startDayInAnHour(): LocalDate {
+        val hour = (LocalTime.now().hour + 1) % 24
+        prefs.setDayStartTime(hour, 0)
+        SharedMonitoringState.cachedDayStartHour = hour
+        return if (hour == 0) LocalDate.now() else LocalDate.now().minusDays(1)
+    }
+
+    private fun daily(date: LocalDate, pkg: String, minutes: Long) =
+        DailyUsageEntity(date = date.toString(), packageName = pkg, usageTimeMillis = minutes * minute)
+
+    @Test
+    fun trendComparesWithYesterdayUpToTheSameTime() = runBlocking {
+        val day = LocalDate.of(2026, 12, 4)
+        fun at(hour: Int, min: Int) = day.atTime(hour, min).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        assertNull(repository.getUsageBetweenTimes("TOTAL", at(0, 0), at(9, 30)))
+        repository.insertHourlyUsage(listOf(8 to 20L, 9 to 40L, 20 to 60L).map { (hour, min) ->
+            HourlyUsageEntity(date = day.toString(), hour = hour, packageName = "TOTAL", usageTimeMillis = min * minute)
+        })
+        // All of 08:00-09:00 and half of the next hour; the evening does not count yet.
+        assertEquals(40 * minute, repository.getUsageBetweenTimes("TOTAL", at(0, 0), at(9, 30)))
+        assertEquals(-25f, DateTimeUtils.percentChange(30 * minute, 40 * minute))
+        assertEquals(100f, DateTimeUtils.percentChange(minute, 0L))
+    }
+
+    @Test
+    fun beforeTheDayStartTheRunningDayIsStillYesterday() = runBlocking {
+        val today = startDayInAnHour()
+        db.dailyUsageDao().insertAll(listOf(daily(today, "TOTAL", 50), daily(today.minusDays(1), "TOTAL", 70)))
+        val scope = CoroutineScope(Dispatchers.Default)
+        try {
+            val history = UsageHistoryManager(context, repository, prefs, scope).fullUsageHistory.first { it.isNotEmpty() }
+            assertEquals(listOf(today.toString() to true, today.minusDays(1).toString() to false), history.take(2).map { it.date to it.isLive })
+            assertEquals(today.toString(), SharedMonitoringState.appDay())
+        } finally {
+            scope.cancel()
+            SharedMonitoringState.cachedDayStartHour = 0
+        }
+    }
+
+    @Test
+    fun theDailyRecapArrivesWithTheScreenOff() = runBlocking {
+        val today = startDayInAnHour()
+        SharedMonitoringState.cachedDayStartHour = 0
+        db.dailyUsageDao().insertAll(listOf(daily(today, "TOTAL", 50)))
+        shadowOf(context.getSystemService(PowerManager::class.java)).turnScreenOn(false)
+        TestListenableWorkerBuilder<NotificationInsightsWorker>(context)
+            .setInputData(workDataOf(NotificationInsightsWorker.KEY_INSIGHT_TYPE to NotificationInsightsWorker.TYPE_DAILY_RECAP))
+            .build().doWork()
+        val shown = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.single()
+        assertTrue(shown.extras.getString(Notification.EXTRA_TEXT)!!.startsWith("Total screen time: 50m"))
+    }
+
+    @Test
+    fun aScheduleThatCannotBeSavedDoesNotCrash() = runBlocking {
+        db.openHelper.writableDatabase.execSQL("DROP TABLE schedules")
+        val saved = async(Dispatchers.Default) {
+            trySave(context) { repository.insertSchedule(ScheduleEntity(name = "Work", packageNames = listOf("app.a"), startTime = "09:00", endTime = "10:00", mode = ScheduleMode.BLOCK)) }
+        }
+        while (!saved.isCompleted) { shadowOf(Looper.getMainLooper()).idle(); delay(10) }
+        assertFalse(saved.await())
+        assertEquals("Could not save your change", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun lifetimeTotalsKeepGrowingDuringTheDay() = runBlocking {
+        val today = LocalDate.now()
+        db.dailyUsageDao().insertAll(listOf(daily(today.minusDays(1), "app.a", 60), daily(today, "app.a", 10)))
+        val profile = ProfileViewModel(context, repository, prefs)
+        assertEquals(70 * minute, profile.uiState.first { !it.isLoading && it.lifetimeTotal > 0 }.lifetimeTotal)
+        db.dailyUsageDao().insertAll(listOf(daily(today, "app.a", 25)))
+        profile.refresh()
+        assertEquals(85 * minute, withTimeout(10_000) { profile.uiState.first { it.lifetimeTotal != 70 * minute } }.lifetimeTotal)
+    }
+
+    @Test
+    fun websiteStreaksCountTheirOwnUsage() = runBlocking {
+        val today = LocalDate.now()
+        val site = "zenith-web:example.com"
+        (0L..5L).forEach {
+            val minutes = if (it == 4L) 90L else 10L // over the 60 minute limit four days ago
+            repository.insertWebsiteUsage(WebsiteUsageEntity(date = today.minusDays(it).toString(), domain = "example.com", usageTimeMillis = minutes * minute, lastUpdated = 0L))
+        }
+        db.shieldDao().insertShield(shield(site).copy(isWebsite = true, url = "example.com", timeAdded = System.currentTimeMillis() - 5 * 24 * 60 * minute))
+        repository.allShields.first { it.isNotEmpty() }
+        prefs.refreshWebStreaks(repository)
+        assertEquals(4, db.shieldDao().getShieldByPackageName(site)!!.currentStreak)
     }
 
     @Test

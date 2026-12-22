@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -127,7 +129,7 @@ fun RestoreConfirmationBottomSheet(
                         BackupDetailItem(
                             icon = Icons.Outlined.Storage,
                             label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.database),
-                            status = if (metadata.hasDatabase) "Available" else "Not found",
+                            status = if (metadata.hasDatabase) AppStringsHolder.current.t(StringKey.Text.available) else AppStringsHolder.current.t(StringKey.Text.notFound),
                             isAvailable = metadata.hasDatabase
                         )
                         
@@ -136,7 +138,7 @@ fun RestoreConfirmationBottomSheet(
                         BackupDetailItem(
                             icon = Icons.Outlined.Settings,
                             label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.userPreferences),
-                            status = if (metadata.hasPreferences) "Available" else "Not found",
+                            status = if (metadata.hasPreferences) AppStringsHolder.current.t(StringKey.Text.available) else AppStringsHolder.current.t(StringKey.Text.notFound),
                             isAvailable = metadata.hasPreferences
                         )
 
@@ -430,7 +432,7 @@ private fun HourlyDetail(preferences: UserPreferences, metadata: BackupUtils.Bac
 
         Column {
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.usageOnMetadataLatestusagedate, metadata.latestUsageDate ?: "Latest Day"),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.usageOnMetadataLatestusagedate, metadata.latestUsageDate ?: AppStringsHolder.current.t(StringKey.Text.latestDay)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
@@ -488,7 +490,7 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
         
         Column {
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.breakdownOnMetadataLatestusagedate, metadata.latestUsageDate ?: "Latest Day"),
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.breakdownOnMetadataLatestusagedate, metadata.latestUsageDate ?: AppStringsHolder.current.t(StringKey.Text.latestDay)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,

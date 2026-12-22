@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -54,7 +56,7 @@ fun ZenithHeader(
     currentRoute: String?,
     scrollBehavior: TopAppBarScrollBehavior,
     isNavRailVisible: Boolean = false,
-    userName: String = "User",
+    userName: String = AppStringsHolder.current.t(StringKey.Text.user),
     categoryName: String? = null,
     categoryDetailName: String? = null,
     pausePointTypeName: String? = null,
@@ -192,7 +194,7 @@ fun ZenithHeader(
                         "performance" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.performance)
                         "data management" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.data)
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
-                    }.ifEmpty { "Settings" }
+                    }.ifEmpty { AppStringsHolder.current.t(StringKey.Features.settings) }
                 }
                 currentRoute == Screen.LanguageSettings.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Appearance.languageCard)
                 currentRoute == Screen.TranslationLanguages.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.translations)
@@ -213,11 +215,11 @@ fun ZenithHeader(
                 if (state == "home_header") {
                     val greeting = remember {
                         listOf(
-                            "Welcome Back",
-                            "Stay Focused",
-                            "Keep Going",
-                            "Stay Strong",
-                            "You Got This"
+                            AppStringsHolder.current.t(StringKey.Text.welcomeBack),
+                            AppStringsHolder.current.t(StringKey.Ui.stayFocused),
+                            AppStringsHolder.current.t(StringKey.Text.keepGoing),
+                            AppStringsHolder.current.t(StringKey.Text.stayStrong),
+                            AppStringsHolder.current.t(StringKey.Text.youGotThis)
                         ).random()
                     }
                     var stage by remember { mutableStateOf(0) }

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -110,19 +112,19 @@ enum class QuickActionType(
     val icon: ImageVector,
     val route: String? = null
 ) {
-    POMODORO("pomodoro", "Pomodoro", Icons.Outlined.Timer),
-    STATS("stats", "Stats", Icons.Outlined.Insights),
-    BEDTIME("bedtime", "Bedtime", Icons.Outlined.Bedtime),
+    POMODORO("pomodoro", AppStringsHolder.current.t(StringKey.Features.pomodoro), Icons.Outlined.Timer),
+    STATS("stats", AppStringsHolder.current.t(StringKey.Text.stats), Icons.Outlined.Insights),
+    BEDTIME("bedtime", AppStringsHolder.current.t(StringKey.Language.moduleBedtime), Icons.Outlined.Bedtime),
     REELS_SHIELD(
-        "reels_shield", "Reels Shield", Icons.Outlined.SwapVert,
+        "reels_shield", AppStringsHolder.current.t(StringKey.Features.reelsShield), Icons.Outlined.SwapVert,
         Screen.ReelsShield.route
     ),
-    FOCUS("focus", "Focus", Icons.Outlined.Shield, Screen.Focus.route),
-    SETTINGS("settings", "Settings", Icons.Outlined.Settings, Screen.Settings.route),
-    EYE_CARE("eye_care", "Eye Care", Icons.Outlined.RemoveRedEye, Screen.EyeCare.route),
-    GRACE_PERIOD("grace_period", "Grace Period", Icons.Outlined.FreeBreakfast, Screen.GracePeriod.route),
-    LOCKDOWN("lockdown", "Lockdown", Icons.Outlined.Lock, Screen.Lockdown.route),
-    PAUSE_POINT("pause_point", "Pause Point", Icons.Outlined.PauseCircle, Screen.PausePoint.route);
+    FOCUS("focus", AppStringsHolder.current.t(StringKey.Language.moduleFocus), Icons.Outlined.Shield, Screen.Focus.route),
+    SETTINGS("settings", AppStringsHolder.current.t(StringKey.Features.settings), Icons.Outlined.Settings, Screen.Settings.route),
+    EYE_CARE("eye_care", AppStringsHolder.current.t(StringKey.Features.eyeCare), Icons.Outlined.RemoveRedEye, Screen.EyeCare.route),
+    GRACE_PERIOD("grace_period", AppStringsHolder.current.t(StringKey.Features.gracePeriod), Icons.Outlined.FreeBreakfast, Screen.GracePeriod.route),
+    LOCKDOWN("lockdown", AppStringsHolder.current.t(StringKey.Features.lockdown), Icons.Outlined.Lock, Screen.Lockdown.route),
+    PAUSE_POINT("pause_point", AppStringsHolder.current.t(StringKey.Focus.pausePoint), Icons.Outlined.PauseCircle, Screen.PausePoint.route);
 
     companion object {
         val ALL: List<QuickActionType> = entries.toList()
@@ -310,9 +312,9 @@ internal fun QuickActionsEditSheet(
                 )
                 Text(
                     text = if (full) {
-                        "Row is full · remove a tile before adding another"
+                        AppStringsHolder.current.t(StringKey.Text.rowIsFullRemoveATile)
                     } else {
-                        "Hold a tile and drag it onto the row · up to ${HomeQuickActionsDefaults.MAX}"
+                        AppStringsHolder.current.t(StringKey.Text.holdATileAndDragIt, HomeQuickActionsDefaults.MAX)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (full) MaterialTheme.colorScheme.primary
@@ -517,7 +519,7 @@ internal fun QuickActionDragLayer(
             }
             Spacer(modifier = Modifier.height(6.dp * densityScale))
             Text(
-                text = type?.label ?: "Move",
+                text = type?.label ?: AppStringsHolder.current.t(StringKey.Text.move),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

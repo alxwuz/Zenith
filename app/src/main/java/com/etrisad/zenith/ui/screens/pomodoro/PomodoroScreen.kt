@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.Intent
@@ -85,7 +87,7 @@ fun PomodoroScreen(
     fun startWithPreflight() {
         when {
             !Settings.canDrawOverlays(pomoContext) -> {
-                Toast.makeText(pomoContext, "Display over other apps is required for blocking", Toast.LENGTH_LONG).show()
+                Toast.makeText(pomoContext, AppStringsHolder.current.t(StringKey.Text.displayOverOtherAppsIsRequired), Toast.LENGTH_LONG).show()
                 pomoContext.startActivity(
                     Intent(
                         Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -94,13 +96,13 @@ fun PomodoroScreen(
                 )
             }
             !uiState.relaxedMode && !isAccessibilityServiceEnabled(pomoContext) -> {
-                Toast.makeText(pomoContext, "Accessibility service is required to detect apps", Toast.LENGTH_LONG).show()
+                Toast.makeText(pomoContext, AppStringsHolder.current.t(StringKey.Text.accessibilityServiceIsRequiredToDetect), Toast.LENGTH_LONG).show()
                 pomoContext.startActivity(
                     Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
             }
             !uiState.relaxedMode && !isNotificationListenerEnabled(pomoContext) -> {
-                Toast.makeText(pomoContext, "Notification access is required to block notifications", Toast.LENGTH_LONG).show()
+                Toast.makeText(pomoContext, AppStringsHolder.current.t(StringKey.Text.notificationAccessIsRequiredToBlock), Toast.LENGTH_LONG).show()
                 pomoContext.startActivity(
                     Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
@@ -323,7 +325,7 @@ fun PomodoroScreen(
                                         if (paused) viewModel.resumeSession()
                                         else viewModel.pauseSession()
                                     },
-                                    text = if (paused) "Resume Session" else "Pause Session",
+                                    text = if (paused) AppStringsHolder.current.t(StringKey.Text.resumeSession) else AppStringsHolder.current.t(StringKey.Text.pauseSession),
                                     icon = if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
                                     type = if (paused) ZenithButtonType.Filled else ZenithButtonType.Outlined,
                                     containerColor = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiaryContainer,
@@ -346,7 +348,7 @@ fun PomodoroScreen(
                     if (uiState.isBreakActive) {
                         ZenithButton(
                             onClick = { viewModel.skipToNextSession() },
-                            text = if (uiState.currentSessionNumber >= uiState.sessionCount) "Skip to End" else "Skip Break",
+                            text = if (uiState.currentSessionNumber >= uiState.sessionCount) AppStringsHolder.current.t(StringKey.Text.skipToEnd) else AppStringsHolder.current.t(StringKey.Text.skipBreak),
                             icon = Icons.Outlined.SkipNext,
                             type = ZenithButtonType.Text,
                             size = ZenithButtonSize.Large,
@@ -356,7 +358,7 @@ fun PomodoroScreen(
 
                     ZenithButton(
                         onClick = { showDisableSheet = true },
-                        text = if (uiState.currentSessionNumber >= uiState.sessionCount) "End Pomodoro Session" else "End Session",
+                        text = if (uiState.currentSessionNumber >= uiState.sessionCount) AppStringsHolder.current.t(StringKey.Text.endPomodoroSession) else AppStringsHolder.current.t(StringKey.Text.endSession),
                         icon = Icons.Outlined.Stop,
                         type = ZenithButtonType.Text,
                         size = ZenithButtonSize.Large,
@@ -476,7 +478,7 @@ fun PomodoroScreen(
                 OutlinedTextField(
                     value = presetNameInput,
                     onValueChange = { presetNameInput = it },
-                    placeholder = { Text("e.g., Work, Study, Focus") },
+                    placeholder = { Text(AppStringsHolder.current.t(StringKey.Text.eGWorkStudyFocus)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -946,7 +948,7 @@ fun AppSelectionCard(
             Box(modifier = Modifier.padding(16.dp)) {
                 ZenithButton(
                     onClick = onAppPickerClick,
-                    text = if (allowedPackages.isEmpty()) "Select apps" else "Change selection",
+                    text = if (allowedPackages.isEmpty()) AppStringsHolder.current.t(StringKey.Text.selectApps) else AppStringsHolder.current.t(StringKey.Text.changeSelection),
                     icon = Icons.Outlined.Edit,
                     type = ZenithButtonType.Outlined,
                     size = ZenithButtonSize.Large,
@@ -1144,8 +1146,8 @@ fun PomodoroStatusProgress(
                 )
                 Text(
                     text = when {
-                        isPreview -> "Ready to Focus"
-                        isBreakActive -> if (isLongBreak) "Long Break $currentSession/$totalSessions" else "Break $currentSession/$totalSessions"
+                        isPreview -> AppStringsHolder.current.t(StringKey.Text.readyToFocus)
+                        isBreakActive -> if (isLongBreak) AppStringsHolder.current.t(StringKey.Text.longBreak, currentSession, totalSessions) else "Break $currentSession/$totalSessions"
                         isPaused -> "Paused - Session $currentSession/$totalSessions"
                         else -> "Session $currentSession/$totalSessions"
                     },
@@ -1216,8 +1218,8 @@ fun PomodoroStreakCard(
         expressiveColors = expressiveColors,
         shape = shape,
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pomodoroStreak),
-        bestLabel = "Best Pomodoro Streak",
-        currentLabel = "days streak",
+        bestLabel = AppStringsHolder.current.t(StringKey.Text.bestPomodoroStreak),
+        currentLabel = AppStringsHolder.current.t(StringKey.Text.daysStreak),
         showDivider = false,
         footer = {
             StreakGauge(

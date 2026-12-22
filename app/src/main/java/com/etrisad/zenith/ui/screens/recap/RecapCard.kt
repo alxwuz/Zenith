@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.recap
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,7 +64,7 @@ internal fun RecapCard(
     avatarBorderId: String = "",
     isInProgress: Boolean = false
 ) {
-    val name = username.trim().ifEmpty { "You" }
+    val name = username.trim().ifEmpty { AppStringsHolder.current.t(StringKey.Text.you) }
     val cs = MaterialTheme.colorScheme
 
     val equippedDef = remember(profileShapeId) {

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.pm.PackageManager
@@ -396,7 +398,7 @@ fun AppCategoriesScreen(
 
                 filtered.isEmpty() -> item(key = "category_empty") {
                     Text(
-                        text = if (searchQuery.isBlank()) "No apps or websites found" else "Nothing matches \"$searchQuery\"",
+                        text = if (searchQuery.isBlank()) AppStringsHolder.current.t(StringKey.Text.noAppsOrWebsitesFound) else AppStringsHolder.current.t(StringKey.Text.nothingMatches, searchQuery),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -769,7 +771,7 @@ private fun AppCategoryRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (app.isWebsite) "Website" else app.packageName,
+                    text = if (app.isWebsite) AppStringsHolder.current.t(StringKey.General.website) else app.packageName,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

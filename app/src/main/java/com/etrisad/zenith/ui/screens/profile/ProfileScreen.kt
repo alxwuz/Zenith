@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.profile
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import com.etrisad.zenith.ui.screens.recap.ExportRatioBottomSheet
 import com.etrisad.zenith.ui.screens.recap.exportColorScheme
@@ -274,7 +276,7 @@ fun ProfileScreen(
                 if (path != null) {
                     preferencesRepository.setUserAvatarUri(path)
                 } else {
-                    Toast.makeText(context, "Could not save photo", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.couldNotSavePhoto), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -288,7 +290,7 @@ fun ProfileScreen(
                 if (path != null) {
                     preferencesRepository.setUserBannerUri(path)
                 } else {
-                    Toast.makeText(context, "Could not save banner", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.couldNotSaveBanner), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -473,7 +475,7 @@ fun ProfileScreen(
                     onClick = {
                         showExportRatioSheet = true
                     },
-                    text = if (isSharing) "Rendering card..." else "Share Your Profile",
+                    text = if (isSharing) AppStringsHolder.current.t(StringKey.Text.renderingCard) else AppStringsHolder.current.t(StringKey.Text.shareYourProfile),
                     icon = Icons.Outlined.Share,
                     size = ZenithButtonSize.Large,
                     fillMaxWidth = true,
@@ -499,7 +501,7 @@ fun ProfileScreen(
     ) {
         Icon(
             imageVector = if (isEditing) Icons.Outlined.Close else Icons.Outlined.Edit,
-            contentDescription = if (isEditing) "Done editing" else "Edit profile"
+            contentDescription = if (isEditing) AppStringsHolder.current.t(StringKey.Text.doneEditing) else AppStringsHolder.current.t(StringKey.Text.editProfile)
         )
     }
 
@@ -511,7 +513,7 @@ fun ProfileScreen(
             title = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.removeFromLifetimeStats)) },
             text = {
                 Text(
-                    "\"${app.appName}\" is no longer installed on this device. Removing it deletes its lifetime usage history and frees the slot for the next app."
+                    AppStringsHolder.current.t(StringKey.Text.isNoLongerInstalledOnThis, app.appName)
                 )
             },
             confirmButton = {
@@ -551,7 +553,7 @@ fun ProfileScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    scope.launch { preferencesRepository.setUserName(draft.trim().ifBlank { "User" }) }
+                    scope.launch { preferencesRepository.setUserName(draft.trim().ifBlank { AppStringsHolder.current.t(StringKey.Text.user) }) }
                     showNameDialog = false
                 }) { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.save)) }
             },
@@ -572,7 +574,7 @@ fun ProfileScreen(
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it.take(MAX_PROFILE_BIO_LENGTH) },
-                    placeholder = { Text("A line about you (optional)") },
+                    placeholder = { Text(AppStringsHolder.current.t(StringKey.Text.aLineAboutYouOptional)) },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
@@ -615,7 +617,7 @@ fun ProfileScreen(
                         colors = exportColors,
                         typography = shareTypography,
                         shapes = shareShapes,
-                        userName = preferences.userName.ifBlank { "User" },
+                        userName = preferences.userName.ifBlank { AppStringsHolder.current.t(StringKey.Text.user) },
                         userBio = preferences.userBio,
                         streakBest = state.streakBest,
                         topApps = state.topApps,
@@ -630,7 +632,7 @@ fun ProfileScreen(
                     )
                     isSharing = false
                     if (!ok) {
-                        Toast.makeText(context, "Could not share profile", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.couldNotShareProfile), Toast.LENGTH_SHORT).show()
                     } else {
                         preferencesRepository.setUserSharedProfile(true)
                     }
@@ -959,7 +961,7 @@ private fun ProfileHero(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = userName.ifBlank { "User" },
+                    text = userName.ifBlank { AppStringsHolder.current.t(StringKey.Text.user) },
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Black,
                     textAlign = TextAlign.Center
@@ -1062,7 +1064,7 @@ private fun LifetimeTopAppsCard(
                 text = if (lifetimeAppCount > 0) {
                     "$lifetimeAppCount apps - ${formatDuration(lifetimeTotal)} total"
                 } else {
-                    "Cumulative totals build up as you use your phone"
+                    AppStringsHolder.current.t(StringKey.Text.cumulativeTotalsBuildUpAsYou)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1342,7 +1344,7 @@ private fun ProfileHeatmapCard(
             totalMillis = totalPeriod,
             prevTotal = prevTotal,
             dailyHistory = dailyHistory,
-            heatmapEmptyText = "No daily data",
+            heatmapEmptyText = AppStringsHolder.current.t(StringKey.Text.noDailyData),
             formatDuration = homeViewModel::formatLongDuration,
             periodDays = periodDays,
             dayAppLoader = homeViewModel::getDayAppBreakdown,

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.pausepoint
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.content.Context
 import android.hardware.Sensor
@@ -324,8 +326,8 @@ private fun WalkTask(
         )
 
         Text(
-            text = if (sensorAvailable) "Walk naturally, your steps are counted by the accelerometer"
-            else "Your device has no accelerometer. Tap to count instead.",
+            text = if (sensorAvailable) AppStringsHolder.current.t(StringKey.Text.walkNaturallyYourStepsAreCounted)
+            else AppStringsHolder.current.t(StringKey.Text.yourDeviceHasNoAccelerometerTap),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -338,7 +340,7 @@ private fun WalkTask(
                     currentOnUserActivity()
                     if (stepsDone >= task.steps) currentOnCompleted()
                 },
-                text = if (stepsDone < task.steps) "Step ($stepsDone)" else "Done!",
+                text = if (stepsDone < task.steps) "Step ($stepsDone)" else AppStringsHolder.current.t(StringKey.Text.done),
                 type = if (stepsDone < task.steps) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                 size = ZenithButtonSize.Large,
                 modifier = Modifier.fillMaxWidth()
@@ -425,8 +427,8 @@ private fun QrScanTask(
 
         if (showScanner) {
             Text(
-                text = if (task.acceptAny) "Align any QR code within the frame"
-                else "Align a saved QR code within the frame",
+                text = if (task.acceptAny) AppStringsHolder.current.t(StringKey.Text.alignAnyQrCodeWithinThe)
+                else AppStringsHolder.current.t(StringKey.Text.alignASavedQrCodeWithin),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -763,7 +765,7 @@ private fun SwitchTask(
     ) {
         if (timeoutSeconds != null) {
             Text(
-                text = if (timedOut) "Time's up, sequence resets, try again!" else "Time remaining: ${timeLeft}s",
+                text = if (timedOut) AppStringsHolder.current.t(StringKey.Text.timesUpSequenceResetsTryAgain) else AppStringsHolder.current.t(StringKey.Text.timeRemainingS, timeLeft),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Black,
                 color = if (timedOut || timeLeft <= 5) MaterialTheme.colorScheme.error
@@ -1362,9 +1364,9 @@ private fun ChooseAppTask(
                 onClick = {},
                 text = if (isPressed) {
                     val seconds = ceil(5 * (1f - holdProgress.value)).toInt()
-                    "Hold ${seconds}s to dismiss"
+                    AppStringsHolder.current.t(StringKey.Text.holdSToDismiss, seconds)
                 } else {
-                    "I'll do it later (hold 5s)"
+                    AppStringsHolder.current.t(StringKey.Text.illDoItLaterHold5s)
                 },
                 type = ZenithButtonType.Tonal,
                 size = ZenithButtonSize.ExtraLarge,

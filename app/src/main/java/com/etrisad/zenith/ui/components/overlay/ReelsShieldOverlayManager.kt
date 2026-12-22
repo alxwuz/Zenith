@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.graphics.PixelFormat
@@ -375,7 +377,7 @@ private fun ReelsShieldPill(
     val badge = scheme.onSurface.copy(alpha = 0.08f)
     val chipContainer = scheme.surfaceContainerHighest
     val remainingLabel = if (remaining < 0) "∞ left" else "$remaining left"
-    val sessionCaption = if (atLimit) "Limit reached" else label.ifBlank { "This session" }
+    val sessionCaption = if (atLimit) AppStringsHolder.current.t(StringKey.Text.limitReached) else label.ifBlank { AppStringsHolder.current.t(StringKey.Text.thisSession) }
     val sessionAccent = if (atLimit) scheme.error else content
 
     Row(
@@ -397,7 +399,7 @@ private fun ReelsShieldPill(
             icon = Icons.Outlined.SwapVert,
             iconTint = content,
             value = if (limit > 0) "$pool/$limit" else "$pool",
-            caption = "Limit",
+            caption = AppStringsHolder.current.t(StringKey.Text.limit),
             chipText = null,
             chipColor = chipContainer,
             chipContentColor = content

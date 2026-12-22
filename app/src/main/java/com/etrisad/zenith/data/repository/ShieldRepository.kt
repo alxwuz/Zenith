@@ -18,6 +18,7 @@ import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.SharedMonitoringState
+import com.etrisad.zenith.service.usageBetween
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -167,6 +168,9 @@ class ShieldRepository(
     suspend fun getHourlyUsageForDatesSync(dates: List<String>): List<HourlyUsageEntity> {
         return hourlyUsageDao.getHourlyUsageForDatesSync(dates)
     }
+
+    suspend fun getUsageBetweenTimes(packageName: String, start: Long, end: Long): Long? =
+        hourlyUsageDao.usageBetween(packageName, start, end)
 
     suspend fun getDailyUsagesForDateSync(date: String): List<DailyUsageEntity> {
         return dailyUsageDao.getUsagesForDate(date)

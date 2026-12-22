@@ -1,8 +1,9 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -154,9 +154,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.model.AppCategory
-import com.etrisad.zenith.data.model.CategoryCatalog
-import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
-import kotlin.math.roundToInt
 
 @Composable
 fun appCategoryColor(category: AppCategory): Color {
@@ -582,7 +579,7 @@ fun CategoryDonutChart(
     slices: List<Pair<AppCategory, Long>>,
     total: Long,
     centerLabel: String,
-    centerCaption: String = "screen time",
+    centerCaption: String = AppStringsHolder.current.t(StringKey.Text.screenTime),
     modifier: Modifier = Modifier
 ) {
     val visible = remember(slices) { slices.filter { it.second > 0 } }
@@ -641,190 +638,6 @@ fun CategoryDonutChart(
                 text = centerCaption,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-fun CategoryBreakdownCard(
-    apps: List<AppUsageInfo>,
-    catalog: CategoryCatalog,
-    formatDuration: (Long) -> String,
-    onCategoryClick: (AppCategory) -> Unit,
-    shape: Shape,
-    modifier: Modifier = Modifier
-) {
-    val grouped = remember(apps, catalog) {
-        apps.filter { it.totalTimeVisible > 0 }
-            .groupBy { catalog.resolve(it.packageName, it.appName) }
-            .mapValues { (_, list) -> list.sortedByDescending { it.totalTimeVisible } }
-    }
-    val total = remember(grouped) {
-        grouped.values.sumOf { list -> list.sumOf { it.totalTimeVisible } }
-    }
-    if (total <= 0L) return
-
-    val ordered = remember(grouped, catalog) {
-        catalog.categories
-            .filter { grouped.containsKey(it) }
-            .sortedByDescending { category ->
-                grouped[category]?.sumOf { it.totalTimeVisible } ?: 0L
-            }
-    }
-    val visibleAppCount = remember(apps) { apps.count { it.totalTimeVisible > 0 } }
-    val categorizedCount = remember(apps, catalog) {
-        apps.count {
-            it.totalTimeVisible > 0 &&
-                catalog.resolve(it.packageName, it.appName) != AppCategory.UNCATEGORIZED
-        }
-    }
-    val slices = remember(ordered, grouped) {
-        ordered.map { category ->
-            category to (grouped[category]?.sumOf { it.totalTimeVisible } ?: 0L)
-        }
-    }
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Label,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categories),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categorizedcountOfVisibleappcountApps, categorizedCount, visibleAppCount),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryDonutChart(
-                slices = slices,
-                total = total,
-                centerLabel = formatDuration(total),
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            ordered.forEach { category ->
-                val millis = grouped[category]?.sumOf { it.totalTimeVisible } ?: 0L
-                CategoryStatRow(
-                    category = category,
-                    millis = millis,
-                    appCount = grouped[category]?.size ?: 0,
-                    total = total,
-                    formatDuration = formatDuration,
-                    onClick = { onCategoryClick(category) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CategoryStatRow(
-    category: AppCategory,
-    millis: Long,
-    appCount: Int,
-    total: Long,
-    formatDuration: (Long) -> String,
-    onClick: () -> Unit
-) {
-    val share = if (total > 0L) (millis.toFloat() / total).coerceIn(0f, 1f) else 0f
-    val animatedShare by animateFloatAsState(targetValue = share, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categoryshare))
-    val color = appCategoryColor(category)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(color.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = appCategoryIcon(category),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = color
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = category.label,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appcountIfAppcount1, appCount, if (appCount == 1) "app" else "apps", (share * 100).roundToInt()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(
-                text = formatDuration(millis),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(start = 4.dp)
-                    .size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .clip(CircleShape)
-                .background(color.copy(alpha = 0.12f))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(animatedShare)
-                    .fillMaxHeight()
-                    .background(color)
             )
         }
     }

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -143,9 +145,9 @@ fun InterceptServiceWarningBottomSheet(
                         Text(
                             text = buildAnnotatedString {
                                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                    append("What it never does: ")
+                                    append(AppStringsHolder.current.t(StringKey.Text.whatItNeverDoes))
                                 }
-                                append("it does not read screen content, keystrokes, or browsing history through this permission.")
+                                append(AppStringsHolder.current.t(StringKey.Text.itDoesNotReadScreenContent))
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
@@ -252,7 +254,7 @@ fun InterceptServiceWarningBottomSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = buildAnnotatedString {
-                            append("I understand what Zenith can read and store.")
+                            append(AppStringsHolder.current.t(StringKey.Text.iUnderstandWhatZenithCanRead))
                             append(" ")
                             withStyle(
                                 SpanStyle(

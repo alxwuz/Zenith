@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -53,7 +55,7 @@ internal suspend fun sharePng(
     bitmap: Bitmap,
     fileName: String,
     caption: String,
-    chooserTitle: String = "Share"
+    chooserTitle: String = AppStringsHolder.current.t(StringKey.Language.share)
 ): Boolean = withContext(Dispatchers.IO) {
     runCatching {
         val dir = File(context.cacheDir, "share").apply { mkdirs() }

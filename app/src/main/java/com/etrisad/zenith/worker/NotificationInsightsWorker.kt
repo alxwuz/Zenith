@@ -1,5 +1,7 @@
 package com.etrisad.zenith.worker
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -8,6 +10,8 @@ import androidx.work.*
 import com.etrisad.zenith.R
 import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.service.usageBetween
+import com.etrisad.zenith.util.DateTimeUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,12 +23,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
 
     override suspend fun doWork(): Result {
         if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return Result.success()
-        val pm = applicationContext.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
         val type = inputData.getString(KEY_INSIGHT_TYPE) ?: return Result.failure()
-        // A milestone is sent once, so it must not get lost because the screen is off.
-        if (!pm.isInteractive && type != TYPE_MILESTONE) {
-            return Result.success()
-        }
         val prefsRepo = UserPreferencesRepository(applicationContext)
         val prefs = prefsRepo.userPreferencesFlow.first()
 
@@ -32,7 +31,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             if (manager.getNotificationChannel(channelId) == null) {
-                val channel = NotificationChannel(channelId, "Insights", NotificationManager.IMPORTANCE_DEFAULT)
+                val channel = NotificationChannel(channelId, AppStringsHolder.current.t(StringKey.ReelsShield.insights), NotificationManager.IMPORTANCE_DEFAULT)
                 manager.createNotificationChannel(channel)
             }
         }
@@ -41,21 +40,23 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
         val dailyUsageDao = database.dailyUsageDao()
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
-        val cal = Calendar.getInstance()
+        // Daily rows follow the user's day start.
+        val now = System.currentTimeMillis()
+        val todayStart = DateTimeUtils.getDayStartTime(now, prefs.dayStartHour, prefs.dayStartMinute)
+        val cal = Calendar.getInstance().apply { timeInMillis = todayStart }
 
         when (type) {
             TYPE_DAILY_RECAP -> {
                 if (!prefs.dailyRecapEnabled) return Result.success()
 
                 val todayStr = dateFormat.format(cal.time)
-                val yesterdayCal = cal.clone() as Calendar; yesterdayCal.add(Calendar.DAY_OF_YEAR, -1)
-                val yesterdayStr = dateFormat.format(yesterdayCal.time)
+                val yesterdayStart = DateTimeUtils.dayStartBefore(1, prefs.dayStartHour, prefs.dayStartMinute, now)
+                val sameTimeYesterday = withContext(Dispatchers.IO) {
+                    database.hourlyUsageDao().usageBetween("TOTAL", yesterdayStart, yesterdayStart + (now - todayStart)) ?: 0L
+                }
 
                 val todayTotal = withContext(Dispatchers.IO) {
                     dailyUsageDao.getUsageByDateAndPackage(todayStr, "TOTAL")?.usageTimeMillis ?: 0L
-                }
-                val yesterdayTotal = withContext(Dispatchers.IO) {
-                    dailyUsageDao.getUsageByDateAndPackage(yesterdayStr, "TOTAL")?.usageTimeMillis ?: 0L
                 }
 
                 val shieldToday = withContext(Dispatchers.IO) {
@@ -68,28 +69,27 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 if (todayTotal <= 0 && shieldToday <= 0) return Result.success()
 
                 val todayMinutes = todayTotal / 60000
-                val yesterdayMinutes = yesterdayTotal / 60000
                 val shieldMinutes = shieldToday / 60000
                 val goalMinutes = goalToday / 60000
                 val otherMinutes = ((todayTotal - shieldToday - goalToday) / 60000).coerceAtLeast(0)
 
                 val targetMinutes = prefs.screenTimeTargetMinutes
                 val message = buildString {
-                    append("Total screen time: ${formatDuration(todayMinutes)}")
+                    append(AppStringsHolder.current.t(StringKey.Text.totalScreenTime, formatDuration(todayMinutes)))
                     if (targetMinutes > 0) {
                         val diff = todayMinutes - targetMinutes
-                        if (diff > 0) append(" (${formatDuration(diff)} over target)")
-                        else append(" (${formatDuration(-diff)} under target)")
+                        if (diff > 0) append(AppStringsHolder.current.t(StringKey.Text.overTarget, formatDuration(diff)))
+                        else append(AppStringsHolder.current.t(StringKey.Text.underTarget, formatDuration(-diff)))
                     }
-                    if (yesterdayMinutes > 0) {
-                        val change = ((todayMinutes - yesterdayMinutes).toFloat() / yesterdayMinutes * 100).toInt()
-                        append(" | ${if (change >= 0) "+" else ""}$change% vs yesterday")
+                    if (sameTimeYesterday > 0) {
+                        val change = DateTimeUtils.percentChange(todayTotal, sameTimeYesterday).toInt()
+                        append(AppStringsHolder.current.t(StringKey.Text.vsThisTimeYesterday, if (change >= 0) "+" else "", change))
                     }
                 }
 
                 val detailLines = mutableListOf<String>()
-                if (shieldMinutes > 0) detailLines.add("Blocked usage: ${formatDuration(shieldMinutes)}")
-                if (goalMinutes > 0) detailLines.add("Goal usage: ${formatDuration(goalMinutes)}")
+                if (shieldMinutes > 0) detailLines.add(AppStringsHolder.current.t(StringKey.Text.blockedUsage, formatDuration(shieldMinutes)))
+                if (goalMinutes > 0) detailLines.add(AppStringsHolder.current.t(StringKey.Text.goalUsage, formatDuration(goalMinutes)))
                 if (otherMinutes > 0) detailLines.add("Other: ${formatDuration(otherMinutes)}")
 
                 val notification = NotificationCompat.Builder(applicationContext, channelId)
@@ -111,7 +111,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 if (!prefs.weeklyInsightEnabled) return Result.success()
 
                 val todayStr = dateFormat.format(cal.time)
-                val weekAgoCal = cal.clone() as Calendar; weekAgoCal.add(Calendar.DAY_OF_YEAR, -7)
+                val weekAgoCal = cal.clone() as Calendar; weekAgoCal.add(Calendar.DAY_OF_YEAR, -6)
                 val weekAgoStr = dateFormat.format(weekAgoCal.time)
 
                 val weeklyData = withContext(Dispatchers.IO) {
@@ -138,7 +138,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 val title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.weeklyInsightTitle)
                 val message = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.weeklyInsightMessage, formatDuration(weeklyMinutes))
                 val detailLines = mutableListOf<String>()
-                detailLines.add("Daily avg: ${formatDuration(avgDaily.toLong())}")
+                detailLines.add(AppStringsHolder.current.t(StringKey.Text.dailyAvg, formatDuration(avgDaily.toLong())))
                 detailLines.add("Most: ${formatDuration(bestDay)} | Least: ${formatDuration(worstDay)}")
                 if (blockedTotal > 0) detailLines.add("Blocked: ${formatDuration(blockedTotal / 60000)}")
                 if (goalTotal > 0) detailLines.add("Goals: ${formatDuration(goalTotal / 60000)}")
@@ -214,18 +214,18 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 when (milestoneType) {
                     MILESTONE_SCREEN_TIME -> {
                         val days = value
-                        title = "Milestone Reached!"
-                        message = "You've kept under your screen time target for $days days in a row!"
+                        title = AppStringsHolder.current.t(StringKey.Text.milestoneReached)
+                        message = AppStringsHolder.current.t(StringKey.Text.youveKeptUnderYourScreenTime, days)
                     }
                     MILESTONE_STREAK -> {
                         val streakDays = value
-                        title = "New Best Streak"
-                        message = "New best streak: $streakDays days! Keep the momentum going!"
+                        title = AppStringsHolder.current.t(StringKey.Text.newBestStreak)
+                        message = AppStringsHolder.current.t(StringKey.Text.newBestStreakDaysKeepThe, streakDays)
                     }
                     MILESTONE_FOCUS_HOURS -> {
                         val hours = value
-                        title = "Focus Milestone"
-                        message = "You've accumulated $hours hours of focused time this week!"
+                        title = AppStringsHolder.current.t(StringKey.Text.focusMilestone)
+                        message = AppStringsHolder.current.t(StringKey.Text.youveAccumulatedHoursOfFocusedTime, hours)
                     }
                     else -> return Result.success()
                 }
@@ -352,10 +352,5 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
             )
         }
 
-        fun cancelAll(context: Context) {
-            WorkManager.getInstance(context).cancelUniqueWork("DailyRecapWorker")
-            WorkManager.getInstance(context).cancelUniqueWork("WeeklyInsightWorker")
-            WorkManager.getInstance(context).cancelUniqueWork("MonthlyRecapWorker")
-        }
     }
 }

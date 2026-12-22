@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.profile
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -136,7 +138,7 @@ internal suspend fun shareProfileImage(
     }
     val caption = buildString {
         append(userName)
-        append(" - Zenith best streak $streakBest days")
+        append(AppStringsHolder.current.t(StringKey.Text.zenithBestStreakDays, streakBest))
     }
     return sharePng(
         context = context,
@@ -165,7 +167,7 @@ private fun ProfileShareCard(
     bannerTintAlpha: Float
 ) {
     val cs = MaterialTheme.colorScheme
-    val name = userName.trim().ifBlank { "User" }
+    val name = userName.trim().ifBlank { AppStringsHolder.current.t(StringKey.Text.user) }
     val equippedShape = remember(profileShapeId) {
         PROFILE_SHAPES.find { it.id == profileShapeId } ?: PROFILE_SHAPES.first()
     }

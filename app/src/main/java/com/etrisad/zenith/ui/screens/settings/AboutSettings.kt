@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.widget.Toast
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -62,34 +64,32 @@ fun AboutSettings(
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
-        if (BuildConfig.SHOW_UPDATES) {
-            Spacer(modifier = Modifier.height(4.dp))
-            AboutActionCard(
-                title = if (isCheckingForUpdate) strings.t(com.etrisad.zenith.i18n.StringKey.About.checkingForUpdate)
-                else strings.t(com.etrisad.zenith.i18n.StringKey.About.checkForUpdate),
-                icon = Icons.Outlined.Update,
-                shape = RoundedCornerShape(8.dp),
-                onClick = onCheckForUpdate
-            )
+        Spacer(modifier = Modifier.height(4.dp))
+        AboutActionCard(
+            title = if (isCheckingForUpdate) strings.t(com.etrisad.zenith.i18n.StringKey.About.checkingForUpdate)
+            else strings.t(com.etrisad.zenith.i18n.StringKey.About.checkForUpdate),
+            icon = Icons.Outlined.Update,
+            shape = RoundedCornerShape(8.dp),
+            onClick = onCheckForUpdate
+        )
 
-            Spacer(modifier = Modifier.height(4.dp))
-            SettingsToggle(
-                title = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStart),
-                description = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStartDesc),
-                checked = checkUpdateOnStart,
-                onCheckedChange = onCheckUpdateOnStartChange,
-                icon = Icons.Outlined.SystemUpdate,
-                shape = RoundedCornerShape(8.dp)
-            )
+        Spacer(modifier = Modifier.height(4.dp))
+        SettingsToggle(
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStart),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStartDesc),
+            checked = checkUpdateOnStart,
+            onCheckedChange = onCheckUpdateOnStartChange,
+            icon = Icons.Outlined.SystemUpdate,
+            shape = RoundedCornerShape(8.dp)
+        )
 
-            Spacer(modifier = Modifier.height(4.dp))
-            AboutActionCard(
-                title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewChangelog),
-                icon = Icons.Outlined.History,
-                shape = RoundedCornerShape(8.dp),
-                onClick = onViewChangelog
-            )
-        }
+        Spacer(modifier = Modifier.height(4.dp))
+        AboutActionCard(
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewChangelog),
+            icon = Icons.Outlined.History,
+            shape = RoundedCornerShape(8.dp),
+            onClick = onViewChangelog
+        )
 
         Spacer(modifier = Modifier.height(4.dp))
         DeveloperCard(
@@ -196,11 +196,11 @@ fun AppInfoCard(
                     if (clickCount >= 3) {
                         onDeveloperModeChange(true)
                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                        Toast.makeText(context, "Developer mode enabled!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.developerModeEnabled), Toast.LENGTH_SHORT).show()
                         clickCount = 0
                     } else {
                         val remaining = 3 - clickCount
-                        Toast.makeText(context, "Tap $remaining more times for Developer Mode", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.tapMoreTimesForDeveloperMode, remaining), Toast.LENGTH_SHORT).show()
                     }
                 }
             },
@@ -246,11 +246,7 @@ fun AppInfoCard(
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
                         shape = CircleShape,
-                        modifier = if (BuildConfig.SHOW_UPDATES) {
-                            Modifier.clickable { onViewMajorChangelog() }
-                        } else {
-                            Modifier
-                        }
+                        modifier = Modifier.clickable { onViewMajorChangelog() }
                     ) {
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.gleam),

@@ -43,6 +43,17 @@ object DateTimeUtils {
         return getDateFormat().format(Date(dayStart))
     }
 
+    /** Start of the app day that lies [days] days before the running one. */
+    fun dayStartBefore(days: Int, dayStartHour: Int, dayStartMinute: Int, now: Long = System.currentTimeMillis()): Long =
+        Calendar.getInstance().apply {
+            timeInMillis = getDayStartTime(now, dayStartHour, dayStartMinute)
+            add(Calendar.DAY_OF_YEAR, -days)
+        }.timeInMillis
+
+    /** Change in percent; any use after none counts as +100%. */
+    fun percentChange(today: Long, before: Long): Float =
+        if (before > 0) (today - before).toFloat() / before * 100 else if (today > 0) 100f else 0f
+
     /** Monday of the week that [appDay] (yyyy-MM-dd) falls in. */
     fun weekStartOf(appDay: String): String =
         java.time.LocalDate.parse(appDay).with(java.time.DayOfWeek.MONDAY).toString()

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.viewmodel
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -15,7 +17,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal suspend fun showSaveFailed(context: Context) = withContext(Dispatchers.Main) {
-    Toast.makeText(context, "Could not save your change", Toast.LENGTH_LONG).show()
+    Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.couldNotSaveYourChange), Toast.LENGTH_LONG).show()
+}
+
+/** Runs a database change; when it fails, tells the user instead of crashing, and returns false. */
+internal suspend fun trySave(context: Context, change: suspend () -> Unit): Boolean = try {
+    change()
+    true
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: Exception) {
+    DbLogBuffer.e("ZenithDB", "SAVE_FAILED: ${e.message}")
+    showSaveFailed(context)
+    false
 }
 
 class ShieldOperationsManager(
@@ -104,14 +118,10 @@ class ShieldOperationsManager(
         return old
     }
 
-    suspend fun deleteShield(shield: ShieldEntity) {
-        shieldRepository.deleteShield(shield)
+    suspend fun deleteShield(shield: ShieldEntity): Boolean {
+        val deleted = trySave(context) { shieldRepository.deleteShield(shield) }
         triggerServiceRefresh()
-    }
-
-    suspend fun deleteShieldFromDetail(shield: ShieldEntity) {
-        shieldRepository.deleteShield(shield)
-        triggerServiceRefresh()
+        return deleted
     }
 
     fun resetAppUsage(packageName: String, userPreferencesRepository: UserPreferencesRepository, scope: CoroutineScope) {

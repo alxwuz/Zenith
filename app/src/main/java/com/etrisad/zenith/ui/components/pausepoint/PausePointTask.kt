@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.pausepoint
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.AccessTime
@@ -16,17 +18,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import kotlin.random.Random
 
 enum class PausePointTaskType(val displayName: String, val description: String, val icon: ImageVector) {
-    WAITING("Waiting", "Wait for a set duration before continuing", Icons.Outlined.AccessTime),
-    BREATHING("Breathing", "Follow a breathing exercise", Icons.Outlined.Nature),
-    WALK("Walk", "Walk a certain number of steps", Icons.AutoMirrored.Outlined.DirectionsWalk),
-    QR_SCAN("QR Scan", "Scan a QR code", Icons.Outlined.QrCodeScanner),
-    NFC_SCAN("NFC Scan", "Scan a registered NFC tag", Icons.Outlined.Nfc),
-    NUMBER_SLIDE("Number Slide", "Slide the tiles to solve the puzzle", Icons.Outlined.GridView),
-    SWITCH("Switch Puzzle", "Match the switch sequence", Icons.Outlined.ToggleOn),
-    COUNTING("Counting", "Complete a counting exercise", Icons.Outlined.FitnessCenter),
-    TYPING("Typing", "Type a specific text correctly", Icons.Outlined.Keyboard),
-    MATH("Math", "Solve a quick math problem", Icons.Outlined.Calculate),
-    CHOOSE_APP("Choose App", "Open a suggested goal app", Icons.Outlined.TouchApp)
+    WAITING(AppStringsHolder.current.t(StringKey.Text.waiting), AppStringsHolder.current.t(StringKey.Text.waitForASetDurationBefore), Icons.Outlined.AccessTime),
+    BREATHING(AppStringsHolder.current.t(StringKey.Text.breathing), AppStringsHolder.current.t(StringKey.Text.followABreathingExercise), Icons.Outlined.Nature),
+    WALK(AppStringsHolder.current.t(StringKey.Text.walk), AppStringsHolder.current.t(StringKey.Text.walkACertainNumberOfSteps), Icons.AutoMirrored.Outlined.DirectionsWalk),
+    QR_SCAN(AppStringsHolder.current.t(StringKey.Text.qrScan), AppStringsHolder.current.t(StringKey.Text.scanAQrCode), Icons.Outlined.QrCodeScanner),
+    NFC_SCAN(AppStringsHolder.current.t(StringKey.Text.nfcScan), AppStringsHolder.current.t(StringKey.Text.scanARegisteredNfcTag), Icons.Outlined.Nfc),
+    NUMBER_SLIDE(AppStringsHolder.current.t(StringKey.Text.numberSlide), AppStringsHolder.current.t(StringKey.PausePoint.slideTiles), Icons.Outlined.GridView),
+    SWITCH(AppStringsHolder.current.t(StringKey.Text.switchPuzzle), AppStringsHolder.current.t(StringKey.Text.matchTheSwitchSequence), Icons.Outlined.ToggleOn),
+    COUNTING(AppStringsHolder.current.t(StringKey.Text.counting), AppStringsHolder.current.t(StringKey.Text.completeACountingExercise), Icons.Outlined.FitnessCenter),
+    TYPING(AppStringsHolder.current.t(StringKey.Text.typing), AppStringsHolder.current.t(StringKey.Text.typeASpecificTextCorrectly), Icons.Outlined.Keyboard),
+    MATH(AppStringsHolder.current.t(StringKey.Text.math), AppStringsHolder.current.t(StringKey.Text.solveAQuickMathProblem), Icons.Outlined.Calculate),
+    CHOOSE_APP(AppStringsHolder.current.t(StringKey.Text.chooseApp), AppStringsHolder.current.t(StringKey.Text.openASuggestedGoalApp), Icons.Outlined.TouchApp)
 }
 
 sealed class PausePointTask {
@@ -37,21 +39,21 @@ sealed class PausePointTask {
         val durationSeconds: Int = 15
     ) : PausePointTask() {
         override val type get() = PausePointTaskType.WAITING
-        override val instruction get() = "Wait for $durationSeconds seconds before proceeding"
+        override val instruction get() = AppStringsHolder.current.t(StringKey.Text.waitForSecondsBeforeProceeding, durationSeconds)
     }
 
     data class Breathing(
         val rounds: Int = 3
     ) : PausePointTask() {
         override val type get() = PausePointTaskType.BREATHING
-        override val instruction get() = "Take $rounds deep breaths"
+        override val instruction get() = AppStringsHolder.current.t(StringKey.Text.takeDeepBreaths, rounds)
     }
 
     data class Walk(
         val steps: Int = 10
     ) : PausePointTask() {
         override val type get() = PausePointTaskType.WALK
-        override val instruction get() = "Take $steps steps away and back"
+        override val instruction get() = AppStringsHolder.current.t(StringKey.Text.takeStepsAwayAndBack, steps)
     }
 
     data class QrScan(
@@ -61,8 +63,8 @@ sealed class PausePointTask {
     ) : PausePointTask() {
         override val type get() = PausePointTaskType.QR_SCAN
         override val instruction get() =
-            if (validCodes.isNotEmpty()) "Scan a QR code that matches one of your saved codes"
-            else "Scan the QR code to proceed"
+            if (validCodes.isNotEmpty()) AppStringsHolder.current.t(StringKey.Text.scanAQrCodeThatMatches)
+            else AppStringsHolder.current.t(StringKey.Text.scanTheQrCodeToProceed)
     }
 
     data class NfcScan(
@@ -71,8 +73,8 @@ sealed class PausePointTask {
     ) : PausePointTask() {
         override val type get() = PausePointTaskType.NFC_SCAN
         override val instruction get() =
-            if (validTagIds.isNotEmpty()) "Tap one of your registered NFC tags to proceed"
-            else "Tap an NFC tag to proceed"
+            if (validTagIds.isNotEmpty()) AppStringsHolder.current.t(StringKey.Text.tapOneOfYourRegisteredNfc)
+            else AppStringsHolder.current.t(StringKey.Text.tapAnNfcTagToProceed)
     }
 
     data class NumberSlide(
@@ -115,22 +117,22 @@ sealed class PausePointTask {
 
     data class ChooseApp(
         val suggestedPackage: String = "",
-        val suggestedAppName: String = "a productive app"
+        val suggestedAppName: String = AppStringsHolder.current.t(StringKey.Text.aProductiveApp)
     ) : PausePointTask() {
         override val type get() = PausePointTaskType.CHOOSE_APP
-        override val instruction get() = "Open $suggestedAppName instead"
+        override val instruction get() = AppStringsHolder.current.t(StringKey.Text.openInstead, suggestedAppName)
     }
 
     companion object {
         val sentencePool = listOf(
-            "Stay focused and mindful.",
-            "Small steps lead to big changes.",
-            "Every moment is a fresh beginning.",
-            "Progress not perfection.",
-            "Be present in this moment.",
-            "You are capable of amazing things.",
-            "Focus on what matters most.",
-            "One task at a time."
+            AppStringsHolder.current.t(StringKey.Text.stayFocusedAndMindful),
+            AppStringsHolder.current.t(StringKey.Text.smallStepsLeadToBigChanges),
+            AppStringsHolder.current.t(StringKey.Text.everyMomentIsAFreshBeginning),
+            AppStringsHolder.current.t(StringKey.Text.progressNotPerfection),
+            AppStringsHolder.current.t(StringKey.Text.bePresentInThisMoment),
+            AppStringsHolder.current.t(StringKey.Text.youAreCapableOfAmazingThings),
+            AppStringsHolder.current.t(StringKey.Text.focusOnWhatMattersMost),
+            AppStringsHolder.current.t(StringKey.Text.oneTaskAtATime)
         )
     }
 }
@@ -362,7 +364,7 @@ object PausePointEngine {
                     val randomGoal = goalPackageNames.random()
                     PausePointTask.ChooseApp(
                         suggestedPackage = randomGoal,
-                        suggestedAppName = goalAppNames[randomGoal] ?: "a productive app"
+                        suggestedAppName = goalAppNames[randomGoal] ?: AppStringsHolder.current.t(StringKey.Text.aProductiveApp)
                     )
                 } else {
                     PausePointTask.Waiting()

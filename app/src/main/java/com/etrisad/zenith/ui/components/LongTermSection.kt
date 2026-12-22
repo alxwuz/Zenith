@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -542,7 +544,7 @@ fun LongTermSection(
                                                     color = accentColor
                                                 )
                                                 Text(
-                                                    "- ${formatDuration(animWeek.sumOf { dayMap[it]?.totalTime ?: 0L })} this week",
+                                                    AppStringsHolder.current.t(StringKey.Text.thisWeek, formatDuration(animWeek.sumOf { dayMap[it]?.totalTime ?: 0L })),
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.padding(start = 8.dp, bottom = 2.dp)
@@ -810,10 +812,10 @@ private fun DayAppRow(
                         else -> MaterialTheme.colorScheme.secondary
                     }
                     val badgeText = when (type) {
-                        "GOAL" -> "Goal"
-                        "SHIELD" -> "Shield"
-                        "WEBSITE" -> "Website"
-                        else -> "Other"
+                        "GOAL" -> AppStringsHolder.current.t(StringKey.General.goal)
+                        "SHIELD" -> AppStringsHolder.current.t(StringKey.General.shield)
+                        "WEBSITE" -> AppStringsHolder.current.t(StringKey.General.website)
+                        else -> AppStringsHolder.current.t(StringKey.General.other)
                     }
                     val isWebsitePackage = app.packageName.startsWith("zenith-web:")
                     if (isWebsitePackage && (type == "SHIELD" || type == "GOAL")) {

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.worker
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -32,14 +34,14 @@ class DatabaseBackupWorker(
             val backupFolder = DocumentFile.fromTreeUri(applicationContext, directoryUri)
             
             if (backupFolder == null || !backupFolder.exists() || !backupFolder.canWrite()) {
-                sendNotification("Backup Failed", "Backup location is not accessible.")
+                sendNotification(AppStringsHolder.current.t(StringKey.Text.backupFailed), AppStringsHolder.current.t(StringKey.Text.backupLocationIsNotAccessible))
                 return@withContext Result.failure()
             }
 
             val fileName = "AutoBackup_$timestamp.zip"
             val targetFile = backupFolder.createFile("application/zip", fileName)
             if (targetFile == null) {
-                sendNotification("Backup Failed", "Could not create the backup file.")
+                sendNotification(AppStringsHolder.current.t(StringKey.Text.backupFailed), AppStringsHolder.current.t(StringKey.Text.couldNotCreateTheBackupFile))
                 return@withContext Result.failure()
             }
 
@@ -50,16 +52,16 @@ class DatabaseBackupWorker(
                 app.userPreferencesRepository.setLastBackupTimestamp(System.currentTimeMillis())
 
                 cleanupOldBackups(backupFolder)
-                sendNotification("Backup Successful", "Your data has been automatically backed up as $fileName")
+                sendNotification(AppStringsHolder.current.t(StringKey.Text.backupSuccessful), AppStringsHolder.current.t(StringKey.Text.yourDataHasBeenAutomaticallyBacked, fileName))
                 Result.success()
             } else {
                 targetFile.delete()
-                sendNotification("Backup Failed", "Your data could not be saved. Check that there is free space.")
+                sendNotification(AppStringsHolder.current.t(StringKey.Text.backupFailed), AppStringsHolder.current.t(StringKey.Text.yourDataCouldNotBeSaved))
                 Result.failure()
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            sendNotification("Backup Failed", "An error occurred during automatic backup.")
+            sendNotification(AppStringsHolder.current.t(StringKey.Text.backupFailed), AppStringsHolder.current.t(StringKey.Text.anErrorOccurredDuringAutomaticBackup))
             Result.retry()
         }
     }
@@ -72,7 +74,7 @@ class DatabaseBackupWorker(
             if (notificationManager.getNotificationChannel(channelId) == null) {
                 val channel = NotificationChannel(
                     channelId,
-                    "Database Backups",
+                    AppStringsHolder.current.t(StringKey.Text.databaseBackups),
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
                     description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsAutoDbBackups)

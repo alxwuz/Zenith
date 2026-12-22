@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -323,6 +325,7 @@ fun SettingsCategoryScreen(
                             applyAppExclusions(
                                 privateApps = privateApps,
                                 usageOnlyApps = usageOnlyApps,
+                                context = context,
                                 preferencesRepository = preferencesRepository,
                                 shieldRepository = app.shieldRepository,
                                 scope = coroutineScope
@@ -342,7 +345,7 @@ fun SettingsCategoryScreen(
                             coroutineScope.launch {
                                 preferencesRepository.setNotificationExcludedPackages(pkgs)
                                 if (newlyExcluded.isNotEmpty()) {
-                                    app.shieldRepository.purgeNotificationData(newlyExcluded)
+                                    com.etrisad.zenith.ui.viewmodel.trySave(context) { app.shieldRepository.purgeNotificationData(newlyExcluded) }
                                 }
                             }
                         },
@@ -415,7 +418,7 @@ fun SettingsCategoryScreen(
                                     latestRelease = release
                                     showUpdateSheet = true
                                 } else {
-                                    Toast.makeText(context, "Failed to fetch latest release", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.failedToFetchLatestRelease), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },
@@ -426,7 +429,7 @@ fun SettingsCategoryScreen(
                             coroutineScope.launch {
                                 preferencesRepository.setOnboardingStatsCompleted(false)
                                 onTriggerOnboardingStats()
-                                Toast.makeText(context, "Stats onboarding triggered", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.statsOnboardingTriggered), Toast.LENGTH_SHORT).show()
                                 navController.popBackStack(Screen.Settings.route, false)
                             }
                         },
@@ -434,7 +437,7 @@ fun SettingsCategoryScreen(
                             coroutineScope.launch {
                                 preferencesRepository.setOnboardingUpdateCompleted(false)
                                 onTriggerOnboardingUpdate()
-                                Toast.makeText(context, "Update onboarding triggered", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.updateOnboardingTriggered), Toast.LENGTH_SHORT).show()
                                 navController.popBackStack(Screen.Settings.route, false)
                             }
                         },
@@ -443,9 +446,9 @@ fun SettingsCategoryScreen(
                             coroutineScope.launch {
                                 try {
                                     preferencesRepository.runManualStreakRecovery(app.shieldRepository)
-                                    Toast.makeText(context, "Streak recovery completed successfully!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.streakRecoveryCompletedSuccessfully), Toast.LENGTH_SHORT).show()
                                 } catch (e: Exception) {
-                                    Toast.makeText(context, "Recovery failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.recoveryFailed, e.message), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },
@@ -489,7 +492,7 @@ fun SettingsCategoryScreen(
                                     java.lang.System.currentTimeMillis() + 10 * 60 * 1000L,
                                     pendingIntent
                                 )
-                                Toast.makeText(context, "Test goal caller in 10 min", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.testGoalCallerIn10Min), Toast.LENGTH_SHORT).show()
                             } catch (e: Exception) {
                                 Toast.makeText(context, "Failed: ${e.message}", Toast.LENGTH_LONG).show()
                             }
@@ -577,7 +580,7 @@ fun SettingsCategoryScreen(
                 onConfirm = {
                     // A restore replaces every shield and turns Lockdown off, so it waits until Lockdown ends.
                     if (preferences.isInLockdown()) {
-                        Toast.makeText(context, "Backups can only be restored outside Lockdown hours", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.backupsCanOnlyBeRestoredOutside), Toast.LENGTH_SHORT).show()
                         showRestoreSheet = false
                         return@RestoreConfirmationBottomSheet
                     }

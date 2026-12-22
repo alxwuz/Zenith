@@ -1,6 +1,7 @@
 package com.etrisad.zenith.ui.components.overlay
 
-import android.content.res.Configuration
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -21,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -32,97 +32,14 @@ import coil.request.ImageRequest
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.util.DateTimeUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ScheduleOverlay(
-    packageName: String,
-    appName: String,
-    schedule: ScheduleEntity,
-    totalGlobalUsageToday: Long,
-    onAllowUse: (Int, Boolean) -> Unit,
-    onCloseApp: () -> Unit
-) {
-    var showContent by remember { mutableStateOf(false) }
-
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
-    val shieldRepository = app.shieldRepository
-
-    val userPrefsRepo = remember { UserPreferencesRepository(context) }
-    val userPrefs by produceState(initialValue = UserPreferences()) {
-        value = userPrefsRepo.userPreferencesFlow.first()
-    }
-
-    val backgroundAlphaState = animateFloatAsState(
-        targetValue = if (showContent) 0.6f else 0f,
-        animationSpec = tween(durationMillis = 250, delayMillis = 120),
-        label = "backgroundAlpha"
-    )
-
-    LaunchedEffect(Unit) {
-        showContent = true
-    }
-
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-    val currentOnAllowUse by rememberUpdatedState(onAllowUse)
-    val currentOnCloseApp by rememberUpdatedState(onCloseApp)
-
-    InterceptBottomSheet(
-        visible = showContent,
-        backgroundAlpha = backgroundAlphaState.value,
-        isLandscape = isLandscape,
-        showBedtimePill = true,
-        userPreferences = userPrefs,
-        dragHandleEmergencyCount = schedule.emergencyUseCount,
-        onCloseApp = {
-            scope.launch {
-                showContent = false
-                delay(300)
-                currentOnCloseApp()
-            }
-        }
-    ) { _ ->
-        ScheduleOverlaySheetContent(
-            packageName = packageName,
-            appName = appName,
-            schedule = schedule,
-            totalGlobalUsageToday = totalGlobalUsageToday,
-            userPrefs = userPrefs,
-            isLandscape = isLandscape,
-            onAllowUse = { minutes, emergency ->
-                // A second tap during the close animation would spend a second use.
-                if (showContent) {
-                    showContent = false
-                    scope.launch {
-                        delay(300)
-                        currentOnAllowUse(minutes, emergency)
-                    }
-                }
-            },
-            onCloseApp = {
-                scope.launch {
-                    showContent = false
-                    delay(300)
-                    currentOnCloseApp()
-                }
-            }
-        )
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -420,7 +337,7 @@ fun PortraitScheduleLayout(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = if (isGoalLockExtended) "Goal Lock Active: ${schedule.name}" else "Schedule Active: ${schedule.name}",
+                    text = if (isGoalLockExtended) AppStringsHolder.current.t(StringKey.Text.goalLockActive, schedule.name) else AppStringsHolder.current.t(StringKey.Text.scheduleActive, schedule.name),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -445,7 +362,7 @@ fun PortraitScheduleLayout(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalLockedBy, linkedGoal?.appName ?: "Unknown Goal"),
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalLockedBy, linkedGoal?.appName ?: AppStringsHolder.current.t(StringKey.Text.unknownGoal)),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.tertiary,
                             fontWeight = FontWeight.Bold
@@ -483,8 +400,8 @@ fun PortraitScheduleLayout(
                     }
                 } else {
                     val modeText = if (schedule.mode == ScheduleMode.BLOCK)
-                        "This app is blocked by your schedule."
-                    else "Only selected apps are allowed during this schedule."
+                        AppStringsHolder.current.t(StringKey.Text.thisAppIsBlockedByYour)
+                    else AppStringsHolder.current.t(StringKey.Text.onlySelectedAppsAreAllowedDuring)
 
                     Text(
                         text = modeText,
@@ -663,7 +580,7 @@ fun LandscapeScheduleLayout(
                 )
 
                 Text(
-                    text = if (isGoalLockExtended) "Goal Locked: ${schedule.name}" else "Active: ${schedule.name}",
+                    text = if (isGoalLockExtended) AppStringsHolder.current.t(StringKey.Text.goalLocked, schedule.name) else "Active: ${schedule.name}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -676,7 +593,7 @@ fun LandscapeScheduleLayout(
                         Icon(Icons.Outlined.Flag, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalLocked, linkedGoal?.appName ?: "Unknown"),
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalLocked, linkedGoal?.appName ?: AppStringsHolder.current.t(StringKey.Text.unknown)),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.tertiary,
                             fontWeight = FontWeight.Bold
@@ -691,8 +608,8 @@ fun LandscapeScheduleLayout(
                     )
                 } else {
                     val modeText = if (schedule.mode == ScheduleMode.BLOCK)
-                        "This app is blocked by your schedule."
-                    else "Only selected apps are allowed during this schedule."
+                        AppStringsHolder.current.t(StringKey.Text.thisAppIsBlockedByYour)
+                    else AppStringsHolder.current.t(StringKey.Text.onlySelectedAppsAreAllowedDuring)
 
                     Text(
                         text = modeText,
@@ -781,7 +698,7 @@ fun LandscapeScheduleLayout(
                     }
                 } else if (!isEmergencyUnlocked) {
                     Text(
-                        text = if (schedule.mode == ScheduleMode.BLOCK) "Blocked by Schedule" else "Not on Allow-list",
+                        text = if (schedule.mode == ScheduleMode.BLOCK) AppStringsHolder.current.t(StringKey.Text.blockedBySchedule) else AppStringsHolder.current.t(StringKey.Text.notOnAllowList),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center

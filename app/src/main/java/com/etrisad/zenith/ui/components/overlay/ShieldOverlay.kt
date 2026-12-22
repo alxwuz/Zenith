@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.res.Configuration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -370,16 +372,16 @@ fun ShieldOverlaySheetContent(
 
     val motivationalMessages = remember {
         listOf(
-            "Time for a quick stretch!",
-            "Have you had enough water today?",
-            "Take 3 deep breaths...",
-            "Ready to crush your goals?",
-            "Productivity is a marathon, not a sprint.",
-            "Check your to-do list for a quick win!",
-            "A small step today is a big leap tomorrow.",
-            "Stay focused, stay mindful.",
-            "Remember your homework or tasks!",
-            "Do one small productive thing now.",
+            AppStringsHolder.current.t(StringKey.Text.timeForAQuickStretch),
+            AppStringsHolder.current.t(StringKey.Text.haveYouHadEnoughWaterToday),
+            AppStringsHolder.current.t(StringKey.Text.take3DeepBreaths),
+            AppStringsHolder.current.t(StringKey.Text.readyToCrushYourGoals),
+            AppStringsHolder.current.t(StringKey.Text.productivityIsAMarathonNotA),
+            AppStringsHolder.current.t(StringKey.Text.checkYourToDoListFor),
+            AppStringsHolder.current.t(StringKey.Text.aSmallStepTodayIsA),
+            AppStringsHolder.current.t(StringKey.Text.stayFocusedStayMindful),
+            AppStringsHolder.current.t(StringKey.Text.rememberYourHomeworkOrTasks),
+            AppStringsHolder.current.t(StringKey.Text.doOneSmallProductiveThingNow),
             "Do 15 Pushup"
         )
     }
@@ -671,7 +673,7 @@ fun PortraitInterceptLayout(
                 )
 
                 Text(
-                    text = if (shield != null) "Zenith Shield is active for this app." else "Mindful Gateway is guarding your focus.",
+                    text = if (shield != null) AppStringsHolder.current.t(StringKey.Text.zenithShieldIsActiveForThis) else AppStringsHolder.current.t(StringKey.Text.mindfulGatewayIsGuardingYourFocus),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -805,9 +807,9 @@ fun LandscapeInterceptLayout(
                         if (isIncentiveBlocked) {
                             val tier = incentiveTier ?: IncentiveTier.LOCKED
                             val displayText = when {
-                                tier == IncentiveTier.LOCKED -> "Locked"
+                                tier == IncentiveTier.LOCKED -> AppStringsHolder.current.t(StringKey.Text.locked)
                                 tier.bonusUses < Int.MAX_VALUE -> "$bonusUsesLeft left"
-                                else -> "Unlocked"
+                                else -> AppStringsHolder.current.t(StringKey.Text.unlocked)
                             }
                             val icon = when {
                                 tier == IncentiveTier.LOCKED -> Icons.Outlined.Lock
@@ -900,7 +902,7 @@ fun LandscapeInterceptLayout(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = if (shield != null) "Zenith Shield is active for this app." else "Mindful Gateway is guarding your focus.",
+                    text = if (shield != null) AppStringsHolder.current.t(StringKey.Text.zenithShieldIsActiveForThis) else AppStringsHolder.current.t(StringKey.Text.mindfulGatewayIsGuardingYourFocus),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -958,7 +960,7 @@ fun ShieldProgressSection(
     totalGlobalUsageToday: Long,
     userPrefs: UserPreferences
 ) {
-    val periodLabel = if (shield?.limitPeriod == LimitPeriod.WEEKLY) "this week" else "today"
+    val periodLabel = if (shield?.limitPeriod == LimitPeriod.WEEKLY) AppStringsHolder.current.t(StringKey.Text.thisWeek2) else "today"
     val totalLimitMillis = shield?.let { it.timeLimitMinutes * 60 * 1000L } ?: 0L
     val remainingMillis = if (totalLimitMillis > 0) (totalLimitMillis - totalUsageToday).coerceAtLeast(0L) else 0L
     val progress = if (totalLimitMillis > 0) remainingMillis.toFloat() / totalLimitMillis else 0f
@@ -1045,7 +1047,7 @@ private fun ShieldFullScreenProgress(
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = if (limitPeriod == LimitPeriod.WEEKLY) "used this week" else "used today",
+                    text = if (limitPeriod == LimitPeriod.WEEKLY) AppStringsHolder.current.t(StringKey.Text.usedThisWeek) else AppStringsHolder.current.t(StringKey.Overlay.usedToday),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Medium
@@ -1154,7 +1156,7 @@ private fun ShieldFullScreenProgressMini(
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = if (limitPeriod == LimitPeriod.WEEKLY) "used this week" else "used today",
+                    text = if (limitPeriod == LimitPeriod.WEEKLY) AppStringsHolder.current.t(StringKey.Text.usedThisWeek) else AppStringsHolder.current.t(StringKey.Overlay.usedToday),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Medium
@@ -1268,7 +1270,7 @@ fun ShieldLandscapeContent(
             ) {
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = if (isEmergencyUnlocked) "Emergency Use: Select Duration" else "How long do you want to use it?",
+                    text = if (isEmergencyUnlocked) AppStringsHolder.current.t(StringKey.Overlay.emergencyUseSelectDuration) else AppStringsHolder.current.t(StringKey.Pomodoro.howLongDoYou),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
@@ -1410,7 +1412,7 @@ fun LimitReachedContent(
         )
     } else {
         Text(
-            text = if (limitPeriod == LimitPeriod.WEEKLY) "Weekly limit reached.\nCome back next week." else "Daily limit reached.\nCome back tomorrow.",
+            text = if (limitPeriod == LimitPeriod.WEEKLY) AppStringsHolder.current.t(StringKey.Text.weeklyLimitReachedComeBackNext) else AppStringsHolder.current.t(StringKey.Text.dailyLimitReachedComeBackTomorrow),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.error,
             fontWeight = FontWeight.Bold,
@@ -1531,7 +1533,7 @@ fun DurationSelectionSection(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = if (isEmergencyUnlocked) "Emergency Use: Select Duration" else "How long do you want to use it?",
+            text = if (isEmergencyUnlocked) AppStringsHolder.current.t(StringKey.Overlay.emergencyUseSelectDuration) else AppStringsHolder.current.t(StringKey.Pomodoro.howLongDoYou),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
         )

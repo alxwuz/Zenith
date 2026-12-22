@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import android.widget.Toast
 import androidx.compose.animation.*
@@ -106,7 +108,7 @@ fun AppDetailScreen(
     val detailHaptic = LocalHapticFeedback.current
     fun blockedByLockdown() {
         detailHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        Toast.makeText(detailContext, "Locked during lockdown hours", Toast.LENGTH_SHORT).show()
+        Toast.makeText(detailContext, AppStringsHolder.current.t(StringKey.Text.lockedDuringLockdownHours), Toast.LENGTH_SHORT).show()
     }
     val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
@@ -897,10 +899,10 @@ fun UsageCard(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = if (isGoal) {
-                                if (currentUsage >= targetMillis) "Goal achieved! Keep it up."
-                                else "Goal: ${formatDuration(targetMillis)} (${formatDuration(targetMillis - currentUsage)} more to go)"
+                                if (currentUsage >= targetMillis) AppStringsHolder.current.t(StringKey.Text.goalAchievedKeepItUp)
+                                else AppStringsHolder.current.t(StringKey.Text.goalMoreToGo, formatDuration(targetMillis), formatDuration(targetMillis - currentUsage))
                             } else {
-                                if (isExceeded) "Limit exceeded!"
+                                if (isExceeded) AppStringsHolder.current.t(StringKey.Text.limitExceeded)
                                 else "Limit: ${formatDuration(targetMillis)} (${formatDuration(targetMillis - currentUsage)} left)"
                             },
                             style = MaterialTheme.typography.bodyMedium,
@@ -1189,7 +1191,7 @@ fun ResumeCard(
     }
 
     val resumeTimeStr = remember(pauseEndTimestamp) {
-        if (pauseEndTimestamp == 0L) "Manually"
+        if (pauseEndTimestamp == 0L) AppStringsHolder.current.t(StringKey.Text.manually)
         else {
             val instant = java.time.Instant.ofEpochMilli(pauseEndTimestamp)
             val formatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
@@ -1225,8 +1227,8 @@ fun ResumeCard(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            if (remainingMillis == -1L) "Paused indefinitely"
-                            else "Resumes in ${formatDuration(remainingMillis)}",
+                            if (remainingMillis == -1L) AppStringsHolder.current.t(StringKey.Text.pausedIndefinitely)
+                            else AppStringsHolder.current.t(StringKey.Text.resumesIn, formatDuration(remainingMillis)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1261,7 +1263,7 @@ fun ResumeCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        "Estimated time: $resumeTimeStr",
+                        AppStringsHolder.current.t(StringKey.Text.estimatedTime, resumeTimeStr),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -1372,7 +1374,7 @@ fun PeakHourCard(
                         else -> peakHour
                     }
                     Text(
-                        "Most active around $displayHour $amPm",
+                        AppStringsHolder.current.t(StringKey.Text.mostActiveAround, displayHour, amPm),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -1553,7 +1555,7 @@ fun BatteryUsageCard(
     shape: Shape = RoundedCornerShape(8.dp)
 ) {
     val lastResetText = remember(lastResetTimestamp) {
-        if (lastResetTimestamp <= 0L) "Never"
+        if (lastResetTimestamp <= 0L) AppStringsHolder.current.t(StringKey.Text.never)
         else {
             val sdf = java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.getDefault())
             sdf.format(java.util.Date(lastResetTimestamp))

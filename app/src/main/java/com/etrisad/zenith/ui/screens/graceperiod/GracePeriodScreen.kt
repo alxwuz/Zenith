@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.graceperiod
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -180,7 +182,7 @@ fun GracePeriodScreen(
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                                 Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.GracePeriod.nextChangeAvailable, cooldownText.removeSuffix(" remaining")) + ". Only editing these settings is paused; all app blocking keeps running exactly as configured.",
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.GracePeriod.nextChangeAvailable, cooldownText.removeSuffix(" remaining")) + AppStringsHolder.current.t(StringKey.Text.onlyEditingTheseSettingsIsPaused),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
@@ -209,9 +211,9 @@ fun GracePeriodScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = if (preferences.gracePeriodEditLockEnabled) {
-                                "While the window is active, shields, schedules, and bedtime will not block any apps (up to 2 hours). With Weekly Edit Lock on, changing the window or days is limited to one change per week. Applying a change starts a 7-day edit lock. The lock only pauses editing of these settings; your app blocking outside the window is never affected."
+                                AppStringsHolder.current.t(StringKey.Text.whileTheWindowIsActiveShields)
                             } else {
-                                "While the window is active, shields, schedules, and bedtime will not block any apps (up to 2 hours). Weekly Edit Lock is off, so these settings can be edited at any time. Turning it on restricts changes to one per week, with a confirmation before each one."
+                                AppStringsHolder.current.t(StringKey.Text.whileTheWindowIsActiveShields2)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -364,7 +366,7 @@ fun GracePeriodToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (enabled) "All apps are temporarily unblocked" else "Currently disabled",
+                    text = if (enabled) AppStringsHolder.current.t(StringKey.Text.allAppsAreTemporarilyUnblocked) else AppStringsHolder.current.t(StringKey.Text.currentlyDisabled),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -459,9 +461,9 @@ fun EditLockCard(
                 )
                 Text(
                     text = if (lockEnabled) {
-                        "On: every change freezes these settings for 7 days"
+                        AppStringsHolder.current.t(StringKey.Text.onEveryChangeFreezesTheseSettings)
                     } else {
-                        "Off: settings can be edited at any time"
+                        AppStringsHolder.current.t(StringKey.Text.offSettingsCanBeEditedAt)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -504,7 +506,7 @@ fun GracePeriodStatusProgress(
             val hours = remaining.toHours()
             val minutes = remaining.toMinutes() % 60
             Triple(
-                "Grace period ends in",
+                AppStringsHolder.current.t(StringKey.Text.gracePeriodEndsIn),
                 if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
                 (elapsed.toMinutes().toFloat() / totalDuration.toMinutes().toFloat()).coerceIn(0f, 1f)
             )
@@ -517,7 +519,7 @@ fun GracePeriodStatusProgress(
             val hours = timeToStart.toHours()
             val minutes = timeToStart.toMinutes() % 60
             Triple(
-                "Starts in",
+                AppStringsHolder.current.t(StringKey.Text.startsIn),
                 if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
                 1f - (timeToStart.toMinutes().toFloat() / (24 * 60).toFloat()).coerceIn(0f, 1f)
             )

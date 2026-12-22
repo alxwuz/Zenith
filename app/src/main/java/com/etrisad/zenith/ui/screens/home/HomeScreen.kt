@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.activity.compose.BackHandler
@@ -14,8 +16,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -42,11 +42,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -82,7 +79,6 @@ import com.etrisad.zenith.ui.components.appContainerSharedKey
 import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
-import com.etrisad.zenith.ui.components.UninstalledAppCard
 import com.etrisad.zenith.ui.components.focus.AppTypeTab
 import com.etrisad.zenith.ui.components.focus.ShieldSectionContent
 import com.etrisad.zenith.ui.components.focus.AccessibilityWarningCard
@@ -443,25 +439,25 @@ fun HomeScreenContent(
                     
                     val message = if (showFreshInstallWarning) {
                         buildAnnotatedString {
-                            append("Today's data may be ")
+                            append(AppStringsHolder.current.t(StringKey.Text.todaysDataMayBe))
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
                                 append("inaccurate")
                             }
-                            append(" because Zenith is still collecting your usage patterns. We recommend using Zenith for at least ")
+                            append(AppStringsHolder.current.t(StringKey.Text.becauseZenithIsStillCollectingYour))
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
                                 append("3 days")
                             }
-                            append(" for more accurate tracking and insights.")
+                            append(AppStringsHolder.current.t(StringKey.Text.forMoreAccurateTrackingAndInsights))
                         }
                     } else {
                         buildAnnotatedString {
-                            append("The data for the selected day is taken directly from the usage system and may ")
+                            append(AppStringsHolder.current.t(StringKey.Text.theDataForTheSelectedDay))
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("not be entirely accurate")
+                                append(AppStringsHolder.current.t(StringKey.Text.notBeEntirelyAccurate))
                             }
-                            append(". So take it with a ")
+                            append(AppStringsHolder.current.t(StringKey.Text.soTakeItWithA))
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("grain of salt")
+                                append(AppStringsHolder.current.t(StringKey.Text.grainOfSalt))
                             }
                             append(".")
                         }
@@ -629,10 +625,10 @@ fun HomeScreenContent(
                         )
                     ) {
                         val tierLabel = when {
-                            uiState.incentiveProgress < 0.25f -> "Locked"
-                            uiState.incentiveProgress < 0.5f -> "Limited Access"
-                            uiState.incentiveProgress < 0.75f -> "Moderate Access"
-                            else -> "Almost Unlocked"
+                            uiState.incentiveProgress < 0.25f -> AppStringsHolder.current.t(StringKey.Text.locked)
+                            uiState.incentiveProgress < 0.5f -> AppStringsHolder.current.t(StringKey.Text.limitedAccess)
+                            uiState.incentiveProgress < 0.75f -> AppStringsHolder.current.t(StringKey.Text.moderateAccess)
+                            else -> AppStringsHolder.current.t(StringKey.Text.almostUnlocked)
                         }
                         val animatedProgress by animateFloatAsState(
                             targetValue = uiState.incentiveProgress,
@@ -1071,7 +1067,7 @@ fun UsageDashboard(
                 ) { (exceeded, remaining) ->
                     Text(
                         text = if (exceeded)
-                            "Limit exceeded! Time to rest and reset for tomorrow."
+                            AppStringsHolder.current.t(StringKey.Text.limitExceededTimeToRestAnd)
                         else
                             "Target: ${formatDuration(targetMillis)} (${formatDuration(remaining)} left)",
                         style = MaterialTheme.typography.bodyMedium,
@@ -1674,7 +1670,7 @@ fun TopAppsSection(
 
                 Icon(
                     imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = if (expanded) "Collapse" else "Expand"
+                    contentDescription = if (expanded) AppStringsHolder.current.t(StringKey.Text.collapse) else AppStringsHolder.current.t(StringKey.Developer.expand)
                 )
             }
 
@@ -1965,338 +1961,6 @@ fun QuickActionsSection(
                     pomodoroStatus = pomodoroStatus,
                     densityScale = densityScale,
                     onClick = { onActionClick(type) }
-                )
-            }
-        }
-    }
-}
-
-fun LazyListScope.shieldList(
-    shields: List<ShieldEntity>,
-    formatDuration: (Long) -> String,
-    onAppClick: (String) -> Unit,
-    uninstalledPackages: Set<String> = emptySet(),
-    onDeleteShield: (ShieldEntity) -> Unit = {},
-    onDismissUninstalled: (String) -> Unit = {}
-) {
-    itemsIndexed(
-        items = shields,
-        key = { _, shield -> shield.packageName }
-    ) { index, shield ->
-        val shape = when {
-            shields.size == 1 -> RoundedCornerShape(24.dp)
-            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-            index == shields.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-            else -> RoundedCornerShape(8.dp)
-        }
-        Column(modifier = Modifier.animateItem()) {
-            ShieldItem(shield = shield, shape = shape, formatDuration = formatDuration, onAppClick = onAppClick)
-            if (shield.packageName in uninstalledPackages) {
-                Spacer(modifier = Modifier.height(4.dp))
-                UninstalledAppCard(
-                    appName = shield.appName,
-                    onDelete = { onDeleteShield(shield) },
-                    onDismissToday = { onDismissUninstalled(shield.packageName) }
-                )
-            }
-            if (index < shields.size - 1) {
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ShieldItem(
-    shield: ShieldEntity,
-    shape: RoundedCornerShape,
-    formatDuration: (Long) -> String,
-    onAppClick: (String) -> Unit
-) {
-    val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
-        while (true) {
-            delay(60000)
-            value = System.currentTimeMillis()
-        }
-    }
-    val totalLimitMillis = remember(shield.timeLimitMinutes) { shield.timeLimitMinutes.toLong() * 60 * 1000L }
-    val remainingMillis = shield.remainingTimeMillis.coerceAtMost(totalLimitMillis.coerceAtLeast(0L))
-    val progress = if (totalLimitMillis > 0) remainingMillis.toFloat() / totalLimitMillis else 0f
-
-    val isEffectivelyPaused = remember(shield.isPaused, shield.pauseEndTimestamp, nowMillis) {
-        shield.isPaused && (shield.pauseEndTimestamp == 0L || nowMillis < shield.pauseEndTimestamp)
-    }
-
-    val nextResetTimestamp = remember(shield.lastPeriodResetTimestamp, shield.refreshPeriodMinutes) {
-        shield.lastPeriodResetTimestamp + (shield.refreshPeriodMinutes * 60 * 1000L)
-    }
-    val remainingResetMillis = (nextResetTimestamp - nowMillis).coerceAtLeast(0L)
-    val usesExhausted = remember(shield.currentPeriodUses, shield.maxUsesPerPeriod) {
-        shield.currentPeriodUses >= shield.maxUsesPerPeriod && shield.maxUsesPerPeriod > 0
-    }
-
-    val isLocked = isEffectivelyPaused || (usesExhausted && remainingResetMillis > 0)
-
-    val saturation by animateFloatAsState(
-        targetValue = if (isLocked) 0f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
-        label = "IconSaturation"
-    )
-
-    val iconAlpha by animateFloatAsState(
-        targetValue = if (isLocked) 0.6f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-        label = "IconAlpha"
-    )
-
-    val colorFilter = remember(saturation) {
-        val matrix = ColorMatrix().apply { setToSaturation(saturation) }
-        ColorFilter.colorMatrix(matrix)
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .clickable { onAppClick(shield.packageName) },
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
-    ) {
-        Column(modifier = Modifier.padding(vertical = 8.dp)) {
-            ListItem(
-                headlineContent = {
-                    Text(
-                        text = shield.appName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                supportingContent = {
-                    val timeLabel = if (shield.type == FocusType.GOAL) "To Go" else "Left"
-                    
-                    AnimatedContent(
-                        targetState = Triple(usesExhausted, remainingMillis, remainingResetMillis),
-                        transitionSpec = {
-                            fadeIn(animationSpec = tween(200)).togetherWith(fadeOut(animationSpec = tween(200)))
-                        },
-                        label = "ShieldRemainingTimeAnimation"
-                    ) { (isExhausted, remaining, resetMillis) ->
-                        val mainText = if (isExhausted && resetMillis > 0) {
-                            "Uses Exhausted • Reset in ${formatDuration(resetMillis)}"
-                        } else {
-                            "${formatDuration(remaining)} $timeLabel"
-                        }
-                        Text(
-                            text = mainText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (isExhausted && resetMillis > 0) {
-                                MaterialTheme.colorScheme.error
-                            } else if (shield.type == FocusType.GOAL) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                            }
-                        )
-                    }
-                },
-                leadingContent = {
-                    Box(
-                        modifier = Modifier.size(46.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        SubcomposeAsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data("app-icon://${shield.packageName}")
-                                .crossfade(500)
-                                .build(),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape),
-                            contentScale = ContentScale.Crop,
-                            colorFilter = colorFilter,
-                            alpha = iconAlpha,
-                            error = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Android,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = iconAlpha)
-                                    )
-                                }
-                            }
-                        )
-
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = shield.currentStreak > 0,
-                            enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) +
-                                    scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
-                            exit = fadeOut(spring(stiffness = Spring.StiffnessLow)) +
-                                    scaleOut(spring(stiffness = Spring.StiffnessLow)),
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .offset(y = 4.dp)
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.tertiary,
-                                tonalElevation = 2.dp,
-                                shadowElevation = 2.dp
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.LocalFireDepartment,
-                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.streak),
-                                        modifier = Modifier.size(10.dp),
-                                        tint = MaterialTheme.colorScheme.onTertiary
-                                    )
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.currentStreakValue, shield.currentStreak),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 8.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onTertiary,
-                                        modifier = Modifier.padding(start = 2.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        if (isLocked) {
-                            val (badgeProgress, badgeIcon, badgeColor) = when {
-                                isEffectivelyPaused -> {
-                                    val remainingPauseMillis = if (shield.pauseEndTimestamp == 0L) -1L
-                                    else (shield.pauseEndTimestamp - nowMillis).coerceAtLeast(0L)
-                                    val initialPauseDuration = remember(shield.pauseEndTimestamp) {
-                                        val diff = shield.pauseEndTimestamp - System.currentTimeMillis()
-                                        when {
-                                            diff <= 3600000L -> 3600000L
-                                            diff <= 21600000L -> 21600000L
-                                            else -> 86400000L
-                                        }
-                                    }
-                                    val progress = if (shield.pauseEndTimestamp == 0L) 1f
-                                    else (remainingPauseMillis.toFloat() / initialPauseDuration).coerceIn(0f, 1f)
-                                    Triple(progress, Icons.Outlined.Pause, MaterialTheme.colorScheme.secondary)
-                                }
-                                else -> {
-                                    val resetPeriodMillis = shield.refreshPeriodMinutes * 60 * 1000L
-                                    val progress = if (resetPeriodMillis > 0) {
-                                        (remainingResetMillis.toFloat() / resetPeriodMillis).coerceIn(0f, 1f)
-                                    } else 1f
-                                    Triple(progress, Icons.Outlined.History, MaterialTheme.colorScheme.error)
-                                }
-                            }
-
-                            Surface(
-                                color = MaterialTheme.colorScheme.surface,
-                                shape = CircleShape,
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .size(18.dp)
-                                    .offset(x = 2.dp, y = (-2).dp),
-                                tonalElevation = 4.dp,
-                                shadowElevation = 4.dp
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(
-                                        progress = { badgeProgress },
-                                        modifier = Modifier.size(14.dp),
-                                        color = badgeColor,
-                                        strokeWidth = 1.5.dp,
-                                        trackColor = badgeColor.copy(alpha = 0.2f),
-                                        strokeCap = StrokeCap.Round
-                                    )
-                                    Icon(
-                                        imageVector = badgeIcon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(8.dp),
-                                        tint = badgeColor
-                                    )
-                                }
-                            }
-                        }
-                    }
-                },
-                trailingContent = {
-                    val percentage = if (shield.type == FocusType.GOAL) {
-                        ((1f - progress) * 100).toInt()
-                    } else {
-                        (progress * 100).toInt()
-                    }
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.percentage, percentage),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                colors = ListItemDefaults.colors(
-                    containerColor = Color.Transparent
-                )
-            )
-
-            val animatedProgress by animateFloatAsState(
-                targetValue = progress,
-                animationSpec = spring(dampingRatio = 0.5f, stiffness = 100f),
-                label = "Progress"
-            )
-
-            val indicatorColor = if (shield.type == FocusType.GOAL) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
-            }
-
-            LinearWavyProgressIndicator(
-                progress = { if (shield.type == FocusType.GOAL) 1f - animatedProgress else animatedProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .height(8.dp)
-                    .clip(CircleShape),
-                color = indicatorColor,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-fun EmptyShieldsMessage(message: String) {
-    AnimatedVisibility(
-        visible = true,
-        enter = scaleIn(animationSpec = spring(dampingRatio = 0.5f, stiffness = 200f)) + fadeIn()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 32.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Outlined.Security,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.outlineVariant
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline,
-                    textAlign = TextAlign.Center
                 )
             }
         }

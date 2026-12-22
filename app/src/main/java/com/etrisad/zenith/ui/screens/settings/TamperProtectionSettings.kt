@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.app.admin.DevicePolicyManager
 import android.content.Intent
 import android.net.Uri
@@ -71,7 +73,7 @@ fun TamperProtectionSettings(
             putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
             putExtra(
                 DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                "Zenith needs device administrator status so it cannot be uninstalled or silenced without your PIN."
+                AppStringsHolder.current.t(StringKey.Text.zenithNeedsDeviceAdministratorStatusSo)
             )
         }
         adminLauncher.launch(intent)
@@ -86,7 +88,7 @@ fun TamperProtectionSettings(
         }
         runCatching { context.startActivity(intent) }
             .onFailure {
-                Toast.makeText(context, "Could not open Android settings", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.couldNotOpenAndroidSettings), Toast.LENGTH_SHORT).show()
             }
     }
 
@@ -119,7 +121,7 @@ fun TamperProtectionSettings(
         if (preferences.tamperLockToLockdown && preferences.isInLockdown()) {
             Toast.makeText(
                 context,
-                "Protection can only be turned off outside Lockdown hours",
+                AppStringsHolder.current.t(StringKey.Text.protectionCanOnlyBeTurnedOff),
                 Toast.LENGTH_SHORT
             ).show()
         } else {
@@ -180,16 +182,16 @@ fun TamperProtectionSettings(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.unlikeLockdown) +
-                            "to deactivate Zenith before it can be uninstalled, and Zenith warns " +
-                            "you here if those rights are removed. Your PIN is required to turn " +
-                            "protection off.",
+                            AppStringsHolder.current.t(StringKey.Text.toDeactivateZenithBeforeItCan) +
+                            AppStringsHolder.current.t(StringKey.Text.youHereIfThoseRightsAre) +
+                            AppStringsHolder.current.t(StringKey.Text.protectionOff),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.cannotBlockFactoryReset) +
-                            "settings, it can only warn you afterwards.",
+                            AppStringsHolder.current.t(StringKey.Text.settingsItCanOnlyWarnYou),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -221,8 +223,8 @@ fun TamperProtectionSettings(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.forgottenPin) +
-                            "and switch off the device administrator there. Zenith will notice, " +
-                            "and you can turn protection off and pick a new PIN.",
+                            AppStringsHolder.current.t(StringKey.Text.andSwitchOffTheDeviceAdministrator) +
+                            AppStringsHolder.current.t(StringKey.Text.andYouCanTurnProtectionOff),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -268,7 +270,7 @@ fun TamperProtectionSettings(
                             coroutineScope.launch {
                                 preferencesRepository.setTamperProtectionEnabled(false)
                             }
-                            Toast.makeText(context, "Protection turned off", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.protectionTurnedOff), Toast.LENGTH_SHORT).show()
                         },
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.turnOffProtection),
                         type = ZenithButtonType.Text,
@@ -342,7 +344,7 @@ fun TamperProtectionSettings(
 
                     TamperPinMode.VERIFY -> {
                         if (!preferencesRepository.verifyTamperPin(pin)) {
-                            "Incorrect PIN"
+                            AppStringsHolder.current.t(StringKey.Text.incorrectPin)
                         } else when (pendingAction) {
                             TamperAction.DISABLE -> {
                                 if (adminActive) dpm.removeActiveAdmin(adminComponent)
@@ -386,16 +388,16 @@ private fun TamperStatusCard(active: Boolean, revoked: Boolean) {
         else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
     val title = when {
-        active -> "Protection active"
-        revoked -> "Administrator rights were revoked"
-        else -> "Protection is off"
+        active -> AppStringsHolder.current.t(StringKey.Text.protectionActive)
+        revoked -> AppStringsHolder.current.t(StringKey.Text.administratorRightsWereRevoked)
+        else -> AppStringsHolder.current.t(StringKey.Text.protectionIsOff)
     }
     val description = when {
-        active -> "Android asks you to deactivate Zenith before it can be uninstalled."
+        active -> AppStringsHolder.current.t(StringKey.Text.androidAsksYouToDeactivateZenith)
 
-        revoked -> "Zenith was deactivated outside the app. Re-activate to restore protection."
+        revoked -> AppStringsHolder.current.t(StringKey.Text.zenithWasDeactivatedOutsideTheApp)
 
-        else -> "Zenith can be uninstalled like any other app."
+        else -> AppStringsHolder.current.t(StringKey.Text.zenithCanBeUninstalledLikeAny)
     }
 
     Card(
@@ -474,16 +476,16 @@ private fun TamperPinSheet(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = if (mode == TamperPinMode.SETUP) "Set your protection PIN" else "Enter your PIN",
+                text = if (mode == TamperPinMode.SETUP) AppStringsHolder.current.t(StringKey.Text.setYourProtectionPin) else AppStringsHolder.current.t(StringKey.Text.enterYourPin),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = if (mode == TamperPinMode.SETUP) {
-                    "You will need this PIN to turn protection off."
+                    AppStringsHolder.current.t(StringKey.Text.youWillNeedThisPinTo)
                 } else {
-                    "Enter your PIN to continue."
+                    AppStringsHolder.current.t(StringKey.Text.enterYourPinToContinue)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -553,8 +555,8 @@ private fun TamperPinSheet(
                     scope.launch {
                         busy = true
                         val localError = when {
-                            !TamperPin.isValid(pin) -> "PIN must be 4-8 digits"
-                            mode == TamperPinMode.SETUP && pin != confirm -> "PINs do not match"
+                            !TamperPin.isValid(pin) -> AppStringsHolder.current.t(StringKey.Text.pinMustBe48Digits)
+                            mode == TamperPinMode.SETUP && pin != confirm -> AppStringsHolder.current.t(StringKey.Text.pinsDoNotMatch)
                             else -> null
                         }
                         val submitError = localError ?: onSubmit(pin)
@@ -562,7 +564,7 @@ private fun TamperPinSheet(
                         busy = false
                     }
                 },
-                text = if (mode == TamperPinMode.SETUP) "Save PIN" else "Confirm",
+                text = if (mode == TamperPinMode.SETUP) AppStringsHolder.current.t(StringKey.Text.savePin) else AppStringsHolder.current.t(StringKey.Text.confirm),
                 type = ZenithButtonType.Filled,
                 size = ZenithButtonSize.Large,
                 fillMaxWidth = true,

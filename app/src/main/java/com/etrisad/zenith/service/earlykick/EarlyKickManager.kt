@@ -28,14 +28,10 @@ class EarlyKickManager {
     }
 
     private fun checkDayChange() {
-        val today = java.time.LocalDate.now()
-        val dayValue = today.toEpochDay()
+        val dayValue = com.etrisad.zenith.service.SharedMonitoringState.getStartOfDay()
         if (lastResetDay != dayValue) {
             kickedApps.clear()
             lastResetDay = dayValue
         }
-    }
-
-    fun reset() {
     }
 }

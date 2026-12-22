@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -360,7 +362,7 @@ fun PermissionBottomSheet(
 
             PermissionItemRow(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.systemOverlay),
-                description = if (isAndroidGo(context)) "Required to show shields. May require ADB on some Go devices." else "To show the shield over apps",
+                description = if (isAndroidGo(context)) AppStringsHolder.current.t(StringKey.Text.requiredToShowShieldsMayRequire) else AppStringsHolder.current.t(StringKey.Text.toShowTheShieldOverApps),
                 isGranted = hasOverlay,
                 onClick = {
                     val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
@@ -454,9 +456,9 @@ fun PermissionBottomSheet(
                     PermissionItemRow(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.camera),
                         description = if (cameraPermanentlyDenied)
-                            "Denied. Open Settings to enable for QR scan tasks"
+                            AppStringsHolder.current.t(StringKey.Text.deniedOpenSettingsToEnableFor)
                         else
-                            "Only needed for QR scan tasks",
+                            AppStringsHolder.current.t(StringKey.Text.onlyNeededForQrScanTasks),
                         isGranted = hasCamera,
                         onClick = { openCameraPermission() },
                         icon = Icons.Outlined.QrCodeScanner,
@@ -467,9 +469,9 @@ fun PermissionBottomSheet(
                     PermissionItemRow(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.nfc),
                         description = when {
-                            !hasNfcSupport -> "Not supported on this device"
-                            hasNfcEnabled -> "Ready for NFC tag scan tasks"
-                            else -> "Turn on NFC for tag scan tasks"
+                            !hasNfcSupport -> AppStringsHolder.current.t(StringKey.Text.notSupportedOnThisDevice)
+                            hasNfcEnabled -> AppStringsHolder.current.t(StringKey.Text.readyForNfcTagScanTasks)
+                            else -> AppStringsHolder.current.t(StringKey.Text.turnOnNfcForTagScan)
                         },
                         isGranted = !hasNfcSupport || hasNfcEnabled,
                         onClick = { if (hasNfcSupport) openNfcSettings(context) },
@@ -604,7 +606,7 @@ fun PermissionBottomSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    text = if (allGranted) "Everything is Ready!" else "Close for now",
+                    text = if (allGranted) AppStringsHolder.current.t(StringKey.Text.everythingIsReady) else AppStringsHolder.current.t(StringKey.Text.closeForNow),
                     type = if (allGranted) ZenithButtonType.Filled else ZenithButtonType.Outlined,
                     fillMaxWidth = true
                 )
@@ -829,7 +831,7 @@ private fun PermissionItemRow(
                 if (isGranted) {
                     Icon(
                         Icons.Outlined.CheckCircle,
-                        "Granted",
+                        AppStringsHolder.current.t(StringKey.Permission.granted),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )

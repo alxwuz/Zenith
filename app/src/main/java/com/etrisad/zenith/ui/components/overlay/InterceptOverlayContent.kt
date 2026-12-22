@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.Manifest
 import android.content.Intent
@@ -135,7 +137,7 @@ fun InterceptOverlayContent(
                 )
                 PausePointTaskType.CHOOSE_APP ->
                     if (goals.isEmpty()) {
-                        PausePointTask.ChooseApp(suggestedPackage = "", suggestedAppName = "a goal app")
+                        PausePointTask.ChooseApp(suggestedPackage = "", suggestedAppName = AppStringsHolder.current.t(StringKey.Text.aGoalApp))
                     } else {
                         val goal = goals.random()
                         PausePointTask.ChooseApp(
@@ -651,8 +653,8 @@ private fun SwitchPauseTaskButton(
         onClick = {},
         text = when {
             switching -> "Switching…"
-            isPressed -> "Hold ${holdSeconds}s to switch"
-            else -> "I cannot do this now"
+            isPressed -> AppStringsHolder.current.t(StringKey.Text.holdSToSwitch, holdSeconds)
+            else -> AppStringsHolder.current.t(StringKey.Text.iCannotDoThisNow)
         },
         icon = Icons.Outlined.SwapHoriz,
         type = ZenithButtonType.Tonal,
@@ -1089,7 +1091,7 @@ private fun PausePointTestResultContent(
             ZenithButton(
                 onClick = onEnable,
                 modifier = Modifier.fillMaxWidth(),
-                text = if (isEnabled) "${taskType.displayName} Enabled" else "Enable ${taskType.displayName}",
+                text = if (isEnabled) AppStringsHolder.current.t(StringKey.Text.enabled, taskType.displayName) else "Enable ${taskType.displayName}",
                 icon = Icons.Filled.Check,
                 size = ZenithButtonSize.ExtraLarge,
                 enabled = !isEnabled

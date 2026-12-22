@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.viewmodel
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -45,7 +47,7 @@ class GracePeriodViewModel(
                 val prefs = userPreferences.value
                 val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)
                 if (remaining > 0L) {
-                    _editError.value = "Grace Period settings are edit-locked (one change per week). ${getCooldownText(prefs)}"
+                    _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, getCooldownText(prefs))
                     return@launch
                 }
             }
@@ -64,7 +66,7 @@ class GracePeriodViewModel(
             val prefs = userPreferences.value
             val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)
             if (remaining > 0L) {
-                _editError.value = "Grace Period settings are edit-locked (one change per week). ${getCooldownText(prefs)}"
+                _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, getCooldownText(prefs))
                 return@launch
             }
             val ok = userPreferencesRepository.setGracePeriodStartTime(time)
@@ -77,7 +79,7 @@ class GracePeriodViewModel(
             val prefs = userPreferences.value
             val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)
             if (remaining > 0L) {
-                _editError.value = "Grace Period settings are edit-locked (one change per week). ${getCooldownText(prefs)}"
+                _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, getCooldownText(prefs))
                 return@launch
             }
             val ok = userPreferencesRepository.setGracePeriodEndTime(time)
@@ -87,10 +89,10 @@ class GracePeriodViewModel(
 
     private fun windowErrorMessage(prefs: UserPreferences, start: String, end: String): String =
         if (prefs.gracePeriodEditLockEnabled && !userPreferencesRepository.isGracePeriodDurationValid(start, end)) {
-            "With the weekly edit lock on, pick a window up to " +
-                "${UserPreferencesRepository.GRACE_PERIOD_MAX_DURATION_MINUTES / 60} hours long that keeps the other time"
+            AppStringsHolder.current.t(StringKey.Text.withTheWeeklyEditLockOn) +
+                AppStringsHolder.current.t(StringKey.Text.hoursLongThatKeepsTheOther, UserPreferencesRepository.GRACE_PERIOD_MAX_DURATION_MINUTES / 60)
         } else {
-            "Failed to update grace period"
+            AppStringsHolder.current.t(StringKey.Text.failedToUpdateGracePeriod)
         }
 
     fun setGracePeriodDays(days: Set<Int>) {
@@ -98,11 +100,11 @@ class GracePeriodViewModel(
             val prefs = userPreferences.value
             val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)
             if (remaining > 0L) {
-                _editError.value = "Grace Period settings are edit-locked (one change per week). ${getCooldownText(prefs)}"
+                _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, getCooldownText(prefs))
                 return@launch
             }
             val ok = userPreferencesRepository.setGracePeriodDays(days)
-            if (!ok) _editError.value = "Failed to update grace period"
+            if (!ok) _editError.value = AppStringsHolder.current.t(StringKey.Text.failedToUpdateGracePeriod)
         }
     }
 }

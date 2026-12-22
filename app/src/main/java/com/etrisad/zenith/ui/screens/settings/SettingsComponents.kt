@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -241,8 +243,8 @@ fun ThemeSelector(
             
             val themeOptions = listOf(
                 ThemeConfig.FOLLOW_SYSTEM to "System",
-                ThemeConfig.LIGHT to "Light",
-                ThemeConfig.DARK to "Dark"
+                ThemeConfig.LIGHT to AppStringsHolder.current.t(StringKey.Text.light),
+                ThemeConfig.DARK to AppStringsHolder.current.t(StringKey.Text.dark)
             )
 
             ZenithToggleButtonGroup(
@@ -288,7 +290,7 @@ fun FontSelector(
             
             val fontOptions = listOf(
                 FontOption.SYSTEM to "System",
-                FontOption.GOOGLE_SANS_FLEX to "GS Flex",
+                FontOption.GOOGLE_SANS_FLEX to AppStringsHolder.current.t(StringKey.Text.gsFlex),
                 FontOption.NUNITO to "Nunito"
             )
 

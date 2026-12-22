@@ -30,8 +30,10 @@ class UsageSyncManager(
 
     private data class UsageChunk(val packageName: String, var duration: Long)
 
-    suspend fun syncUsageData() = syncMutex.withLock {
+    /** Reads new use since the last sync, or everything since [from]. */
+    suspend fun syncUsageData(from: Long? = null) = syncMutex.withLock {
         val currentTime = System.currentTimeMillis()
+        if (from != null) cachedLastSyncTimestamp = from
         if (cachedLastSyncTimestamp == 0L) {
             cachedLastSyncTimestamp = preferencesRepository.userPreferencesFlow.first().lastSyncTimestamp
         }
@@ -441,6 +443,16 @@ internal fun splitByHour(start: Long, end: Long): List<HourPart> = buildList {
         add(HourPart(date, cal.get(Calendar.HOUR_OF_DAY), next - current))
         current = next
     }
+}
+
+/** Use of [packageName] ("TOTAL" for everything) between two moments, or null when those days have no hourly records. */
+suspend fun com.etrisad.zenith.data.local.dao.HourlyUsageDao.usageBetween(packageName: String, start: Long, end: Long): Long? {
+    val parts = splitByHour(start, end)
+    val rows = getHourlyUsageForDatesSync(parts.map { it.date }.distinct())
+    if (rows.isEmpty()) return null
+    val byHour = rows.filter { it.packageName == packageName }.associate { (it.date to it.hour) to it.usageTimeMillis }
+    // shortcut: part of an hour is taken evenly from that hour's total; store minutes per hour to be exact.
+    return parts.sumOf { (byHour[it.date to it.hour] ?: 0L) * it.millis / 3_600_000L }
 }
 
 /** The app day a calendar (date, hour) belongs to: hours before [dayStartHour] count toward the previous day. */

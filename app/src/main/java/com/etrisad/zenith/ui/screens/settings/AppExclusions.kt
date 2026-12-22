@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 internal fun applyAppExclusions(
     privateApps: Set<String>,
     usageOnlyApps: Set<String>,
+    context: android.content.Context,
     preferencesRepository: UserPreferencesRepository,
     shieldRepository: ShieldRepository,
     scope: CoroutineScope
@@ -24,7 +25,7 @@ internal fun applyAppExclusions(
     scope.launch {
         preferencesRepository.setAppExclusions(privateApps, normalizedUsageOnly)
         if (newlyPrivate.isNotEmpty()) {
-            shieldRepository.purgePrivateAppData(newlyPrivate)
+            com.etrisad.zenith.ui.viewmodel.trySave(context) { shieldRepository.purgePrivateAppData(newlyPrivate) }
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings.pausepoint
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.provider.Settings
@@ -84,7 +86,7 @@ fun PausePointTypeSettingsScreen(
                 onGoalDismiss = {}
             )
         } else {
-            Toast.makeText(context, "Allow display over other apps to test", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.allowDisplayOverOtherAppsTo), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -144,8 +146,8 @@ fun PausePointTypeSettingsScreen(
                     item {
                         EmptyVariantsHintCard(
                             hint = when (taskType) {
-                                PausePointTaskType.TYPING -> "No custom texts yet. The default sentences will be picked randomly."
-                                else -> "No custom sub tasks yet. The default value will be used."
+                                PausePointTaskType.TYPING -> AppStringsHolder.current.t(StringKey.Text.noCustomTextsYetTheDefault)
+                                else -> AppStringsHolder.current.t(StringKey.Text.noCustomSubTasksYetThe)
                             }
                         )
                     }
@@ -261,14 +263,14 @@ private fun PausePointTypeHeader(taskType: PausePointTaskType, variantCount: Int
         ) {
             Text(
                 text = when {
-                    variantCount < 0 -> "Uses goal apps automatically"
+                    variantCount < 0 -> AppStringsHolder.current.t(StringKey.Text.usesGoalAppsAutomatically)
                     taskType == com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType.QR_SCAN ->
-                        if (variantCount == 1) "1 saved code" else "$variantCount saved codes"
+                        if (variantCount == 1) AppStringsHolder.current.t(StringKey.Text.text1SavedCode) else AppStringsHolder.current.t(StringKey.Text.savedCodes, variantCount)
                     taskType == com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType.NFC_SCAN ->
-                        if (variantCount == 1) "1 saved tag" else "$variantCount saved tags"
-                    variantCount == 0 -> "Default value"
-                    variantCount == 1 -> "1 sub task • picked randomly"
-                    else -> "$variantCount sub tasks • picked randomly"
+                        if (variantCount == 1) AppStringsHolder.current.t(StringKey.Text.text1SavedTag) else AppStringsHolder.current.t(StringKey.Text.savedTags, variantCount)
+                    variantCount == 0 -> AppStringsHolder.current.t(StringKey.Text.defaultValue)
+                    variantCount == 1 -> AppStringsHolder.current.t(StringKey.Text.text1SubTaskPickedRandomly)
+                    else -> AppStringsHolder.current.t(StringKey.Text.subTasksPickedRandomly, variantCount)
                 },
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.labelMedium,
@@ -613,7 +615,7 @@ private fun AddVariantEditor(
                         onValueChange = { text = it },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.sentenceToType)) },
-                        placeholder = { Text("e.g. Stay focused and mindful.") },
+                        placeholder = { Text(AppStringsHolder.current.t(StringKey.Text.eGStayFocusedAndMindful)) },
                         minLines = 2,
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -737,14 +739,14 @@ private fun EditorSlider(
 }
 
 private fun addEditorHint(taskType: PausePointTaskType): String = when (taskType) {
-    PausePointTaskType.WAITING -> "Pick a duration to add to the rotation"
-    PausePointTaskType.BREATHING -> "Pick a round count to add to the rotation"
-    PausePointTaskType.WALK -> "Pick a step count to add to the rotation"
-    PausePointTaskType.NUMBER_SLIDE -> "Pick a grid size to add to the rotation"
-    PausePointTaskType.SWITCH -> "Pick a lever count and an optional time limit"
-    PausePointTaskType.MATH -> "Pick an operator (+ − × ÷) and max operand for a new sub task"
-    PausePointTaskType.COUNTING -> "Give it a name (like push-ups) or leave it plain"
-    PausePointTaskType.TYPING -> "Write your own sentence to type"
+    PausePointTaskType.WAITING -> AppStringsHolder.current.t(StringKey.Text.pickADurationToAddTo)
+    PausePointTaskType.BREATHING -> AppStringsHolder.current.t(StringKey.Text.pickARoundCountToAdd)
+    PausePointTaskType.WALK -> AppStringsHolder.current.t(StringKey.Text.pickAStepCountToAdd)
+    PausePointTaskType.NUMBER_SLIDE -> AppStringsHolder.current.t(StringKey.Text.pickAGridSizeToAdd)
+    PausePointTaskType.SWITCH -> AppStringsHolder.current.t(StringKey.Text.pickALeverCountAndAn)
+    PausePointTaskType.MATH -> AppStringsHolder.current.t(StringKey.Text.pickAnOperatorAndMaxOperand)
+    PausePointTaskType.COUNTING -> AppStringsHolder.current.t(StringKey.Text.giveItANameLikePush)
+    PausePointTaskType.TYPING -> AppStringsHolder.current.t(StringKey.Text.writeYourOwnSentenceToType)
     else -> ""
 }
 
@@ -760,21 +762,21 @@ private fun defaultEditorValue(taskType: PausePointTaskType): Int = when (taskTy
 }
 
 private fun variantSummary(taskType: PausePointTaskType, variant: PausePointVariant): String = when (taskType) {
-    PausePointTaskType.WAITING -> "Wait ${variant.seconds} sec"
+    PausePointTaskType.WAITING -> AppStringsHolder.current.t(StringKey.Text.waitSec, variant.seconds)
     PausePointTaskType.BREATHING -> "${variant.rounds} breath${if (variant.rounds == 1) "" else "s"}"
-    PausePointTaskType.WALK -> "Walk ${variant.steps} steps"
-    PausePointTaskType.NUMBER_SLIDE -> "${variant.size}x${variant.size} slide puzzle"
+    PausePointTaskType.WALK -> AppStringsHolder.current.t(StringKey.Text.walkSteps, variant.steps)
+    PausePointTaskType.NUMBER_SLIDE -> AppStringsHolder.current.t(StringKey.Text.xSlidePuzzle, variant.size, variant.size)
     PausePointTaskType.SWITCH ->
-        if (variant.seconds > 0) "${variant.levers} lever puzzle • ${variant.seconds}s limit"
-        else "${variant.levers} lever puzzle"
+        if (variant.seconds > 0) AppStringsHolder.current.t(StringKey.Text.leverPuzzleSLimit, variant.levers, variant.seconds)
+        else AppStringsHolder.current.t(StringKey.Text.leverPuzzle, variant.levers)
     PausePointTaskType.MATH -> {
         val op = MathOperator.fromSymbol(variant.mathOperator)
         "${op.displaySymbol} • Max ${variant.maxOperand}"
     }
     PausePointTaskType.COUNTING ->
-        if (variant.label.isNotBlank()) "${variant.target} ${variant.label}" else "Count to ${variant.target}"
+        if (variant.label.isNotBlank()) "${variant.target} ${variant.label}" else AppStringsHolder.current.t(StringKey.Text.countTo, variant.target)
     PausePointTaskType.TYPING -> "\u201C${variant.text}\u201D"
-    else -> "Default"
+    else -> AppStringsHolder.current.t(StringKey.Focus.default)
 }
 
 @Composable

@@ -407,7 +407,6 @@ fun UsageGraph(
 
     val dateFormat = remember { SimpleDateFormat("dd", Locale.getDefault()) }
     val dayFormat = remember { SimpleDateFormat("EEE", Locale.getDefault()) }
-    val todayDate = remember { dateFormat.format(System.currentTimeMillis()) }
 
     var animateTrigger by remember { mutableStateOf(false) }
 
@@ -553,7 +552,7 @@ fun UsageGraph(
                                 targetMillis > 0 && usage.totalTime <= targetMillis
                             }
 
-                            val isToday = dateFormat.format(usage.date) == todayDate
+                            val isToday = usage.isLive
                             val baseColor = if (isGoalAchieved) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
                             val currentAlpha = when {
                                 isSelected -> 1f

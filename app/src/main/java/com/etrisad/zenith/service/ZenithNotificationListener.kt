@@ -1,5 +1,7 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -155,7 +157,7 @@ class ZenithNotificationListener : NotificationListenerService() {
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                     val channel = NotificationChannel(
                         channelId,
-                        "Restored Notifications",
+                        AppStringsHolder.current.t(StringKey.Text.restoredNotifications),
                         NotificationManager.IMPORTANCE_DEFAULT
                     )
                     notificationManager.createNotificationChannel(channel)

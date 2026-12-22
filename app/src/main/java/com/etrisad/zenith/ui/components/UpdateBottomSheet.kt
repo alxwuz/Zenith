@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -622,11 +624,11 @@ private fun formatTimeAgo(dateString: String?): String {
         val duration = java.time.Duration.between(instant, now)
         when {
             duration.toDays() > 365 -> "${duration.toDays() / 365}y ago"
-            duration.toDays() > 30 -> "${duration.toDays() / 30}mo ago"
+            duration.toDays() > 30 -> AppStringsHolder.current.t(StringKey.Text.moAgo, duration.toDays() / 30)
             duration.toDays() > 0 -> "${duration.toDays()}d ago"
             duration.toHours() > 0 -> "${duration.toHours()}h ago"
             duration.toMinutes() > 0 -> "${duration.toMinutes()}m ago"
-            else -> "Just now"
+            else -> AppStringsHolder.current.t(StringKey.Text.justNow)
         }
     } catch (e: Exception) {
         ""

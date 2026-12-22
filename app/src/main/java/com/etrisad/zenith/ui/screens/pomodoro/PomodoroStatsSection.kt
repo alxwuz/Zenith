@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,7 +63,7 @@ fun PomodoroStatsSection(
     val countsLine = remember(statByKey, offset, prefs) {
         if (offset != 0) {
             val sessions = dailyStats.sumOf { it.sessions }
-            "This period: $sessions ${if (sessions == 1) "session" else "sessions"}"
+            AppStringsHolder.current.t(StringKey.Text.thisPeriod, sessions, if (sessions == 1) "session" else "sessions")
         } else {
             val todayKey = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
                 System.currentTimeMillis(), prefs.dayStartHour, prefs.dayStartMinute
@@ -73,7 +75,7 @@ fun PomodoroStatsSection(
             val weekSessions = weekStats.sumOf { it.sessions }
             val weekMillis = weekStats.sumOf { it.focusMillis }
             "Today: $todaySessions ${if (todaySessions == 1) "session" else "sessions"} • " +
-                "This week: $weekSessions ${if (weekSessions == 1) "session" else "sessions"} • " +
+                AppStringsHolder.current.t(StringKey.Text.thisWeek3, weekSessions, if (weekSessions == 1) "session" else "sessions") +
                 formatPomodoroDuration(weekMillis)
         }
     }
@@ -97,7 +99,7 @@ fun PomodoroStatsSection(
                 totalMillis = totalForPeriod,
                 prevTotal = prevTotal,
                 dailyHistory = dailyHistory,
-                heatmapEmptyText = "No sessions yet - complete a focus session",
+                heatmapEmptyText = AppStringsHolder.current.t(StringKey.Text.noSessionsYetCompleteAFocus),
                 formatDuration = ::formatPomodoroDuration,
                 higherIsBetter = true,
                 periodDays = periodDays,

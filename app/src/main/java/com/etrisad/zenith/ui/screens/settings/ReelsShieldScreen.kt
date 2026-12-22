@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.Intent
@@ -479,9 +481,9 @@ private fun ReelsShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit)
                 )
                 Text(
                     text = if (enabled) {
-                        "Counting short-video reels"
+                        AppStringsHolder.current.t(StringKey.Text.countingShortVideoReels)
                     } else {
-                        "Currently disabled · turn on to count Reels and Shorts"
+                        AppStringsHolder.current.t(StringKey.Text.currentlyDisabledTurnOnToCount)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -627,7 +629,7 @@ private fun ReelsShieldHero(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = if (poolEmpty) "limit reached" else "reels left",
+                    text = if (poolEmpty) AppStringsHolder.current.t(StringKey.Text.limitReached2) else AppStringsHolder.current.t(StringKey.Text.reelsLeft),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -673,7 +675,7 @@ private fun ReelsShieldStatsGrid(
             ReelsHeroStatCard(
                 label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.appsToday),
                 value = "$todayByAppCount",
-                subtitle = if (todayByAppCount == 1) "Active app" else "Active apps",
+                subtitle = if (todayByAppCount == 1) AppStringsHolder.current.t(StringKey.Text.activeApp) else AppStringsHolder.current.t(StringKey.Text.activeApps),
                 icon = Icons.Outlined.Apps,
                 shape = RoundedCornerShape(topEnd = 24.dp, topStart = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                 modifier = Modifier.weight(1f)
@@ -686,7 +688,7 @@ private fun ReelsShieldStatsGrid(
             ReelsHeroStatCard(
                 label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsLeft),
                 value = "$remaining",
-                subtitle = if (poolEmpty) "Limit reached" else "Remaining limit",
+                subtitle = if (poolEmpty) AppStringsHolder.current.t(StringKey.Text.limitReached) else AppStringsHolder.current.t(StringKey.Text.remainingLimit),
                 icon = if (poolEmpty) Icons.Outlined.HourglassEmpty else Icons.Outlined.Shield,
                 shape = RoundedCornerShape(bottomStart = 24.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
                 modifier = Modifier.weight(1f),

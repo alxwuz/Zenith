@@ -1,5 +1,7 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -62,7 +64,7 @@ object PomodoroNotificationHelper {
 
         val remaining = remainingMillis.coerceAtLeast(0L)
         val endsAtMillis = System.currentTimeMillis() + remaining
-        val sessionLabel = "Session $currentSession of $totalSessions"
+        val sessionLabel = AppStringsHolder.current.t(StringKey.Text.sessionOf, currentSession, totalSessions)
 
         val title = when {
             isPaused -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroPaused)
@@ -72,8 +74,8 @@ object PomodoroNotificationHelper {
 
         val text = when {
             isPaused -> "${formatClock(remaining)} left • $sessionLabel"
-            isBreakActive -> "$sessionLabel • break ends at ${formatEnd(endsAtMillis)}"
-            else -> "$sessionLabel • ends at ${formatEnd(endsAtMillis)}"
+            isBreakActive -> AppStringsHolder.current.t(StringKey.Text.breakEndsAt, sessionLabel, formatEnd(endsAtMillis))
+            else -> AppStringsHolder.current.t(StringKey.Text.endsAt, sessionLabel, formatEnd(endsAtMillis))
         }
 
         val openIntent = Intent(context, MainActivity::class.java).apply {
@@ -126,9 +128,9 @@ object PomodoroNotificationHelper {
 
         builder.addAction(0, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.openApp), openPendingIntent)
         if (pauseable) {
-            builder.addAction(0, if (isPaused) "Resume" else "Pause", pauseResumePendingIntent)
+            builder.addAction(0, if (isPaused) AppStringsHolder.current.t(StringKey.Text.resume) else AppStringsHolder.current.t(StringKey.Home.pause), pauseResumePendingIntent)
         }
-        builder.addAction(0, "Stop", stopPendingIntent)
+        builder.addAction(0, AppStringsHolder.current.t(StringKey.Text.stop), stopPendingIntent)
 
         manager.notify(NOTIFICATION_ID, builder.build())
     }

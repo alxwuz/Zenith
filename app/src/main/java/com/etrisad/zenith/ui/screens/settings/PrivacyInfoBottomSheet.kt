@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -54,12 +56,9 @@ fun PrivacyInfoBottomSheet(
                 icon = Icons.Outlined.AccessibilityNew,
                 summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.accessibilityDetectsAppLaunches),
                 details = listOf(
-                    "Why it's needed: to detect app launches instantly so Zenith can show mindful messages and shields.",
-                    "Standard mode reads window titles and active browser URLs for website monitoring. It never stores what you type or the content of your screen.",
-                    "Limited mode requests ONLY app-switch events. Content-change events, text-change events, interactive window trees, and key-event filtering are not requested. Browser URL tracking and the back-key overlay shortcut stop working; mindful messages and app shields keep working.",
-                    "No keylogging: Zenith never listens to or records keystrokes in either mode.",
-                    "If access is revoked, instant app-launch detection, browser tracking, and the back-key shortcut stop. With Usage Stats access, Zenith falls back to polling, so shields may arrive with a delay.",
-                    "Limited mode reduces what Android sends to Zenith. The Accessibility permission itself stays granted until you revoke it in Android Settings."
+                    AppStringsHolder.current.t(StringKey.Text.neededToSeeAtOnceWhen),
+                    AppStringsHolder.current.t(StringKey.Text.limitedModeOnlySeesAppSwitches),
+                    AppStringsHolder.current.t(StringKey.Text.withoutThisPermissionWebsiteLimitsStop)
                 )
             ),
             PrivacySection(
@@ -67,13 +66,10 @@ fun PrivacyInfoBottomSheet(
                 icon = Icons.Outlined.NotificationsActive,
                 summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.notificationInterceptionOptional),
                 details = listOf(
-                    "Why it's needed: to pause distracting notifications during active schedules or Pomodoro sessions and optionally restore them afterwards.",
-                    "Turn Notification Interception off in Privacy settings and Zenith ignores notifications even if Android notification access is still granted.",
-                    "If disabled, notification pausing and post-focus restoration stop. Mindful messages and app shields are unaffected.",
-                    "Content control: with Store Notification Contents off, titles and body text are never saved. Turning it off also scrubs title/body text already stored locally.",
-                    "Private apps and Excluded Notification Apps are never inspected for content, silenced, or stored. Adding an app to either list deletes its stored intercepted notifications.",
-                    "Notification data lives in Zenith's local app database. It is not encrypted at rest, but the Android app sandbox stops other apps from reading it, and Zenith never uploads it.",
-                    "Disabling interception does not revoke Android notification access. Revoke it in Android Settings if you want the system permission removed entirely."
+                    AppStringsHolder.current.t(StringKey.Text.pausesNotificationsDuringSchedulesAndPomodoro),
+                    AppStringsHolder.current.t(StringKey.Text.withStoreNotificationContentsOffTitles),
+                    AppStringsHolder.current.t(StringKey.Text.privateAndExcludedAppsAreNever),
+                    AppStringsHolder.current.t(StringKey.Text.savedNotificationsStayInZenithsOwn)
                 )
             ),
             PrivacySection(
@@ -81,13 +77,9 @@ fun PrivacyInfoBottomSheet(
                 icon = Icons.Outlined.Storage,
                 summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.usageHistoryLocal),
                 details = listOf(
-                    "Local database: your usage history and notification logs live only in Zenith's local database on this device.",
-                    "Android Cloud Backup: the system backup rules allow only two local preference files, so zenith_database is never included in Android Auto Backup or device-to-device transfers.",
-                    "What Android may back up: Zenith preferences (theme, targets, private and hidden apps) and lightweight app state such as streaks, timers, and the last known daily total. Usage history and notification logs are not included.",
-                    "Local backups: Manual Backup and Auto Backup in Data Management write a ZIP with the full local database (including usage history) and the settings preference file. Store those files somewhere private or disable local auto backup.",
-                    "Private apps: marking an app as private deletes its stored usage rows, intercepted notifications, and shield configuration from Zenith.",
-                    "Hidden exclusions remove an app from screen-time totals, history, and streaks without deleting data or stopping monitoring.",
-                    "Data control: you can clear history or reset database logs anytime from Data Management settings."
+                    AppStringsHolder.current.t(StringKey.Text.usageHistoryAndNotificationsStayOn),
+                    AppStringsHolder.current.t(StringKey.Text.backupFilesYouMakeYourselfContain),
+                    AppStringsHolder.current.t(StringKey.Text.youCanClearYourDataAt)
                 )
             ),
             PrivacySection(
@@ -95,11 +87,10 @@ fun PrivacyInfoBottomSheet(
                 icon = Icons.Outlined.Security,
                 summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.privateHiddenControl),
                 details = listOf(
-                    "Private: fully ignored; stored data is purged.",
-                    "Hidden: still monitored, but excluded from usage totals, history, and streaks.",
-                    "Bypass Restrictions: still tracked, but skips schedules, shields, and goals.",
-                    "Blocking Mode flips that list: Whitelist exempts the apps you allow, Blacklist instead blocks only the apps you pick.",
-                    "In short: Private & Hidden Apps control privacy and stats; Blocking Mode and Bypass Restrictions control blocking."
+                    AppStringsHolder.current.t(StringKey.Text.privateFullyIgnoredAndItsStored),
+                    AppStringsHolder.current.t(StringKey.Text.hiddenStillWatchedButLeftOut),
+                    AppStringsHolder.current.t(StringKey.Text.bypassRestrictionsStillCountedButNever),
+                    AppStringsHolder.current.t(StringKey.Text.blockingModeDecidesWhichAppsThat)
                 )
             )
         )
@@ -282,7 +273,7 @@ private fun PrivacySectionCard(
             ZenithButton(
                 onClick = { expanded = !expanded },
                 modifier = Modifier.align(Alignment.Start),
-                text = if (expanded) "Hide details" else "Show details",
+                text = if (expanded) AppStringsHolder.current.t(StringKey.Text.hideDetails) else AppStringsHolder.current.t(StringKey.Text.showDetails),
                 icon = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                 type = ZenithButtonType.Text,
                 size = ZenithButtonSize.Small

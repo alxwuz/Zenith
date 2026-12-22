@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.*
@@ -147,9 +149,9 @@ fun UsageStatsScreen(
         if (!uiState.isLoading && isManualRefreshing) {
             isManualRefreshing = false
             val message = if (preferences.smartRepairOnRefresh) {
-                "Smart Repair complete: Hourly stats recalculated from system logs."
+                AppStringsHolder.current.t(StringKey.Text.smartRepairCompleteHourlyStatsRecalculated)
             } else {
-                "Stats synchronized with system usage."
+                AppStringsHolder.current.t(StringKey.Text.statsSynchronizedWithSystemUsage)
             }
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         } else if (!uiState.isLoading) {
@@ -936,7 +938,7 @@ fun UsageStatsScreen(
                 val diffPct = (((screenTime - weeklyAvg).toFloat() / weeklyAvg) * 100f).roundToInt()
                 if (diffPct < 0) "${-diffPct}% vs 7d avg"
                 else if (diffPct > 0) "+${diffPct}% vs 7d avg"
-                else "Equal to 7d avg"
+                else AppStringsHolder.current.t(StringKey.Text.equalTo7dAvg)
             } else {
                 "No 7d avg"
             }
@@ -1427,7 +1429,7 @@ private fun UsageBreakdownDashboard(
                         modifier = Modifier.height(36.dp)
                     ) {
                         Text(
-                            text = if (showAllCategories) "Show less" else "Show more",
+                            text = if (showAllCategories) AppStringsHolder.current.t(StringKey.Text.showLess) else AppStringsHolder.current.t(StringKey.Text.showMore),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -2317,7 +2319,7 @@ fun EfficiencyScoreItem(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (efficiency >= 50) "Productive Day!" else "Distraction Heavy",
+                        text = if (efficiency >= 50) AppStringsHolder.current.t(StringKey.Text.productiveDay) else AppStringsHolder.current.t(StringKey.Text.distractionHeavy),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2368,11 +2370,11 @@ fun TimeProfileItem(
 ) {
     var isExpanded by remember { mutableStateOf(false) }
     val profileDetails = when (profile) {
-        "Early Bird" -> "Your productivity peaks in the morning. Use this time for tasks that require high concentration."
-        "Day Runner" -> "You are most active during core working hours. Maintain your momentum throughout the day."
-        "Evening Active" -> "Your energy increases as the day gets darker. Perfect for reflection or creative projects."
-        "Night Owl" -> "You prefer to be active late at night. Be careful with blue light exposure before bed."
-        else -> "Continue using the device to determine your chronotype profile."
+        "Early Bird" -> AppStringsHolder.current.t(StringKey.Text.yourProductivityPeaksInTheMorning)
+        "Day Runner" -> AppStringsHolder.current.t(StringKey.Text.youAreMostActiveDuringCore)
+        "Evening Active" -> AppStringsHolder.current.t(StringKey.Text.yourEnergyIncreasesAsTheDay)
+        "Night Owl" -> AppStringsHolder.current.t(StringKey.Text.youPreferToBeActiveLate)
+        else -> AppStringsHolder.current.t(StringKey.Text.continueUsingTheDeviceToDetermine)
     }
 
     GroupedCard(index = index, total = total, onClick = { 
@@ -2738,7 +2740,7 @@ fun LongTermStatsSection(
                 totalMillis = totalPeriod,
                 prevTotal = prevTotal,
                 dailyHistory = dailyHistory,
-                heatmapEmptyText = "No daily data",
+                heatmapEmptyText = AppStringsHolder.current.t(StringKey.Text.noDailyData),
                 formatDuration = viewModel::formatLongDuration,
                 periodDays = periodDays,
                 dayAppLoader = viewModel::getDayAppBreakdown,
@@ -2805,10 +2807,10 @@ fun UsageItem(
                         else -> MaterialTheme.colorScheme.secondary
                     }
                     val badgeText = when (type) {
-                        "GOAL" -> "Goal"
-                        "SHIELD" -> "Shield"
-                        "WEBSITE" -> "Website"
-                        else -> "Other"
+                        "GOAL" -> AppStringsHolder.current.t(StringKey.General.goal)
+                        "SHIELD" -> AppStringsHolder.current.t(StringKey.General.shield)
+                        "WEBSITE" -> AppStringsHolder.current.t(StringKey.General.website)
+                        else -> AppStringsHolder.current.t(StringKey.General.other)
                     }
                     val isWebsitePackage = app.packageName.startsWith("zenith-web:")
                     if (isWebsitePackage && (type == "SHIELD" || type == "GOAL")) {
@@ -2960,7 +2962,7 @@ fun CategoryInsightItem(
                 },
                 supportingContent = {
                     Text(
-                        text = if (topCategory != null) "${topCategory.label} · ${formatDuration(topTime)}" else "No category data",
+                        text = if (topCategory != null) "${topCategory.label} · ${formatDuration(topTime)}" else AppStringsHolder.current.t(StringKey.Text.noCategoryData),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -3004,9 +3006,9 @@ fun CategoryInsightItem(
                 exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut()
             ) {
                 val details = if (topCategory != null) {
-                    "Your most used category is ${topCategory.label}, accounting for ${share.roundToInt()}% of your tracked screen time (${formatDuration(topTime)}). ${topCategory.description}"
+                    AppStringsHolder.current.t(StringKey.Text.yourMostUsedCategoryIsAccounting, topCategory.label, share.roundToInt(), formatDuration(topTime), topCategory.description)
                 } else {
-                    "Start using apps and assigning them to categories to see insights here."
+                    AppStringsHolder.current.t(StringKey.Text.startUsingAppsAndAssigningThem)
                 }
                 Text(
                     text = details,
@@ -3110,7 +3112,7 @@ fun PeakHourInsightItem(
                 val details = if (peakHour != null) {
                     com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.peakHourBetween, String.format(locale, "%02d:00", peakHour), String.format(locale, "%02d:59", peakHour), formatDuration(peakTime))
                 } else {
-                    "Continue using apps to discover your peak usage hour."
+                    AppStringsHolder.current.t(StringKey.Text.continueUsingAppsToDiscoverYour)
                 }
                 Text(
                     text = details,
@@ -3225,7 +3227,7 @@ fun MoreInsightsHeaderCard(
             },
             supportingContent = {
                 Text(
-                    text = if (isExpanded) "Tap to collapse extra insights" else "Tap to expand extra insights",
+                    text = if (isExpanded) AppStringsHolder.current.t(StringKey.Text.tapToCollapseExtraInsights) else AppStringsHolder.current.t(StringKey.Text.tapToExpandExtraInsights),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -3249,7 +3251,7 @@ fun MoreInsightsHeaderCard(
             trailingContent = {
                 Icon(
                     imageVector = if (isExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = if (isExpanded) "Collapse" else "Expand",
+                    contentDescription = if (isExpanded) AppStringsHolder.current.t(StringKey.Text.collapse) else AppStringsHolder.current.t(StringKey.Developer.expand),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -490,8 +492,8 @@ fun ActiveShieldCard(
                             hours > 0 -> "${hours}h ${mins}m $typeText"
                             else -> "${mins}m $typeText"
                         }
-                        val statusText = if (shield.type == FocusType.GOAL) "Productive" else {
-                            if (shield.isStrictModeEnabled) "Strict" else "Normal"
+                        val statusText = if (shield.type == FocusType.GOAL) AppStringsHolder.current.t(StringKey.AppCategory.productiveLabel) else {
+                            if (shield.isStrictModeEnabled) AppStringsHolder.current.t(StringKey.Text.strict) else AppStringsHolder.current.t(StringKey.Text.normal)
                         }
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.limittextPeriodtextStatustext, limitText, periodText, statusText),
@@ -500,7 +502,7 @@ fun ActiveShieldCard(
                         )
                     }
 
-                    val timeLabel = if (shield.type == FocusType.GOAL) "To Go" else "Left"
+                    val timeLabel = if (shield.type == FocusType.GOAL) AppStringsHolder.current.t(StringKey.Text.toGo) else AppStringsHolder.current.t(StringKey.General.left)
                     AnimatedContent(
                         targetState = Triple(usesExhausted, remainingMillis, remainingResetMillis),
                         transitionSpec = {
@@ -509,7 +511,7 @@ fun ActiveShieldCard(
                         label = "ShieldRemainingTimeAnimation"
                     ) { (isExhausted, remaining, resetMillis) ->
                         val displayText = if (isExhausted && resetMillis > 0) {
-                            "Reset in ${formatRemainingTime(resetMillis)}"
+                            AppStringsHolder.current.t(StringKey.Text.resetIn, formatRemainingTime(resetMillis))
                         } else {
                             "${formatRemainingTime(remaining)} $timeLabel"
                         }
@@ -700,11 +702,11 @@ fun ActiveScheduleCard(
                 supportingContent = {
                     val modeText = schedule.mode.name.lowercase().replaceFirstChar { it.uppercase() }
                     val statusText = when {
-                        !schedule.isActive -> "Inactive"
-                        isGoalCompleted -> "Completed"
-                        isActiveNow -> "Active"
-                        isGoalLockActive -> "Goal Lock"
-                        else -> "Inactive"
+                        !schedule.isActive -> AppStringsHolder.current.t(StringKey.Text.inactive)
+                        isGoalCompleted -> AppStringsHolder.current.t(StringKey.Text.completed)
+                        isActiveNow -> AppStringsHolder.current.t(StringKey.General.active)
+                        isGoalLockActive -> AppStringsHolder.current.t(StringKey.Text.goalLock)
+                        else -> AppStringsHolder.current.t(StringKey.Text.inactive)
                     }
                     Column {
                         Text(

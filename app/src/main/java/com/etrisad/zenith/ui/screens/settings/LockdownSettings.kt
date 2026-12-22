@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -115,7 +117,7 @@ fun LockdownSettings(
                         if (inLockdownNow) {
                             android.widget.Toast.makeText(
                                 toastContext,
-                                "Cannot change time during lockdown",
+                                AppStringsHolder.current.t(StringKey.Text.cannotChangeTimeDuringLockdown),
                                 android.widget.Toast.LENGTH_SHORT
                             ).show()
                         } else {
@@ -126,7 +128,7 @@ fun LockdownSettings(
                         if (inLockdownNow) {
                             android.widget.Toast.makeText(
                                 toastContext,
-                                "Cannot change time during lockdown",
+                                AppStringsHolder.current.t(StringKey.Text.cannotChangeTimeDuringLockdown),
                                 android.widget.Toast.LENGTH_SHORT
                             ).show()
                         } else {
@@ -143,7 +145,7 @@ fun LockdownSettings(
                         if (inLockdownNow) {
                             android.widget.Toast.makeText(
                                 toastContext,
-                                "Cannot change days during lockdown",
+                                AppStringsHolder.current.t(StringKey.Text.cannotChangeDaysDuringLockdown),
                                 android.widget.Toast.LENGTH_SHORT
                             ).show()
                         } else {
@@ -188,7 +190,7 @@ fun LockdownSettings(
                         if (inLockdownNow) {
                             android.widget.Toast.makeText(
                                 toastContext,
-                                "Lockdown can only be turned off outside its hours",
+                                AppStringsHolder.current.t(StringKey.Text.lockdownCanOnlyBeTurnedOff),
                                 android.widget.Toast.LENGTH_SHORT
                             ).show()
                         } else {
@@ -292,7 +294,7 @@ fun LockdownToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (enabled) "Editing is restricted during lockdown hours" else "Currently disabled",
+                    text = if (enabled) AppStringsHolder.current.t(StringKey.Text.editingIsRestrictedDuringLockdownHours) else AppStringsHolder.current.t(StringKey.Text.currentlyDisabled),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -391,7 +393,7 @@ fun LockdownStatus(
             val hours = remaining.toHours()
             val minutes = remaining.toMinutes() % 60
             Triple(
-                "Lockdown ends in",
+                AppStringsHolder.current.t(StringKey.Text.lockdownEndsIn),
                 if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
                 (elapsed.toMinutes().toFloat() / totalDuration.toMinutes().toFloat()).coerceIn(0f, 1f)
             )
@@ -404,7 +406,7 @@ fun LockdownStatus(
             val hours = timeToStart.toHours()
             val minutes = timeToStart.toMinutes() % 60
             Triple(
-                "Lockdown starts in",
+                AppStringsHolder.current.t(StringKey.Text.lockdownStartsIn),
                 if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
                 1f - (timeToStart.toMinutes().toFloat() / (24 * 60).toFloat()).coerceIn(0f, 1f)
             )

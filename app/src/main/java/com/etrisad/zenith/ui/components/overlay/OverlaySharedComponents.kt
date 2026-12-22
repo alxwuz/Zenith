@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import android.os.Build
 import androidx.compose.animation.*
@@ -316,13 +318,6 @@ fun generateDynamicColorScheme(
     }
 }
 
-fun lightenColorHSV(color: Color, targetV: Float): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
-    hsv[2] = targetV
-    return Color(android.graphics.Color.HSVToColor(hsv))
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BedtimeAlertPill(
@@ -473,9 +468,9 @@ fun OverlayDragHandleWithIndicators(
             } else if (isIncentiveLocked) {
                 val tier = incentiveTier ?: IncentiveTier.LOCKED
                 val displayText = when {
-                    tier == IncentiveTier.LOCKED -> "Locked"
+                    tier == IncentiveTier.LOCKED -> AppStringsHolder.current.t(StringKey.Text.locked)
                     tier.bonusUses < Int.MAX_VALUE -> "$bonusUsesLeft left"
-                    else -> "Unlocked"
+                    else -> AppStringsHolder.current.t(StringKey.Text.unlocked)
                 }
                 val icon = when {
                     tier == IncentiveTier.LOCKED -> Icons.Outlined.Lock
@@ -664,7 +659,7 @@ fun EmergencyButton(onEmergencyUse: () -> Unit, onHoldingChange: (Boolean) -> Un
             Spacer(modifier = Modifier.width(8.dp))
             val secondsRemaining = kotlin.math.ceil(5 * (1f - holdProgress.value)).toInt()
             Text(
-                text = if (isPressed) "Hold for ${secondsRemaining}s..." else "Hold for 5s to use Emergency",
+                text = if (isPressed) AppStringsHolder.current.t(StringKey.Text.holdForS, secondsRemaining) else AppStringsHolder.current.t(StringKey.Text.holdFor5sToUseEmergency),
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium
             )
@@ -681,7 +676,7 @@ fun CloseAppTextButton(
 ) {
     ZenithButton(
         onClick = onCloseApp,
-        text = if (isWebsite) "Quit Web" else "Close App",
+        text = if (isWebsite) AppStringsHolder.current.t(StringKey.Text.quitWeb) else AppStringsHolder.current.t(StringKey.General.closeApp),
         type = ZenithButtonType.Text,
         contentColor = MaterialTheme.colorScheme.error,
         backgroundProgressProvider = autoKickProgress,

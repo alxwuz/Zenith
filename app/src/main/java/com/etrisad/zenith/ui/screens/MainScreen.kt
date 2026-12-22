@@ -992,6 +992,50 @@ fun MainScreen(
             Box(modifier = Modifier.fillMaxSize()) {
                 SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
                     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.EnterTransition = {
+                    val useSharedTransitions = preferences.sharedTransitionsEnabled
+                    val initialRoute = initialState.destination.route
+                    val isSharedRoute = initialRoute?.startsWith("app_detail") == true
+                    val hasSource = initialState.hasSharedSource()
+                    if (useSharedTransitions && isSharedRoute && hasSource) {
+                        fadeIn(
+                            animationSpec = tween(
+                                durationMillis = AppSharedTransition.DURATION_MILLIS,
+                                easing = FastOutSlowInEasing
+                            )
+                        )
+                    } else {
+                        slideInHorizontally(
+                            initialOffsetX = { -it / 3 },
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioLowBouncy,
+                                stiffness = Spring.StiffnessLow
+                            )
+                        ) + fadeIn()
+                    }
+                }
+                val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.ExitTransition = {
+                    val useSharedTransitions = preferences.sharedTransitionsEnabled
+                    val initialRoute = initialState.destination.route
+                    val isSharedRoute = initialRoute?.startsWith("app_detail") == true
+                    val hasSource = initialState.hasSharedSource()
+                    if (useSharedTransitions && isSharedRoute && hasSource) {
+                        fadeOut(
+                            animationSpec = tween(
+                                durationMillis = AppSharedTransition.DURATION_MILLIS,
+                                easing = FastOutSlowInEasing
+                            )
+                        )
+                    } else {
+                        slideOutHorizontally(
+                            targetOffsetX = { it },
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioLowBouncy,
+                                stiffness = Spring.StiffnessLow
+                            )
+                        ) + fadeOut()
+                    }
+                }
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Home.route,
@@ -1091,50 +1135,11 @@ fun MainScreen(
                             }
                         }
                     },
-                    popEnterTransition = {
-                        val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val initialRoute = initialState.destination.route
-                        val isSharedRoute = initialRoute?.startsWith("app_detail") == true
-                        val hasSource = initialState.hasSharedSource()
-                        if (useSharedTransitions && isSharedRoute && hasSource) {
-                            fadeIn(
-                                animationSpec = tween(
-                                    durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
-                        } else {
-                            slideInHorizontally(
-                                initialOffsetX = { -it / 3 },
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessLow
-                                )
-                            ) + fadeIn()
-                        }
-                    },
-                    popExitTransition = {
-                        val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val initialRoute = initialState.destination.route
-                        val isSharedRoute = initialRoute?.startsWith("app_detail") == true
-                        val hasSource = initialState.hasSharedSource()
-                        if (useSharedTransitions && isSharedRoute && hasSource) {
-                            fadeOut(
-                                animationSpec = tween(
-                                    durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
-                        } else {
-                            slideOutHorizontally(
-                                targetOffsetX = { it },
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessLow
-                                )
-                            ) + fadeOut()
-                        }
-                    }
+                    popEnterTransition = popEnter,
+                    popExitTransition = popExit,
+                    // The library's own back-swipe animation shrinks the page without fading it, so both pages show at once.
+                    predictivePopEnterTransition = { popEnter() },
+                    predictivePopExitTransition = { popExit() }
                 ) {
                     composable(Screen.Home.route) {
                         val homeScope = rememberCoroutineScope()

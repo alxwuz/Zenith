@@ -829,20 +829,7 @@ fun BedtimeEfficiencyCard(
     GroupedCard(index = index, total = total, containerColor = containerColor) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(statusColor.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (isGoalMet) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
-                        contentDescription = null,
-                        tint = statusColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                com.etrisad.zenith.ui.theme.RowIcon(if (isGoalMet) Icons.Outlined.CheckCircle else Icons.Outlined.Warning)
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1061,19 +1048,7 @@ fun DaysSelectionCard(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Outlined.CalendarToday, 
-                        null, 
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
+                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.CalendarToday)
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.repeatDays),
@@ -1129,7 +1104,7 @@ fun BedtimeStreakCard(
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Surface(
-                    color = MaterialTheme.colorScheme.primary,
+                    color = com.etrisad.zenith.ui.theme.sunColor,
                     shape = MaterialShapes.Sunny.toShape(),
                     modifier = Modifier.size(56.dp)
                 ) {
@@ -1137,7 +1112,7 @@ fun BedtimeStreakCard(
                         Text(
                             text = "$currentStreak",
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = com.etrisad.zenith.ui.theme.onSunColor
                         )
                     }
                 }
@@ -1188,14 +1163,7 @@ fun AllowedAppsCard(
             modifier = Modifier.padding(20.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Outlined.Apps, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
-            }
+            com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Apps)
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.allowedApps), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -1229,14 +1197,7 @@ fun FeatureCard(
             modifier = Modifier.padding(20.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
-            }
+            com.etrisad.zenith.ui.theme.RowIcon(icon)
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)

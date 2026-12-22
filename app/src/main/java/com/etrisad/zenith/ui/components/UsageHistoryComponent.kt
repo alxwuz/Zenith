@@ -508,7 +508,7 @@ fun UsageGraph(
                         animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessLow)
                     )
 
-                    val goalLineColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f)
+                    val goalLineColor = com.etrisad.zenith.ui.theme.sunColor.copy(alpha = 0.6f)
                     if (targetMillis > 0) {
                         androidx.compose.foundation.Canvas(
                             modifier = Modifier
@@ -549,7 +549,7 @@ fun UsageGraph(
                             }
 
                             val isToday = usage.isLive
-                            val baseColor = if (isGoalAchieved) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                            val baseColor = if (isGoalAchieved) com.etrisad.zenith.ui.theme.sunColor else MaterialTheme.colorScheme.primary
                             val currentAlpha = when {
                                 isSelected -> 1f
                                 isToday -> 0.8f
@@ -575,7 +575,7 @@ fun UsageGraph(
                                             .fillMaxWidth(0.62f)
                                             .aspectRatio(1f)
                                             .clip(sunnyShape)
-                                            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = currentAlpha)),
+                                            .background(com.etrisad.zenith.ui.theme.sunColor.copy(alpha = currentAlpha)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -609,7 +609,7 @@ fun UsageGraph(
                                             Icon(
                                                 imageVector = Icons.Filled.Check,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.tertiary,
+                                                tint = com.etrisad.zenith.ui.theme.sunColor,
                                                 modifier = Modifier.fillMaxSize(0.6f)
                                             )
                                         }
@@ -631,7 +631,7 @@ fun UsageGraph(
                             val isSelected = selectedDateMillis == usage.date
                             val indicatorColor = when {
                                 usage.totalTime == 0L && !usage.isLive -> MaterialTheme.colorScheme.error
-                                usage.isLive -> MaterialTheme.colorScheme.tertiary
+                                usage.isLive -> com.etrisad.zenith.ui.theme.sunColor
                                 usage.hasDatabaseRecord -> MaterialTheme.colorScheme.primary
                                 usage.hasSystemData -> MaterialTheme.colorScheme.secondary
                                 else -> MaterialTheme.colorScheme.error

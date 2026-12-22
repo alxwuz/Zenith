@@ -37,13 +37,17 @@ fun ShieldSortHeader(
         val byName = currentSortType == ShieldSortType.ALPHABETICAL
         val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
         val label = strings.t(if (byName) com.etrisad.zenith.i18n.StringKey.Home.sortName else com.etrisad.zenith.i18n.StringKey.Home.sortTimeLeft)
-        androidx.compose.material3.TextButton(
-            onClick = { onSortTypeChange(if (byName) ShieldSortType.REMAINING_TIME else ShieldSortType.ALPHABETICAL) },
-            modifier = Modifier.semantics { contentDescription = strings.t(com.etrisad.zenith.i18n.StringKey.Home.sortBy, label) },
-        ) {
-            Icon(Icons.Outlined.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(label)
-        }
+        SortButton(label) { onSortTypeChange(if (byName) ShieldSortType.REMAINING_TIME else ShieldSortType.ALPHABETICAL) }
+    }
+}
+
+/** Shows how a list is sorted; tapping it switches to the other way. */
+@Composable
+fun SortButton(label: String, onClick: () -> Unit) {
+    val description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.sortBy, label)
+    androidx.compose.material3.TextButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = description }) {
+        Icon(Icons.Outlined.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label)
     }
 }

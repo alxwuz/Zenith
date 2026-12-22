@@ -70,7 +70,8 @@ fun SkyArc(
     val barRoom = if (bars.isEmpty()) bodySize / 2 else BarLength + BarGap
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
         val radius = minOf(maxRadius, (maxWidth - barRoom * 2) / 2)
-        val at = progress.coerceIn(0f, 1f)
+        // Without bars the exact spot says nothing, so the body keeps clear of the horizon and of what is below it.
+        val at = progress.coerceIn(0f, 1f).let { if (bars.isEmpty() && body != SkyBody.NONE) 0.07f + it * 0.86f else it }
         val angle = PI * (1 + at)
         val x = cos(angle).toFloat()
         val y = sin(angle).toFloat()
@@ -107,7 +108,7 @@ fun SkyArc(
                 if (body == SkyBody.NONE) {
                     arc(0f, 1f, faint, 2.dp)
                 } else {
-                    arc(0f, at - gap, faint, 2.dp)
+                    if (at - gap > 0.03f) arc(0f, at - gap, faint, 2.dp) // a tiny stub under the sun looks like dirt
                     arc(at + gap, 1f, if (bars.isEmpty()) color.copy(alpha = 0.85f) else faint, if (bars.isEmpty()) 4.dp else 2.dp)
                     val glow = bodySize.toPx() * 1.6f
                     val centre = point(at, r)

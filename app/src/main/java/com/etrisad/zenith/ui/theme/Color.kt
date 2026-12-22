@@ -88,3 +88,4 @@ val sunColor: Color
     @androidx.compose.runtime.Composable get() = if (isDarkTheme) Color(0xFFF6BD6F) else Color(0xFFEE9B1E)
 val moonColor: Color
     @androidx.compose.runtime.Composable get() = if (isDarkTheme) Color(0xFFDCE6F7) else Color(0xFF5E7396)
+val onSunColor = Color(0xFF402700)

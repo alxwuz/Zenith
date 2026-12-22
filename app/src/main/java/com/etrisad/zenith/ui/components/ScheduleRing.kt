@@ -53,7 +53,7 @@ fun ScheduleRing(
 
     SkyArc(
         progress = animatedProgress,
-        modifier = Modifier.padding(top = 8.dp),
+        modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
         body = if (isActive) activeBody else SkyBody.SUN,
         color = if (isActive) activeColor else MaterialTheme.colorScheme.primary,
     ) {

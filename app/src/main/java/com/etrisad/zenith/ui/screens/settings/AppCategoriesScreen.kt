@@ -18,11 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.SortByAlpha
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
@@ -69,8 +65,6 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.customCategoryColors
 import com.etrisad.zenith.ui.components.customCategoryIcons
-import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
-import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.appCategoryColor
 import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.viewmodel.AppInfo
@@ -776,36 +770,11 @@ private fun CategorySortHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium
-        )
-        ZenithToggleButtonGroup(
-            modifier = Modifier.width(140.dp),
-            size = ZenithButtonSize.Medium,
-            options = listOf(
-                ZenithToggleOption(
-                    icon = if (sortMode == CategoryBrowseSort.APP_NAME) {
-                        Icons.Filled.SortByAlpha
-                    } else {
-                        Icons.Outlined.SortByAlpha
-                    }
-                ),
-                ZenithToggleOption(
-                    icon = if (sortMode == CategoryBrowseSort.CATEGORY_NAME) {
-                        Icons.Filled.Category
-                    } else {
-                        Icons.Outlined.Category
-                    }
-                )
-            ),
-            selectedIndices = setOf(if (sortMode == CategoryBrowseSort.APP_NAME) 0 else 1),
-            onToggle = { index ->
-                onSortModeChange(
-                    if (index == 0) CategoryBrowseSort.APP_NAME else CategoryBrowseSort.CATEGORY_NAME
-                )
-            }
-        )
+        com.etrisad.zenith.ui.theme.SectionTitle(title, Modifier.padding(top = 8.dp))
+        val byName = sortMode == CategoryBrowseSort.APP_NAME
+        com.etrisad.zenith.ui.components.SortButton(AppStringsHolder.current.t(if (byName) StringKey.Home.sortName else StringKey.General.category)) {
+            onSortModeChange(if (byName) CategoryBrowseSort.CATEGORY_NAME else CategoryBrowseSort.APP_NAME)
+        }
     }
 }
 

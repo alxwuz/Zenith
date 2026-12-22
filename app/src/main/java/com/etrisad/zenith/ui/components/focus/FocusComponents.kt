@@ -345,14 +345,7 @@ fun EmptyFocusMessage(message: String) {
 }
 
 @Composable
-fun PickerSectionHeader(title: String, modifier: Modifier = Modifier) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.fillMaxWidth()
-    )
-}
+fun PickerSectionHeader(title: String, modifier: Modifier = Modifier) = com.etrisad.zenith.ui.theme.SectionTitle(title, modifier.fillMaxWidth())
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -650,22 +643,7 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AccessibilityNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.AccessibilityNew)
 
             Spacer(modifier = Modifier.width(16.dp))
 

@@ -127,7 +127,7 @@ fun StreakCard(
                     }
 
                     Surface(
-                        color = MaterialTheme.colorScheme.tertiary,
+                        color = com.etrisad.zenith.ui.theme.sunColor,
                         shape = sunnyShape,
                         modifier = Modifier.size(64.dp)
                     ) {
@@ -144,7 +144,7 @@ fun StreakCard(
                                 Text(
                                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.value, value),
                                     style = MaterialTheme.typography.headlineMedium,
-                                    color = MaterialTheme.colorScheme.onTertiary
+                                    color = com.etrisad.zenith.ui.theme.onSunColor
                                 )
                             }
                         }

@@ -683,7 +683,7 @@ fun AppHeader(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.tertiary,
+                    color = com.etrisad.zenith.ui.theme.sunColor,
                     tonalElevation = 3.dp,
                     shadowElevation = 3.dp
                 ) {
@@ -695,13 +695,13 @@ fun AppHeader(
                             imageVector = Icons.Outlined.LocalFireDepartment,
                             contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.streak),
                             modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onTertiary
+                            tint = com.etrisad.zenith.ui.theme.onSunColor
                         )
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.displayStreak, displayStreak),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onTertiary,
+                            color = com.etrisad.zenith.ui.theme.onSunColor,
                             modifier = Modifier.padding(start = 4.dp)
                         )
                     }
@@ -968,7 +968,7 @@ fun StreakCard(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(
-                        color = MaterialTheme.colorScheme.tertiary,
+                        color = com.etrisad.zenith.ui.theme.sunColor,
                         shape = MaterialShapes.Sunny.toShape(),
                         modifier = Modifier.size(56.dp)
                     ) {
@@ -976,7 +976,7 @@ fun StreakCard(
                             Text(
                                 text = "$currentStreak",
                                 style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onTertiary
+                                color = com.etrisad.zenith.ui.theme.onSunColor
                             )
                         }
                     }

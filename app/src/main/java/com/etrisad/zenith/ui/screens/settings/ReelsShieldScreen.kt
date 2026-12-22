@@ -416,12 +416,7 @@ private fun ReelsSectionHeader(title: String) {
             .fillMaxWidth()
             .padding(top = 24.dp)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-        )
+        com.etrisad.zenith.ui.theme.SectionTitle(title)
     }
 }
 
@@ -448,6 +443,7 @@ private fun ReelsShieldHero(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         com.etrisad.zenith.ui.components.SkyArc(
+        modifier = Modifier.padding(bottom = 12.dp),
             progress = 1f - animatedProgress, // the sun goes down as the reels run out
             color = if (poolEmpty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
         ) {

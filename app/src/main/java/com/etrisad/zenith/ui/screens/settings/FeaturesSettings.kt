@@ -118,7 +118,7 @@ fun FeaturesSettings(
             checked = preferences.sessionUsageOverlayEnabled,
             onCheckedChange = onSessionUsageOverlayEnabledChange,
             icon = Icons.Outlined.Timer,
-            shape = RoundedCornerShape(0.dp)
+            shape = if (preferences.sessionUsageOverlayEnabled) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(28.dp)
         )
 
         AnimatedVisibility(
@@ -133,7 +133,7 @@ fun FeaturesSettings(
                     opacity = preferences.sessionUsageOverlayOpacity,
                     onSizeChange = onSessionUsageOverlaySizeChange,
                     onOpacityChange = onSessionUsageOverlayOpacityChange,
-                    shape = RoundedCornerShape(0.dp)
+                    shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
                 )
             }
         }
@@ -146,7 +146,7 @@ fun FeaturesSettings(
         ForegroundNotificationStatusSelector(
             selectedMode = preferences.foregroundNotificationStatusMode,
             onModeChange = onForegroundNotificationStatusModeChange,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+            shape = RoundedCornerShape(28.dp)
         )
 
 
@@ -186,7 +186,7 @@ fun FeaturesSettings(
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.gracePeriod),
@@ -198,7 +198,7 @@ fun FeaturesSettings(
         }
 
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.pomodoro),
@@ -209,7 +209,7 @@ fun FeaturesSettings(
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.lockdown),
@@ -265,7 +265,7 @@ fun FeaturesSettings(
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         Box(modifier = Modifier) {
             SettingsToggle(
                 title = strings.t(F.earlyKick),

@@ -226,6 +226,8 @@ fun SkyHero(
             .clipToBounds()
     ) {
         Sky(hour, Modifier.fillMaxSize().graphicsLayer { translationY = minOf(scrolled().toFloat(), px) * 0.38f }, horizon = when (size) { SkySize.TALL -> 0.70f; SkySize.SHORT -> 0.72f; SkySize.STRIP -> 0.66f })
+        // Clouds can be nearly white; the words need a quiet ground.
+        Box(Modifier.fillMaxSize().background(Brush.radialGradient(0f to Color.Black.copy(alpha = 0.26f), 1f to Color.Transparent, center = Offset(px * 0.22f, px * 0.24f), radius = px * 0.52f)))
         Column(Modifier.fillMaxSize().padding(top = topPadding + 4.dp, start = 24.dp, end = 24.dp), content = content)
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(SheetLip)

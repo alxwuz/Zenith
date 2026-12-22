@@ -199,7 +199,7 @@ fun PhaseOnePuzzle(
         ) {
             targetSequence.forEach { isOn ->
                 Surface(
-                    shape = RoundedCornerShape(0.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = if (isOn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.size(width = 48.dp, height = 24.dp)
                 ) {

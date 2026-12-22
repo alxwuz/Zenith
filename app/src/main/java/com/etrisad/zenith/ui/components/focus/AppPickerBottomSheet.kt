@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
@@ -84,23 +83,11 @@ fun AppPickerBottomSheet(
                     )
 
                     if (onTabChange != null) {
-                        SecondaryTabRow(
-                            selectedTabIndex = if (uiState.pickerTab == PickerTab.APPS) 0 else 1,
-                            containerColor = Color.Transparent,
-                            contentColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(28.dp))
-                        ) {
-                            Tab(
-                                selected = uiState.pickerTab == PickerTab.APPS,
-                                onClick = { onTabChange(PickerTab.APPS) },
-                                text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyApps), fontWeight = FontWeight.Bold) }
-                            )
-                            Tab(
-                                selected = uiState.pickerTab == PickerTab.WEBSITES,
-                                onClick = { onTabChange(PickerTab.WEBSITES) },
-                                text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.websites), fontWeight = FontWeight.Bold) }
-                            )
-                        }
+                        AppTypeTabRow(
+                            selectedTab = if (uiState.pickerTab == PickerTab.APPS) AppTypeTab.APPS else AppTypeTab.WEBSITES,
+                            onTabChange = { onTabChange(if (it == AppTypeTab.APPS) PickerTab.APPS else PickerTab.WEBSITES) },
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        )
                     }
 
                     AnimatedContent(

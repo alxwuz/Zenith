@@ -196,7 +196,7 @@ fun LongTermSection(
             } else null
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 StatTile(
                     caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dailyAverage),
@@ -905,8 +905,8 @@ private fun StatTile(
 ) {
     val shape = when {
         total == 1 -> RoundedCornerShape(16.dp)
-        index == 0 -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 8.dp, bottomEnd = 8.dp)
-        index == total - 1 -> RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 16.dp, bottomEnd = 16.dp)
+        index == 0 -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+        index == total - 1 -> RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
         else -> RoundedCornerShape(0.dp)
     }
 

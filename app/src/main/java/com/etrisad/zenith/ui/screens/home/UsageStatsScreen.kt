@@ -1767,20 +1767,14 @@ fun ZenithDashboard(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AnimatedContent(
-                    targetState = totalTime,
-                    transitionSpec = {
-                        (slideInVertically { height -> height / 2 } + fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)))
-                            .togetherWith(slideOutVertically { height -> -height / 2 } + fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)))
-                    },
-                    label = "TotalTimeAnimation"
-                ) { targetTimeValue ->
-                    Text(
-                        text = formatDuration(targetTimeValue),
-                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                // The total already stands in the sky; here it is about the shares.
+                val slices = listOf("SHIELD" to shieldUsage, "GOAL" to goalUsage, "OTHER" to otherUsage)
+                val (kind, millis) = slices.firstOrNull { it.first == highlightedCategory } ?: slices.maxBy { it.second }
+                Text("${(millis / rawTotal * 100).roundToInt()}%", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    AppStringsHolder.current.t(when (kind) { "SHIELD" -> StringKey.Home.shieldApps; "GOAL" -> StringKey.Home.goalApps; else -> StringKey.Home.otherApps }),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 

@@ -161,7 +161,7 @@ fun GeneralSettings(
             shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         AnimatedContent(
             targetState = isBlacklist,
             transitionSpec = {

@@ -214,6 +214,25 @@ class AppTourScreenshotTest(private val dark: Boolean) {
             if (name != "home") compose.runOnUiThread { nav.popBackStack(Screen.Home.route, false) } else scrollDown(-20)
             settle(12)
         }
+        // The sheets that open over the Focus page.
+        val schedule = runBlocking { app.shieldRepository.allSchedules.first() }.first()
+        val youtube = com.etrisad.zenith.ui.viewmodel.AppInfo(packageName = apps[0].pkg, appName = apps[0].name)
+        val duolingo = com.etrisad.zenith.ui.viewmodel.AppInfo(packageName = apps[6].pkg, appName = apps[6].name)
+        listOf<Pair<String, () -> Unit>>(
+            "sheet-limit" to { focus.selectAppForFocus(youtube, FocusType.SHIELD) },
+            "sheet-goal" to { focus.selectAppForFocus(duolingo, FocusType.GOAL) },
+            "sheet-schedule" to { focus.editSchedule(schedule) },
+            "sheet-picker" to { focus.openSchedulePicker() },
+        ).filter { only == null || it.first in only }.forEach { (name, open) ->
+            compose.runOnUiThread { nav.navigate(Screen.Focus.route) { launchSingleTop = true } }
+            settle(12)
+            compose.runOnUiThread { open() }
+            settle(40)
+            save(name)
+            if (scrollDown()) { settle(6); save("$name-2") }
+            compose.runOnUiThread { focus.closeSettingsSheet(); focus.closeScheduleSettings(); focus.closeSchedulePicker() }
+            settle(30)
+        }
     }
 
     /** Frame by frame: opening a page and coming back, and tapping an hour on Home. */

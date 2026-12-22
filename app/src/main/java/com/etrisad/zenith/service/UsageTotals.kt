@@ -73,9 +73,12 @@ class UsageTotals(private val context: Context, private val repository: ShieldRe
     }
 
     /** Today's use alone; for a weekly limit [today] gives the whole week. */
-    fun todayOnly(packageName: String): Long =
-        if (WebsiteRepository.isWebsitePackageName(packageName)) website(WebsiteRepository.extractDomainFromPackageName(packageName))
-        else system(packageName)
+    suspend fun todayOnly(packageName: String): Long =
+        if (WebsiteRepository.isWebsitePackageName(packageName)) {
+            // Straight from the database: [website] answers 0 until its first load is done.
+            val today = DateTimeUtils.getDateFormat().format(Date())
+            repository.getWebsiteUsage(today, WebsiteRepository.extractDomainFromPackageName(packageName))?.usageTimeMillis ?: 0L
+        } else system(packageName)
 
     fun system(packageName: String): Long {
         SharedMonitoringState.refreshDailyUsageCache(usageStatsManager)

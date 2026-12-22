@@ -598,7 +598,9 @@ class AppUsageMonitorService : Service() {
                     }
                 }
                 triggeredGoals.forEach { goal ->
-                    shieldRepository.updateShield(goal.copy(lastGoalReminderTimestamp = currentTime))
+                    // The row as it is now, so a change saved meanwhile is not set back.
+                    shieldRepository.getShieldByPackageName(goal.packageName)
+                        ?.let { shieldRepository.updateShield(it.copy(lastGoalReminderTimestamp = currentTime)) }
                 }
             }
         } catch (e: Exception) {

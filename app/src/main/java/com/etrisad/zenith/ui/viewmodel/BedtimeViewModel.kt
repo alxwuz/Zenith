@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -44,7 +43,7 @@ class BedtimeViewModel(
 
     @SuppressLint("StaticFieldLeak") // the application context lives as long as the app
     private val context = context.applicationContext
-    private val appInfoCache = mutableMapOf<String, String>()
+    private val appInfoCache = java.util.concurrent.ConcurrentHashMap<String, String>() // two loads can overlap
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
 
@@ -59,13 +58,11 @@ class BedtimeViewModel(
     val uiState: StateFlow<BedtimeUiState> = _uiState.asStateFlow()
 
     init {
-        refreshStreak()
         viewModelScope.launch {
             // Only the bedtime itself: loading saves the time of the last sync, which changes the settings again.
             userPreferencesRepository.userPreferencesFlow
                 .map { it.bedtimeStartTime to it.bedtimeEndTime }
                 .distinctUntilChanged()
-                .drop(1) // the page itself loads when it opens
                 .collect { refresh() }
         }
     }

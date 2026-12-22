@@ -134,6 +134,7 @@ class TranslationRepository(context: Context) {
     }
 
     /** Blank removes the translation, so the English text is used again. */
+    // shortcut: if the language ships with the app, its text is back at the next start; remember resets once one ships.
     suspend fun setString(locale: String, key: String, value: String) = withContext(io) {
         val current = _catalogs.value[locale] ?: return@withContext
         val updated = current.copy(strings = if (value.isBlank()) current.strings - key else current.strings + (key to value))

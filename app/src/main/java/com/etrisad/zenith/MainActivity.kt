@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
     private var initialPackageName by mutableStateOf<String?>(null)
-    private var openRecap by mutableStateOf(false)
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,7 +39,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         initialPackageName = intent.getStringExtra("package_name")
-        openRecap = intent.getBooleanExtra("open_recap", false)
 
         val app = application as ZenithApplication
         val shieldRepository = app.shieldRepository
@@ -88,7 +86,6 @@ class MainActivity : ComponentActivity() {
                 dynamicColor = appearance.dynamicColor,
                 fontOption = appearance.fontOption,
                 expressiveColors = appearance.expressiveColors,
-                gsFlexSettings = appearance.gsFlexSettings
             ) {
                 val windowSizeClass = calculateWindowSizeClass(this)
                 MainScreen(
@@ -98,9 +95,7 @@ class MainActivity : ComponentActivity() {
                     userPreferencesRepository = userPreferencesRepository,
                     windowSizeClass = windowSizeClass,
                     initialPackageName = initialPackageName,
-                    onInitialPackageHandled = { initialPackageName = null },
-                    initialRecap = openRecap,
-                    onInitialRecapHandled = { openRecap = false }
+                    onInitialPackageHandled = { initialPackageName = null }
                 )
             }
         }
@@ -112,9 +107,6 @@ class MainActivity : ComponentActivity() {
         val pkg = intent.getStringExtra("package_name")
         if (pkg != null) {
             initialPackageName = pkg
-        }
-        if (intent.getBooleanExtra("open_recap", false)) {
-            openRecap = true
         }
     }
 

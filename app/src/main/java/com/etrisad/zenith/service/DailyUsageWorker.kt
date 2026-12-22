@@ -52,8 +52,6 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.MONDAY) {
                     database.shieldDao().resetWeeklyRemainingTimes()
                 }
-                prefsRepo.setIncentiveLockGoalsMetToday(false)
-                prefsRepo.resetIncentiveBonusUsesIfNeeded()
             } catch (_: Exception) {}
         }
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)

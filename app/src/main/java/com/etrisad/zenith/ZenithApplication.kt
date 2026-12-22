@@ -26,10 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class ZenithApplication : Application(), ImageLoaderFactory {
@@ -44,14 +41,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
 
     val userPreferencesRepository: UserPreferencesRepository by lazy {
         UserPreferencesRepository(this)
-    }
-
-    val recapRepository: com.etrisad.zenith.data.repository.RecapRepository by lazy {
-        com.etrisad.zenith.data.repository.RecapRepository(
-            this,
-            ZenithDatabase.getDatabase(this).recapDao(),
-            userPreferencesRepository
-        )
     }
 
     val shieldRepository: ShieldRepository by lazy {
@@ -128,21 +117,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         }
         applicationScope.launch {
             try {
-                userPreferencesRepository.userPreferencesFlow
-                    .map { it.incentiveLockDisableRequestTimestamp }
-                    .distinctUntilChanged()
-                    .collectLatest { requestedAt ->
-                        if (requestedAt <= 0L) return@collectLatest
-                        // Short waits: a single long delay stands still while the phone sleeps.
-                        while (System.currentTimeMillis() < requestedAt + 3_600_000L) kotlinx.coroutines.delay(15_000L)
-                        userPreferencesRepository.setIncentiveLockEnabled(false)
-                        userPreferencesRepository.setIncentiveLockDisableRequestTimestamp(0L)
-                    }
-            } catch (_: Exception) {
-            }
-        }
-        applicationScope.launch {
-            try {
                 userPreferencesRepository.userPreferencesFlow.collect { prefs ->
                     com.etrisad.zenith.service.SharedMonitoringState.privatePackages = prefs.privatePackages
                     com.etrisad.zenith.service.SharedMonitoringState.excludedFromTrackingPackages = prefs.excludedFromTrackingPackages
@@ -163,14 +137,9 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                     val prefs = userPreferencesRepository.userPreferencesFlow.first()
                     com.etrisad.zenith.service.UsageSyncWorker.enqueue(this@ZenithApplication)
                     com.etrisad.zenith.worker.StreakRefreshWorker.enqueue(this@ZenithApplication)
-                    if (prefs.dailyRecapEnabled) {
-                        com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleDailyRecap(this@ZenithApplication)
-                    }
-                    if (prefs.weeklyInsightEnabled) {
-                        com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleWeeklyInsight(this@ZenithApplication)
-                    }
-                    if (prefs.recapNotificationEnabled) {
-                        com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleMonthlyRecap(this@ZenithApplication)
+                    // The daily, weekly and monthly summaries were removed; stop the ones older versions planned.
+                    androidx.work.WorkManager.getInstance(this@ZenithApplication).run {
+                        listOf("DailyRecapWorker", "WeeklyInsightWorker", "MonthlyRecapWorker").forEach { cancelUniqueWork(it) }
                     }
                     // The alarm feature was removed; drop its worker and notification channels left over from older installs.
                     androidx.work.WorkManager.getInstance(this@ZenithApplication).cancelUniqueWork("AlarmWatchdogWorker")

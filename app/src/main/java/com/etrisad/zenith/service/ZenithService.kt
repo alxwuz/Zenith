@@ -80,7 +80,6 @@ class ZenithService : AccessibilityService() {
     )
     private val websiteUrlTracker = WebsiteUrlTracker(this) { websiteBlocker.blockReason(it, it) != null }
     private val websiteBlocker = WebsiteBlocker()
-    private val redirectShield = RedirectShieldController()
     private var urlPollJob: kotlinx.coroutines.Job? = null
     @Volatile
     private var isOverlayCheckInProgress = false
@@ -122,12 +121,7 @@ class ZenithService : AccessibilityService() {
                 SharedMonitoringState.currentPreferences = prefs
                 reelsTrackingWanted = prefs.reelsShieldEnabled && !prefs.accessibilityLimitedMode
                 reelsShield.updatePreferences(prefs)
-                redirectShield.updatePreferences(prefs)
                 applyAccessibilityServiceInfo(prefs.accessibilityLimitedMode)
-                SharedMonitoringState.performanceLevel = prefs.performanceLevel
-                val initCfg = prefs.buildPerformanceConfig()
-                SharedMonitoringState.performanceConfig = initCfg
-                com.etrisad.zenith.util.ScreenUsageHelper.updateCacheDuration(initCfg.usageStatsCacheMs)
                 SharedMonitoringState.whitelistedPackages = prefs.whitelistedPackages
                 SharedMonitoringState.blacklistedPackages = prefs.blacklistedPackages
                 SharedMonitoringState.blockingMode = prefs.blockingMode
@@ -249,10 +243,6 @@ class ZenithService : AccessibilityService() {
         serviceScope.launch {
             preferencesRepository.userPreferencesFlow.collect { preferences ->
                 SharedMonitoringState.currentPreferences = preferences
-                SharedMonitoringState.performanceLevel = preferences.performanceLevel
-                val cfg = preferences.buildPerformanceConfig()
-                SharedMonitoringState.performanceConfig = cfg
-                com.etrisad.zenith.util.ScreenUsageHelper.updateCacheDuration(cfg.usageStatsCacheMs)
                 SharedMonitoringState.whitelistedPackages = preferences.whitelistedPackages
                 SharedMonitoringState.blacklistedPackages = preferences.blacklistedPackages
                 SharedMonitoringState.blockingMode = preferences.blockingMode
@@ -267,7 +257,6 @@ class ZenithService : AccessibilityService() {
                 reelsTrackingWanted = preferences.reelsShieldEnabled && !preferences.accessibilityLimitedMode
                 reelsShield.updatePreferences(preferences)
                 websiteBlocker.updatePreferences(preferences)
-                redirectShield.updatePreferences(preferences)
                 applyAccessibilityServiceInfo(preferences.accessibilityLimitedMode)
                 SharedMonitoringState.updateRestrictedPackages()
                 if (privateAppsChanged) {
@@ -947,18 +936,6 @@ class ZenithService : AccessibilityService() {
             isKeyboardApp(currentApp) || currentApp == packageName
         if (!isNoise) {
             ShieldLatencyTracker.onDetected(currentApp, "a11y")
-            val redirect = redirectShield.onForegroundChanged(currentApp)
-            if (redirect.redirect) {
-                OverlayLogBuffer.d(
-                    "RedirectShield",
-                    "redirect $currentApp -> ${redirect.returnToPackage ?: "home"} (${redirect.reason})"
-                )
-                returnToPreviousApp(redirect.returnToPackage)
-                return
-            }
-            if (redirect.reason in redirectDiagnosticReasons) {
-                OverlayLogBuffer.d("RedirectShield", "allow $currentApp (${redirect.reason})")
-            }
         }
         if (SharedMonitoringState.isPrivatePackage(currentApp)) return
         val visiblePkgs = getVisibleApplicationPackages()
@@ -1617,39 +1594,6 @@ class ZenithService : AccessibilityService() {
         return foregroundTracker.query(usageStatsManager)
     }
 
-    private val redirectDiagnosticReasons = setOf(
-        "shielded",
-        "cooldown",
-        "from_whitelisted",
-        "not_armed"
-    )
-
-    private fun returnToPreviousApp(packageName: String?) {
-        val target = packageName?.takeIf { it != this.packageName }
-        serviceScope.launch(Dispatchers.Main) {
-            delay(250)
-            performGlobalAction(GLOBAL_ACTION_BACK)
-            delay(450)
-            val current = rootInActiveWindow?.packageName?.toString()
-            if (target != null && current != target) {
-                val launchIntent = packageManager.getLaunchIntentForPackage(target)
-                if (launchIntent != null) {
-                    launchIntent.addFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
-                    )
-                    try {
-                        startActivity(launchIntent)
-                        return@launch
-                    } catch (_: Exception) {
-                    }
-                }
-            }
-            if (current != target) {
-                goToHomeScreen()
-            }
-        }
-    }
-
     private fun goToHomeScreen() {
         val currentPkg = lastForegroundApp
         val closedTarget = InterceptOverlayManager.lastClosedPackage?.let { closed ->
@@ -1765,8 +1709,6 @@ class ZenithService : AccessibilityService() {
             event.action == android.view.KeyEvent.ACTION_DOWN &&
             InterceptOverlayManager.isShowing
         ) {
-            // Back is swallowed during an eye-care break so it can't reach the app underneath.
-            if (InterceptOverlayManager.isShowingFor(InterceptOverlayManager.EYE_CARE_TAG)) return true
             val pkg = InterceptOverlayManager.currentPackage
             val now = System.currentTimeMillis()
             if (pkg != null) {

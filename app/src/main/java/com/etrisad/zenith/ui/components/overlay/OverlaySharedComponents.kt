@@ -1,11 +1,8 @@
 package com.etrisad.zenith.ui.components.overlay
 
 import android.annotation.SuppressLint
-import com.etrisad.zenith.ui.theme.expressive
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
-import android.content.Context
-import android.os.Build
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -16,12 +13,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.*
 import com.google.android.material.color.utilities.DynamicScheme
 import com.google.android.material.color.utilities.Hct
@@ -31,26 +24,16 @@ import com.google.android.material.color.utilities.SchemeTonalSpot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.toArgb
-import com.etrisad.zenith.data.CurrentCalendarEvent
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -59,25 +42,6 @@ import kotlinx.coroutines.delay
 import java.util.Calendar
 import java.util.Locale
 
-data class OverlayColorPalette(
-    val id: String,
-    val seed: Color,
-    val labelKey: String,
-    val isDynamic: Boolean = false
-)
-
-val PREDEFINED_PALETTES = listOf(
-    OverlayColorPalette("dynamic", Color.Transparent, StringKey.OverlayAppearance.paletteDynamic, isDynamic = true),
-    OverlayColorPalette("custom", Color.Transparent, StringKey.OverlayAppearance.paletteCustom),
-    OverlayColorPalette("monochrome", Color(0xFF616161), StringKey.OverlayAppearance.paletteMonochrome),
-    OverlayColorPalette("zenith", Color(0xFF4D568D), StringKey.General.zenith),
-    OverlayColorPalette("ocean", Color(0xFF0061A4), StringKey.OverlayAppearance.paletteOcean),
-    OverlayColorPalette("forest", Color(0xFF386B01), StringKey.OverlayAppearance.paletteForest),
-    OverlayColorPalette("rose", Color(0xFF9C4146), StringKey.OverlayAppearance.paletteRose),
-    OverlayColorPalette("sunset", Color(0xFF825500), StringKey.OverlayAppearance.paletteSunset),
-    OverlayColorPalette("lavender", Color(0xFF6750A4), StringKey.OverlayAppearance.paletteLavender),
-    OverlayColorPalette("mint", Color(0xFF006B5D), StringKey.OverlayAppearance.paletteMint)
-)
 fun effectivePeriodUses(
     currentPeriodUses: Int,
     lastPeriodResetTimestamp: Long,
@@ -92,9 +56,6 @@ fun effectivePeriodUses(
 internal fun hasSpentShieldBudget(
     shield: ShieldEntity?,
     totalUsageToday: Long,
-    isIncentiveActive: Boolean,
-    incentiveTier: IncentiveTier?,
-    bonusUsesLeft: Int,
     nowMillis: Long = System.currentTimeMillis()
 ): Boolean {
     if (shield == null || shield.type != FocusType.SHIELD) return false
@@ -110,20 +71,12 @@ internal fun hasSpentShieldBudget(
     val limitMillis = shield.timeLimitMinutes * 60 * 1000L
     val timeSpent = limitMillis > 0 && totalUsageToday >= limitMillis
 
-    val incentiveSpent = isIncentiveActive && incentiveTier != null &&
-        (incentiveTier == IncentiveTier.LOCKED ||
-            (incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft <= 0))
-
-    return usesSpent || timeSpent || incentiveSpent
+    return usesSpent || timeSpent
 }
 
 // shortcut: these colour classes are internal to the Material library; check them when its version (fixed in libs.versions.toml) changes.
 @SuppressLint("RestrictedApi")
 private val materialDynamicColors = MaterialDynamicColors()
-
-/** The seed colour for a hue of 0 to 360. */
-@SuppressLint("RestrictedApi")
-internal fun hueColor(hue: Float): Color = Color(Hct.from(hue.toDouble(), 48.0, 50.0).toInt())
 
 @SuppressLint("RestrictedApi")
 fun createM3ColorSchemeFromSeed(
@@ -226,37 +179,6 @@ fun createM3ColorSchemeFromSeed(
             surfaceContainerLowest = Color(mdc.surfaceContainerLowest().getArgb(scheme))
         )
     }
-}
-
-fun getOverlayColorScheme(
-    context: Context,
-    paletteId: String,
-    isDark: Boolean,
-    customHue: Float = 270f,
-    expressiveColors: Boolean = false
-): ColorScheme {
-    val baseScheme = when (paletteId) {
-        "dynamic" -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            } else {
-                createM3ColorSchemeFromSeed(Color(0xFF4D568D), isDark)
-            }
-        }
-        "custom" -> {
-            createM3ColorSchemeFromSeed(hueColor(customHue), isDark)
-        }
-        "monochrome" -> {
-            createM3ColorSchemeFromSeed(Color(0xFF616161), isDark, forceMonochrome = true)
-        }
-        else -> {
-            val palette = PREDEFINED_PALETTES.find { it.id == paletteId }
-            val seed = palette?.seed?.takeIf { it != Color.Transparent } ?: Color(0xFF4D568D)
-            createM3ColorSchemeFromSeed(seed, isDark)
-        }
-    }
-
-    return if (expressiveColors) baseScheme.expressive(isDark) else baseScheme
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -378,10 +300,7 @@ fun OverlayDragHandleWithIndicators(
     modifier: Modifier = Modifier,
     currentUses: Int? = null,
     maxUses: Int? = null,
-    emergencyCount: Int? = null,
-    isIncentiveLocked: Boolean = false,
-    incentiveTier: IncentiveTier? = null,
-    bonusUsesLeft: Int = 0
+    emergencyCount: Int? = null
 ) {
     Row(
         modifier = modifier
@@ -405,43 +324,7 @@ fun OverlayDragHandleWithIndicators(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.primary
                 )
-            } else if (isIncentiveLocked) {
-                val tier = incentiveTier ?: IncentiveTier.LOCKED
-                val displayText = when {
-                    tier == IncentiveTier.LOCKED -> AppStringsHolder.current.t(StringKey.Text.locked)
-                    tier.bonusUses < Int.MAX_VALUE -> AppStringsHolder.current.t(StringKey.Text.amountLeft, bonusUsesLeft)
-                    else -> AppStringsHolder.current.t(StringKey.Text.unlocked)
-                }
-                val icon = when {
-                    tier == IncentiveTier.LOCKED -> Icons.Outlined.Lock
-                    tier == IncentiveTier.LIMITED -> Icons.Outlined.Lock
-                    tier == IncentiveTier.MODERATE -> Icons.Outlined.Timer
-                    else -> Icons.Outlined.Bolt
-                }
-                val container = when {
-                    tier == IncentiveTier.LOCKED -> MaterialTheme.colorScheme.errorContainer
-                    tier.bonusUses < Int.MAX_VALUE && bonusUsesLeft <= 0 -> MaterialTheme.colorScheme.errorContainer
-                    tier.bonusUses < Int.MAX_VALUE -> MaterialTheme.colorScheme.tertiaryContainer
-                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                }
-                val content = when {
-                    tier == IncentiveTier.LOCKED -> MaterialTheme.colorScheme.error
-                    tier.bonusUses < Int.MAX_VALUE && bonusUsesLeft <= 0 -> MaterialTheme.colorScheme.error
-                    tier.bonusUses < Int.MAX_VALUE -> MaterialTheme.colorScheme.onTertiaryContainer
-                    else -> MaterialTheme.colorScheme.primary
-                }
-                ZenithButton(
-                    onClick = { },
-                    text = displayText,
-                    icon = icon,
-                    type = ZenithButtonType.Tonal,
-                    size = ZenithButtonSize.Small,
-                    modifier = Modifier.padding(start = 16.dp).widthIn(max = 110.dp),
-                    isDisableExpand = true,
-                    containerColor = container,
-                    contentColor = content
-                )
-            }
+             }
         }
 
         Box(
@@ -465,90 +348,6 @@ fun OverlayDragHandleWithIndicators(
                     backgroundProgressProvider = { (emergencyCount.toFloat() / 3f).coerceIn(0f, 1f) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.error
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun TotalUsagePill(totalGlobalUsageToday: Long, userPrefs: UserPreferences, modifier: Modifier = Modifier) {
-    if (!userPrefs.totalUsagePillEnabled) return
-
-    val screenTimeTargetMinutes = userPrefs.screenTimeTargetMinutes
-    val totalUsageMinutes = totalGlobalUsageToday / 60000
-    val isTargetExceeded = totalUsageMinutes >= screenTimeTargetMinutes && screenTimeTargetMinutes > 0
-
-    val totalPillColor = if (isTargetExceeded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
-    val totalPillContentColor = if (isTargetExceeded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onTertiary
-
-    val baseColor = MaterialTheme.colorScheme.primary
-    val fillColor = MaterialTheme.colorScheme.tertiary
-    val contentColor = MaterialTheme.colorScheme.onPrimary
-    val cornerRadiusLarge = 24.dp
-    val cornerRadiusSmall = 4.dp
-
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Surface(
-            color = totalPillColor,
-            shape = RoundedCornerShape(
-                topStart = cornerRadiusLarge,
-                bottomStart = cornerRadiusLarge,
-                topEnd = cornerRadiusSmall,
-                bottomEnd = cornerRadiusSmall
-            )
-        ) {
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.total),
-                style = MaterialTheme.typography.labelSmall,
-                color = totalPillContentColor,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-            )
-        }
-
-        val remainingMinutes = (screenTimeTargetMinutes - totalUsageMinutes).coerceAtLeast(0)
-        val fillRatio = if (screenTimeTargetMinutes > 0) {
-            remainingMinutes.toFloat() / screenTimeTargetMinutes
-        } else 0f
-
-        Surface(
-            color = baseColor,
-            shape = RoundedCornerShape(
-                topStart = cornerRadiusSmall,
-                bottomStart = cornerRadiusSmall,
-                topEnd = cornerRadiusLarge,
-                bottomEnd = cornerRadiusLarge
-            )
-        ) {
-            val separatorColor = MaterialTheme.colorScheme.surfaceContainerLowest
-            Box(
-                modifier = Modifier.drawBehind {
-                    val progressWidth = size.width * fillRatio.coerceIn(0f, 1f)
-                    drawRect(
-                        color = fillColor,
-                        size = Size(width = progressWidth, height = size.height)
-                    )
-
-                    if (fillRatio > 0f && fillRatio < 1f) {
-                        drawRect(
-                            color = separatorColor,
-                            topLeft = Offset(progressWidth - 1.dp.toPx(), 0f),
-                            size = Size(width = 2.dp.toPx(), height = size.height)
-                        )
-                    }
-                }
-            ) {
-                Text(
-                    text = formatMillis(totalGlobalUsageToday),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = contentColor,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
         }
@@ -811,167 +610,3 @@ fun formatCountdown(millis: Long): String {
     return String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun CurrentEventPill(
-    currentEvent: CurrentCalendarEvent,
-    modifier: Modifier = Modifier
-) {
-    val eventProgress = remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(currentEvent) {
-        while (true) {
-            val now = System.currentTimeMillis()
-            val duration = currentEvent.eventEndMillis - currentEvent.eventStartMillis
-            eventProgress.floatValue = if (duration > 0) {
-                ((now - currentEvent.eventStartMillis).toFloat() / duration).coerceIn(0f, 1f)
-            } else 0f
-            if (now >= currentEvent.eventEndMillis) break
-            delay(1000)
-        }
-    }
-
-    val pillColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f)
-    val pillLarge = 24.dp
-    val pillSmall = 4.dp
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            modifier = Modifier.fillMaxHeight(),
-            shape = RoundedCornerShape(
-                topStart = pillLarge, bottomStart = pillLarge,
-                topEnd = pillSmall, bottomEnd = pillSmall
-            )
-        ) {
-            Box(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-        }
-
-        Surface(
-            color = pillColor,
-            shape = RoundedCornerShape(pillSmall),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.Center
-            ) {
-                RollingText(
-                    text = currentEvent.title,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (!currentEvent.description.isNullOrBlank()) {
-                    RollingText(
-                        text = currentEvent.description,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        Surface(
-            color = pillColor,
-            modifier = Modifier.fillMaxHeight(),
-            shape = RoundedCornerShape(
-                topStart = pillSmall, bottomStart = pillSmall,
-                topEnd = pillLarge, bottomEnd = pillLarge
-            )
-        ) {
-            Box(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularWavyProgressIndicator(
-                    progress = { eventProgress.floatValue.coerceIn(0f, 1f) },
-                    modifier = Modifier.size(24.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.outlineVariant,
-                    stroke = Stroke(width = 6.dp.value),
-                    trackStroke = Stroke(width = 6.dp.value),
-                    wavelength = 8.dp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun RollingText(
-    text: String,
-    style: TextStyle,
-    fontWeight: FontWeight? = null,
-    color: Color
-) {
-    val textMeasurer = rememberTextMeasurer()
-    val textWidth = remember(text, style, fontWeight) {
-        val mergedStyle = if (fontWeight != null) style.copy(fontWeight = fontWeight) else style
-        textMeasurer.measure(
-            text = AnnotatedString(text),
-            style = mergedStyle,
-            maxLines = 1,
-            softWrap = false
-        ).size.width
-    }
-    var containerWidth by remember { mutableIntStateOf(0) }
-    val needsScroll = textWidth > containerWidth
-    val offsetX = remember { Animatable(0f) }
-
-    LaunchedEffect(needsScroll, textWidth, containerWidth) {
-        if (needsScroll && textWidth > 0 && containerWidth > 0) {
-            val maxScroll = -(textWidth - containerWidth + 24f).coerceAtMost(0f)
-            while (true) {
-                offsetX.animateTo(
-                    targetValue = maxScroll,
-                    animationSpec = tween(durationMillis = 3000, easing = LinearEasing)
-                )
-                delay(1500)
-                offsetX.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 3000, easing = LinearEasing)
-                )
-                delay(1500)
-            }
-        } else {
-            offsetX.snapTo(0f)
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .graphicsLayer { clip = true }
-            .onSizeChanged { containerWidth = it.width },
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Text(
-            text = text,
-            style = style,
-            fontWeight = fontWeight,
-            color = color,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Visible,
-            modifier = Modifier.graphicsLayer { translationX = offsetX.value }
-        )
-    }
-}

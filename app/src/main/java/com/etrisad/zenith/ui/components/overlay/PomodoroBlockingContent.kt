@@ -350,7 +350,7 @@ private fun ShieldAfterContent(
         Spacer(modifier = Modifier.height(24.dp))
 
         // Solving the Pomodoro puzzle does not give back a limit that is already used up.
-        if (hasSpentShieldBudget(shield, totalUsageToday, isIncentiveActive = false, incentiveTier = null, bonusUsesLeft = 0)) {
+        if (hasSpentShieldBudget(shield, totalUsageToday)) {
             val isTimeUp = remainingMinutes != null && remainingMinutes <= 0
             LimitReachedContent(
                 isUsesExceeded = !isTimeUp,

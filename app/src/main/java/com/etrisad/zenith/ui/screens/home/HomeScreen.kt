@@ -44,7 +44,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,7 +51,6 @@ import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
 import com.etrisad.zenith.ui.components.AppClickTarget
@@ -70,13 +68,11 @@ import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.appCategoryColor
-import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.ShieldSortHeader
 import com.etrisad.zenith.ui.components.UsageHistoryCard
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
 import com.etrisad.zenith.ui.components.ZenithButtonSize
-import com.etrisad.zenith.ui.theme.ZenithTheme
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.HomeUiState
@@ -97,13 +93,11 @@ import kotlin.math.pow
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
-import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.preferences.HomeQuickActionsDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.service.isOnLongBreak
 import com.etrisad.zenith.service.pomodoroNow
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import java.time.LocalDate
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -124,9 +118,6 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences by viewModel.homeScreenPreferences.collectAsState()
-    val bannerPrefs by userPreferencesRepository.bannerPrefsFlow.collectAsState(
-        initial = UserPreferencesRepository.BannerPrefs()
-    )
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -156,8 +147,6 @@ fun HomeScreen(
         customizeState = customizeState,
         onSetQuickActions = onSaveQuickActions,
         onNavigateRoute = onNavigateRoute,
-        bannerUri = bannerPrefs.userBannerUri,
-        showBanner = bannerPrefs.profileBannerOnHome,
         innerPadding = innerPadding,
         onSetTarget = onSetTarget,
         formatDuration = viewModel::formatDuration,
@@ -185,8 +174,6 @@ fun HomeScreenContent(
     onSetQuickActions: (List<String>) -> Unit,
     onNavigateRoute: (String) -> Unit,
     innerPadding: PaddingValues,
-    bannerUri: String = "",
-    showBanner: Boolean = false,
     onSetTarget: (Int) -> Unit,
     formatDuration: (Long) -> String,
     onShieldSortTypeChange: (ShieldSortType) -> Unit,
@@ -333,8 +320,6 @@ fun HomeScreenContent(
                     screenTimeTargetMinutes = preferences.screenTimeTargetMinutes,
                     formatDuration = formatDuration,
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                    bannerUri = bannerUri,
-                    showBanner = showBanner,
                     heroGradientBallsEnabled = preferences.heroGradientBallsEnabled,
                     heroBallsIdleAnimationEnabled = preferences.heroBallsIdleAnimationEnabled && isResumed && isHeroVisible,
                     heroAmbientGlowScale = preferences.heroAmbientGlowScale,
@@ -342,19 +327,6 @@ fun HomeScreenContent(
                     dataReady = !uiState.isLoading,
                     todayCategoryUsage = todayCategoryUsage
                 )
-                val today = remember(nowMillis) { LocalDate.now() } // Home can stay open past midnight
-                val lastDayOfMonth = today.lengthOfMonth()
-                val isInLastWeekOfMonth = today.dayOfMonth > (lastDayOfMonth - 7)
-                val currentMonthKey = remember(today) { RecapRange.monthOf(today).key }
-                val hasOpenedThisMonthRecap = preferences.recapLastOpened == currentMonthKey
-                val showRecapBanner = preferences.recapDebugForce || (isInLastWeekOfMonth && !hasOpenedThisMonthRecap)
-
-                if (showRecapBanner) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    RecapBanner(
-                        onClick = { onNavigateRoute(Screen.Recap.route) }
-                    )
-                }
                 Spacer(modifier = Modifier.height(4.dp))
             }
 
@@ -467,7 +439,6 @@ fun HomeScreenContent(
                 UsageHistoryCard(
                     history = uiState.dailyUsageHistory,
                     targetMillis = targetMillis,
-                    showDatabaseIndicator = preferences.showDatabaseIndicator,
                     selectedDateMillis = uiState.selectedDateMillis,
                     formatDuration = formatDuration,
                     onDaySelected = { usage ->
@@ -581,117 +552,6 @@ fun HomeScreenContent(
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            if (preferences.incentiveLockEnabled && !preferences.incentiveLockGoalsMetToday) {
-                item(key = "incentive_lock") {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 16.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                        )
-                    ) {
-                        val tierLabel = when {
-                            uiState.incentiveProgress < 0.25f -> AppStringsHolder.current.t(StringKey.Text.locked)
-                            uiState.incentiveProgress < 0.5f -> AppStringsHolder.current.t(StringKey.Text.limitedAccess)
-                            uiState.incentiveProgress < 0.75f -> AppStringsHolder.current.t(StringKey.Text.moderateAccess)
-                            else -> AppStringsHolder.current.t(StringKey.Text.almostUnlocked)
-                        }
-                        val animatedProgress by animateFloatAsState(
-                            targetValue = uiState.incentiveProgress,
-                            animationSpec = spring(dampingRatio = 0.5f, stiffness = 100f),
-                            label = "IncentiveProgress"
-                        )
-                        val percentage = (uiState.incentiveProgress * 100).toInt()
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(
-                                        modifier = Modifier.matchParentSize(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Lock,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
-                                if (uiState.incentiveTier.bonusUses < Int.MAX_VALUE) {
-                                    val total = uiState.incentiveTier.bonusUses
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant,
-                                        tonalElevation = 2.dp,
-                                        shadowElevation = 2.dp,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .offset(y = 3.dp)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Timer,
-                                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.bonus),
-                                                modifier = Modifier.size(10.dp),
-                                                tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.bonusUsesLeft, uiState.bonusUsesLeft, total),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontSize = 8.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(start = 2.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                                }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldsTier, tierLabel),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldsHint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.percentage, percentage),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LinearWavyProgressIndicator(
-                                progress = { animatedProgress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(10.dp),
-                                color = MaterialTheme.colorScheme.tertiary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
             if (activeTab == AppTypeTab.WEBSITES && !isAccessibilityEnabled) {
                 item(key = "accessibility_warning") {
                     AccessibilityWarningCard()
@@ -786,65 +646,6 @@ fun HomeScreenContent(
     }
 }
 
-@Composable
-private fun RecapBanner(onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        )
-                    )
-                )
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.45f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.recapTitle),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.recapSubtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
-
 private const val QUICK_ACTIONS_ITEM_INDEX = 5
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -855,8 +656,6 @@ fun UsageDashboard(
     screenTimeTargetMinutes: Int,
     formatDuration: (Long) -> String,
     shape: Shape = RoundedCornerShape(32.dp),
-    bannerUri: String = "",
-    showBanner: Boolean = false,
     heroGradientBallsEnabled: Boolean = false,
     heroBallsIdleAnimationEnabled: Boolean = false,
     heroAmbientGlowScale: Float = 1.4f,
@@ -864,7 +663,6 @@ fun UsageDashboard(
     dataReady: Boolean = true,
     todayCategoryUsage: Map<AppCategory, Long> = emptyMap()
 ) {
-    val bannerVisible = showBanner && bannerUri.isNotEmpty()
     val baseContainerColor = if (heroGradientBallsEnabled) {
         MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f)
     } else {
@@ -874,12 +672,12 @@ fun UsageDashboard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = if (bannerVisible) Color.Transparent else baseContainerColor
+            containerColor = baseContainerColor
         ),
         shape = shape
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (heroGradientBallsEnabled && !bannerVisible && todayCategoryUsage.isNotEmpty()) {
+            if (heroGradientBallsEnabled && todayCategoryUsage.isNotEmpty()) {
                 HeroGradientBalls(
                     categories = todayCategoryUsage,
                     dataKey = dataDayKey,
@@ -887,35 +685,6 @@ fun UsageDashboard(
                     idleAnimationEnabled = heroBallsIdleAnimationEnabled,
                     baseScale = heroAmbientGlowScale,
                     modifier = Modifier.matchParentSize()
-                )
-            }
-            if (bannerVisible) {
-                SubcomposeAsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(bannerUri).crossfade(300).build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize(),
-                    loading = {
-                        Box(
-                            modifier = Modifier.matchParentSize()
-                                .background(
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                                )
-                        )
-                    },
-                    error = {
-                        Box(
-                            modifier = Modifier.matchParentSize()
-                                .background(
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                                )
-                        )
-                    }
-                )
-                Box(
-                    modifier = Modifier.matchParentSize()
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
                 )
             }
         Column(
@@ -1957,41 +1726,3 @@ fun TickerUnit(unit: String) {
     )
 }
 
-@Preview(showBackground = true)
-@Composable
-fun HomeScreenExpressivePreview() {
-    ZenithTheme(expressiveColors = true) {
-        HomeScreenContent(
-            uiState = HomeUiState(
-                totalScreenTime = 3600000 * 3 + 1800000,
-                topApps = listOf(
-                    AppUsageInfo("com.instagram", "Instagram", 3600000),
-                    AppUsageInfo("com.twitter", "X", 1800000),
-                    AppUsageInfo("com.youtube", "YouTube", 900000)
-                ),
-                activeShields = listOf(
-                    ShieldEntity("com.instagram", "Instagram", FocusType.SHIELD, 60, remainingTimeMillis = 30 * 60 * 1000L),
-                    ShieldEntity("com.twitter", "X", FocusType.SHIELD, 30, remainingTimeMillis = 5 * 60 * 1000L)
-                ),
-                activeGoals = listOf(
-                    ShieldEntity("com.duolingo", "Duolingo", FocusType.GOAL, 30, remainingTimeMillis = 10 * 60 * 1000L)
-                )
-            ),
-            preferences = com.etrisad.zenith.data.preferences.UserPreferences(expressiveColors = true),
-            customizeState = remember { HomeCustomizeState() },
-            onSetQuickActions = {},
-            onNavigateRoute = {},
-            onSetTarget = {},
-            formatDuration = { "3h 30m" },
-            onShieldSortTypeChange = {},
-            onGoalSortTypeChange = {},
-            onSeeFullList = {},
-            onAppClick = {},
-            onBedtimeClick = {},
-            onStatsClick = {},
-            onDaySelected = {},
-            onRefresh = {},
-            innerPadding = PaddingValues()
-        )
-    }
-}

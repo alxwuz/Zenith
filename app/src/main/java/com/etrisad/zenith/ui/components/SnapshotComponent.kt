@@ -110,7 +110,6 @@ fun SnapshotSection(
     getAppType: (String) -> FocusType?,
     onDaySelected: (Long) -> Unit,
     formatDuration: (Long) -> String,
-    showDatabaseIndicator: Boolean = false,
     startIndex: Int = 0,
     totalCount: Int = 2,
     olderStampLoader: (suspend (chunkOffset: Int) -> List<AppUsageInfo>)? = null,
@@ -185,7 +184,6 @@ fun SnapshotSection(
             getAppType = getAppType,
             onDaySelected = onDaySelected,
             formatDuration = formatDuration,
-            showDatabaseIndicator = showDatabaseIndicator,
             pagerState = pagerState,
             isLoadingOlder = loadingOlder,
             shape = getLocalGroupShape(startIndex)
@@ -342,7 +340,6 @@ fun SnapshotCard(
     getAppType: (String) -> FocusType?,
     onDaySelected: (Long) -> Unit,
     formatDuration: (Long) -> String,
-    showDatabaseIndicator: Boolean = false,
     pagerState: PagerState,
     isBackupPreview: Boolean = false,
     referenceDateMillis: Long? = null,
@@ -649,23 +646,6 @@ fun SnapshotCard(
                                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                if (showDatabaseIndicator) {
-                                    val indicatorColor = when {
-                                        (app.totalTimeVisible == 0L || app.packageName.isEmpty()) && !app.isLive -> MaterialTheme.colorScheme.error
-                                        app.isLive -> MaterialTheme.colorScheme.tertiary
-                                        app.hasDatabaseRecord -> MaterialTheme.colorScheme.primary
-                                        app.hasSystemData -> MaterialTheme.colorScheme.secondary
-                                        else -> MaterialTheme.colorScheme.error
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(top = 2.dp)
-                                            .width(12.dp)
-                                            .height(2.dp)
-                                            .clip(CircleShape)
-                                            .background(indicatorColor)
-                                    )
-                                }
                             }
                         }
                     }

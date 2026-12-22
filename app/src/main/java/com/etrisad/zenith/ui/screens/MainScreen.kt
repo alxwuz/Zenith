@@ -26,10 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
@@ -40,12 +37,9 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -54,11 +48,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -83,16 +73,6 @@ import com.etrisad.zenith.ui.screens.home.UsageStatsScreen
 import com.etrisad.zenith.ui.screens.bedtime.BedtimeScreen
 import com.etrisad.zenith.ui.screens.graceperiod.GracePeriodScreen
 import com.etrisad.zenith.ui.screens.pomodoro.PomodoroScreen
-import com.etrisad.zenith.ui.screens.profile.AVATAR_BORDERS
-import com.etrisad.zenith.ui.screens.profile.PROFILE_SHAPES
-import com.etrisad.zenith.ui.screens.profile.avatarRing
-import com.etrisad.zenith.ui.screens.profile.ProfileScreen
-import com.etrisad.zenith.ui.screens.profile.ProfileViewModel
-import com.etrisad.zenith.ui.screens.profile.ProfileViewModelFactory
-import com.etrisad.zenith.ui.screens.recap.RecapScreen
-import com.etrisad.zenith.ui.viewmodel.RecapViewModel
-import com.etrisad.zenith.ui.viewmodel.RecapViewModelFactory
-import com.etrisad.zenith.ui.screens.settings.EyeCareScreen
 import com.etrisad.zenith.ui.screens.settings.LockdownSettings
 import com.etrisad.zenith.ui.screens.settings.TamperProtectionSettings
 import com.etrisad.zenith.ui.screens.settings.SettingsScreen
@@ -134,8 +114,6 @@ fun MainScreen(
     windowSizeClass: WindowSizeClass,
     initialPackageName: String? = null,
     onInitialPackageHandled: () -> Unit = {},
-    initialRecap: Boolean = false,
-    onInitialRecapHandled: () -> Unit = {},
     navController: androidx.navigation.NavHostController = rememberNavController(),
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -148,18 +126,6 @@ fun MainScreen(
     val PomodoroViewModel: PomodoroViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         factory = PomodoroViewModelFactory(context, userPreferencesRepository, shieldRepository)
     )
-    val profileViewModel: ProfileViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-        factory = ProfileViewModelFactory(context, shieldRepository, userPreferencesRepository)
-    )
-    LaunchedEffect(Unit) {
-        userPreferencesRepository.userPreferencesFlow
-            .map { it.globalCurrentStreak to it.globalBestStreak }
-            .distinctUntilChanged()
-            .debounce(800)
-            .catch { }
-            .collect { profileViewModel.refresh(silent = true) }
-    }
-
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val currentDestination = navBackStackEntry?.destination
@@ -191,13 +157,6 @@ fun MainScreen(
                 }
             }
             onInitialPackageHandled()
-        }
-    }
-
-    LaunchedEffect(initialRecap) {
-        if (initialRecap) {
-            navController.navigate(Screen.Recap.route) { launchSingleTop = true }
-            onInitialRecapHandled()
         }
     }
 
@@ -237,30 +196,19 @@ fun MainScreen(
     )
 
     val focusUiState by focusViewModel.uiState.collectAsState()
-    val headerProfile by profileViewModel.uiState.collectAsState()
-    val headerBorder = remember(preferences.userAvatarBorder) {
-        AVATAR_BORDERS.find { it.id == preferences.userAvatarBorder }
-    }
-    val headerShapeDef = remember(preferences.userProfileShape) {
-        PROFILE_SHAPES.find { it.id == preferences.userProfileShape } ?: PROFILE_SHAPES.first()
-    }
-    val headerShape = headerShapeDef.shapeResolver()
 
     val useNavigationRail = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
 
     val scope = rememberCoroutineScope()
     var showPauseSheet by remember { mutableStateOf(false) }
-    val performanceBackInterceptor = remember { mutableStateOf<() -> Boolean>({ false }) }
 
     var showBatchDeleteSheet by remember { mutableStateOf(false) }
     var showBatchPauseSheet by remember { mutableStateOf(false) }
     val headerSwitchKey: String? = when {
         currentRoute == Screen.Bedtime.route && preferences.bedtimeEnabled -> "bedtime"
         currentRoute == Screen.GracePeriod.route && preferences.gracePeriodEnabled -> "grace"
-        currentRoute == Screen.EyeCare.route && preferences.eyeCareEnabled -> "eye"
         currentRoute == Screen.Lockdown.route && preferences.lockdownEnabled -> "lockdown"
         currentRoute == Screen.ReelsShield.route && preferences.reelsShieldEnabled -> "reels"
-        currentRoute == Screen.RedirectShield.route && preferences.redirectShieldEnabled -> "redirect"
         else -> null
     }
 
@@ -371,7 +319,6 @@ fun MainScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 updatePermissionsBadge()
-                profileViewModel.refresh(silent = true)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -480,17 +427,8 @@ fun MainScreen(
                 ZenithHeader(
                     currentRoute = currentRoute,
                     scrollBehavior = scrollBehavior,
-                    overMedia = currentRoute == Screen.Profile.route,
-                    userName = preferences.userName,
                     categoryName = navBackStackEntry?.arguments?.getString("category"),
-                    onBack = {
-                        val intercepted = when {
-                            currentRoute?.startsWith("settings_category") == true ->
-                                performanceBackInterceptor.value()
-                            else -> false
-                        }
-                        if (!intercepted) navController.popBackStack()
-                    },
+                    onBack = { navController.popBackStack() },
                     info = when {
                         !preferences.headerInfoButtonEnabled -> null
                         currentRoute?.startsWith("category_detail") == true ->
@@ -585,7 +523,6 @@ fun MainScreen(
                                     // "Uncategorized" is not a real category, so there is nothing to edit.
                                     currentRoute?.startsWith("category_detail") == true ->
                                         if (navBackStackEntry?.arguments?.getString("category") == com.etrisad.zenith.data.model.AppCategory.UNCATEGORIZED.id) "none" else "edit"
-                                    !isDeepScreen -> "user"
                                     else -> "none"
                                 },
                                 transitionSpec = {
@@ -652,65 +589,6 @@ fun MainScreen(
                                             )
                                         }
                                     }
-                                    "user" -> {
-                                        IconButton(
-                                            onClick = { navController.navigate(Screen.Profile.route) },
-                                            modifier = Modifier.padding(end = 12.dp).size(48.dp).clip(CircleShape)
-                                        ) {
-                                            if (preferences.userAvatarUri.isEmpty()) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.AccountCircle,
-                                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.userProfile),
-                                                    modifier = Modifier.size(24.dp)
-                                                )
-                                            } else {
-                                                var headerImgError by remember(preferences.userAvatarUri) {
-                                                    mutableStateOf(false)
-                                                }
-                                                if (headerImgError) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.AccountCircle,
-                                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.userProfile),
-                                                        modifier = Modifier.size(24.dp)
-                                                    )
-                                                } else {
-                                                    AsyncImage(
-                                                        model = ImageRequest.Builder(context)
-                                                            .data(preferences.userAvatarUri)
-                                                            .crossfade(300).build(),
-                                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.userProfile),
-                                                        contentScale = ContentScale.Crop,
-                                                        onError = { headerImgError = true },
-                                                        modifier = Modifier
-                                                            .size(32.dp)
-                                                            .then(
-                                                                if (headerBorder != null) {
-                                                                    Modifier
-                                                                        .avatarRing(
-                                                                            headerBorder, 2.dp,
-                                                                            SolidColor(
-                                                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                                                                            ),
-                                                                            animate = false,
-                                                                            shape = headerShape
-                                                                        )
-                                                                        .padding(2.dp)
-                                                                } else {
-                                                                    Modifier
-                                                                        .border(
-                                                                            1.dp,
-                                                                            SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                                                                            headerShape
-                                                                        )
-                                                                        .padding(1.dp)
-                                                                }
-                                                            )
-                                                            .clip(headerShape)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
                                 }
                             }
 
@@ -766,14 +644,6 @@ fun MainScreen(
                                                     gracePeriodViewModel.setGracePeriodEnabled(!preferences.gracePeriodEnabled)
                                                 }
                                             )
-                                            "eye" -> HeaderSwitch(
-                                                checked = preferences.eyeCareEnabled,
-                                                onCheckedChange = {
-                                                    scope.launch {
-                                                        userPreferencesRepository.setEyeCareEnabled(!preferences.eyeCareEnabled)
-                                                    }
-                                                }
-                                            )
                                             "lockdown" -> HeaderSwitch(
                                                 checked = preferences.lockdownEnabled,
                                                 onCheckedChange = {
@@ -799,15 +669,6 @@ fun MainScreen(
                                                     }
                                                 }
                                             )
-                                            "redirect" -> HeaderSwitch(
-                                                checked = preferences.redirectShieldEnabled,
-                                                onCheckedChange = { enabled ->
-                                                    preferences.unlessLockdown(context, loosens = !enabled) {
-                                                        scope.launch { userPreferencesRepository.setRedirectShieldEnabled(enabled) }
-                                                    }
-                                                }
-                                            )
-                                            else -> Box(modifier = Modifier.size(0.dp))
                                         }
                                     }
                                 }
@@ -1108,23 +969,10 @@ fun MainScreen(
                     composable(Screen.GracePeriod.route) {
                         GracePeriodScreen(gracePeriodViewModel, innerPadding)
                     }
-                    composable(Screen.EyeCare.route) {
-                        EyeCareScreen(
-                            preferences = preferences,
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
-                    }
                     composable(Screen.ReelsShield.route) {
                         com.etrisad.zenith.ui.screens.settings.ReelsShieldScreen(
                             preferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.RedirectShield.route) {
-                        com.etrisad.zenith.ui.screens.settings.RedirectShieldScreen(
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding,
                         )
                     }
                     composable(Screen.Lockdown.route) {
@@ -1147,41 +995,6 @@ fun MainScreen(
                             innerPadding = innerPadding
                         )
                     }
-                    composable(Screen.Profile.route) {
-                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            ProfileScreen(
-                                profileViewModel = profileViewModel,
-                                homeViewModel = homeViewModel,
-                                preferencesRepository = userPreferencesRepository,
-                                innerPadding = innerPadding,
-                                onAppClick = { target ->
-                                    navController.navigate(
-                                        Screen.AppDetail.createRoute(
-                                            packageName = target.packageName,
-                                            sharedOrigin = target.sharedOrigin,
-                                            appName = target.appName,
-                                            streak = target.streak
-                                        )
-                                    )
-                                },
-                                onOpenRecap = {
-                                    navController.navigate(Screen.Recap.route)
-                                }
-                            )
-                        }
-                    }
-                    composable(Screen.Recap.route) {
-                        val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
-                        val recapViewModel: RecapViewModel =
-                            androidx.lifecycle.viewmodel.compose.viewModel(
-                                factory = RecapViewModelFactory(app, app.recapRepository)
-                            )
-                        RecapScreen(
-                            viewModel = recapViewModel,
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
-                    }
                     composable(Screen.UsageStats.route) {
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         UsageStatsScreen(
@@ -1189,7 +1002,6 @@ fun MainScreen(
                             focusViewModel = focusViewModel,
                             userPreferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding,
-                            showDatabaseIndicator = preferences.showDatabaseIndicator,
                             onAppClick = { target ->
                                 navController.navigate(
                                     Screen.AppDetail.createRoute(
@@ -1205,42 +1017,6 @@ fun MainScreen(
                             }
                         )
                         }
-                    }
-                    composable(Screen.DatabaseDebug.route) {
-                        com.etrisad.zenith.ui.screens.settings.DatabaseDebugScreen(
-                            viewModel = homeViewModel,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.DataRepairment.route) {
-                        com.etrisad.zenith.ui.screens.settings.DataRepairmentScreen(
-                            viewModel = homeViewModel,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.FontTest.route) {
-                        com.etrisad.zenith.ui.screens.home.FontTestScreen(
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.GSFlexCustomizer.route) {
-                        com.etrisad.zenith.ui.screens.settings.GSFlexCustomizerScreen(
-                            repository = userPreferencesRepository,
-                            onBack = { navController.popBackStack() },
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.OverlayAppearance.route) {
-                        com.etrisad.zenith.ui.screens.settings.OverlayAppearanceScreen(
-                            repository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.SystemUsageDebug.route) {
-                        com.etrisad.zenith.ui.screens.settings.SystemUsageDebugScreen(
-                            viewModel = homeViewModel,
-                            innerPadding = innerPadding
-                        )
                     }
                     composable(
                         route = Screen.AppDetail.route,
@@ -1331,10 +1107,7 @@ fun MainScreen(
                             preferencesRepository = userPreferencesRepository,
                             navController = navController,
                             innerPadding = innerPadding,
-                            onOpenPermissions = { showPermissionSheet = true },
-                            onTriggerOnboardingStats = { showOnboardingStatsSheet = true },
-                            onTriggerOnboardingUpdate = { showOnboardingUpdateSheet = true },
-                            performanceBackInterceptor = performanceBackInterceptor
+                            onOpenPermissions = { showPermissionSheet = true }
                         )
                     }
                 }

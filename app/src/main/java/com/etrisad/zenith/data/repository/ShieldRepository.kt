@@ -12,10 +12,8 @@ import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.data.local.entity.isActiveToday
 import com.etrisad.zenith.data.local.entity.WebsiteUsageEntity
 import com.etrisad.zenith.data.model.AppCategory
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.SharedMonitoringState
@@ -173,10 +171,6 @@ class ShieldRepository(
 
     suspend fun getDailyUsagesForDateSync(date: String): List<DailyUsageEntity> {
         return dailyUsageDao.getUsagesForDate(date)
-    }
-
-    suspend fun getDailyUsagesSinceSync(sinceDate: String): List<DailyUsageEntity> {
-        return dailyUsageDao.getUsagesSince(sinceDate)
     }
 
     fun getShieldByPackageNameFlow(packageName: String): Flow<ShieldEntity?> {
@@ -397,25 +391,6 @@ class ShieldRepository(
         websiteUsageDao.insertUsage(usage)
     }
 
-    suspend fun consumeIncentiveBonusUse(): Boolean {
-        val progress = getIncentiveGoalProgress().first()
-        val tier = IncentiveTier.fromProgress(progress)
-        if (tier.isUnlocked || tier.bonusUses == Int.MAX_VALUE) return true
-        val prefs = userPreferencesRepository.userPreferencesFlow.first()
-        val used = prefs.incentiveBonusUsesUsed
-        if (used >= tier.bonusUses) return false
-        userPreferencesRepository.setIncentiveBonusUsesUsed(used + 1)
-        return true
-    }
-
-    suspend fun getIncentiveBonusUsesLeft(): Int {
-        val progress = getIncentiveGoalProgress().first()
-        val tier = IncentiveTier.fromProgress(progress)
-        if (tier.isUnlocked || tier.bonusUses == Int.MAX_VALUE) return Int.MAX_VALUE
-        val prefs = userPreferencesRepository.userPreferencesFlow.first()
-        return (tier.bonusUses - prefs.incentiveBonusUsesUsed).coerceAtLeast(0)
-    }
-
     /** How far [goal] is today, or this week for a weekly goal: 0 to 1. */
     suspend fun goalProgress(goal: ShieldEntity, today: List<DailyUsageEntity>): Float {
         val target = goal.timeLimitMinutes * 60000L
@@ -432,17 +407,6 @@ class ShieldRepository(
         ) { shields, usages ->
             val goal = shields.find { it.packageName == packageName && it.type == FocusType.GOAL }
             if (goal == null) 1f else goalProgress(goal, usages)
-        })
-    }
-
-    fun getIncentiveGoalProgress(): Flow<Float> = flow {
-        val today = appToday()
-        emitAll(combine(
-            allShields,
-            dailyUsageDao.getUsagesForDateFlow(today)
-        ) { shields, usages ->
-            val goals = shields.filter { it.type == FocusType.GOAL && it.isActiveToday() }
-            if (goals.isEmpty()) 1f else goals.map { goalProgress(it, usages) }.average().toFloat()
         })
     }
 

@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import kotlinx.coroutines.delay
@@ -92,31 +91,6 @@ fun InterceptOverlayContent(
     val dragMaxUses = if (shield?.type == FocusType.SHIELD) shield.maxUsesPerPeriod else null
     val dragEmergency = if (shield?.type == FocusType.SHIELD) shield.emergencyUseCount else null
 
-    val incentiveProgress by produceState(initialValue = 0f) {
-        shieldRepository.getIncentiveGoalProgress().collect { value = it }
-    }
-    val incentiveTier = remember(incentiveProgress) { IncentiveTier.fromProgress(incentiveProgress) }
-    val isIncentiveActive = userPrefs.incentiveLockEnabled && !userPrefs.incentiveLockGoalsMetToday && shield?.type == FocusType.SHIELD
-    var bonusUsesLeft by remember { mutableIntStateOf(Int.MAX_VALUE) }
-    var bonusConsumedThisSession by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isIncentiveActive, incentiveTier, userPrefs.incentiveBonusUsesUsed) {
-        if (isIncentiveActive && incentiveTier.bonusUses < Int.MAX_VALUE) {
-            bonusUsesLeft = shieldRepository.getIncentiveBonusUsesLeft()
-        } else {
-            bonusUsesLeft = Int.MAX_VALUE
-        }
-    }
-
-    val onConsumeBonusUse: () -> Unit = {
-        scope.launch {
-            if (shieldRepository.consumeIncentiveBonusUse()) {
-                bonusUsesLeft--
-                bonusConsumedThisSession = true
-            }
-        }
-    }
-
     InterceptBottomSheet(
         visible = showSheet,
         backgroundAlpha = backgroundAlpha,
@@ -126,9 +100,6 @@ fun InterceptOverlayContent(
         dragHandleCurrentUses = dragUses,
         dragHandleMaxUses = dragMaxUses,
         dragHandleEmergencyCount = dragEmergency,
-        dragHandleIsIncentiveLocked = isIncentiveActive && !incentiveTier.isUnlocked,
-        dragHandleIncentiveTier = if (isIncentiveActive) incentiveTier else null,
-        dragHandleBonusUsesLeft = bonusUsesLeft,
         contentKey = prefsLoaded,
         onCloseApp = closeOverlay
     ) { loaded ->
@@ -145,12 +116,6 @@ fun InterceptOverlayContent(
                 userPrefs = userPrefs,
                 isLandscape = isLandscape,
                 sheetVisible = showSheet,
-                incentiveProgress = incentiveProgress,
-                incentiveTier = if (isIncentiveActive) incentiveTier else null,
-                isIncentiveActive = isIncentiveActive,
-                bonusUsesLeft = bonusUsesLeft,
-                bonusConsumedThisSession = bonusConsumedThisSession,
-                onConsumeBonusUse = onConsumeBonusUse,
                 onAllowUse = { minutes, emergency ->
                     // A second tap during the close animation would spend a second use.
                     if (showSheet) {

@@ -213,15 +213,14 @@ fun PortraitGoalLayout(
         modifier = Modifier
             .padding(bottom = 24.dp, start = 24.dp, end = 24.dp)
             .then(
-                if (userPrefs.overlayFullScreen) Modifier.fillMaxSize()
-                else Modifier.fillMaxWidth().wrapContentHeight()
+                Modifier.fillMaxWidth().wrapContentHeight()
             )
             .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(32.dp)
     ) {
         Column(
-            modifier = if (userPrefs.overlayFullScreen) Modifier.weight(1f) else Modifier.wrapContentHeight(),
+            modifier = Modifier.wrapContentHeight(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
         ) {
@@ -321,11 +320,10 @@ fun LandscapeGoalLayout(
 ) {
     Column(
         modifier = modifier.then(
-            if (userPrefs.overlayFullScreen) Modifier.fillMaxSize()
-            else Modifier.fillMaxWidth().wrapContentHeight()
+            Modifier.fillMaxWidth().wrapContentHeight()
         ),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = if (userPrefs.overlayFullScreen) Arrangement.Center else Arrangement.Top
+        verticalArrangement = Arrangement.Top
     ) {
         Row(
             modifier = Modifier
@@ -426,21 +424,13 @@ fun GoalProgressSection(shield: ShieldEntity, totalUsageToday: Long, totalGlobal
     val progress = if (targetLimitMillis > 0) totalUsageToday.toFloat() / targetLimitMillis else 0f
     val remainingMillis = (targetLimitMillis - totalUsageToday).coerceAtLeast(0L)
 
-    if (userPrefs.overlayFullScreen) {
-        GoalFullScreenProgress(
-            totalUsageToday = totalUsageToday,
-            progress = progress,
-            shield = shield
-        )
-    } else {
-        GoalCompactProgress(
-            shield = shield,
-            progress = progress,
-            remainingMillis = remainingMillis,
-            totalGlobalUsageToday = totalGlobalUsageToday,
-            userPrefs = userPrefs
-        )
-    }
+    GoalCompactProgress(
+        shield = shield,
+        progress = progress,
+        remainingMillis = remainingMillis,
+        totalGlobalUsageToday = totalGlobalUsageToday,
+        userPrefs = userPrefs
+    )
 }
 
 @Composable
@@ -485,7 +475,6 @@ private fun GoalProgressHeaderRow(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.align(Alignment.CenterStart)
         )
-        TotalUsagePill(totalGlobalUsageToday, userPrefs)
         Text(
             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.targetShieldTimelimitminutesM, shield.timeLimitMinutes),
             style = MaterialTheme.typography.labelMedium,
@@ -600,151 +589,40 @@ private fun GoalEstimatedFinish(remainingMillis: Long) {
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun GoalFullScreenProgress(
-    totalUsageToday: Long,
-    progress: Float,
-    shield: ShieldEntity
-) {
-    val animatedProgress = animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 1000, easing = LinearOutSlowInEasing),
-        label = "goalFullScreenProgress"
-    )
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            CircularWavyProgressIndicator(
-                progress = { animatedProgress.value },
-                modifier = Modifier.size(220.dp),
-                color = MaterialTheme.colorScheme.primary,
-                amplitude = { 1f },
-                wavelength = 58.dp,
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
-            )
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usedToday),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = formatMillis(totalUsageToday),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-
-        Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.targetShieldTimelimitminutesM, shield.timeLimitMinutes),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GoalProgressMini(shield: ShieldEntity, totalUsageToday: Long, totalGlobalUsageToday: Long, userPrefs: UserPreferences) {
     val targetLimitMillis = shield.timeLimitMinutes * 60 * 1000L
     val progress = if (targetLimitMillis > 0) totalUsageToday.toFloat() / targetLimitMillis else 0f
 
-    if (userPrefs.overlayFullScreen) {
-        GoalFullScreenProgressMini(
-            totalUsageToday = totalUsageToday,
-            progress = progress,
-            shield = shield
-        )
-    } else {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = if (progress >= 1f) AppStringsHolder.current.t(StringKey.Text.achieved) else "${(progress * 100).toInt()}%",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.CenterStart)
-                )
-                TotalUsagePill(totalGlobalUsageToday, userPrefs)
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.minutesShort, shield.timeLimitMinutes),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
-            LinearWavyProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .height(10.dp),
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = if (progress >= 1f) AppStringsHolder.current.t(StringKey.Text.achieved) else "${(progress * 100).toInt()}%",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
-                wavelength = 40.dp
+                modifier = Modifier.align(Alignment.CenterStart)
+            )
+            Text(
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.minutesShort, shield.timeLimitMinutes),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterEnd)
             )
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun GoalFullScreenProgressMini(
-    totalUsageToday: Long,
-    progress: Float,
-    shield: ShieldEntity
-) {
-    val animatedProgress = animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 1000, easing = LinearOutSlowInEasing),
-        label = "goalFullScreenProgressMini"
-    )
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            CircularWavyProgressIndicator(
-                progress = { animatedProgress.value },
-                modifier = Modifier.size(140.dp),
-                color = MaterialTheme.colorScheme.primary,
-                amplitude = { 1f },
-                wavelength = 36.dp,
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
-            )
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usedToday),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = formatMillis(totalUsageToday),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-
-        Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.targetShieldTimelimitminutesM, shield.timeLimitMinutes),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold
+        LinearWavyProgressIndicator(
+            progress = { progress.coerceIn(0f, 1f) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .height(10.dp),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.outlineVariant,
+            wavelength = 40.dp
         )
     }
 }

@@ -46,7 +46,6 @@ fun UsageHistoryCard(
     targetMillis: Long,
     modifier: Modifier = Modifier,
     focusType: FocusType? = null,
-    showDatabaseIndicator: Boolean = false,
     selectedDateMillis: Long? = null,
     formatDuration: (Long) -> String,
     onDaySelected: (DailyUsage?) -> Unit = {},
@@ -127,7 +126,6 @@ fun UsageHistoryCard(
                 history = history,
                 targetMillis = targetMillis,
                 focusType = focusType,
-                showDatabaseIndicator = showDatabaseIndicator,
                 selectedDateMillis = effectiveSelectedDate,
                 onDaySelected = { 
                     if (selectedDateMillis == null) {
@@ -272,7 +270,6 @@ fun UsageGraph(
     history: List<DailyUsage>,
     targetMillis: Long,
     focusType: FocusType? = null,
-    showDatabaseIndicator: Boolean = false,
     selectedDateMillis: Long? = null,
     onDaySelected: (DailyUsage?) -> Unit,
     onChunkSelected: (Int) -> Unit,
@@ -664,14 +661,6 @@ fun UsageGraph(
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                         textAlign = TextAlign.Center
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(top = 2.dp)
-                                            .width(animatedWidth.coerceAtMost(8.dp))
-                                            .height(if (showDatabaseIndicator) 2.dp else 0.dp)
-                                            .clip(CircleShape)
-                                            .background(if (showDatabaseIndicator) animatedIndicatorColor else Color.Transparent)
                                     )
                                 }
                             }

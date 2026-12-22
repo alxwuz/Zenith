@@ -19,7 +19,6 @@ import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.local.database.UsageGraphLogBuffer
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.service.SharedMonitoringState
@@ -62,9 +61,6 @@ data class AppDetailUiState(
     val shieldEntity: ShieldEntity? = null,
     val isPaused: Boolean = false,
     val pauseEndTimestamp: Long = 0L,
-    val sinceLastChargeUsage: Long = 0L,
-    val lastResetTimestamp: Long = 0L,
-    val batteryStatsResetEnabled: Boolean = false,
     val isSettingsSheetOpen: Boolean = false,
     val isLoading: Boolean = true
 )
@@ -109,9 +105,6 @@ data class HomeUiState(
     val selectedDateMillis: Long = 0L,
     val isLoading: Boolean = true,
     val uninstalledShieldPackageNames: Set<String> = emptySet(),
-    val incentiveProgress: Float = 0f,
-    val incentiveTier: IncentiveTier = IncentiveTier.UNLOCKED,
-    val bonusUsesLeft: Int = 0
 )
 
 enum class StatsRange(val days: Int, private val labelKey: String) {
@@ -339,7 +332,6 @@ class HomeViewModel(
         .distinctUntilChanged { old, new ->
             old.screenTimeTargetMinutes == new.screenTimeTargetMinutes &&
                     old.homeQuickActions == new.homeQuickActions &&
-                    old.showDatabaseIndicator == new.showDatabaseIndicator &&
                     old.expressiveColors == new.expressiveColors &&
                     old.heroGradientBallsEnabled == new.heroGradientBallsEnabled &&
                     old.heroBallsIdleAnimationEnabled == new.heroBallsIdleAnimationEnabled &&
@@ -352,8 +344,7 @@ class HomeViewModel(
                     old.pomodoroSessionEndTimestamp == new.pomodoroSessionEndTimestamp &&
                     old.pomodoroBreakEndTimestamp == new.pomodoroBreakEndTimestamp &&
                     old.pomodoroSessionDurationMinutes == new.pomodoroSessionDurationMinutes &&
-                    old.pomodoroBreakDurationMinutes == new.pomodoroBreakDurationMinutes &&
-                    old.recapLastOpened == new.recapLastOpened
+                    old.pomodoroBreakDurationMinutes == new.pomodoroBreakDurationMinutes
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserPreferences())
 
@@ -483,23 +474,6 @@ class HomeViewModel(
                     activeGoals = sortShields(liveShields.filter { it.type == FocusType.GOAL }, it.goalSortType)
                 ) }
                 updateUninstalledShieldPackages()
-                val currentIncentiveProgress = try {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        shieldRepository.getIncentiveGoalProgress().first()
-                    }
-                } catch (e: Exception) {
-                    DbLogBuffer.e("ZenithDB", "getIncentiveGoalProgress failed: ${e.message}")
-                    0f
-                }
-                val currentIncentiveTier = IncentiveTier.fromProgress(currentIncentiveProgress)
-                val currentBonusUsesLeft = if (currentIncentiveTier.bonusUses < Int.MAX_VALUE) {
-                    try { shieldRepository.getIncentiveBonusUsesLeft() } catch (e: Exception) { 0 }
-                } else 0
-                _uiState.update { it.copy(
-                    incentiveProgress = currentIncentiveProgress,
-                    incentiveTier = currentIncentiveTier,
-                    bonusUsesLeft = currentBonusUsesLeft
-                ) }
                 val currentPkg = _appDetailUiState.value.packageName
                 if (currentPkg.isNotEmpty()) {
                     val shield = liveShields.find { it.packageName == currentPkg }
@@ -603,11 +577,7 @@ class HomeViewModel(
                 userPreferencesRepository.refreshAppStreaks(shieldRepository)
                 userPreferencesRepository.refreshWebStreaks(shieldRepository)
                 val prefs = userPreferencesRepository.userPreferencesFlow.first()
-                if (prefs.smartRepairOnRefresh) {
-                    resetCarryover()
-                } else {
-                    syncDataNow()
-                }
+                syncDataNow()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1281,9 +1251,6 @@ class HomeViewModel(
                                 shieldEntity = shield,
                                 isPaused = shield?.isPaused ?: false,
                                 pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
-                                sinceLastChargeUsage = 0L,
-                                lastResetTimestamp = 0L,
-                                batteryStatsResetEnabled = false,
                                 isLoading = false
                             ) }
                         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -1321,16 +1288,6 @@ class HomeViewModel(
                             }
                             UsageGraphLogBuffer.d("GRAPH_APP_DETAIL", "HISTORY: pkg=$packageName preferSystem=${prefs.preferSystemUsageHistory} window=${history.size} days=[$detailDays]")
 
-                            val lastCharge = prefs.lastChargeTimestamp
-                            val manualReset = prefs.manualResetTimestamps[packageName] ?: 0L
-                            val resetTime = maxOf(lastCharge, manualReset)
-                            var sinceLastCharge = 0L
-
-                            if (resetTime > 0) {
-                                val usageSince = withContext(Dispatchers.IO) { ScreenUsageHelper.fetchAppUsageSince(usm, resetTime) }
-                                sinceLastCharge = usageSince[packageName] ?: 0L
-                            }
-
                             _appDetailUiState.update { it.copy(
                                 packageName = packageName,
                                 appName = appName,
@@ -1348,9 +1305,6 @@ class HomeViewModel(
                                 shieldEntity = shield,
                                 isPaused = shield?.isPaused ?: false,
                                 pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
-                                sinceLastChargeUsage = sinceLastCharge,
-                                lastResetTimestamp = resetTime,
-                                batteryStatsResetEnabled = prefs.batteryStatsResetEnabled,
                                 isLoading = false
                             ) }
                         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -1384,14 +1338,6 @@ class HomeViewModel(
             val updated = shieldOperationsManager.resumeShield(shield)
             _appDetailUiState.update { it.copy(shieldEntity = updated, isPaused = false, pauseEndTimestamp = 0L) }
         }
-    }
-
-    fun resetAppUsage(packageName: String) {
-        shieldOperationsManager.resetAppUsage(packageName, userPreferencesRepository, viewModelScope)
-    }
-
-    fun setBatteryStatsResetEnabled(enabled: Boolean) {
-        shieldOperationsManager.setBatteryStatsResetEnabled(enabled, userPreferencesRepository, viewModelScope)
     }
 
     fun onShieldSortTypeChange(sortType: ShieldSortType) {
@@ -1592,8 +1538,7 @@ class HomeViewModel(
     fun saveFocus(
         packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int, isRemindersEnabled: Boolean,
         isStrictModeEnabled: Boolean, isAutoQuitEnabled: Boolean, isEndOverlayEnabled: Boolean = true, maxUsesPerPeriod: Int, refreshPeriodMinutes: Int,
-        goalReminderPeriodMinutes: Int, isDelayAppEnabled: Boolean, isGoalCallerEnabled: Boolean = false,
-        isGoalCallerSoundEnabled: Boolean = true, goalCallerSoundUri: String? = null,
+        goalReminderPeriodMinutes: Int, isDelayAppEnabled: Boolean,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         isHUDEnabled: Boolean = true,
         isGoalOverlayEnabled: Boolean = true,
@@ -1603,8 +1548,7 @@ class HomeViewModel(
         shieldOperationsManager.saveFocus(
             packageName, appName, timeLimitMinutes, maxEmergencyUses, isRemindersEnabled,
             isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
-            goalReminderPeriodMinutes, isDelayAppEnabled, isGoalCallerEnabled, isGoalCallerSoundEnabled,
-            goalCallerSoundUri, limitPeriod, type, viewModelScope, ::closeSettingsSheet,
+            goalReminderPeriodMinutes, isDelayAppEnabled, limitPeriod, type, viewModelScope, ::closeSettingsSheet,
             isHUDEnabled = isHUDEnabled, isGoalOverlayEnabled = isGoalOverlayEnabled, activeDays = activeDays
         )
     }

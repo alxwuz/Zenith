@@ -15,12 +15,6 @@ object ShieldLatencyTracker {
     @Volatile
     private var requestedAt: Long = 0L
 
-    private fun mode(): String = try {
-        SharedMonitoringState.performanceLevel.name
-    } catch (_: Throwable) {
-        "UNKNOWN"
-    }
-
     private fun pollMs(): Long = try {
         SharedMonitoringState.performanceConfig.monDefault
     } catch (_: Throwable) {
@@ -46,7 +40,7 @@ object ShieldLatencyTracker {
         val browserSupported = isBrowserKnown || app.lowercase().contains("browser") || app.lowercase().contains("chrome")
         OverlayLogBuffer.d(
             TAG,
-            "detect app=$app src=$source isKnownBrowser=$isBrowserKnown browserSupported=$browserSupported mode=${mode()} a11y=${a11yState()} poll=${pollMs()}ms"
+            "detect app=$app src=$source isKnownBrowser=$isBrowserKnown browserSupported=$browserSupported a11y=${a11yState()} poll=${pollMs()}ms"
         )
     }
 
@@ -61,7 +55,7 @@ object ShieldLatencyTracker {
         val browserSupported = isBrowserKnown || app.lowercase().contains("browser") || app.lowercase().contains("chrome")
         OverlayLogBuffer.d(
             TAG,
-            "request app=$app trigger=$trigger detect_to_request=${now - detectedAt}ms isKnownBrowser=$isBrowserKnown browserSupported=$browserSupported mode=${mode()} a11y=${a11yState()}"
+            "request app=$app trigger=$trigger detect_to_request=${now - detectedAt}ms isKnownBrowser=$isBrowserKnown browserSupported=$browserSupported a11y=${a11yState()}"
         )
     }
 
@@ -72,7 +66,7 @@ object ShieldLatencyTracker {
             val browserSupported = isBrowserKnown || app.lowercase().contains("browser") || app.lowercase().contains("chrome")
             OverlayLogBuffer.d(
                 TAG,
-                "shown app=$app type=${type ?: "-"} detect_to_show=-1ms isKnownBrowser=$isBrowserKnown browserSupported=$browserSupported mode=${mode()} a11y=${a11yState()}"
+                "shown app=$app type=${type ?: "-"} detect_to_show=-1ms isKnownBrowser=$isBrowserKnown browserSupported=$browserSupported a11y=${a11yState()}"
             )
             return
         }
@@ -82,7 +76,7 @@ object ShieldLatencyTracker {
         val browserSupported = isBrowserKnown || app.lowercase().contains("browser") || app.lowercase().contains("chrome")
         OverlayLogBuffer.d(
             TAG,
-            "shown app=$app type=${type ?: "-"} detect_to_show=${detectMs}ms request_to_show=${requestMs}ms isKnownBrowser=$isBrowserKnown browserSupported=$browserSupported mode=${mode()} a11y=${a11yState()}"
+            "shown app=$app type=${type ?: "-"} detect_to_show=${detectMs}ms request_to_show=${requestMs}ms isKnownBrowser=$isBrowserKnown browserSupported=$browserSupported a11y=${a11yState()}"
         )
         detectedPackage = null
         detectedAt = 0L
@@ -92,6 +86,6 @@ object ShieldLatencyTracker {
     fun onCheckSkipped(app: String, reason: String) {
         val isBrowserKnown = WebsiteRepository.isKnownBrowser(app)
         val browserSupported = isBrowserKnown || app.lowercase().contains("browser") || app.lowercase().contains("chrome")
-        OverlayLogBuffer.d(TAG, "skip app=$app reason=$reason isKnownBrowser=$isBrowserKnown browserSupported=$browserSupported mode=${mode()} a11y=${a11yState()}")
+        OverlayLogBuffer.d(TAG, "skip app=$app reason=$reason isKnownBrowser=$isBrowserKnown browserSupported=$browserSupported a11y=${a11yState()}")
     }
 }

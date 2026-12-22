@@ -328,7 +328,6 @@ private fun HistoryDetail(
         history = history,
         targetMillis = preferences.screenTimeTargetMinutes * 60 * 1000L,
         formatDuration = { formatDuration(it) },
-        showDatabaseIndicator = preferences.showDatabaseIndicator,
         selectedDateMillis = history.lastOrNull()?.date,
         containerColor = Color.Transparent,
         shape = RoundedCornerShape(0.dp),
@@ -391,7 +390,6 @@ private fun SnapshotDetail(
         getAppType = { _ -> null },
         onDaySelected = { _ -> },
         formatDuration = { formatDuration(it) },
-        showDatabaseIndicator = preferences.showDatabaseIndicator,
         pagerState = pagerState,
         isBackupPreview = true,
         referenceDateMillis = latestDateMillis,
@@ -445,7 +443,6 @@ private fun HourlyDetail(preferences: UserPreferences, metadata: BackupUtils.Bac
                 bedtimeEndTime = "07:00",
                 bedtimeDays = emptySet(),
                 dateMillis = latestDateMillis,
-                showDatabaseIndicator = preferences.showDatabaseIndicator
             )
         }
     }
@@ -532,18 +529,6 @@ private fun PiechartDetail(metadata: BackupUtils.BackupMetadata) {
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun CategorySmallPreview(label: String, value: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
-        Spacer(modifier = Modifier.width(8.dp))
-        Column {
-            Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(text = value, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
     }
 }

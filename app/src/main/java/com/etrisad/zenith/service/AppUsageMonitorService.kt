@@ -34,7 +34,6 @@ import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.website.WebsiteStateHolder
 import com.etrisad.zenith.ui.components.overlay.SessionUsageOverlayManager
-import com.etrisad.zenith.ui.components.overlay.UsageGlimpseOverlayManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,9 +42,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
-import java.util.Calendar
 
 class AppUsageMonitorService : Service() {
 
@@ -83,7 +80,6 @@ class AppUsageMonitorService : Service() {
     private val allowedApps get() = shieldRepository.allowedApps
     private var lastLauncherRefreshTime = 0L
     private val usageTotals get() = (application as com.etrisad.zenith.ZenithApplication).usageTotals
-    private val systemZone by lazy { ZoneId.systemDefault() }
     private var lastCheckedDayStart: Long = 0L
 
     private var lastCheckedDayTimestamp = 0L
@@ -102,24 +98,9 @@ class AppUsageMonitorService : Service() {
     @Volatile
     private var lastHUDUpdateTime = 0L
 
-    private var usageGlimpseManager: UsageGlimpseOverlayManager? = null
-    private var usageGlimpseJob: kotlinx.coroutines.Job? = null
-    @Volatile
-    private var lastGlimpseShowTime = 0L
-    private val GLIMPSE_INTERVAL_MS = 5 * 60 * 1000L
-    private val GLIMPSE_DISPLAY_MS = 5000L
-
-    @Volatile
-    private var eyeCareCumulativeSeconds = 0
-    @Volatile
-    private var eyeCareOnBreak = false
-    private var eyeCareJob: kotlinx.coroutines.Job? = null
-
-
     private var foregroundNotificationStarted = false
     private var lastNotificationRefreshTime = 0L
     private var lastNotificationText: String? = null
-    @Volatile
 
     private var cachedBypassPackage: String? = null
     private var cachedBypassResult = false
@@ -142,9 +123,8 @@ class AppUsageMonitorService : Service() {
                     cachedForegroundAppTime = 0L
                     foregroundTracker.reset()
                     launcherRecheckJob?.cancel()
-                    cancelScreenOffGoalAlarm()
                     startForegroundSafely()
-                    overlayManager.hideOverlay(recordCooldown = false, force = true) // the eye-care break was reset at screen-off
+                    overlayManager.hideOverlay(recordCooldown = false)
                     val currentApp = getForegroundApp(forceFresh = true)
                     if (currentApp != null) {
                         lastForegroundApp = currentApp
@@ -165,8 +145,6 @@ class AppUsageMonitorService : Service() {
                     }
                     sessionUsageOverlayManager.restoreAllHUDViews()
                     SharedMonitoringState.currentPreferences?.let { prefs ->
-                        if (prefs.eyeCareEnabled) startEyeCareTimer()
-                        if (prefs.usageGlimpseEnabled) startUsageGlimpseTimer()
                     }
                 }
                 Intent.ACTION_SCREEN_OFF -> {
@@ -189,10 +167,6 @@ class AppUsageMonitorService : Service() {
                     overlayActionHandler.cancelPendingTimers()
                     overlayActionHandler.stopWebsiteClocks()
                     sessionUsageOverlayManager.destroyAllHUDs()
-                    stopEyeCareTimer()
-                    usageGlimpseManager?.hide()
-                    usageGlimpseJob?.cancel()
-                    scheduleScreenOffGoalAlarm()
                     (applicationContext as com.etrisad.zenith.ZenithApplication).refreshUsageWidgetsAsync()
                     stopSelfIfIdle()
                 }
@@ -201,7 +175,6 @@ class AppUsageMonitorService : Service() {
                     }
                 Intent.ACTION_POWER_DISCONNECTED -> {
                     serviceScope.launch {
-                        preferencesRepository.updateLastChargeTimestamp(System.currentTimeMillis())
                         com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
                         refreshData()
                     }
@@ -224,41 +197,6 @@ class AppUsageMonitorService : Service() {
             "com.etrisad.zenith.action.REFRESH_DATA" -> {
                 refreshData()
             }
-            "com.etrisad.zenith.action.SCREEN_OFF_GOAL_CHECK" -> {
-                if (!isScreenOn) {
-                    serviceScope.launch {
-                        ensureGoalCacheLoaded()
-                        checkGoalReminders()
-                        scheduleScreenOffGoalAlarm()
-                    }
-                    scheduleScreenOffGoalAlarm()
-                } else {
-                }
-            }
-            "com.etrisad.zenith.action.TEST_GOAL_CALLER" -> {
-                try {
-                    val alarmManager = getSystemService(android.content.Context.ALARM_SERVICE) as AlarmManager
-                    val alarmIntent = Intent(this, ZenithHeartbeatReceiver::class.java).apply {
-                        action = "com.etrisad.zenith.action.TEST_GOAL_CALLER_FIRE"
-                    }
-                    val pendingIntent = PendingIntent.getBroadcast(
-                        this, 9003, alarmIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                    alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        System.currentTimeMillis() + 10 * 60 * 1000L,
-                        pendingIntent
-                    )
-                    Toast.makeText(this, AppStringsHolder.current.t(StringKey.Text.testGoalCallerIn10Min), Toast.LENGTH_SHORT).show()
-                } catch (e: Exception) {
-                }
-            }
-            "com.etrisad.zenith.action.TEST_GOAL_CALLER_FIRE" -> {
-                sendGoalCallerNotification(
-                    listOf(ShieldEntity(packageName = packageName, appName = "Zenith", type = FocusType.GOAL, timeLimitMinutes = 0))
-                )
-            }
         }
         return if (SharedMonitoringState.currentPreferences == null || hasActiveMonitoringWork()) START_STICKY else START_NOT_STICKY
     }
@@ -270,12 +208,9 @@ class AppUsageMonitorService : Service() {
         if (prefs != null && blocksByList(prefs)) return true
         if (SharedMonitoringState.allShieldsCache.isNotEmpty()) return true
         if (SharedMonitoringState.activeSchedules.isNotEmpty()) return true
-        if (SharedMonitoringState.goalShieldsCache.any { it.isGoalCallerEnabled }) return true
         if (SharedMonitoringState.isPomodoroActive) return true
         if (prefs != null) {
             if (prefs.bedtimeEnabled) return true
-            if (prefs.eyeCareEnabled) return true
-            if (prefs.usageGlimpseEnabled) return true
             if (prefs.reelsShieldEnabled) return true
             if (prefs.mindfulGatewayEnabled) return true
             if (prefs.pomodoroEnabled &&
@@ -304,10 +239,6 @@ class AppUsageMonitorService : Service() {
                     }
                     if (prefs != null) {
                         SharedMonitoringState.currentPreferences = prefs
-                        SharedMonitoringState.performanceLevel = prefs.performanceLevel
-                        val initCfg = prefs.buildPerformanceConfig()
-                        SharedMonitoringState.performanceConfig = initCfg
-                        com.etrisad.zenith.util.ScreenUsageHelper.updateCacheDuration(initCfg.usageStatsCacheMs)
                         SharedMonitoringState.whitelistedPackages = prefs.whitelistedPackages
                         SharedMonitoringState.blacklistedPackages = prefs.blacklistedPackages
                         SharedMonitoringState.blockingMode = prefs.blockingMode
@@ -378,35 +309,6 @@ class AppUsageMonitorService : Service() {
             )
             alarmManager.cancel(pendingIntent)
         } catch (_: Exception) {}
-    }
-
-    private fun scheduleScreenOffGoalAlarm() {
-        val hasCallerGoals = SharedMonitoringState.goalShieldsCache.any { it.isGoalCallerEnabled }
-        if (!hasCallerGoals) return
-        val alarmManager = getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager
-        val intent = Intent(this, ZenithHeartbeatReceiver::class.java).apply {
-            action = "com.etrisad.zenith.action.SCREEN_OFF_GOAL_CHECK"
-        }
-        val pendingIntent = PendingIntent.getBroadcast(
-            this, 9001, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val interval = 15 * 60 * 1000L
-        alarmManager.setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            System.currentTimeMillis() + interval,
-            pendingIntent
-        )
-    }
-
-    private fun cancelScreenOffGoalAlarm() {
-        val alarmManager = getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager
-        val intent = Intent(this, ZenithHeartbeatReceiver::class.java).apply {
-            action = "com.etrisad.zenith.action.SCREEN_OFF_GOAL_CHECK"
-        }
-        val pendingIntent = PendingIntent.getBroadcast(
-            this, 9001, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        alarmManager.cancel(pendingIntent)
     }
 
     private fun onMidnightReset() {
@@ -497,7 +399,6 @@ class AppUsageMonitorService : Service() {
             preferencesRepository = preferencesRepository,
         )
 
-        usageGlimpseManager = UsageGlimpseOverlayManager(this)
 
         launchCollectors()
         createGoalNotificationChannel()
@@ -538,21 +439,6 @@ class AppUsageMonitorService : Service() {
     }
 
     private var lastGoalReminderCheckTime = 0L
-    private suspend fun ensureGoalCacheLoaded() {
-        if (SharedMonitoringState.goalShieldsCache.isNotEmpty()) return
-        try {
-            kotlinx.coroutines.withTimeoutOrNull(8000) {
-                shieldRepository.isShieldsLoaded.first { it }
-                val shields = shieldRepository.allShields.first()
-                if (shields.isNotEmpty()) {
-                    SharedMonitoringState.goalShieldsCache = shields.filter {
-                        it.type == FocusType.GOAL && it.goalReminderPeriodMinutes > 0
-                    }
-                }
-            }
-        } catch (_: Exception) {
-        }
-    }
 
     private suspend fun checkGoalReminders() {
         val goals = SharedMonitoringState.goalShieldsCache
@@ -582,16 +468,6 @@ class AppUsageMonitorService : Service() {
                     sendGoalSuggestionNotification(goal)
                 }
 
-                val overlayGoals = triggeredGoals.filter { it.isGoalCallerEnabled }
-                if (overlayGoals.isNotEmpty()) {
-                    val now = java.time.LocalTime.now()
-                    val hour = now.hour
-                    val isNightTime = hour >= 22 || hour < 6
-
-                    if (!isNightTime && !SharedMonitoringState.isBedtimeActive) {
-                        sendGoalCallerNotification(overlayGoals)
-                    }
-                }
                 triggeredGoals.forEach { goal ->
                     // The row as it is now, so a change saved meanwhile is not set back.
                     shieldRepository.getShieldByPackageName(goal.packageName)
@@ -658,86 +534,6 @@ class AppUsageMonitorService : Service() {
         }
     }
 
-    private fun sendGoalCallerNotification(goals: List<ShieldEntity>) {
-        try {
-            val channelId = "zenith_goal_caller_channel"
-            val manager = getSystemService(NotificationManager::class.java)
-
-            if (manager.getNotificationChannel(channelId) == null) {
-                val channel = NotificationChannel(
-                    channelId, AppStringsHolder.current.t(StringKey.Text.goalCaller), NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.fullScreenGoalCallerAlerts)
-                }
-                manager.createNotificationChannel(channel)
-            }
-            val firstGoal = goals.first()
-            val intent = Intent(this, AppGoalOverlayActivity::class.java).apply {
-                putStringArrayListExtra(
-                    AppGoalOverlayActivity.EXTRA_PACKAGE_NAMES,
-                    ArrayList(goals.map { it.packageName })
-                )
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-            }
-            val pendingIntent = PendingIntent.getActivity(
-                this, 9100, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-
-            val builder = NotificationCompat.Builder(this, channelId)
-                .setContentTitle(AppStringsHolder.current.t(StringKey.Text.timeFor, firstGoal.appName))
-                .setContentText(AppStringsHolder.current.t(StringKey.Text.yourGoalSettingSuggestsItsTime, firstGoal.appName))
-                .setSmallIcon(R.drawable.ic_flag)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_CALL)
-                .setFullScreenIntent(pendingIntent, true)
-                .setAutoCancel(true)
-
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                builder.setTimeoutAfter(5000L)
-            }
-
-            manager.notify(2000, builder.build())
-
-            if (!isScreenOn) {
-                val directIntent = Intent(this, AppGoalOverlayActivity::class.java).apply {
-                    putStringArrayListExtra(
-                        AppGoalOverlayActivity.EXTRA_PACKAGE_NAMES,
-                        ArrayList(goals.map { it.packageName })
-                    )
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                }
-                val wakePendingIntent = PendingIntent.getActivity(
-                    this, 9101, directIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                val alarmManager = getSystemService(android.content.Context.ALARM_SERVICE) as AlarmManager
-                try {
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()) {
-                        alarmManager.setExactAndAllowWhileIdle(
-                            AlarmManager.RTC_WAKEUP,
-                            System.currentTimeMillis() + 100,
-                            wakePendingIntent
-                        )
-                    } else {
-                        alarmManager.setAndAllowWhileIdle(
-                            AlarmManager.RTC_WAKEUP,
-                            System.currentTimeMillis() + 100,
-                            wakePendingIntent
-                        )
-                    }
-                } catch (_: Exception) {
-                    alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        System.currentTimeMillis() + 100,
-                        wakePendingIntent
-                    )
-                }
-            }
-        } catch (e: Exception) {
-        }
-    }
-
     private fun createGoalNotificationChannel() {
         val channelId = "zenith_goal_channel"
         val manager = getSystemService(NotificationManager::class.java)
@@ -763,8 +559,6 @@ class AppUsageMonitorService : Service() {
                     it.type == FocusType.GOAL && it.goalReminderPeriodMinutes > 0
                 }
                 if (!isScreenOn) {
-                    cancelScreenOffGoalAlarm()
-                    scheduleScreenOffGoalAlarm()
                 }
                 SharedMonitoringState.updateRestrictedPackages()
                 refreshPeriodUsageCache()
@@ -783,10 +577,6 @@ class AppUsageMonitorService : Service() {
         serviceScope.launch {
             preferencesRepository.userPreferencesFlow.collect { preferences ->
                 SharedMonitoringState.currentPreferences = preferences
-                SharedMonitoringState.performanceLevel = preferences.performanceLevel
-                val cfg = preferences.buildPerformanceConfig()
-                SharedMonitoringState.performanceConfig = cfg
-                com.etrisad.zenith.util.ScreenUsageHelper.updateCacheDuration(cfg.usageStatsCacheMs)
                 SharedMonitoringState.whitelistedPackages = preferences.whitelistedPackages
                 SharedMonitoringState.blacklistedPackages = preferences.blacklistedPackages
                 SharedMonitoringState.blockingMode = preferences.blockingMode
@@ -806,16 +596,11 @@ class AppUsageMonitorService : Service() {
                 ModeStatus.cacheTimes(preferences)
                 SharedMonitoringState.cachedDayStartHour = preferences.dayStartHour
                 SharedMonitoringState.cachedDayStartMinute = preferences.dayStartMinute
-                SharedMonitoringState.disableTrackingAtUnusedHours = preferences.disableTrackingAtUnusedHours
-                SharedMonitoringState.disableTrackingStartHour = preferences.disableTrackingStartHour
-                SharedMonitoringState.disableTrackingEndHour = preferences.disableTrackingEndHour
 
                 updateBedtimeStatus(preferences)
                 updateGracePeriodStatus(preferences)
                 updatePomodoroStatus(preferences)
                 PomodoroRunner.schedule(this@AppUsageMonitorService, preferences)
-                if (preferences.eyeCareEnabled) startEyeCareTimer() else stopEyeCareTimer()
-                if (preferences.usageGlimpseEnabled) startUsageGlimpseTimer() else usageGlimpseJob?.cancel()
                 refreshForegroundNotification(force = true)
             }
         }
@@ -842,7 +627,6 @@ class AppUsageMonitorService : Service() {
                 .distinctUntilChanged()
                 .collect { currentApp ->
                     if (!isScreenOn) return@collect
-                    if (isInUnusedHours()) return@collect
                     try {
                         lastLoopTick = System.currentTimeMillis()
                         handleForegroundChange(currentApp)
@@ -862,12 +646,6 @@ class AppUsageMonitorService : Service() {
             while (true) {
                 try {
                     lastLoopTick = System.currentTimeMillis()
-
-                    if (isScreenOn && isInUnusedHours()) {
-                        delay(60_000L)
-                        maintenanceTick = (lastLoopTick - startTime) / 60_000L
-                        continue
-                    }
 
                     if (isScreenOn) {
                         val a11yRunning = ZenithService.isServiceRunning
@@ -932,76 +710,6 @@ class AppUsageMonitorService : Service() {
                 delay(computeMonitoringDelay())
             }
         }
-    }
-
-    private fun startUsageGlimpseTimer() {
-        if (usageGlimpseJob?.isActive == true) return // any saved setting calls this; it must not restart the wait
-        usageGlimpseJob = serviceScope.launch {
-            while (true) {
-                delay(GLIMPSE_INTERVAL_MS)
-                if (!isScreenOn) continue
-                val prefs = SharedMonitoringState.currentPreferences ?: continue
-                if (!prefs.usageGlimpseEnabled) continue
-
-                val now = System.currentTimeMillis()
-                if (now - lastGlimpseShowTime < GLIMPSE_INTERVAL_MS) continue
-                lastGlimpseShowTime = now
-
-                val totalUsage = getTotalGlobalUsageToday()
-                usageGlimpseManager?.show(usageTodayMillis = totalUsage, prefs = prefs)
-                delay(GLIMPSE_DISPLAY_MS)
-                usageGlimpseManager?.hide()
-            }
-        }
-    }
-
-    private fun startEyeCareTimer() {
-        if (eyeCareJob?.isActive == true) return // any saved setting calls this; it must not restart the 20 minutes
-        eyeCareCumulativeSeconds = 0
-        eyeCareOnBreak = false
-
-        eyeCareJob = serviceScope.launch {
-            while (true) {
-                if (!isScreenOn) {
-                    delay(30000)
-                    continue
-                }
-                val prefs = SharedMonitoringState.currentPreferences ?: run { delay(5000); continue }
-                if (!prefs.eyeCareEnabled) {
-                    eyeCareCumulativeSeconds = 0
-                    delay(30000)
-                    continue
-                }
-                if (eyeCareOnBreak) {
-                    delay(5000)
-                    continue
-                }
-                delay(1000)
-
-                eyeCareCumulativeSeconds++
-                val workSeconds = prefs.eyeCareWorkMinutes * 60
-                if (eyeCareCumulativeSeconds >= workSeconds && !InterceptOverlayManager.isShowing) {
-                    eyeCareOnBreak = true
-                    eyeCareCumulativeSeconds = 0
-
-                    withContext(Dispatchers.Main) {
-                        overlayManager.showEyeCareRestOverlay(
-                            durationSeconds = prefs.eyeCareRestSeconds,
-                            onRestComplete = {
-                                eyeCareOnBreak = false
-                            }
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    private fun stopEyeCareTimer() {
-        eyeCareJob?.cancel()
-        eyeCareJob = null
-        eyeCareCumulativeSeconds = 0
-        eyeCareOnBreak = false
     }
 
     private suspend fun logError(t: Throwable) {
@@ -1468,15 +1176,6 @@ class AppUsageMonitorService : Service() {
             }
         }
 
-    }
-
-    private fun isInUnusedHours(): Boolean {
-        if (!SharedMonitoringState.disableTrackingAtUnusedHours) return false
-        val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val start = SharedMonitoringState.disableTrackingStartHour
-        val end = SharedMonitoringState.disableTrackingEndHour
-        return if (start <= end) currentHour in start until end
-        else currentHour >= start || currentHour < end
     }
 
     private fun computeMonitoringDelay(): Long {
@@ -2316,9 +2015,6 @@ class AppUsageMonitorService : Service() {
         try {
             unregisterReceiver(screenStateReceiver)
         } catch (_: Exception) {}
-        stopEyeCareTimer()
-        usageGlimpseJob?.cancel()
-        usageGlimpseManager?.hide()
         serviceJob.cancel()
     }
 
@@ -2336,7 +2032,7 @@ class AppUsageMonitorService : Service() {
 
         /** True when any saved setting needs this service; reads the database because no cache is loaded after a boot. */
         suspend fun isNeeded(context: Context, prefs: UserPreferences): Boolean {
-            if (prefs.bedtimeEnabled || prefs.eyeCareEnabled || prefs.usageGlimpseEnabled ||
+            if (prefs.bedtimeEnabled ||
                 prefs.pomodoroEnabled || prefs.reelsShieldEnabled || prefs.mindfulGatewayEnabled || blocksByList(prefs)
             ) return true
             val database = ZenithDatabase.getDatabase(context)

@@ -52,7 +52,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FreeBreakfast
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.RemoveRedEye
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SwapVert
@@ -121,7 +120,6 @@ enum class QuickActionType(
     ),
     FOCUS("focus", StringKey.Language.moduleFocus, Icons.Outlined.Shield, Screen.Focus.route),
     SETTINGS("settings", StringKey.Features.settings, Icons.Outlined.Settings, Screen.Settings.route),
-    EYE_CARE("eye_care", StringKey.Features.eyeCare, Icons.Outlined.RemoveRedEye, Screen.EyeCare.route),
     GRACE_PERIOD("grace_period", StringKey.Features.gracePeriod, Icons.Outlined.FreeBreakfast, Screen.GracePeriod.route),
     LOCKDOWN("lockdown", StringKey.Features.lockdown, Icons.Outlined.Lock, Screen.Lockdown.route);
 

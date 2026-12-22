@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -25,9 +24,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
@@ -36,7 +33,6 @@ import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.ShieldSortHeader
-import com.etrisad.zenith.ui.theme.ZenithTheme
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
@@ -338,7 +334,7 @@ fun FocusScreen(
                     usageToday = uiState.selectedAppUsageToday,
                     existingShield = existingShield,
                     onDismiss = { viewModel.closeSettingsSheet() },
-                    onSave = { limit, reminders, goalReminder, isCaller, isSound, soundUri, period, isHudEnabled, isGoalOverlayEnabled ->
+                    onSave = { limit, reminders, goalReminder, period, isHudEnabled, isGoalOverlayEnabled ->
                         viewModel.saveFocus(
                             packageName = appInfo.packageName,
                             appName = appInfo.appName,
@@ -351,9 +347,6 @@ fun FocusScreen(
                             refreshPeriodMinutes = 60,
                             goalReminderPeriodMinutes = goalReminder,
                             isDelayAppEnabled = false,
-                            isGoalCallerEnabled = isCaller,
-                            isGoalCallerSoundEnabled = isSound,
-                            goalCallerSoundUri = soundUri,
                             limitPeriod = period,
                             isHUDEnabled = isHudEnabled,
                             isGoalOverlayEnabled = isGoalOverlayEnabled
@@ -522,55 +515,6 @@ fun FocusScreenContent(
                 Spacer(modifier = Modifier.height(8.dp))
             }
     
-            if (uiState.incentiveLockEnabled && !uiState.incentiveLockGoalsMetToday) {
-                item(key = "incentive_lock_encourage") {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            val tierLabel = when {
-                                uiState.incentiveProgress < 0.25f -> AppStringsHolder.current.t(StringKey.Text.locked)
-                                uiState.incentiveProgress < 0.5f -> AppStringsHolder.current.t(StringKey.Text.limitedAccess)
-                                uiState.incentiveProgress < 0.75f -> AppStringsHolder.current.t(StringKey.Text.moderateAccess)
-                                else -> AppStringsHolder.current.t(StringKey.Text.almostUnlocked)
-                            }
-                            val animatedProgress by animateFloatAsState(
-                                targetValue = uiState.incentiveProgress,
-                                animationSpec = spring(dampingRatio = 0.5f, stiffness = 100f),
-                                label = "incentiveprogress"
-                            )
-                            val percentage = (uiState.incentiveProgress * 100).toInt()
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                                    Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                                        Icon(imageVector = Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(24.dp))
-                                    }
-                                    if (uiState.incentiveTier.bonusUses < Int.MAX_VALUE) {
-                                        val total = uiState.incentiveTier.bonusUses
-                                        Surface(shape = RoundedCornerShape(8.dp), color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant, tonalElevation = 2.dp, shadowElevation = 2.dp, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 3.dp)) {
-                                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)) {
-                                                Icon(imageVector = Icons.Outlined.Timer, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.bonus), modifier = Modifier.size(10.dp), tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                                Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.bonusUsesLeft, uiState.bonusUsesLeft, total), style = MaterialTheme.typography.labelSmall, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
-                                            }
-                                        }
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsTier, tierLabel), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsHint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(text = "$percentage%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LinearWavyProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(10.dp), color = MaterialTheme.colorScheme.tertiary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                        }
-                    }
-                }
-            }
 
             if (tab == AppTypeTab.WEBSITES && !isAccessibilityEnabled) {
                 item(key = "accessibility_warning") {
@@ -656,26 +600,3 @@ fun FloatingActionButtonMenuScope.ExpressiveFabMenuItem(
     )
 }
 
-@Preview(showBackground = true)
-@Composable
-fun FocusScreenPreview() {
-    ZenithTheme {
-        FocusScreenContent(
-            uiState = FocusUiState(
-                activeShields = listOf(
-                    ShieldEntity("com.instagram", "Instagram", FocusType.SHIELD, 60),
-                    ShieldEntity("com.twitter", "X", FocusType.SHIELD, 30, isStrictModeEnabled = true)
-                )
-            ),
-            innerPadding = PaddingValues(0.dp),
-            scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
-            onEditShield = {},
-            onDeleteShield = {},
-            onEditSchedule = {},
-            onDeleteSchedule = {},
-            onShieldSortTypeChange = {},
-            onGoalSortTypeChange = {},
-            onAppClick = {}
-        )
-    }
-}

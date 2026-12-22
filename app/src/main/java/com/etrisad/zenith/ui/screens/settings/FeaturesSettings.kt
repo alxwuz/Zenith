@@ -6,7 +6,6 @@ import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
-import android.widget.Toast
 import android.app.WallpaperManager
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -22,7 +21,6 @@ import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.ForegroundNotificationStatusMode
 import com.etrisad.zenith.data.preferences.MindfulGatewayDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.util.hasCalendarPermission
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
@@ -54,25 +51,13 @@ import com.google.accompanist.drawablepainter.rememberDrawablePainter
 @Composable
 fun FeaturesSettings(
     preferences: UserPreferences,
-    onTotalUsagePillEnabledChange: (Boolean) -> Unit,
     onForegroundNotificationStatusModeChange: (ForegroundNotificationStatusMode) -> Unit,
     onSessionUsageOverlayEnabledChange: (Boolean) -> Unit,
     onSessionUsageOverlaySizeChange: (Int) -> Unit,
     onSessionUsageOverlayOpacityChange: (Int) -> Unit,
-    onUsageGlimpseEnabledChange: (Boolean) -> Unit,
-    onNavigateToEyeCare: () -> Unit,
     onMindfulGatewayEnabledChange: (Boolean) -> Unit,
     onEarlyKickEnabledChange: (Boolean) -> Unit,
     onInterceptAudioFocusEnabledChange: (Boolean) -> Unit,
-    onBatteryStatsResetEnabledChange: (Boolean) -> Unit,
-    onShowCurrentEventEnabledChange: (Boolean) -> Unit,
-    onDailyRecapEnabledChange: (Boolean) -> Unit,
-    onWeeklyInsightEnabledChange: (Boolean) -> Unit,
-    onTrendMilestoneEnabledChange: (Boolean) -> Unit,
-    onRecapNotificationEnabledChange: (Boolean) -> Unit,
-    onIncentiveLockEnabledChange: (Boolean) -> Unit,
-    onIncentiveLockDisableRequest: () -> Unit,
-    onIncentiveLockCancelDisableRequest: () -> Unit,
     onNavigateToGracePeriod: () -> Unit,
     onWebsiteAutoTrackingEnabledChange: (Boolean) -> Unit,
     onWebsiteBlockerBlockAdultChange: (Boolean) -> Unit,
@@ -90,19 +75,11 @@ fun FeaturesSettings(
         autoQuitEnabled: Boolean,
     ) -> Unit,
     onNavigateToReelsShield: () -> Unit = {},
-    onNavigateToRedirectShield: () -> Unit = {},
-    onNavigateToAppCategories: () -> Unit = {},
-    goalCount: Int
+    onNavigateToAppCategories: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val F = com.etrisad.zenith.i18n.StringKey.Features
-    var calendarPermissionGranted by remember { mutableStateOf(hasCalendarPermission(context)) }
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        calendarPermissionGranted = hasCalendarPermission(context) // it may have been given in the phone's settings
-        onPauseOrDispose { }
-    }
-    var showConfirmSheet by remember { mutableStateOf(false) }
     var showGatewayDefaultsSheet by remember { mutableStateOf(false) }
     var showKeywordsSheet by remember { mutableStateOf(false) }
 
@@ -130,29 +107,9 @@ fun FeaturesSettings(
         )
     }
 
-    if (showConfirmSheet) {
-        com.etrisad.zenith.ui.components.ConfirmBottomSheet(
-            onDismiss = { showConfirmSheet = false },
-            onConfirm = {
-                onIncentiveLockDisableRequest()
-                showConfirmSheet = false
-            },
-            leverCount = 5,
-            showTimeSelection = false
-        )
-    }
-
     Column {
         PreferenceCategory(title = strings.t(F.overlays))
 
-        SettingsToggle(
-            title = strings.t(F.totalUsagePill),
-            description = strings.t(F.totalUsagePillDesc),
-            checked = preferences.totalUsagePillEnabled,
-            onCheckedChange = onTotalUsagePillEnabledChange,
-            icon = Icons.Outlined.Public,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        )
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
@@ -181,30 +138,7 @@ fun FeaturesSettings(
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.usageGlimpse),
-            description = strings.t(F.usageGlimpseDesc),
-            checked = preferences.usageGlimpseEnabled,
-            onCheckedChange = onUsageGlimpseEnabledChange,
-            icon = Icons.Outlined.Visibility,
-            shape = RoundedCornerShape(8.dp)
-        )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.showCurrentEvent),
-            description = if (calendarPermissionGranted) strings.t(F.showCurrentEventDesc)
-            else strings.t(F.showCurrentEventNoPermission),
-            checked = preferences.showCurrentEvent,
-            onCheckedChange = onShowCurrentEventEnabledChange,
-            onDisabledClick = {
-                Toast.makeText(context, strings.t(F.showCurrentEventPermissionToast), Toast.LENGTH_SHORT).show()
-            },
-            icon = Icons.Outlined.CalendarMonth,
-            enabled = calendarPermissionGranted,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
 
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.notifications))
@@ -215,47 +149,11 @@ fun FeaturesSettings(
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.dailyFocusRecap),
-            description = strings.t(F.dailyFocusRecapDesc),
-            checked = preferences.dailyRecapEnabled,
-            onCheckedChange = onDailyRecapEnabledChange,
-            icon = Icons.Outlined.Today,
-            shape = RoundedCornerShape(8.dp)
-        )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.weeklyInsight),
-            description = strings.t(F.weeklyInsightDesc),
-            checked = preferences.weeklyInsightEnabled,
-            onCheckedChange = onWeeklyInsightEnabledChange,
-            icon = Icons.Outlined.Assessment,
-            shape = RoundedCornerShape(8.dp)
-        )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.trendMilestones),
-            description = strings.t(F.trendMilestonesDesc),
-            checked = preferences.trendMilestoneEnabled,
-            onCheckedChange = onTrendMilestoneEnabledChange,
-            icon = Icons.Outlined.EmojiEvents,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = strings.t(F.recap))
 
-        SettingsToggle(
-            title = strings.t(F.monthlyRecap),
-            description = strings.t(F.monthlyRecapDesc),
-            checked = preferences.recapNotificationEnabled,
-            onCheckedChange = onRecapNotificationEnabledChange,
-            icon = Icons.Outlined.AutoAwesome,
-            shape = RoundedCornerShape(24.dp)
-        )
 
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.entryControl))
@@ -289,90 +187,6 @@ fun FeaturesSettings(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        val isDisablingIncentiveLock = preferences.incentiveLockDisableRequestTimestamp > 0
-
-        SettingsToggle(
-            title = strings.t(F.incentiveLock),
-            description = strings.t(F.incentiveLockDesc),
-            checked = preferences.incentiveLockEnabled,
-            onCheckedChange = { enabled ->
-                if (enabled) onIncentiveLockEnabledChange(true) else showConfirmSheet = true
-            },
-            onDisabledClick = {
-                if (goalCount == 0) Toast.makeText(context, strings.t(F.incentiveLockAddGoal), Toast.LENGTH_SHORT).show()
-            },
-            icon = Icons.Outlined.Lock,
-            enabled = (preferences.incentiveLockEnabled || goalCount > 0) && !isDisablingIncentiveLock,
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        AnimatedVisibility(
-            visible = isDisablingIncentiveLock,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
-        ) {
-            val deactivationTime = preferences.incentiveLockDisableRequestTimestamp + 3600000L
-            var timeLeftMillis by remember(preferences.incentiveLockDisableRequestTimestamp) { 
-                mutableLongStateOf(deactivationTime - System.currentTimeMillis()) 
-            }
-            
-            LaunchedEffect(preferences.incentiveLockDisableRequestTimestamp) {
-                if (preferences.incentiveLockDisableRequestTimestamp > 0) {
-                    while (timeLeftMillis > 0) {
-                        timeLeftMillis = deactivationTime - System.currentTimeMillis()
-                        delay(1000)
-                    }
-                }
-            }
-
-            Column {
-                Spacer(modifier = Modifier.height(4.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Outlined.Timer,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                strings.t(F.incentiveLockDisabling),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            val minutesLeft = (timeLeftMillis / 60000).coerceAtLeast(0)
-                            val secondsLeft = ((timeLeftMillis % 60000) / 1000).coerceAtLeast(0)
-                            val timeStr = String.format(java.util.Locale.US, "%02d:%02d", minutesLeft, secondsLeft)
-                            val targetTimeStr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(deactivationTime))
-                            Text(
-                                strings.t(F.incentiveLockDisablingIn, timeStr, targetTimeStr),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f)
-                            )
-                        }
-                        IconButton(onClick = onIncentiveLockCancelDisableRequest) {
-                            Icon(
-                                Icons.Outlined.Close,
-                                contentDescription = strings.t(com.etrisad.zenith.i18n.StringKey.Language.cancel),
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
         Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.gracePeriod),
@@ -383,16 +197,6 @@ fun FeaturesSettings(
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier) {
-            SettingsActionItem(
-                title = strings.t(F.eyeCare),
-                summary = strings.t(F.eyeCareDesc, preferences.eyeCareWorkMinutes),
-                onClick = onNavigateToEyeCare,
-                icon = Icons.Outlined.RemoveRedEye,
-                shape = RoundedCornerShape(8.dp)
-            )
-        }
 
         Spacer(modifier = Modifier.height(4.dp))
         Box(modifier = Modifier) {
@@ -437,17 +241,6 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.protection))
 
-        SettingsActionItem(
-            title = strings.t(F.redirectShield),
-            summary = if (preferences.redirectShieldEnabled) {
-                strings.t(F.redirectShieldOn, preferences.redirectShieldApps.size, preferences.redirectShieldTriggerApps.size)
-            } else {
-                strings.t(F.redirectShieldOff)
-            },
-            onClick = onNavigateToRedirectShield,
-            icon = Icons.Outlined.Security,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        )
 
         Spacer(modifier = Modifier.height(4.dp))
 
@@ -484,15 +277,6 @@ fun FeaturesSettings(
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.batteryReset),
-            description = strings.t(F.batteryResetDesc),
-            checked = preferences.batteryStatsResetEnabled,
-            onCheckedChange = onBatteryStatsResetEnabledChange,
-            icon = Icons.Outlined.BatteryChargingFull,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
 
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.website))

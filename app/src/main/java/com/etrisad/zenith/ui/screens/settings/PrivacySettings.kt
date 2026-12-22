@@ -19,6 +19,8 @@ fun PrivacySettings(
     preferences: UserPreferences,
     onAppExclusionsChange: (Set<String>, Set<String>) -> Unit,
     onAccessibilityLimitedModeChange: (Boolean) -> Unit,
+    onAccessibilityRequiredChange: (Boolean) -> Unit,
+    onAccessibilityActiveNotificationChange: (Boolean) -> Unit,
     onNotificationInterceptionEnabledChange: (Boolean) -> Unit,
     onNotificationExcludedPackagesChange: (Set<String>) -> Unit,
     onStoreInterceptedNotificationContentChange: (Boolean) -> Unit,
@@ -74,7 +76,25 @@ fun PrivacySettings(
             checked = preferences.accessibilityLimitedMode,
             onCheckedChange = onAccessibilityLimitedModeChange,
             icon = Icons.Outlined.AccessibilityNew,
-            shape = RoundedCornerShape(24.dp)
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        SettingsToggle(
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Performance.makeAsRequirement),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Performance.requireAccessibility),
+            checked = preferences.accessibilityRequired,
+            onCheckedChange = onAccessibilityRequiredChange,
+            icon = Icons.Outlined.Lock,
+            shape = RoundedCornerShape(8.dp)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        SettingsToggle(
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Performance.accessibilityActiveNotification),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Performance.showWarningNotification),
+            checked = preferences.accessibilityActiveNotificationEnabled,
+            onCheckedChange = onAccessibilityActiveNotificationChange,
+            icon = Icons.Outlined.WarningAmber,
+            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))

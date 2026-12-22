@@ -20,12 +20,9 @@ import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.admin.TamperPin
 import com.etrisad.zenith.crash.SafeMode
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.PomodoroStreak
-import com.etrisad.zenith.ui.theme.FontAxes
-import com.etrisad.zenith.ui.theme.GSFlexSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -89,158 +86,22 @@ enum class FontOption {
     SYSTEM, GOOGLE_SANS_FLEX, NUNITO
 }
 
-enum class GSFlexPreset {
-    ZENITH, NEO, COMPACT, AIRY, CUSTOM
-}
-
-/** [label] and [description] are [StringKey]s. */
-enum class PerformanceLevel(val label: String, val description: String) {
-    MAX_RESPONSIVENESS(StringKey.Text.perfMaxResponsive, StringKey.Text.perfMaxResponsiveDesc),
-    RESPONSIVE(StringKey.Text.perfResponsive, StringKey.Text.perfResponsiveDesc),
-    BALANCED(StringKey.Text.perfBalanced, StringKey.Text.perfBalancedDesc),
-    BATTERY_SAVER(StringKey.Text.perfSaver, StringKey.Text.perfSaverDesc),
-    MAX_BATTERY(StringKey.Text.perfMaxBattery, StringKey.Text.perfMaxBatteryDesc),
-    CUSTOM(StringKey.Text.perfCustom, StringKey.Text.perfCustomDesc)
-}
-
-fun PerformanceLevel.isPreset() = this != PerformanceLevel.CUSTOM
-
 data class PerformanceConfig(
     val a11yActiveDelay: Long = 120_000L,
-    val a11yInactiveDelay: Long = 3_000L,
-    val screenOffDelay: Long = 300_000L,
-    val powerSaveDelay: Long = 300_000L,
-    val usageStatsCacheMs: Long = 600_000L,
-    val shieldDbWriteMs: Long = 300_000L,
-    val shieldDbWriteNearMs: Long = 120_000L,
-    val launcherCacheMs: Long = 3_600_000L,
-    val goalReminderTick: Long = 2L,
-    val dayChangeTick: Long = 2L,
-    val monPowerSave: Long = 5000L,
-    val monOverlayShowing: Long = 8000L,
-    val monGoalNear: Long = 600L,
-    val monGoalMid: Long = 1200L,
-    val monGoalFar: Long = 1800L,
-    val monShieldNear: Long = 600L,
-    val monShieldMid: Long = 1500L,
-    val monShieldFar: Long = 3000L,
-    val monShieldVeryFar: Long = 5000L,
-    val monDefault: Long = 1200L,
+    val screenOffDelay: Long = 600_000L,
+    val usageStatsCacheMs: Long = 900_000L,
+    val shieldDbWriteMs: Long = 600_000L,
+    val shieldDbWriteNearMs: Long = 300_000L,
+    val monPowerSave: Long = 7000L,
+    val monOverlayShowing: Long = 10000L,
+    val monGoalNear: Long = 1000L,
+    val monGoalMid: Long = 2000L,
+    val monGoalFar: Long = 3000L,
+    val monShieldNear: Long = 1000L,
+    val monShieldMid: Long = 2500L,
+    val monShieldFar: Long = 5000L,
+    val monDefault: Long = 2000L,
 )
-
-fun PerformanceLevel.toConfig(): PerformanceConfig = when (this) {
-    PerformanceLevel.MAX_RESPONSIVENESS -> PerformanceConfig(
-        a11yActiveDelay = 30_000L,
-        a11yInactiveDelay = 1_000L,
-        screenOffDelay = 60_000L,
-        powerSaveDelay = 60_000L,
-        usageStatsCacheMs = 10_000L,
-        shieldDbWriteMs = 60_000L,
-        shieldDbWriteNearMs = 30_000L,
-        launcherCacheMs = 1_800_000L,
-        goalReminderTick = 1L,
-        dayChangeTick = 1L,
-        monPowerSave = 2000L,
-        monOverlayShowing = 3000L,
-        monGoalNear = 300L,
-        monGoalMid = 600L,
-        monGoalFar = 600L,
-        monShieldNear = 300L,
-        monShieldMid = 800L,
-        monShieldFar = 800L,
-        monShieldVeryFar = 2500L,
-        monDefault = 600L,
-    )
-    PerformanceLevel.RESPONSIVE -> PerformanceConfig(
-        a11yActiveDelay = 60_000L,
-        a11yInactiveDelay = 2_000L,
-        screenOffDelay = 120_000L,
-        powerSaveDelay = 120_000L,
-        usageStatsCacheMs = 30_000L,
-        shieldDbWriteMs = 120_000L,
-        shieldDbWriteNearMs = 60_000L,
-        launcherCacheMs = 3_600_000L,
-        goalReminderTick = 1L,
-        dayChangeTick = 1L,
-        monPowerSave = 3000L,
-        monOverlayShowing = 5000L,
-        monGoalNear = 400L,
-        monGoalMid = 800L,
-        monGoalFar = 1200L,
-        monShieldNear = 400L,
-        monShieldMid = 1000L,
-        monShieldFar = 2000L,
-        monShieldVeryFar = 3000L,
-        monDefault = 800L,
-    )
-    PerformanceLevel.BALANCED -> PerformanceConfig(
-        a11yActiveDelay = 120_000L,
-        a11yInactiveDelay = 5_000L,
-        screenOffDelay = 600_000L,
-        powerSaveDelay = 600_000L,
-        usageStatsCacheMs = 900_000L,
-        shieldDbWriteMs = 600_000L,
-        shieldDbWriteNearMs = 300_000L,
-        launcherCacheMs = 3_600_000L,
-        goalReminderTick = 3L,
-        dayChangeTick = 3L,
-        monPowerSave = 7000L,
-        monOverlayShowing = 10000L,
-        monGoalNear = 1000L,
-        monGoalMid = 2000L,
-        monGoalFar = 3000L,
-        monShieldNear = 1000L,
-        monShieldMid = 2500L,
-        monShieldFar = 5000L,
-        monShieldVeryFar = 10000L,
-        monDefault = 2000L,
-    )
-    PerformanceLevel.BATTERY_SAVER -> PerformanceConfig(
-        a11yActiveDelay = 300_000L,
-        a11yInactiveDelay = 15_000L,
-        screenOffDelay = 900_000L,
-        powerSaveDelay = 900_000L,
-        usageStatsCacheMs = 1_800_000L,
-        shieldDbWriteMs = 900_000L,
-        shieldDbWriteNearMs = 450_000L,
-        launcherCacheMs = 7_200_000L,
-        goalReminderTick = 10L,
-        dayChangeTick = 10L,
-        monPowerSave = 15000L,
-        monOverlayShowing = 15000L,
-        monGoalNear = 2000L,
-        monGoalMid = 5000L,
-        monGoalFar = 10000L,
-        monShieldNear = 2000L,
-        monShieldMid = 5000L,
-        monShieldFar = 10000L,
-        monShieldVeryFar = 20000L,
-        monDefault = 15000L,
-    )
-    PerformanceLevel.MAX_BATTERY -> PerformanceConfig(
-        a11yActiveDelay = 900_000L,
-        a11yInactiveDelay = 60_000L,
-        screenOffDelay = 3_600_000L,
-        powerSaveDelay = 3_600_000L,
-        usageStatsCacheMs = 7_200_000L,
-        shieldDbWriteMs = 3_600_000L,
-        shieldDbWriteNearMs = 1_800_000L,
-        launcherCacheMs = 28_800_000L,
-        goalReminderTick = 30L,
-        dayChangeTick = 30L,
-        monPowerSave = 30000L,
-        monOverlayShowing = 45000L,
-        monGoalNear = 5000L,
-        monGoalMid = 15000L,
-        monGoalFar = 30000L,
-        monShieldNear = 5000L,
-        monShieldMid = 15000L,
-        monShieldFar = 30000L,
-        monShieldVeryFar = 60000L,
-        monDefault = 30000L,
-    )
-    PerformanceLevel.CUSTOM -> PerformanceConfig()
-}
 
 enum class ForegroundNotificationStatusMode {
     DAILY_USAGE, ACTIVE_FOCUS, DEFAULT
@@ -282,7 +143,6 @@ class UserPreferencesRepository(private val context: Context) {
         val HERO_BALLS_IDLE_ANIMATION_ENABLED = booleanPreferencesKey("hero_balls_idle_animation_enabled")
         val HERO_AMBIENT_GLOW_SCALE = floatPreferencesKey("hero_ambient_glow_scale")
         val USAGE_STATS_SHOW_CATEGORIES = booleanPreferencesKey("usage_stats_show_categories")
-        val TOTAL_USAGE_PILL_ENABLED = booleanPreferencesKey("total_usage_pill_enabled")
         val FOREGROUND_NOTIFICATION_STATUS_MODE = stringPreferencesKey("foreground_notification_status_mode")
 
         val BEDTIME_ENABLED = booleanPreferencesKey("bedtime_enabled")
@@ -299,28 +159,17 @@ class UserPreferencesRepository(private val context: Context) {
         val GRACE_PERIOD_DAYS = stringPreferencesKey("grace_period_days")
         val GRACE_PERIOD_LAST_EDIT_TIMESTAMP = longPreferencesKey("grace_period_last_edit_timestamp")
         val GRACE_PERIOD_EDIT_LOCK_ENABLED = booleanPreferencesKey("grace_period_edit_lock_enabled")
-        val USER_NAME = stringPreferencesKey("user_name")
-        val USER_BIO = stringPreferencesKey("user_bio")
-        val USER_AVATAR_URI = stringPreferencesKey("user_avatar_uri")
-        val USER_BANNER_URI = stringPreferencesKey("user_banner_uri")
 val USER_TITLE = stringPreferencesKey("user_title")
-val USER_AVATAR_BORDER = stringPreferencesKey("user_avatar_border")
-val USER_PROFILE_SHAPE = stringPreferencesKey("user_profile_shape")
-val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
-        val PROFILE_BANNER_ON_HOME = booleanPreferencesKey("profile_banner_on_home")
         val USER_SHARED_PROFILE = booleanPreferencesKey("user_shared_profile")
         val LIFETIME_SNAPSHOT = stringPreferencesKey("lifetime_snapshot")
         val LIFETIME_LAST_SYNC_DATE = stringPreferencesKey("lifetime_last_sync_date")
         val EARLY_KICK_ENABLED = booleanPreferencesKey("early_kick_enabled")
         val INTERCEPT_AUDIO_FOCUS_ENABLED = booleanPreferencesKey("intercept_audio_focus_enabled")
-        val SHOW_DATABASE_INDICATOR = booleanPreferencesKey("show_database_indicator")
-        val DEVELOPER_MODE_ENABLED = booleanPreferencesKey("developer_mode_enabled")
         val PREFER_SYSTEM_USAGE_HISTORY = booleanPreferencesKey("prefer_system_usage_history")
         val ONBOARDING_STATS_COMPLETED = booleanPreferencesKey("onboarding_stats_completed")
         val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
         val ONBOARDING_UPDATE_COMPLETED = booleanPreferencesKey("onboarding_update_completed")
         val HUD_HIDE_FEATURE_LEARNED = booleanPreferencesKey("hud_hide_feature_learned")
-        val SMART_REPAIR_ON_REFRESH = booleanPreferencesKey("smart_repair_on_refresh")
         val ALLOW_REPAIR_NON_UNAVAILABLE = booleanPreferencesKey("allow_repair_non_unavailable")
         val MINDFUL_GATEWAY_ENABLED = booleanPreferencesKey("mindful_gateway_enabled")
         val MINDFUL_GATEWAY_MAX_USES = intPreferencesKey("mindful_gateway_max_uses")
@@ -340,65 +189,22 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val REELS_SHIELD_HISTORY = stringPreferencesKey("reels_shield_history")
         val REELS_SHIELD_HISTORY_BY_APP = stringPreferencesKey("reels_shield_history_by_app")
         val REELS_SHIELD_APP_LIMITS = stringPreferencesKey("reels_shield_app_limits")
-        val REDIRECT_SHIELD_ENABLED = booleanPreferencesKey("redirect_shield_enabled")
-        val REDIRECT_SHIELD_APPS = stringPreferencesKey("redirect_shield_apps")
-        val REDIRECT_SHIELD_WHITELIST = stringPreferencesKey("redirect_shield_whitelist")
-        val REDIRECT_SHIELD_TRIGGERS = stringPreferencesKey("redirect_shield_triggers")
         val HOME_QUICK_ACTIONS = stringPreferencesKey("home_quick_actions")
         val REFRESH_ON_OPEN_USAGE_STATS = booleanPreferencesKey("refresh_on_open_usage_stats")
         val CHECK_UPDATE_ON_START = booleanPreferencesKey("check_update_on_start")
-        val BATTERY_STATS_RESET_ENABLED = booleanPreferencesKey("battery_stats_reset_enabled")
         val BANKING_WARNING_DISMISSED = booleanPreferencesKey("banking_warning_dismissed")
         val INTERCEPT_WARNING_DISMISSED = booleanPreferencesKey("intercept_warning_dismissed")
-        val SHOW_CURRENT_EVENT = booleanPreferencesKey("show_current_event")
-        val DAILY_RECAP_ENABLED = booleanPreferencesKey("daily_recap_enabled")
-        val WEEKLY_INSIGHT_ENABLED = booleanPreferencesKey("weekly_insight_enabled")
-        val TREND_MILESTONE_ENABLED = booleanPreferencesKey("trend_milestone_enabled")
-        val RECAP_NOTIFICATION_ENABLED = booleanPreferencesKey("recap_notification_enabled")
-        val RECAP_LAST_OPENED = stringPreferencesKey("recap_last_opened")
-        val RECAP_DEBUG_FORCE = booleanPreferencesKey("recap_debug_force")
-        val INCENTIVE_LOCK_ENABLED = booleanPreferencesKey("incentive_lock_enabled")
-        val EYE_CARE_ENABLED = booleanPreferencesKey("eye_care_enabled")
-        val EYE_CARE_WORK_MINUTES = intPreferencesKey("eye_care_work_minutes")
-        val EYE_CARE_REST_SECONDS = intPreferencesKey("eye_care_rest_seconds")
-        val USAGE_GLIMPSE_ENABLED = booleanPreferencesKey("usage_glimpse_enabled")
         val WEBSITE_AUTO_TRACKING = booleanPreferencesKey("website_auto_tracking")
         val WEBSITE_BLOCKER_BLOCK_ADULT = booleanPreferencesKey("website_blocker_block_adult")
         val WEBSITE_BLOCKER_KEYWORDS = stringPreferencesKey("website_blocker_keywords")
         val LAST_BANKING_APPS_COUNT = intPreferencesKey("last_banking_apps_count")
         val ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED = booleanPreferencesKey("accessibility_active_notification_enabled")
 
-        val OVERLAY_PALETTE_ID = stringPreferencesKey("overlay_palette_id")
-        val OVERLAY_SHEET_OPACITY = floatPreferencesKey("overlay_sheet_opacity")
-        val OVERLAY_FULL_SCREEN = booleanPreferencesKey("overlay_full_screen")
-        val OVERLAY_CUSTOM_HUE = floatPreferencesKey("overlay_custom_hue")
 
-        val PERFORMANCE_LEVEL = stringPreferencesKey("performance_level")
-        val PERF_A11Y_ACTIVE_DELAY = longPreferencesKey("perf_a11y_active_delay")
-        val PERF_A11Y_INACTIVE_DELAY = longPreferencesKey("perf_a11y_inactive_delay")
-        val PERF_SCREEN_OFF_DELAY = longPreferencesKey("perf_screen_off_delay")
-        val PERF_POWER_SAVE_DELAY = longPreferencesKey("perf_power_save_delay")
-        val PERF_USAGE_STATS_CACHE = longPreferencesKey("perf_usage_stats_cache")
-        val PERF_SHIELD_DB_WRITE = longPreferencesKey("perf_shield_db_write")
-        val PERF_SHIELD_DB_WRITE_NEAR = longPreferencesKey("perf_shield_db_write_near")
-        val PERF_LAUNCHER_CACHE = longPreferencesKey("perf_launcher_cache")
-        val PERF_GOAL_REMINDER_TICK = longPreferencesKey("perf_goal_reminder_tick")
-        val PERF_DAY_CHANGE_TICK = longPreferencesKey("perf_day_change_tick")
-        val PERF_MON_POWER_SAVE = longPreferencesKey("perf_mon_power_save")
-        val PERF_MON_OVERLAY_SHOWING = longPreferencesKey("perf_mon_overlay_showing")
-        val PERF_MON_GOAL_NEAR = longPreferencesKey("perf_mon_goal_near")
-        val PERF_MON_GOAL_MID = longPreferencesKey("perf_mon_goal_mid")
-        val PERF_MON_GOAL_FAR = longPreferencesKey("perf_mon_goal_far")
-        val PERF_MON_SHIELD_NEAR = longPreferencesKey("perf_mon_shield_near")
-        val PERF_MON_SHIELD_MID = longPreferencesKey("perf_mon_shield_mid")
-        val PERF_MON_SHIELD_FAR = longPreferencesKey("perf_mon_shield_far")
-        val PERF_MON_SHIELD_VERY_FAR = longPreferencesKey("perf_mon_shield_very_far")
-        val PERF_MON_DEFAULT = longPreferencesKey("perf_mon_default")
 
         val DAY_START_HOUR = intPreferencesKey("day_start_hour")
         val DAY_START_MINUTE = intPreferencesKey("day_start_minute")
 
-        val GS_FLEX_PRESET = stringPreferencesKey("gs_flex_preset")
         val GS_D_WGHT = floatPreferencesKey("gs_d_wght")
         val GS_D_WDTH = floatPreferencesKey("gs_d_wdth")
         val GS_D_OPSZ = floatPreferencesKey("gs_d_opsz")
@@ -418,9 +224,6 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val GS_B_SLNT = floatPreferencesKey("gs_b_slnt")
         val GS_B_ROND = floatPreferencesKey("gs_b_rond")
 
-        val DISABLE_TRACKING_AT_UNUSED_HOURS = booleanPreferencesKey("disable_tracking_at_unused_hours")
-        val DISABLE_TRACKING_START_HOUR = intPreferencesKey("disable_tracking_start_hour")
-        val DISABLE_TRACKING_END_HOUR = intPreferencesKey("disable_tracking_end_hour")
         val EXCLUDED_FROM_TRACKING_PACKAGES = stringPreferencesKey("excluded_from_tracking_packages")
         val PRIVATE_PACKAGES = stringPreferencesKey("private_packages")
         val APP_CATEGORIES = stringPreferencesKey("app_categories")
@@ -478,11 +281,6 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val LAST_CHARGE_TIMESTAMP = longPreferencesKey("last_charge_timestamp")
         val MANUAL_RESET_TIMESTAMPS = stringPreferencesKey("manual_reset_timestamps")
         val STREAK_RECOVERY_PERFORMED = booleanPreferencesKey("streak_recovery_performed")
-        val INCENTIVE_LOCK_DISABLE_REQUEST_TIMESTAMP = longPreferencesKey("incentive_lock_disable_request_timestamp")
-        val INCENTIVE_LOCK_GOALS_MET_TODAY = booleanPreferencesKey("incentive_lock_goals_met_today")
-        val INCENTIVE_LOCK_GOALS_MET_DATE = stringPreferencesKey("incentive_lock_goals_met_date")
-        val INCENTIVE_BONUS_USES_USED = intPreferencesKey("incentive_bonus_uses_used")
-        val INCENTIVE_BONUS_USES_DATE = stringPreferencesKey("incentive_bonus_uses_date")
         val LAST_WEEKLY_RESET_DATE = longPreferencesKey("last_weekly_reset_date")
         val DISMISSED_UNINSTALLED_APPS = stringPreferencesKey("dismissed_uninstalled_apps")
         val POMODORO_SESSION_END_TIMESTAMP = longPreferencesKey("pomodoro_session_end_timestamp")
@@ -544,7 +342,6 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
             heroBallsIdleAnimationEnabled = settings[PreferencesKeys.HERO_BALLS_IDLE_ANIMATION_ENABLED] ?: true,
             heroAmbientGlowScale = settings[PreferencesKeys.HERO_AMBIENT_GLOW_SCALE] ?: 1.4f,
             usageStatsShowCategories = settings[PreferencesKeys.USAGE_STATS_SHOW_CATEGORIES] ?: false,
-            totalUsagePillEnabled = settings[PreferencesKeys.TOTAL_USAGE_PILL_ENABLED] ?: false,
             foregroundNotificationStatusMode = settings[PreferencesKeys.FOREGROUND_NOTIFICATION_STATUS_MODE]
                 ?.let { runCatching { ForegroundNotificationStatusMode.valueOf(it) }.getOrNull() }
                 ?: ForegroundNotificationStatusMode.DEFAULT,
@@ -567,29 +364,18 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
             bedtimeCurrentStreak = runtime[RuntimeKeys.BEDTIME_CURRENT_STREAK] ?: 0,
             bedtimeBestStreak = runtime[RuntimeKeys.BEDTIME_BEST_STREAK] ?: 0,
             bedtimeCountFrom = runtime[RuntimeKeys.BEDTIME_COUNT_FROM] ?: "",
-            userName = settings[PreferencesKeys.USER_NAME] ?: "User",
-            userBio = settings[PreferencesKeys.USER_BIO] ?: "",
-            userAvatarUri = settings[PreferencesKeys.USER_AVATAR_URI] ?: "",
-            userBannerUri = settings[PreferencesKeys.USER_BANNER_URI] ?: "",
 userTitle = settings[PreferencesKeys.USER_TITLE] ?: "",
-userAvatarBorder = settings[PreferencesKeys.USER_AVATAR_BORDER] ?: "",
-userProfileShape = settings[PreferencesKeys.USER_PROFILE_SHAPE] ?: "",
-userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
-            profileBannerOnHome = settings[PreferencesKeys.PROFILE_BANNER_ON_HOME] ?: false,
             userSharedProfile = settings[PreferencesKeys.USER_SHARED_PROFILE] ?: false,
             lifetimeSnapshot = settings[PreferencesKeys.LIFETIME_SNAPSHOT] ?: "",
             lifetimeLastSyncDate = settings[PreferencesKeys.LIFETIME_LAST_SYNC_DATE] ?: "",
             earlyKickEnabled = settings[PreferencesKeys.EARLY_KICK_ENABLED] ?: false,
             interceptAudioFocusEnabled = settings[PreferencesKeys.INTERCEPT_AUDIO_FOCUS_ENABLED] ?: true,
-            showDatabaseIndicator = settings[PreferencesKeys.SHOW_DATABASE_INDICATOR] ?: false,
-            developerModeEnabled = settings[PreferencesKeys.DEVELOPER_MODE_ENABLED] ?: false,
             lastSyncTimestamp = runtime[RuntimeKeys.LAST_SYNC_TIMESTAMP] ?: 0L,
             preferSystemUsageHistory = settings[PreferencesKeys.PREFER_SYSTEM_USAGE_HISTORY] ?: true,
             onboardingStatsCompleted = settings[PreferencesKeys.ONBOARDING_STATS_COMPLETED] ?: false,
             onboardingUpdateCompleted = settings[PreferencesKeys.ONBOARDING_UPDATE_COMPLETED] ?: false,
             whitelistInitialized = runtime[RuntimeKeys.WHITELIST_INITIALIZED] ?: false,
             hudHideFeatureLearned = settings[PreferencesKeys.HUD_HIDE_FEATURE_LEARNED] ?: false,
-            smartRepairOnRefresh = settings[PreferencesKeys.SMART_REPAIR_ON_REFRESH] ?: false,
             allowRepairNonUnavailable = settings[PreferencesKeys.ALLOW_REPAIR_NON_UNAVAILABLE] ?: false,
             mindfulGatewayEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_ENABLED] ?: false,
             mindfulGatewayMaxUses = settings[PreferencesKeys.MINDFUL_GATEWAY_MAX_USES] ?: MindfulGatewayDefaults.MAX_USES_PER_PERIOD,
@@ -619,22 +405,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                 ?.filterKeys { it in ReelsShieldDefaults.SUPPORTED_PACKAGES }
                 ?.filterValues { it > 0 }
                 ?: emptyMap(),
-            redirectShieldEnabled = settings[PreferencesKeys.REDIRECT_SHIELD_ENABLED] ?: false,
-            redirectShieldApps = settings[PreferencesKeys.REDIRECT_SHIELD_APPS]
-                ?.split(",")
-                ?.filter { it.isNotEmpty() }
-                ?.toSet()
-                ?: emptySet(),
-            redirectShieldWhitelistedApps = settings[PreferencesKeys.REDIRECT_SHIELD_WHITELIST]
-                ?.split(",")
-                ?.filter { it.isNotEmpty() }
-                ?.toSet()
-                ?: emptySet(),
-            redirectShieldTriggerApps = settings[PreferencesKeys.REDIRECT_SHIELD_TRIGGERS]
-                ?.split(",")
-                ?.filter { it.isNotEmpty() }
-                ?.toSet()
-                ?: emptySet(),
             homeQuickActions = settings[PreferencesKeys.HOME_QUICK_ACTIONS]
                 ?.split(",")
                 ?.filter { it in HomeQuickActionsDefaults.ALL_IDS }
@@ -644,23 +414,10 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                 ?: HomeQuickActionsDefaults.DEFAULT_ORDER,
             refreshOnOpenUsageStats = settings[PreferencesKeys.REFRESH_ON_OPEN_USAGE_STATS] ?: false,
             checkUpdateOnStart = settings[PreferencesKeys.CHECK_UPDATE_ON_START] ?: false,
-            batteryStatsResetEnabled = settings[PreferencesKeys.BATTERY_STATS_RESET_ENABLED] ?: false,
             bankingWarningDismissed = settings[PreferencesKeys.BANKING_WARNING_DISMISSED] ?: false,
             interceptWarningDismissed = settings[PreferencesKeys.INTERCEPT_WARNING_DISMISSED] ?: false,
-            showCurrentEvent = settings[PreferencesKeys.SHOW_CURRENT_EVENT] ?: false,
-            dailyRecapEnabled = settings[PreferencesKeys.DAILY_RECAP_ENABLED] ?: true,
-            weeklyInsightEnabled = settings[PreferencesKeys.WEEKLY_INSIGHT_ENABLED] ?: true,
-            trendMilestoneEnabled = settings[PreferencesKeys.TREND_MILESTONE_ENABLED] ?: true,
-            recapNotificationEnabled = settings[PreferencesKeys.RECAP_NOTIFICATION_ENABLED] ?: true,
-            recapLastOpened = settings[PreferencesKeys.RECAP_LAST_OPENED] ?: "",
-            recapDebugForce = settings[PreferencesKeys.RECAP_DEBUG_FORCE] ?: false,
-            incentiveLockEnabled = settings[PreferencesKeys.INCENTIVE_LOCK_ENABLED] ?: false,
-            eyeCareEnabled = settings[PreferencesKeys.EYE_CARE_ENABLED] ?: false,
-            eyeCareWorkMinutes = settings[PreferencesKeys.EYE_CARE_WORK_MINUTES] ?: 20,
-            eyeCareRestSeconds = settings[PreferencesKeys.EYE_CARE_REST_SECONDS] ?: 20,
             dayStartHour = settings[PreferencesKeys.DAY_START_HOUR] ?: 0,
             dayStartMinute = settings[PreferencesKeys.DAY_START_MINUTE] ?: 0,
-            usageGlimpseEnabled = settings[PreferencesKeys.USAGE_GLIMPSE_ENABLED] ?: false,
             websiteAutoTrackingEnabled = settings[PreferencesKeys.WEBSITE_AUTO_TRACKING] ?: false,
             websiteBlockerBlockAdult = settings[PreferencesKeys.WEBSITE_BLOCKER_BLOCK_ADULT] ?: true,
             websiteBlockerKeywords = settings[PreferencesKeys.WEBSITE_BLOCKER_KEYWORDS]
@@ -668,77 +425,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                 ?: emptyList(),
             lastBankingAppsCount = settings[PreferencesKeys.LAST_BANKING_APPS_COUNT] ?: -1,
             accessibilityActiveNotificationEnabled = settings[PreferencesKeys.ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED] ?: true,
-            incentiveLockDisableRequestTimestamp = runtime[RuntimeKeys.INCENTIVE_LOCK_DISABLE_REQUEST_TIMESTAMP] ?: 0L,
-            incentiveLockGoalsMetToday = if (runtime[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_TODAY] != true) false
-                else runtime[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_DATE] == appToday,
-            incentiveBonusUsesUsed = {
-                val date = runtime[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] ?: ""
-                if (date != appToday) 0 else (runtime[RuntimeKeys.INCENTIVE_BONUS_USES_USED] ?: 0)
-            }(),
-            performanceLevel = enumOr(settings[PreferencesKeys.PERFORMANCE_LEVEL], PerformanceLevel.BALANCED),
-            performanceConfig = PerformanceConfig(
-                a11yActiveDelay = settings[PreferencesKeys.PERF_A11Y_ACTIVE_DELAY] ?: PerformanceConfig().a11yActiveDelay,
-                a11yInactiveDelay = settings[PreferencesKeys.PERF_A11Y_INACTIVE_DELAY] ?: PerformanceConfig().a11yInactiveDelay,
-                screenOffDelay = settings[PreferencesKeys.PERF_SCREEN_OFF_DELAY] ?: PerformanceConfig().screenOffDelay,
-                powerSaveDelay = settings[PreferencesKeys.PERF_POWER_SAVE_DELAY] ?: PerformanceConfig().powerSaveDelay,
-                usageStatsCacheMs = settings[PreferencesKeys.PERF_USAGE_STATS_CACHE] ?: PerformanceConfig().usageStatsCacheMs,
-                shieldDbWriteMs = settings[PreferencesKeys.PERF_SHIELD_DB_WRITE] ?: PerformanceConfig().shieldDbWriteMs,
-                shieldDbWriteNearMs = settings[PreferencesKeys.PERF_SHIELD_DB_WRITE_NEAR] ?: PerformanceConfig().shieldDbWriteNearMs,
-                launcherCacheMs = settings[PreferencesKeys.PERF_LAUNCHER_CACHE] ?: PerformanceConfig().launcherCacheMs,
-                goalReminderTick = settings[PreferencesKeys.PERF_GOAL_REMINDER_TICK] ?: PerformanceConfig().goalReminderTick,
-                dayChangeTick = settings[PreferencesKeys.PERF_DAY_CHANGE_TICK] ?: PerformanceConfig().dayChangeTick,
-                monPowerSave = settings[PreferencesKeys.PERF_MON_POWER_SAVE] ?: PerformanceConfig().monPowerSave,
-                monOverlayShowing = settings[PreferencesKeys.PERF_MON_OVERLAY_SHOWING] ?: PerformanceConfig().monOverlayShowing,
-                monGoalNear = settings[PreferencesKeys.PERF_MON_GOAL_NEAR] ?: PerformanceConfig().monGoalNear,
-                monGoalMid = settings[PreferencesKeys.PERF_MON_GOAL_MID] ?: PerformanceConfig().monGoalMid,
-                monGoalFar = settings[PreferencesKeys.PERF_MON_GOAL_FAR] ?: PerformanceConfig().monGoalFar,
-                monShieldNear = settings[PreferencesKeys.PERF_MON_SHIELD_NEAR] ?: PerformanceConfig().monShieldNear,
-                monShieldMid = settings[PreferencesKeys.PERF_MON_SHIELD_MID] ?: PerformanceConfig().monShieldMid,
-                monShieldFar = settings[PreferencesKeys.PERF_MON_SHIELD_FAR] ?: PerformanceConfig().monShieldFar,
-                monShieldVeryFar = settings[PreferencesKeys.PERF_MON_SHIELD_VERY_FAR] ?: PerformanceConfig().monShieldVeryFar,
-                monDefault = settings[PreferencesKeys.PERF_MON_DEFAULT] ?: PerformanceConfig().monDefault,
-            ),
-            lastChargeTimestamp = runtime[RuntimeKeys.LAST_CHARGE_TIMESTAMP] ?: 0L,
-            manualResetTimestamps = runtime[RuntimeKeys.MANUAL_RESET_TIMESTAMPS]?.split(",")
-                ?.filter { it.contains(":") }
-                ?.associate { 
-                    val parts = it.split(":")
-                    parts[0] to (parts[1].toLongOrNull() ?: 0L)
-                } ?: emptyMap(),
-            gsFlexSettings = GSFlexSettings(
-                preset = enumOr(settings[PreferencesKeys.GS_FLEX_PRESET], GSFlexPreset.ZENITH),
-                display = FontAxes(
-                    weight = settings[PreferencesKeys.GS_D_WGHT] ?: 400f,
-                    width = settings[PreferencesKeys.GS_D_WDTH] ?: 100f,
-                    opsz = settings[PreferencesKeys.GS_D_OPSZ] ?: 72f,
-                    grade = settings[PreferencesKeys.GS_D_GRAD] ?: 0f,
-                    slant = settings[PreferencesKeys.GS_D_SLNT] ?: 0f,
-                    roundness = settings[PreferencesKeys.GS_D_ROND] ?: 0f
-                ),
-                headline = FontAxes(
-                    weight = settings[PreferencesKeys.GS_H_WGHT] ?: 400f,
-                    width = settings[PreferencesKeys.GS_H_WDTH] ?: 100f,
-                    opsz = settings[PreferencesKeys.GS_H_OPSZ] ?: 32f,
-                    grade = settings[PreferencesKeys.GS_H_GRAD] ?: 0f,
-                    slant = settings[PreferencesKeys.GS_H_SLNT] ?: 0f,
-                    roundness = settings[PreferencesKeys.GS_H_ROND] ?: 0f
-                ),
-                body = FontAxes(
-                    weight = settings[PreferencesKeys.GS_B_WGHT] ?: 400f,
-                    width = settings[PreferencesKeys.GS_B_WDTH] ?: 100f,
-                    opsz = settings[PreferencesKeys.GS_B_OPSZ] ?: 16f,
-                    grade = settings[PreferencesKeys.GS_B_GRAD] ?: 0f,
-                    slant = settings[PreferencesKeys.GS_B_SLNT] ?: 0f,
-                    roundness = settings[PreferencesKeys.GS_B_ROND] ?: 0f
-                ),
-            ),
-            overlayPaletteId = settings[PreferencesKeys.OVERLAY_PALETTE_ID] ?: "dynamic",
-            overlaySheetOpacity = settings[PreferencesKeys.OVERLAY_SHEET_OPACITY] ?: 1f,
-            overlayFullScreen = settings[PreferencesKeys.OVERLAY_FULL_SCREEN] ?: false,
-            overlayCustomHue = settings[PreferencesKeys.OVERLAY_CUSTOM_HUE] ?: 270f,
-            disableTrackingAtUnusedHours = settings[PreferencesKeys.DISABLE_TRACKING_AT_UNUSED_HOURS] ?: false,
-            disableTrackingStartHour = settings[PreferencesKeys.DISABLE_TRACKING_START_HOUR] ?: 2,
-            disableTrackingEndHour = settings[PreferencesKeys.DISABLE_TRACKING_END_HOUR] ?: 4,
             streakRecoveryPerformed = runtime[RuntimeKeys.STREAK_RECOVERY_PERFORMED] ?: false,
             lockdownEnabled = settings[PreferencesKeys.LOCKDOWN_ENABLED] ?: false,
             lockdownStartTime = settings[PreferencesKeys.LOCKDOWN_START_TIME] ?: "22:00",
@@ -785,7 +471,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         val heroGradientBallsEnabled: Boolean = false,
         val heroBallsIdleAnimationEnabled: Boolean = true,
         val heroAmbientGlowScale: Float = 1.4f,
-        val gsFlexSettings: GSFlexSettings = GSFlexSettings()
     )
 
     val appearanceFlow: Flow<AppearancePrefs> = userPreferencesFlow.map {
@@ -797,19 +482,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             heroGradientBallsEnabled = it.heroGradientBallsEnabled,
             heroBallsIdleAnimationEnabled = it.heroBallsIdleAnimationEnabled,
             heroAmbientGlowScale = it.heroAmbientGlowScale,
-            gsFlexSettings = it.gsFlexSettings
-        )
-    }.distinctUntilChanged()
-
-    data class BannerPrefs(
-        val userBannerUri: String = "",
-        val profileBannerOnHome: Boolean = false
-    )
-
-    val bannerPrefsFlow: Flow<BannerPrefs> = userPreferencesFlow.map {
-        BannerPrefs(
-            userBannerUri = it.userBannerUri,
-            profileBannerOnHome = it.profileBannerOnHome
         )
     }.distinctUntilChanged()
 
@@ -818,27 +490,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
     private val moshi = Moshi.Builder()
         .add(KotlinJsonAdapterFactory())
         .build()
-
-    private val stringListAdapter: com.squareup.moshi.JsonAdapter<List<String>> by lazy {
-        moshi.adapter(com.squareup.moshi.Types.newParameterizedType(List::class.java, String::class.java))
-    }
-
-    fun parseStringList(json: String?): List<String> {
-        if (json.isNullOrBlank()) return emptyList()
-        return try {
-            stringListAdapter.fromJson(json) ?: emptyList()
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
-
-    fun serializeStringList(values: List<String>): String {
-        return try {
-            stringListAdapter.toJson(values)
-        } catch (_: Exception) {
-            "[]"
-        }
-    }
 
     suspend fun refreshGlobalStreak(shieldRepository: ShieldRepository): Pair<Int, Int> =
         streakCalculator.refreshGlobalStreak(shieldRepository)
@@ -855,30 +506,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
     suspend fun runManualStreakRecovery(shieldRepository: ShieldRepository) =
         streakCalculator.runManualStreakRecovery(shieldRepository)
 
-    suspend fun setUserName(name: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_NAME] = name }
-    }
-
-    suspend fun setUserBio(bio: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_BIO] = bio }
-    }
-
-    suspend fun setUserAvatarUri(uri: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_AVATAR_URI] = uri }
-    }
-
-    suspend fun setUserBannerUri(uri: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_BANNER_URI] = uri }
-    }
-
-    suspend fun setProfileBannerOnHome(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PROFILE_BANNER_ON_HOME] = enabled }
-    }
-
-    suspend fun setUserSharedProfile(shared: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_SHARED_PROFILE] = shared }
-    }
-
     suspend fun removePackageFromLifetimeSnapshot(packageName: String) {
         context.dataStore.edit { preferences ->
             val raw = preferences[PreferencesKeys.LIFETIME_SNAPSHOT] ?: return@edit
@@ -888,13 +515,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                 tab > 0 && line.substring(0, tab) == packageName
             }
             preferences[PreferencesKeys.LIFETIME_SNAPSHOT] = kept.joinToString("\n")
-        }
-    }
-
-    suspend fun setLifetimeSnapshot(snapshot: String, lastSyncDate: String) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.LIFETIME_SNAPSHOT] = snapshot
-            preferences[PreferencesKeys.LIFETIME_LAST_SYNC_DATE] = lastSyncDate
         }
     }
 
@@ -1069,31 +689,11 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.STORE_INTERCEPTED_NOTIFICATION_CONTENT] = enabled }
     }
 
-    suspend fun setIncentiveLockEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.INCENTIVE_LOCK_ENABLED] = enabled }
-    }
-
-    suspend fun setEyeCareEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.EYE_CARE_ENABLED] = enabled }
-    }
-
-    suspend fun setEyeCareWorkMinutes(minutes: Int) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.EYE_CARE_WORK_MINUTES] = minutes }
-    }
-
-    suspend fun setEyeCareRestSeconds(seconds: Int) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.EYE_CARE_REST_SECONDS] = seconds }
-    }
-
     suspend fun setDayStartTime(hour: Int, minute: Int) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.DAY_START_HOUR] = hour
             preferences[PreferencesKeys.DAY_START_MINUTE] = minute
         }
-    }
-
-    suspend fun setUsageGlimpseEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USAGE_GLIMPSE_ENABLED] = enabled }
     }
 
     suspend fun setWebsiteAutoTrackingEnabled(enabled: Boolean) {
@@ -1114,42 +714,11 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         }
     }
 
-    suspend fun setIncentiveLockDisableRequestTimestamp(timestamp: Long) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.INCENTIVE_LOCK_DISABLE_REQUEST_TIMESTAMP] = timestamp }
-    }
-
-    suspend fun setIncentiveLockGoalsMetToday(met: Boolean) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_TODAY] = met }
-    }
-
-    suspend fun setIncentiveLockGoalsMetDate(date: String) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_DATE] = date }
-    }
-
     /** Today's date by the user's own day start, the same key daily_usage rows use. */
     private fun appDay(settings: Preferences): String = DateTimeUtils.getDayStartDateString(
         dayStartHour = settings[PreferencesKeys.DAY_START_HOUR] ?: 0,
         dayStartMinute = settings[PreferencesKeys.DAY_START_MINUTE] ?: 0
     )
-
-    suspend fun setIncentiveBonusUsesUsed(uses: Int) {
-        val today = appDay(context.dataStore.data.first())
-        context.runtimeDataStore.edit { preferences ->
-            preferences[RuntimeKeys.INCENTIVE_BONUS_USES_USED] = uses
-            preferences[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] = today
-        }
-    }
-
-    suspend fun resetIncentiveBonusUsesIfNeeded() {
-        val today = appDay(context.dataStore.data.first())
-        context.runtimeDataStore.edit { preferences ->
-            val savedDate = preferences[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] ?: ""
-            if (savedDate != today) {
-                preferences[RuntimeKeys.INCENTIVE_BONUS_USES_USED] = 0
-                preferences[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] = today
-            }
-        }
-    }
 
     suspend fun setDismissedUninstalledApp(packageName: String, date: String) {
         context.runtimeDataStore.edit { preferences ->
@@ -1402,36 +971,8 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.USAGE_STATS_SHOW_CATEGORIES] = enabled }
     }
 
-    suspend fun setOverlayPaletteId(paletteId: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.OVERLAY_PALETTE_ID] = paletteId }
-    }
-
-    suspend fun setOverlaySheetOpacity(opacity: Float) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.OVERLAY_SHEET_OPACITY] = opacity }
-    }
-
-    suspend fun setOverlayFullScreen(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.OVERLAY_FULL_SCREEN] = enabled }
-    }
-
-    suspend fun setOverlayCustomHue(hue: Float) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.OVERLAY_CUSTOM_HUE] = hue }
-    }
-
-    suspend fun setTotalUsagePillEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.TOTAL_USAGE_PILL_ENABLED] = enabled }
-    }
-
-    private var lastSavedDailyUsage: Pair<Long, String>? = null
-
     suspend fun setForegroundNotificationStatusMode(mode: ForegroundNotificationStatusMode) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.FOREGROUND_NOTIFICATION_STATUS_MODE] = mode.name }
-    }
-
-    suspend fun setLastKnownDailyUsage(usage: Long, date: String) {
-        if (lastSavedDailyUsage == Pair(usage, date)) return
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.LAST_KNOWN_DAILY_USAGE] = usage; preferences[RuntimeKeys.LAST_KNOWN_DAILY_USAGE_DATE] = date }
-        lastSavedDailyUsage = Pair(usage, date)
     }
 
     suspend fun setBedtimeEnabled(enabled: Boolean) {
@@ -1552,29 +1093,12 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         }
     }
 
-    suspend fun resetBedtimeStreak() {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(System.currentTimeMillis())
-        context.runtimeDataStore.edit { preferences ->
-            preferences[RuntimeKeys.BEDTIME_CURRENT_STREAK] = 0
-            preferences[RuntimeKeys.BEDTIME_BEST_STREAK] = 0
-            preferences[RuntimeKeys.BEDTIME_COUNT_FROM] = today
-        }
-    }
-
     suspend fun setEarlyKickEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.EARLY_KICK_ENABLED] = enabled }
     }
 
     suspend fun setInterceptAudioFocusEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.INTERCEPT_AUDIO_FOCUS_ENABLED] = enabled }
-    }
-
-    suspend fun setShowDatabaseIndicator(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.SHOW_DATABASE_INDICATOR] = enabled }
-    }
-
-    suspend fun setDeveloperModeEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.DEVELOPER_MODE_ENABLED] = enabled }
     }
 
     private var lastSavedSyncTimestamp = 0L
@@ -1609,10 +1133,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
 
     suspend fun setHudHideFeatureLearned(learned: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.HUD_HIDE_FEATURE_LEARNED] = learned }
-    }
-
-    suspend fun setSmartRepairOnRefresh(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.SMART_REPAIR_ON_REFRESH] = enabled }
     }
 
     suspend fun setAllowRepairNonUnavailable(enabled: Boolean) {
@@ -1697,35 +1217,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             }
         }
     }
-    suspend fun setRedirectShieldEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.REDIRECT_SHIELD_ENABLED] = enabled }
-    }
-
-    suspend fun setRedirectShieldApps(packages: Set<String>) {
-        setRedirectShieldSet(PreferencesKeys.REDIRECT_SHIELD_APPS, packages)
-    }
-
-    suspend fun setRedirectShieldWhitelistedApps(packages: Set<String>) {
-        setRedirectShieldSet(PreferencesKeys.REDIRECT_SHIELD_WHITELIST, packages)
-    }
-
-    suspend fun setRedirectShieldTriggerApps(packages: Set<String>) {
-        setRedirectShieldSet(PreferencesKeys.REDIRECT_SHIELD_TRIGGERS, packages)
-    }
-
-    private suspend fun setRedirectShieldSet(
-        key: androidx.datastore.preferences.core.Preferences.Key<String>,
-        packages: Set<String>
-    ) {
-        val sanitized = packages.filter { it.isNotBlank() }.toSet()
-        context.dataStore.edit { preferences ->
-            if (sanitized.isEmpty()) {
-                preferences.remove(key)
-            } else {
-                preferences[key] = sanitized.joinToString(",")
-            }
-        }
-    }
 
     suspend fun setHomeQuickActions(actions: List<String>) {
         val sanitized = actions.filter { it in HomeQuickActionsDefaults.ALL_IDS }
@@ -1762,10 +1253,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.CHECK_UPDATE_ON_START] = enabled }
     }
 
-    suspend fun setBatteryStatsResetEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.BATTERY_STATS_RESET_ENABLED] = enabled }
-    }
-
     suspend fun setBankingWarningDismissed(dismissed: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.BANKING_WARNING_DISMISSED] = dismissed }
     }
@@ -1780,120 +1267,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
 
     suspend fun setAccessibilityActiveNotificationEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED] = enabled }
-    }
-
-    suspend fun setShowCurrentEvent(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.SHOW_CURRENT_EVENT] = enabled }
-    }
-
-    suspend fun setDailyRecapEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.DAILY_RECAP_ENABLED] = enabled }
-    }
-
-    suspend fun setWeeklyInsightEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.WEEKLY_INSIGHT_ENABLED] = enabled }
-    }
-
-    suspend fun setTrendMilestoneEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.TREND_MILESTONE_ENABLED] = enabled }
-    }
-
-    suspend fun setRecapNotificationEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.RECAP_NOTIFICATION_ENABLED] = enabled }
-    }
-
-    suspend fun setRecapLastOpened(periodKey: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.RECAP_LAST_OPENED] = periodKey }
-    }
-
-    suspend fun setRecapDebugForce(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.RECAP_DEBUG_FORCE] = enabled }
-    }
-
-    suspend fun setPerformanceLevel(level: PerformanceLevel) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.PERFORMANCE_LEVEL] = level.name
-        }
-    }
-
-    suspend fun applyPerformanceSettings(config: PerformanceConfig) {
-        context.dataStore.edit { prefs ->
-            prefs[PreferencesKeys.PERF_A11Y_ACTIVE_DELAY] = config.a11yActiveDelay
-            prefs[PreferencesKeys.PERF_A11Y_INACTIVE_DELAY] = config.a11yInactiveDelay
-            prefs[PreferencesKeys.PERF_SCREEN_OFF_DELAY] = config.screenOffDelay
-            prefs[PreferencesKeys.PERF_POWER_SAVE_DELAY] = config.powerSaveDelay
-            prefs[PreferencesKeys.PERF_USAGE_STATS_CACHE] = config.usageStatsCacheMs
-            prefs[PreferencesKeys.PERF_SHIELD_DB_WRITE] = config.shieldDbWriteMs
-            prefs[PreferencesKeys.PERF_SHIELD_DB_WRITE_NEAR] = config.shieldDbWriteNearMs
-            prefs[PreferencesKeys.PERF_LAUNCHER_CACHE] = config.launcherCacheMs
-            prefs[PreferencesKeys.PERF_MON_POWER_SAVE] = config.monPowerSave
-            prefs[PreferencesKeys.PERF_MON_OVERLAY_SHOWING] = config.monOverlayShowing
-            prefs[PreferencesKeys.PERF_MON_GOAL_NEAR] = config.monGoalNear
-            prefs[PreferencesKeys.PERF_MON_GOAL_MID] = config.monGoalMid
-            prefs[PreferencesKeys.PERF_MON_GOAL_FAR] = config.monGoalFar
-            prefs[PreferencesKeys.PERF_MON_SHIELD_NEAR] = config.monShieldNear
-            prefs[PreferencesKeys.PERF_MON_SHIELD_MID] = config.monShieldMid
-            prefs[PreferencesKeys.PERF_MON_SHIELD_FAR] = config.monShieldFar
-            prefs[PreferencesKeys.PERF_MON_SHIELD_VERY_FAR] = config.monShieldVeryFar
-            prefs[PreferencesKeys.PERF_MON_DEFAULT] = config.monDefault
-        }
-    }
-
-    suspend fun resetPerfMonDelays() {
-        context.dataStore.edit { preferences ->
-            preferences.remove(PreferencesKeys.PERF_MON_POWER_SAVE)
-            preferences.remove(PreferencesKeys.PERF_MON_OVERLAY_SHOWING)
-            preferences.remove(PreferencesKeys.PERF_MON_GOAL_NEAR)
-            preferences.remove(PreferencesKeys.PERF_MON_GOAL_MID)
-            preferences.remove(PreferencesKeys.PERF_MON_GOAL_FAR)
-            preferences.remove(PreferencesKeys.PERF_MON_SHIELD_NEAR)
-            preferences.remove(PreferencesKeys.PERF_MON_SHIELD_MID)
-            preferences.remove(PreferencesKeys.PERF_MON_SHIELD_FAR)
-            preferences.remove(PreferencesKeys.PERF_MON_SHIELD_VERY_FAR)
-            preferences.remove(PreferencesKeys.PERF_MON_DEFAULT)
-        }
-    }
-
-    suspend fun updateLastChargeTimestamp(timestamp: Long) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.LAST_CHARGE_TIMESTAMP] = timestamp }
-    }
-
-    suspend fun resetAppStats(packageName: String) {
-        context.runtimeDataStore.edit { preferences ->
-            val currentMap = preferences[RuntimeKeys.MANUAL_RESET_TIMESTAMPS]?.split(",")
-                ?.filter { it.contains(":") }
-                ?.associate { 
-                    val parts = it.split(":")
-                    parts[0] to parts[1]
-                }                ?.toMutableMap() ?: hashMapOf()
-            
-            currentMap[packageName] = System.currentTimeMillis().toString()
-            preferences[RuntimeKeys.MANUAL_RESET_TIMESTAMPS] = currentMap.entries.joinToString(",") { "${it.key}:${it.value}" }
-        }
-    }
-
-    suspend fun setGSFlexSettings(settings: GSFlexSettings) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.GS_FLEX_PRESET] = settings.preset.name
-            preferences[PreferencesKeys.GS_D_WGHT] = settings.display.weight
-            preferences[PreferencesKeys.GS_D_WDTH] = settings.display.width
-            preferences[PreferencesKeys.GS_D_OPSZ] = settings.display.opsz
-            preferences[PreferencesKeys.GS_D_GRAD] = settings.display.grade
-            preferences[PreferencesKeys.GS_D_SLNT] = settings.display.slant
-            preferences[PreferencesKeys.GS_D_ROND] = settings.display.roundness
-            preferences[PreferencesKeys.GS_H_WGHT] = settings.headline.weight
-            preferences[PreferencesKeys.GS_H_WDTH] = settings.headline.width
-            preferences[PreferencesKeys.GS_H_OPSZ] = settings.headline.opsz
-            preferences[PreferencesKeys.GS_H_GRAD] = settings.headline.grade
-            preferences[PreferencesKeys.GS_H_SLNT] = settings.headline.slant
-            preferences[PreferencesKeys.GS_H_ROND] = settings.headline.roundness
-            preferences[PreferencesKeys.GS_B_WGHT] = settings.body.weight
-            preferences[PreferencesKeys.GS_B_WDTH] = settings.body.width
-            preferences[PreferencesKeys.GS_B_OPSZ] = settings.body.opsz
-            preferences[PreferencesKeys.GS_B_GRAD] = settings.body.grade
-            preferences[PreferencesKeys.GS_B_SLNT] = settings.body.slant
-            preferences[PreferencesKeys.GS_B_ROND] = settings.body.roundness
-        }
     }
 
     suspend fun setLockdownEnabled(enabled: Boolean) {
@@ -2032,26 +1405,8 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         return result
     }
 
-    suspend fun setDisableTrackingAtUnusedHours(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.DISABLE_TRACKING_AT_UNUSED_HOURS] = enabled }
-    }
-
-    suspend fun setDisableTrackingStartHour(hour: Int) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.DISABLE_TRACKING_START_HOUR] = hour }
-    }
-
-    suspend fun setDisableTrackingEndHour(hour: Int) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.DISABLE_TRACKING_END_HOUR] = hour }
-    }
-
 }
 const val MAX_REELS_SHIELD_DAILY_LIMIT = 200
-
-object RedirectShieldDefaults {
-    const val ARM_GRACE_PERIOD_MS = 15000L
-
-    const val REDIRECT_COOLDOWN_MS = 2000L
-}
 
 object ReelsShieldDefaults {
     const val DAILY_LIMIT = 30
@@ -2309,7 +1664,6 @@ data class UserPreferences(
     val heroBallsIdleAnimationEnabled: Boolean = true,
     val heroAmbientGlowScale: Float = 1.4f,
     val usageStatsShowCategories: Boolean = false,
-    val totalUsagePillEnabled: Boolean = false,
     val foregroundNotificationStatusMode: ForegroundNotificationStatusMode = ForegroundNotificationStatusMode.DEFAULT,
     val lastKnownDailyUsage: Long = 0L,
     val lastKnownDailyUsageDate: String = "",
@@ -2330,29 +1684,18 @@ data class UserPreferences(
     val gracePeriodDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
     val gracePeriodLastEditTimestamp: Long = 0L,
     val gracePeriodEditLockEnabled: Boolean = false,
-    val userName: String = "User",
-    val userBio: String = "",
-    val userAvatarUri: String = "",
-    val userBannerUri: String = "",
     val userTitle: String = "",
-    val userAvatarBorder: String = "",
-    val userProfileShape: String = "",
-    val userHeroShape: String = "",
-    val profileBannerOnHome: Boolean = false,
     val userSharedProfile: Boolean = false,
     val lifetimeSnapshot: String = "",
     val lifetimeLastSyncDate: String = "",
     val earlyKickEnabled: Boolean = false,
     val interceptAudioFocusEnabled: Boolean = true,
-    val showDatabaseIndicator: Boolean = false,
-    val developerModeEnabled: Boolean = false,
     val lastSyncTimestamp: Long = 0L,
     val preferSystemUsageHistory: Boolean = true,
     val onboardingStatsCompleted: Boolean = false,
     val onboardingUpdateCompleted: Boolean = false,
     val whitelistInitialized: Boolean = false,
     val hudHideFeatureLearned: Boolean = false,
-    val smartRepairOnRefresh: Boolean = false,
     val allowRepairNonUnavailable: Boolean = false,
     val mindfulGatewayEnabled: Boolean = false,
     val mindfulGatewayMaxUses: Int = MindfulGatewayDefaults.MAX_USES_PER_PERIOD,
@@ -2372,26 +1715,9 @@ data class UserPreferences(
     val reelsShieldHistory: Map<String, Int> = emptyMap(),
     val reelsShieldHistoryByApp: Map<String, Map<String, Int>> = emptyMap(),
     val reelsShieldAppLimits: Map<String, Int> = emptyMap(),
-    val redirectShieldEnabled: Boolean = false,
-    val redirectShieldApps: Set<String> = emptySet(),
-    val redirectShieldWhitelistedApps: Set<String> = emptySet(),
-    val redirectShieldTriggerApps: Set<String> = emptySet(),
     val homeQuickActions: List<String> = HomeQuickActionsDefaults.DEFAULT_ORDER,
     val refreshOnOpenUsageStats: Boolean = false,
     val checkUpdateOnStart: Boolean = false,
-    val batteryStatsResetEnabled: Boolean = false,
-    val showCurrentEvent: Boolean = false,
-    val dailyRecapEnabled: Boolean = true,
-    val weeklyInsightEnabled: Boolean = true,
-    val trendMilestoneEnabled: Boolean = true,
-    val recapNotificationEnabled: Boolean = true,
-    val recapLastOpened: String = "",
-    val recapDebugForce: Boolean = false,
-    val performanceLevel: PerformanceLevel = PerformanceLevel.BALANCED,
-    val performanceConfig: PerformanceConfig = PerformanceConfig(),
-    val lastChargeTimestamp: Long = 0L,
-    val manualResetTimestamps: Map<String, Long> = emptyMap(),
-    val gsFlexSettings: GSFlexSettings = GSFlexSettings(),
     val streakRecoveryPerformed: Boolean = false,
     val lockdownEnabled: Boolean = false,
     val lockdownStartTime: String = "22:00",
@@ -2424,64 +1750,19 @@ data class UserPreferences(
     /** When the running Pomodoro was paused, or 0. */
     val pomodoroPausedAt: Long = 0L,
     val pomodoroNextBreakAllowedTimestamp: Long = 0L,
-    val incentiveLockEnabled: Boolean = false,
-    val incentiveLockDisableRequestTimestamp: Long = 0L,
-    val incentiveLockGoalsMetToday: Boolean = false,
-    val incentiveBonusUsesUsed: Int = 0,
     val bankingWarningDismissed: Boolean = false,
     val interceptWarningDismissed: Boolean = false,
-    val eyeCareEnabled: Boolean = false,
-    val eyeCareWorkMinutes: Int = 20,
-    val eyeCareRestSeconds: Int = 20,
     val dayStartHour: Int = 0,
     val dayStartMinute: Int = 0,
-    val usageGlimpseEnabled: Boolean = false,
     val websiteAutoTrackingEnabled: Boolean = false,
     val websiteBlockerBlockAdult: Boolean = true,
     val websiteBlockerKeywords: List<String> = emptyList(),
     val lastBankingAppsCount: Int = -1,
     val accessibilityActiveNotificationEnabled: Boolean = true,
-    val overlayPaletteId: String = "dynamic",
-    val overlaySheetOpacity: Float = 1f,
-    val overlayFullScreen: Boolean = false,
-    val overlayCustomHue: Float = 270f,
-    val disableTrackingAtUnusedHours: Boolean = false,
-    val disableTrackingStartHour: Int = 2,
-    val disableTrackingEndHour: Int = 4,
 
 ) {
     fun isInLockdown(): Boolean = lockdownEnabled &&
         com.etrisad.zenith.util.TimeWindow.of(lockdownStartTime, lockdownEndTime, lockdownDays, 22 * 60, 7 * 60).isActiveNow()
 
-    fun buildPerformanceConfig(): PerformanceConfig {
-        if (performanceLevel.isPreset()) return performanceLevel.toConfig()
-        return performanceConfig
-    }
 }
 
-fun PerformanceConfig.detectPreset(): PerformanceLevel {
-    PerformanceLevel.entries.forEach { level ->
-        if (level.isPreset()) {
-            val preset = level.toConfig()
-            if (a11yActiveDelay == preset.a11yActiveDelay &&
-                a11yInactiveDelay == preset.a11yInactiveDelay &&
-                screenOffDelay == preset.screenOffDelay &&
-                powerSaveDelay == preset.powerSaveDelay &&
-                usageStatsCacheMs == preset.usageStatsCacheMs &&
-                shieldDbWriteMs == preset.shieldDbWriteMs &&
-                shieldDbWriteNearMs == preset.shieldDbWriteNearMs &&
-                launcherCacheMs == preset.launcherCacheMs &&
-                monPowerSave == preset.monPowerSave &&
-                monOverlayShowing == preset.monOverlayShowing &&
-                monGoalNear == preset.monGoalNear &&
-                monGoalMid == preset.monGoalMid &&
-                monGoalFar == preset.monGoalFar &&
-                monShieldNear == preset.monShieldNear &&
-                monShieldMid == preset.monShieldMid &&
-                monShieldFar == preset.monShieldFar &&
-                monShieldVeryFar == preset.monShieldVeryFar &&
-                monDefault == preset.monDefault) return level
-        }
-    }
-    return PerformanceLevel.CUSTOM
-}

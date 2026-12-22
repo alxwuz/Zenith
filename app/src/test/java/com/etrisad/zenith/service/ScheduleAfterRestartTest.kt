@@ -29,7 +29,7 @@ class ScheduleAfterRestartTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val db = ZenithDatabase.getDatabase(context)
         val prefs = UserPreferences(
-            bedtimeEnabled = false, eyeCareEnabled = false, usageGlimpseEnabled = false,
+            bedtimeEnabled = false,
             pomodoroEnabled = false, reelsShieldEnabled = false
         )
         assertFalse(AppUsageMonitorService.isNeeded(context, prefs))

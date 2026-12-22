@@ -14,29 +14,17 @@ object FeatureInfoRegistry {
         route == Screen.UsageStats.route -> usageStats
         route == Screen.Bedtime.route -> bedtime
         route == Screen.GracePeriod.route -> gracePeriod
-        route == Screen.EyeCare.route -> eyeCare
         route == Screen.ReelsShield.route -> reelsShield
-        route == Screen.RedirectShield.route -> redirectShield
         route == Screen.AppCategories.route -> appCategories
         route?.startsWith("app_detail") == true -> appDetail
         route == Screen.Lockdown.route -> lockdown
         route == Screen.TamperProtection.route -> tamperProtection
         route == Screen.Pomodoro.route -> pomodoro
-        route == Screen.Profile.route -> profile
-        route == Screen.Recap.route -> recap
-        route == Screen.OverlayAppearance.route -> overlayAppearance
-        route == Screen.GSFlexCustomizer.route -> gsFlexCustomizer
-        route == Screen.DatabaseDebug.route -> databaseDebug
-        route == Screen.DataRepairment.route -> dataRepairment
-        route == Screen.SystemUsageDebug.route -> systemUsageDebug
-        route == Screen.FontTest.route -> fontTest
         route?.startsWith("settings_category") == true -> when (category?.lowercase()) {
             "features" -> featuresCategory
             "appearance" -> appearanceCategory
-            "performance" -> performanceCategory
             "privacy" -> privacyCategory
             "data management" -> dataManagementCategory
-            "developer" -> developerCategory
             else -> null
         }
         else -> null
@@ -57,11 +45,6 @@ object FeatureInfoRegistry {
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.globalPreferencesAndThe)
     )
 
-    private val redirectShield get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.redirectShield),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.bounceYouBackTo)
-    )
-
     private val usageStats get() = FeatureInfo(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.usageStats),
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.deepDiveAnalyticsOf)
@@ -75,11 +58,6 @@ object FeatureInfoRegistry {
     private val gracePeriod get() = FeatureInfo(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.gracePeriod),
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aScheduledDailyWindow)
-    )
-
-    private val eyeCare get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.eyeCare),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appliesThe2020)
     )
 
     private val reelsShield get() = FeatureInfo(
@@ -107,26 +85,6 @@ object FeatureInfoRegistry {
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aFocusTimerThat)
     )
 
-    private val profile get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.profile),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourIdentityLifetimeTop)
-    )
-
-    private val recap get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.recap),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourMonthInFocus)
-    )
-
-    private val overlayAppearance get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.overlayAppearance),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.customizeHowBlockingAnd)
-    )
-
-    private val gsFlexCustomizer get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.gsFlexDesigner),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.liveTuneZenithS)
-    )
-
     private val featuresCategory get() = FeatureInfo(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.features),
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.toggleZenithSBehavioral)
@@ -137,11 +95,6 @@ object FeatureInfoRegistry {
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.makeZenithYoursTheme)
     )
 
-    private val performanceCategory get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.performance),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.balanceResponsivenessVsBattery)
-    )
-
     private val privacyCategory get() = FeatureInfo(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.privacyData),
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.decideWhatZenithMay)
@@ -150,31 +103,6 @@ object FeatureInfoRegistry {
     private val dataManagementCategory get() = FeatureInfo(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dataManagement),
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.backUpAndRestore)
-    )
-
-    private val developerCategory get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.developer),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.powerToolsDatabaseEditor)
-    )
-
-    private val databaseDebug get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.databaseRecords),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.rawViewOfEvery)
-    )
-
-    private val dataRepairment get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dataRepairment),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.detectsAndFixesMissing)
-    )
-
-    private val systemUsageDebug get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.systemUsageFetch),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.diagnosticGroundTruthPulled)
-    )
-
-    private val fontTest get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.m3ExpressiveEditor),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.variableFontPlaygroundFor)
     )
 
     private val appCategories get() = FeatureInfo(

@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,12 +54,10 @@ private fun rememberSmoothedHeaderValues(state: TopAppBarState): SmoothedHeaderV
 fun ZenithHeader(
     currentRoute: String?,
     scrollBehavior: TopAppBarScrollBehavior,
-    userName: String = AppStringsHolder.current.t(StringKey.Text.user),
     categoryName: String? = null,
     onBack: () -> Unit,
     navigationIcon: @Composable (() -> Unit)? = null,
     info: FeatureInfo? = null,
-    overMedia: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val isHome = currentRoute == Screen.Home.route
@@ -77,18 +74,8 @@ fun ZenithHeader(
             .fillMaxWidth()
             .graphicsLayer { alpha = smoothedAlpha.value }
             .background(
-                if (overMedia) {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
-                            Color.Transparent
-                        )
-                    )
-                } else {
-                    // Solid behind the title so scrolled rows don't show through it.
-                    androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.surface)
-                }
+                // Solid behind the title so scrolled rows don't show through it.
+                androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.surface)
             )
     ) {
         CenterAlignedTopAppBar(
@@ -138,28 +125,16 @@ fun ZenithHeader(
                 currentRoute == Screen.UsageStats.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.usageStats)
                 currentRoute == Screen.Bedtime.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleBedtime)
                 currentRoute == Screen.GracePeriod.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.gracePeriod)
-                currentRoute == Screen.EyeCare.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.eyeCare)
                 currentRoute == Screen.ReelsShield.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.reelsShield)
-                currentRoute == Screen.RedirectShield.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.redirectShield)
                 currentRoute == Screen.AppCategories.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.appCategories)
                 currentRoute == Screen.Lockdown.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.lockdown)
                 currentRoute == Screen.TamperProtection.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.tamperProtection)
-                currentRoute == Screen.DatabaseDebug.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataRepairment.database)
-                currentRoute == Screen.DataRepairment.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleDataRepairment)
-                currentRoute == Screen.FontTest.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.m3ExpressiveEditor)
-                currentRoute == Screen.GSFlexCustomizer.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.gsFlexDesigner)
-                currentRoute == Screen.SystemUsageDebug.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.systemUsageFetch)
-                currentRoute == Screen.OverlayAppearance.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearance)
                 currentRoute == Screen.Pomodoro.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.pomodoro)
-        currentRoute == Screen.Profile.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleProfile)
-                currentRoute == Screen.Recap.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.recap)
                 currentRoute?.startsWith("settings_category") == true -> {
                     val raw = categoryName ?: ""
                     when (raw.lowercase()) {
-                        "developer" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.developer)
                         "features" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.features)
                         "appearance" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.appearance)
-                        "performance" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.performance)
                         "privacy" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.privacy)
                         "data management" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.data)
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
@@ -192,8 +167,6 @@ fun ZenithHeader(
                     LaunchedEffect(Unit) {
                         delay(1700)
                         stage = 1
-                        delay(1700)
-                        stage = 2
                     }
 
                     AnimatedContent(
@@ -206,17 +179,16 @@ fun ZenithHeader(
                         // Clear of the icons on both sides (equal, so the title stays centred).
                         modifier = Modifier.padding(horizontal = 104.dp)
                     ) { currentStage ->
-                        // Long greetings or names shrink to fit instead of running into the icons.
+                        // Long greetings shrink to fit instead of running into the icons.
                         var fontScale by remember(currentStage) { mutableFloatStateOf(1f) }
                         val base = MaterialTheme.typography.headlineSmall
                         Text(
                             text = when (currentStage) {
                                 0 -> greeting
-                                1 -> userName
                                 else -> "Zenith"
                             },
                             style = base.copy(fontSize = base.fontSize * fontScale),
-                            fontWeight = if (currentStage == 2) FontWeight.Medium else FontWeight.Normal,
+                            fontWeight = if (currentStage == 1) FontWeight.Medium else FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                             maxLines = 1,

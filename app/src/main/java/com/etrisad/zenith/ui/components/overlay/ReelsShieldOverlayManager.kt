@@ -93,7 +93,6 @@ class ReelsShieldOverlayManager(private val context: Context) {
             fontOption = prefs.fontOption,
             dynamicColor = prefs.dynamicColor,
             expressiveColors = prefs.expressiveColors,
-            gsFlexSettings = prefs.gsFlexSettings
         )
         runOnMain {
             if (theme.value != next) theme.value = next

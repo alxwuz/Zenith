@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.FontDownload
-import androidx.compose.material.icons.outlined.SettingsSuggest
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,9 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.FontOption
 import com.etrisad.zenith.data.preferences.ThemeConfig
-import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
-import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.theme.RowIcon
@@ -227,7 +224,6 @@ fun ThemeSelector(
 fun FontSelector(
     selectedFont: FontOption,
     onFontChange: (FontOption) -> Unit,
-    onCustomizeGSFlex: () -> Unit,
     shape: Shape = RoundedCornerShape(24.dp)
 ) {
     Card(
@@ -267,17 +263,6 @@ fun FontSelector(
                 isInsideContainer = true
             )
 
-            if (selectedFont == FontOption.GOOGLE_SANS_FLEX) {
-                Spacer(modifier = Modifier.height(12.dp))
-                ZenithButton(
-                    onClick = onCustomizeGSFlex,
-                    modifier = Modifier.fillMaxWidth(),
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsComponents.customizeGsFlexVariations),
-                    icon = Icons.Outlined.SettingsSuggest,
-                    type = ZenithButtonType.Outlined,
-                    size = ZenithButtonSize.Large
-                )
-            }
         }
     }
 }

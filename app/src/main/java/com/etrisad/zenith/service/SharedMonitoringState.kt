@@ -4,7 +4,6 @@ import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.PerformanceConfig
-import com.etrisad.zenith.data.preferences.PerformanceLevel
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.service.earlykick.EarlyKickManager
 import com.etrisad.zenith.util.DateTimeUtils
@@ -96,14 +95,10 @@ object SharedMonitoringState {
         parsedSchedulesCache = activeSchedules.map(ParsedSchedule::from)
         updateRestrictedPackages()
     }
-    @Volatile var performanceLevel: PerformanceLevel = PerformanceLevel.BALANCED
-    @Volatile var performanceConfig: PerformanceConfig = PerformanceConfig()
+    val performanceConfig = PerformanceConfig()
 
     val earlyKickManager = EarlyKickManager()
 
-    @Volatile var disableTrackingAtUnusedHours: Boolean = false
-    @Volatile var disableTrackingStartHour: Int = 2
-    @Volatile var disableTrackingEndHour: Int = 4
 
     @Volatile var cachedDayStartHour = 0
     @Volatile var cachedDayStartMinute = 0

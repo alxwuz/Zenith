@@ -39,9 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.palette.graphics.Palette
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.remote.model.GitHubRelease
-import com.etrisad.zenith.ui.theme.ZenithTheme
 import com.etrisad.zenith.ui.components.overlay.createM3ColorSchemeFromSeed
-import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1191,44 +1189,3 @@ private fun getBadgeTextColor(type: String): Color {
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun UpdateBottomSheetPreview() {
-    ZenithTheme {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            UpdateBottomSheetContent(
-                release = GitHubRelease(
-                    tagName = "v1.6.0",
-                    name = "Zenith v1.6.0",
-                    body = """
-                        # Zenith v1.6.0
-                        This is a major update with many new features and improvements.
-                        
-                        > This update is critical for database safety.
-                        
-                        ## New Features
-                        * ✨ **Material 3 Expressive**: New floating tab bar.
-                        * 🚀 **GitHub Update Checker**: Fast updates.
-                        ![Preview Image](https://raw.githubusercontent.com/1372Slash/Zenith/master/art/preview.png)
-                        
-                        <img src="https://raw.githubusercontent.com/1372Slash/Zenith/master/art/banner.png" alt="Banner" />
-
-                        ## Improvements
-                        ### Performance
-                        * ⚡ Optimized usage history loading.
-                        ### UI/UX
-                        * 📱 Better support for foldable devices.
-                        
-                        This version is the result of many weeks of work.
-                    """.trimIndent(),
-                    htmlUrl = "https://github.com/1372Slash/Zenith",
-                    assets = emptyList()
-                ),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                screenHeight = 800.dp,
-                onDismiss = {},
-                onUpdate = {}
-            )
-        }
-    }
-}

@@ -5,19 +5,14 @@ import com.etrisad.zenith.i18n.AppStringsHolder
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.FreeBreakfast
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.FreeBreakfast
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.RemoveRedEye
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,11 +33,7 @@ sealed class Screen(
 
     object GracePeriod : Screen("grace_period", Icons.Filled.FreeBreakfast, Icons.Outlined.FreeBreakfast)
 
-    object EyeCare : Screen("eye_care", Icons.Filled.Settings, Icons.Outlined.RemoveRedEye)
-
     object ReelsShield : Screen("reels_shield", Icons.Filled.Shield, Icons.Outlined.Shield)
-
-    object RedirectShield : Screen("redirect_shield", Icons.Filled.Shield, Icons.Outlined.Shield)
 
     object AppCategories : Screen("app_categories", Icons.Filled.Settings, Icons.Outlined.Settings)
 
@@ -82,18 +73,6 @@ sealed class Screen(
         }
     }
 
-    object DatabaseDebug : Screen("database_debug", Icons.Filled.Settings, Icons.Outlined.Settings)
-
-    object DataRepairment : Screen("data_repairment", Icons.Filled.Settings, Icons.Outlined.Settings)
-
-    object FontTest : Screen("font_test", Icons.Filled.Settings, Icons.Outlined.Settings)
-
-    object GSFlexCustomizer : Screen("gs_flex_customizer", Icons.Filled.Settings, Icons.Outlined.Settings)
-
-    object SystemUsageDebug : Screen("system_usage_debug", Icons.Filled.Settings, Icons.Outlined.Settings)
-
-    object OverlayAppearance : Screen("overlay_appearance", Icons.Filled.Settings, Icons.Outlined.Settings)
-
     object SettingsCategory : Screen("settings_category/{category}", Icons.Filled.Settings, Icons.Outlined.Settings) {
         fun createRoute(category: String) = "settings_category/$category"
     }
@@ -105,12 +84,6 @@ sealed class Screen(
 
     object Pomodoro :
         Screen("pomodoro", Icons.Filled.Settings, Icons.Outlined.Settings)
-
-    object Profile :
-        Screen("profile", Icons.Filled.Person, Icons.Outlined.PersonOutline)
-
-    object Recap :
-        Screen("recap", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
 }
 
 /** Name under a tab in the bottom bar. */

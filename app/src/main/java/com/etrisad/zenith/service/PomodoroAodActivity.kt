@@ -125,7 +125,6 @@ class PomodoroAodActivity : ComponentActivity() {
                 dynamicColor = prefs.dynamicColor,
                 fontOption = prefs.fontOption,
                 expressiveColors = prefs.expressiveColors,
-                gsFlexSettings = prefs.gsFlexSettings
             ) {
                 AodContent(
                     prefs = prefs,

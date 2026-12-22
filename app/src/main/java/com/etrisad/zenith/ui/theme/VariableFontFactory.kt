@@ -9,7 +9,6 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.R
-import com.etrisad.zenith.data.preferences.GSFlexPreset
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 data class FontAxes(
@@ -30,61 +29,13 @@ data class FontAxes(
     )
 }
 
-data class GSFlexSettings(
-    val preset: GSFlexPreset = GSFlexPreset.ZENITH,
-    val display: FontAxes = FontAxes(400f, 100f, 72f, 0f, 0f, 0f),
-    val headline: FontAxes = FontAxes(400f, 100f, 32f, 0f, 0f, 0f),
-    val body: FontAxes = FontAxes(400f, 100f, 16f, 0f, 0f, 0f)
-)
-
 object VariableFontFactory {
-    
-    fun createTypography(settings: GSFlexSettings): Typography {
-        if (settings.preset != GSFlexPreset.CUSTOM) {
-            val p = getPresetAxes(settings.preset)
-            return createExpressiveTypography(p.first, p.second, p.third)
-        }
-        return createExpressiveTypography(
-            settings.display.toVariationSettings(),
-            settings.headline.toVariationSettings(),
-            settings.body.toVariationSettings()
-        )
-    }
-
-    fun getPresetFontAxes(preset: GSFlexPreset): Triple<FontAxes, FontAxes, FontAxes> {
-        return when (preset) {
-            GSFlexPreset.ZENITH -> Triple(
-                FontAxes(950f, 85f, 30f, 0f, 0f, 100f),
-                FontAxes(700f, 115f, 32f, 0f, 0f, 60f),
-                FontAxes(450f, 100f, 16f, 20f, 0f, 0f)
-            )
-            GSFlexPreset.NEO -> Triple(
-                FontAxes(800f, 125f, 72f, 0f, 0f, 0f),
-                FontAxes(600f, 100f, 32f, 0f, 0f, 0f),
-                FontAxes(400f, 95f, 16f, 10f, 0f, 0f)
-            )
-            GSFlexPreset.COMPACT -> Triple(
-                FontAxes(900f, 75f, 30f, 0f, 0f, 30f),
-                FontAxes(800f, 85f, 32f, 50f, 0f, 20f),
-                FontAxes(500f, 90f, 16f, 30f, 0f, 10f)
-            )
-            GSFlexPreset.AIRY -> Triple(
-                FontAxes(300f, 130f, 72f, 0f, 0f, 100f),
-                FontAxes(500f, 120f, 32f, 0f, 0f, 100f),
-                FontAxes(400f, 110f, 16f, 0f, 0f, 50f)
-            )
-            else -> getPresetFontAxes(GSFlexPreset.ZENITH)
-        }
-    }
-
-    private fun getPresetAxes(preset: GSFlexPreset): Triple<FontVariation.Settings, FontVariation.Settings, FontVariation.Settings> {
-        val axes = getPresetFontAxes(preset)
-        return Triple(
-            axes.first.toVariationSettings(),
-            axes.second.toVariationSettings(),
-            axes.third.toVariationSettings()
-        )
-    }
+    /** Google Sans Flex with Zenith's own weights and widths. */
+    fun createTypography(): Typography = createExpressiveTypography(
+        FontAxes(950f, 85f, 30f, 0f, 0f, 100f).toVariationSettings(),
+        FontAxes(700f, 115f, 32f, 0f, 0f, 60f).toVariationSettings(),
+        FontAxes(450f, 100f, 16f, 20f, 0f, 0f).toVariationSettings()
+    )
 
     @OptIn(ExperimentalTextApi::class)
     private fun createExpressiveTypography(

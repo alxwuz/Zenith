@@ -5,7 +5,6 @@ import androidx.core.net.toUri
 import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
-import android.widget.Toast
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -30,7 +29,6 @@ import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,8 +38,6 @@ import com.etrisad.zenith.R
 
 @Composable
 fun AboutSettings(
-    developerModeEnabled: Boolean,
-    onDeveloperModeChange: (Boolean) -> Unit,
     checkUpdateOnStart: Boolean,
     onCheckUpdateOnStartChange: (Boolean) -> Unit,
     isCheckingForUpdate: Boolean,
@@ -59,8 +55,6 @@ fun AboutSettings(
 
         AppInfoCard(
             versionName = versionName,
-            developerModeEnabled = developerModeEnabled,
-            onDeveloperModeChange = onDeveloperModeChange,
             onViewMajorChangelog = onViewMajorChangelog,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
@@ -153,14 +147,10 @@ fun AboutSettings(
 @Composable
 fun AppInfoCard(
     versionName: String,
-    developerModeEnabled: Boolean,
-    onDeveloperModeChange: (Boolean) -> Unit,
     onViewMajorChangelog: () -> Unit,
     shape: Shape = RoundedCornerShape(24.dp)
 ) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    var clickCount by remember { mutableIntStateOf(0) }
     
     val logoShape = remember {
         GenericShape { size, _ ->
@@ -176,21 +166,7 @@ fun AppInfoCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .clickable {
-                clickCount++
-                if (!developerModeEnabled) {
-                    if (clickCount >= 3) {
-                        onDeveloperModeChange(true)
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                        Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.developerModeEnabled), Toast.LENGTH_SHORT).show()
-                        clickCount = 0
-                    } else {
-                        val remaining = 3 - clickCount
-                        Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.tapMoreTimesForDeveloperMode, remaining), Toast.LENGTH_SHORT).show()
-                    }
-                }
-            },
+            .clip(shape),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder

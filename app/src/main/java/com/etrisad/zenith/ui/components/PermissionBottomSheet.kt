@@ -46,7 +46,6 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.AppUsageMonitorService
 import com.etrisad.zenith.util.canScheduleExactAlarms
-import com.etrisad.zenith.util.hasCalendarPermission
 import com.etrisad.zenith.util.hasNotificationPermission
 import com.etrisad.zenith.util.hasUsageStatsPermission
 import com.etrisad.zenith.util.isAccessibilityServiceEnabled
@@ -82,7 +81,6 @@ fun PermissionBottomSheet(
     var hasNotifications by remember { mutableStateOf(hasNotificationPermission(context)) }
     var hasNotificationPolicy by remember { mutableStateOf((context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted) }
     var hasNotificationListener by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
-    var hasCalendar by remember { mutableStateOf(hasCalendarPermission(context)) }
     var notificationsAsked by remember { mutableStateOf(false) }
     var isBatteryOptimized by remember { mutableStateOf(!isIgnoringBatteryOptimizations(context)) }
     var canExactAlarm by remember { mutableStateOf(canScheduleExactAlarms(context)) }
@@ -111,14 +109,6 @@ fun PermissionBottomSheet(
         }
     )
 
-    var calendarAsked by remember { mutableStateOf(false) }
-    val calendarPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { isGranted ->
-            hasCalendar = isGranted
-            if (!isGranted) calendarAsked = true
-        }
-    )
     /** Asks for [permission], or opens the app's settings page once Android no longer shows the question. */
     fun ask(permission: String, askedBefore: Boolean, launcher: androidx.activity.result.ActivityResultLauncher<String>) {
         val activity = context as? Activity
@@ -130,10 +120,6 @@ fun PermissionBottomSheet(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
-    }
-    fun openCalendarPermission() {
-        ask(android.Manifest.permission.READ_CALENDAR, calendarAsked, calendarPermissionLauncher)
-        calendarAsked = true
     }
     fun openAccessibilitySettings(ctx: android.content.Context) {
         val wasAlreadyEnabled = isAccessibilityServiceEnabled(ctx)
@@ -177,7 +163,6 @@ fun PermissionBottomSheet(
                 hasNotifications = hasNotificationPermission(context)
                 hasNotificationPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
                 hasNotificationListener = isNotificationListenerEnabled(context)
-                hasCalendar = hasCalendarPermission(context)
                 isBatteryOptimized = !isIgnoringBatteryOptimizations(context)
                 canExactAlarm = canScheduleExactAlarms(context)
                 canFullScreenIntent = canFullScreen()
@@ -378,17 +363,7 @@ fun PermissionBottomSheet(
                         },
                         info = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.notificationInterceptionOptional),
                         icon = Icons.Outlined.PhonelinkErase,
-                        position = if (preferences.accessibilityRequired) GroupPosition.Top else GroupPosition.Middle,
-                        isInsideCollapse = true
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    PermissionItemRow(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.calendarAccess),
-                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.showCurrentCalendarEvent),
-                        isGranted = hasCalendar,
-                        onClick = { openCalendarPermission() },
-                        icon = Icons.Outlined.CalendarMonth,
-                        position = GroupPosition.Bottom,
+                        position = if (preferences.accessibilityRequired) GroupPosition.Single else GroupPosition.Bottom,
                         isInsideCollapse = true
                     )
                 }

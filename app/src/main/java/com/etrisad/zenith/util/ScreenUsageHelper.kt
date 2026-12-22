@@ -21,27 +21,11 @@ object ScreenUsageHelper {
     private var lastResult: UsageResult? = null
     @Volatile
     private var lastQueryTime = 0L
-    @Volatile
-    var cacheDuration = 60000L
-        private set
+    private const val CACHE_MS = 900_000L
 
-    fun updateCacheDuration(durationMs: Long) {
-        cacheDuration = durationMs
-    }
     private val refreshLock = Any()
 
     // shortcut: in-memory only, so a developer edit is lost if the process dies; persist it if testers need that.
-    @Volatile
-    private var devOverrides: Pair<String, Map<String, Long>> = "" to emptyMap()
-
-    /** Developer-mode edit: report [millis] for [pkg] instead of the measured time for the app-day [dateStr]. */
-    fun setDevUsageOverride(dateStr: String, pkg: String, millis: Long) {
-        synchronized(refreshLock) {
-            val current = devOverrides.takeIf { it.first == dateStr }?.second ?: emptyMap()
-            devOverrides = dateStr to (current + (pkg to millis))
-            lastResult = null
-        }
-    }
 
     private const val MIDNIGHT_LOOKBACK_MS = 600000L
     private const val SESSION_MIN_DURATION = 4000L
@@ -70,7 +54,7 @@ object ScreenUsageHelper {
         val todayDateStr = DateTimeUtils.getDayStartDateString(currentTime, dayStartHour, dayStartMinute)
 
         val cached = lastResult
-        if (cached != null && currentTime - lastQueryTime < cacheDuration &&
+        if (cached != null && currentTime - lastQueryTime < CACHE_MS &&
             (!includeHourly || cached.hourlyUsageMap.isNotEmpty()) &&
             lastParsedDate == todayDateStr) {
             return cached
@@ -78,7 +62,7 @@ object ScreenUsageHelper {
 
         synchronized(refreshLock) {
             val reCached = lastResult
-            if (reCached != null && currentTime - lastQueryTime < cacheDuration &&
+            if (reCached != null && currentTime - lastQueryTime < CACHE_MS &&
                 (!includeHourly || reCached.hourlyUsageMap.isNotEmpty()) &&
                 lastParsedDate == todayDateStr) {
                 return reCached
@@ -130,7 +114,7 @@ object ScreenUsageHelper {
                 },
                 totalGlobalUsage = (rawResult.totalGlobalUsage / 1000L) * 1000L
             )
-            val result = devOverrides.takeIf { it.first == todayDateStr }?.let { applyUsageOverrides(rounded, it.second) } ?: rounded
+            val result = rounded
             lastResult = result
             lastQueryTime = currentTime
             return result
@@ -367,83 +351,6 @@ object ScreenUsageHelper {
         return fetchDetailedUsageToday(usageStatsManager, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute).appUsageMap
     }
 
-    fun fetchAppUsageSince(
-        usageStatsManager: UsageStatsManager,
-        startTime: Long
-    ): Map<String, Long> {
-        val currentTime = System.currentTimeMillis()
-        if (startTime >= currentTime) return emptyMap()
-
-        val usageMap = mutableMapOf<String, Long>()
-        var activePkg: String? = null
-        var activeStartTime = 0L
-        var isScreenOn = true // the screen usually was already on when this window starts
-
-        val events = try {
-            usageStatsManager.queryEvents(startTime - 300000L, currentTime)
-        } catch (e: Exception) {
-            null
-        }
-        val event = UsageEvents.Event()
-
-        while (events?.hasNextEvent() == true) {
-            events.getNextEvent(event)
-            val pkg = event.packageName
-            val time = event.timeStamp
-
-            when (event.eventType) {
-                UsageEvents.Event.SCREEN_INTERACTIVE -> isScreenOn = true
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.KEYGUARD_SHOWN -> {
-                    if (event.eventType == UsageEvents.Event.SCREEN_NON_INTERACTIVE) isScreenOn = false
-                    activePkg?.let { p ->
-                        val segmentStart = maxOf(activeStartTime, startTime)
-                        val segmentEnd = minOf(time, currentTime)
-                        if (segmentStart < segmentEnd) {
-                            usageMap[p] = (usageMap[p] ?: 0L) + (segmentEnd - segmentStart)
-                        }
-                    }
-                    activePkg = null
-                    activeStartTime = 0L
-                }
-                UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    if (isScreenOn) {
-                        if (activePkg != null) {
-                            val pkg = activePkg
-                            val segmentStart = maxOf(activeStartTime, startTime)
-                            val segmentEnd = minOf(time, currentTime)
-                            if (segmentStart < segmentEnd) {
-                                usageMap[pkg] = (usageMap[pkg] ?: 0L) + (segmentEnd - segmentStart)
-                            }
-                        }
-                        activePkg = pkg
-                        activeStartTime = time
-                    }
-                }
-                UsageEvents.Event.ACTIVITY_PAUSED -> {
-                    if (activePkg == pkg) {
-                        val segmentStart = maxOf(activeStartTime, startTime)
-                        val segmentEnd = minOf(time, currentTime)
-                        if (segmentStart < segmentEnd) {
-                            usageMap[pkg] = (usageMap[pkg] ?: 0L) + (segmentEnd - segmentStart)
-                        }
-                        activePkg = null
-                        activeStartTime = 0L
-                    }
-                }
-            }
-        }
-
-        if (isScreenOn && activePkg != null) {
-            val segmentStart = maxOf(activeStartTime, startTime)
-            val segmentEnd = currentTime
-            if (segmentStart < segmentEnd) {
-                usageMap[activePkg] = (usageMap[activePkg] ?: 0L) + (segmentEnd - segmentStart)
-            }
-        }
-
-        return usageMap.filterKeys { !SharedMonitoringState.isPrivatePackage(it) }
-    }
-
     fun clearCache() {
         synchronized(refreshLock) {
             clearIncrementalState()
@@ -451,11 +358,3 @@ object ScreenUsageHelper {
     }
 }
 
-internal fun applyUsageOverrides(result: ScreenUsageHelper.UsageResult, overrides: Map<String, Long>): ScreenUsageHelper.UsageResult {
-    if (overrides.isEmpty()) return result
-    val delta = overrides.entries.sumOf { (pkg, ms) -> ms - (result.appUsageMap[pkg] ?: 0L) }
-    return result.copy(
-        appUsageMap = result.appUsageMap + overrides,
-        totalGlobalUsage = (result.totalGlobalUsage + delta).coerceAtLeast(0L)
-    )
-}

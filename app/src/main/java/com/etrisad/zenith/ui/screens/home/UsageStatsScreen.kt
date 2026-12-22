@@ -105,7 +105,6 @@ fun UsageStatsScreen(
     focusViewModel: FocusViewModel,
     userPreferencesRepository: com.etrisad.zenith.data.preferences.UserPreferencesRepository,
     innerPadding: PaddingValues,
-    showDatabaseIndicator: Boolean,
     onAppClick: (AppClickTarget) -> Unit,
     onCategoryClick: (AppCategory) -> Unit
 ) {
@@ -138,11 +137,7 @@ fun UsageStatsScreen(
     LaunchedEffect(uiState.isLoading) {
         if (!uiState.isLoading && isManualRefreshing) {
             isManualRefreshing = false
-            val message = if (preferences.smartRepairOnRefresh) {
-                AppStringsHolder.current.t(StringKey.Text.smartRepairCompleteHourlyStatsRecalculated)
-            } else {
-                AppStringsHolder.current.t(StringKey.Text.statsSynchronizedWithSystemUsage)
-            }
+            val message = AppStringsHolder.current.t(StringKey.Text.statsSynchronizedWithSystemUsage)
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         } else if (!uiState.isLoading) {
             isManualRefreshing = false
@@ -372,8 +367,7 @@ fun UsageStatsScreen(
                         bedtimeEndTime = uiState.bedtimeEndTime,
                         bedtimeDays = uiState.bedtimeDays,
                         dateMillis = uiState.selectedDateMillis,
-                        accentColor = hourlyAccentColor,
-                        showDatabaseIndicator = showDatabaseIndicator
+                        accentColor = hourlyAccentColor
                     )
                 }
             }
@@ -673,7 +667,6 @@ fun UsageStatsScreen(
                     olderWeekLoader = viewModel::getGlobalWeekHistory,
                     loaderKey = "global",
                     title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usageTrends),
-                    showDatabaseIndicator = showDatabaseIndicator,
                     shape = getGroupShape(hourlyGroupTotal - 1, hourlyGroupTotal),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
@@ -703,7 +696,6 @@ fun UsageStatsScreen(
                     },
                     onDaySelected = { viewModel.selectDate(it) },
                     formatDuration = viewModel::formatDuration,
-                    showDatabaseIndicator = showDatabaseIndicator,
                     startIndex = 0,
                     totalCount = 5,
                     olderStampLoader = viewModel::getSnapshotWeekStamps,
@@ -1262,7 +1254,7 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
                 usageToday = focusUiState.selectedAppUsageToday,
                 existingShield = existingShield,
                 onDismiss = { focusViewModel.closeSettingsSheet() },
-                onSave = { limit, reminders, goalReminder, isCaller, isSound, soundUri, period, isHudEnabled, isGoalOverlayEnabled ->
+                onSave = { limit, reminders, goalReminder, period, isHudEnabled, isGoalOverlayEnabled ->
                     focusViewModel.saveFocus(
                         packageName = appInfo.packageName,
                         appName = appInfo.appName,
@@ -1275,9 +1267,6 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
                         refreshPeriodMinutes = 60,
                         goalReminderPeriodMinutes = goalReminder,
                         isDelayAppEnabled = false,
-                        isGoalCallerEnabled = isCaller,
-                        isGoalCallerSoundEnabled = isSound,
-                        goalCallerSoundUri = soundUri,
                         limitPeriod = period,
                         isHUDEnabled = isHudEnabled,
                         isGoalOverlayEnabled = isGoalOverlayEnabled
@@ -2064,7 +2053,6 @@ fun HourlyStatsContent(
     bedtimeDays: Set<Int>,
     dateMillis: Long,
     accentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
-    showDatabaseIndicator: Boolean = false
 ) {
     val maxUsage = remember(hourlyUsage) { hourlyUsage.maxOfOrNull { it.usageTimeMillis }?.coerceAtLeast(1L) ?: 1L }
     
@@ -2209,32 +2197,6 @@ fun HourlyStatsContent(
             }
         }
         
-        if (showDatabaseIndicator) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                hourlyUsage.forEach { hourInfo ->
-                    val indicatorColor = when {
-                        hourInfo.usageTimeMillis == 0L && !hourInfo.isLive -> MaterialTheme.colorScheme.error
-                        hourInfo.isLive -> MaterialTheme.colorScheme.tertiary
-                        hourInfo.hasDatabaseRecord -> MaterialTheme.colorScheme.primary
-                        hourInfo.hasSystemData -> MaterialTheme.colorScheme.secondary
-                        else -> MaterialTheme.colorScheme.error
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 1.5.dp)
-                            .height(2.dp)
-                            .clip(CircleShape)
-                            .background(indicatorColor)
-                    )
-                }
-            }
-        }
 
         Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

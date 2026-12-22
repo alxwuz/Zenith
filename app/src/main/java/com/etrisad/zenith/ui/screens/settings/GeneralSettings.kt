@@ -926,3 +926,18 @@ private fun durationLabel(strings: com.etrisad.zenith.i18n.AppStrings, minutes: 
     minutes > 1 -> strings.t(com.etrisad.zenith.i18n.StringKey.General.durationMinutes, minutes)
     else -> strings.t(com.etrisad.zenith.i18n.StringKey.General.durationMinute, minutes)
 }
+
+internal fun fmtDur(ms: Long): String = when {
+    ms >= 3600000 -> {
+        val h = ms / 3600000
+        val m = (ms % 3600000) / 60000
+        if (m > 0) "${h}h ${m}m" else "${h}h"
+    }
+    ms >= 60000 -> {
+        val m = ms / 60000
+        val s = (ms % 60000) / 1000
+        if (s > 0) "${m}m ${s}s" else "${m}m"
+    }
+    ms >= 1000 -> "${ms / 1000}s"
+    else -> "${ms}ms"
+}

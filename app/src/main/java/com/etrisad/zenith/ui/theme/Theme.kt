@@ -125,7 +125,6 @@ fun ZenithTheme(prefs: UserPreferences?, content: @Composable () -> Unit) {
         dynamicColor = look.dynamicColor,
         fontOption = look.fontOption,
         expressiveColors = look.expressiveColors,
-        gsFlexSettings = look.gsFlexSettings,
         content = content
     )
 }
@@ -136,7 +135,6 @@ fun ZenithTheme(
     dynamicColor: Boolean = true,
     fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
     expressiveColors: Boolean = false,
-    gsFlexSettings: GSFlexSettings = GSFlexSettings(),
     content: @Composable () -> Unit
 ) {
     val base = when {
@@ -149,10 +147,10 @@ fun ZenithTheme(
     }
     val colorScheme = if (expressiveColors) base.expressive(darkTheme) else base
 
-    val typography = remember(fontOption, gsFlexSettings) {
+    val typography = remember(fontOption) {
         when (fontOption) {
             FontOption.SYSTEM -> SystemTypography
-            FontOption.GOOGLE_SANS_FLEX -> VariableFontFactory.createTypography(gsFlexSettings)
+            FontOption.GOOGLE_SANS_FLEX -> VariableFontFactory.createTypography()
             FontOption.NUNITO -> NunitoTypography
         }.withSerifHeadlines()
     }

@@ -216,68 +216,37 @@ fun PortraitWindDownLayout(
         modifier = Modifier
             .padding(bottom = 24.dp, start = 24.dp, end = 24.dp)
             .then(
-                if (userPrefs?.overlayFullScreen == true) Modifier.fillMaxSize()
-                else Modifier.fillMaxWidth()
+                Modifier.fillMaxWidth()
             )
             .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (userPrefs?.overlayFullScreen == true) {
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, isWebsite = isWebsite, packageName = packageName)
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
-                WindDownActionSection(
-                    sessionUsed = sessionUsed,
-                    isDelaying = isDelaying,
-                    randomMessage = randomMessage,
-                    delayProgressAnimatable = delayProgressAnimatable,
-                    delayDurationSeconds = delayDurationSeconds,
-                    onAllowUse = onAllowUse,
-                    isFullScreen = true
-                )
+        Column(
+            modifier = Modifier.wrapContentHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, isWebsite = isWebsite, packageName = packageName)
 
-                CloseAppTextButton(
-                    onCloseApp = onCloseApp,
-                    autoKickProgress = { autoKickProgress },
-                    size = ZenithButtonSize.ExtraLarge
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.wrapContentHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, isWebsite = isWebsite, packageName = packageName)
+            Spacer(modifier = Modifier.height(32.dp))
 
-                Spacer(modifier = Modifier.height(32.dp))
-
-                WindDownActionSection(
-                    sessionUsed = sessionUsed,
-                    isDelaying = isDelaying,
-                    randomMessage = randomMessage,
-                    delayProgressAnimatable = delayProgressAnimatable,
-                    delayDurationSeconds = delayDurationSeconds,
-                    onAllowUse = onAllowUse
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            CloseAppTextButton(
-                onCloseApp = onCloseApp,
-                autoKickProgress = { autoKickProgress },
-                size = ZenithButtonSize.ExtraLarge
+            WindDownActionSection(
+                sessionUsed = sessionUsed,
+                isDelaying = isDelaying,
+                randomMessage = randomMessage,
+                delayProgressAnimatable = delayProgressAnimatable,
+                delayDurationSeconds = delayDurationSeconds,
+                onAllowUse = onAllowUse
             )
         }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        CloseAppTextButton(
+            onCloseApp = onCloseApp,
+            autoKickProgress = { autoKickProgress },
+            size = ZenithButtonSize.ExtraLarge
+        )
     }
 }
 
@@ -297,12 +266,15 @@ fun LandscapeWindDownLayout(
     isWebsite: Boolean = false,
     packageName: String = ""
 ) {
-    if (userPrefs?.overlayFullScreen == true) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
                 .displayCutoutPadding()
-                .padding(start = 24.dp, end = 24.dp),
+                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
+                .fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -313,6 +285,7 @@ fun LandscapeWindDownLayout(
             ) {
                 WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, isSmall = true, isWebsite = isWebsite, packageName = packageName)
             }
+
             Column(
                 modifier = Modifier.weight(1.2f),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -325,8 +298,7 @@ fun LandscapeWindDownLayout(
                     delayProgressAnimatable = delayProgressAnimatable,
                     delayDurationSeconds = delayDurationSeconds,
                     onAllowUse = onAllowUse,
-                    isSmall = true,
-                    isFullScreen = true
+                    isSmall = true
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -336,52 +308,6 @@ fun LandscapeWindDownLayout(
                     autoKickProgress = { autoKickProgress },
                     size = ZenithButtonSize.Large
                 )
-            }
-        }
-    } else {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Row(
-                modifier = Modifier
-                    .displayCutoutPadding()
-                    .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, isSmall = true, isWebsite = isWebsite, packageName = packageName)
-                }
-
-                Column(
-                    modifier = Modifier.weight(1.2f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    WindDownActionSection(
-                        sessionUsed = sessionUsed,
-                        isDelaying = isDelaying,
-                        randomMessage = randomMessage,
-                        delayProgressAnimatable = delayProgressAnimatable,
-                        delayDurationSeconds = delayDurationSeconds,
-                        onAllowUse = onAllowUse,
-                        isSmall = true
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    CloseAppTextButton(
-                        onCloseApp = onCloseApp,
-                        autoKickProgress = { autoKickProgress },
-                        size = ZenithButtonSize.Large
-                    )
-                }
             }
         }
     }

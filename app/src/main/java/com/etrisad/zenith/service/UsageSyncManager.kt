@@ -4,7 +4,6 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
-import com.etrisad.zenith.data.local.entity.isActiveToday
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
@@ -340,19 +339,6 @@ class UsageSyncManager(
 
         if (dailyEntities.isNotEmpty()) {
             repository.insertAllDailyUsage(dailyEntities)
-        }
-        if (prefs.incentiveLockEnabled && !prefs.incentiveLockGoalsMetToday) {
-            if (dates.contains(todayDateStr)) {
-                val goals = allShields.filter { it.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL && it.isActiveToday() }
-                if (goals.isNotEmpty()) {
-                    val currentUsages = repository.getDailyUsagesForDateSync(todayDateStr)
-                    val allMet = goals.all { goal -> repository.goalProgress(goal, currentUsages) >= 1f }
-                    if (allMet) {
-                        preferencesRepository.setIncentiveLockGoalsMetToday(true)
-                        preferencesRepository.setIncentiveLockGoalsMetDate(todayDateStr)
-                    }
-                }
-            }
         }
     }
 

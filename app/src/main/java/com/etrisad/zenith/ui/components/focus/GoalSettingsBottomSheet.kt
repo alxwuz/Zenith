@@ -10,8 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeOff
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -39,7 +37,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import kotlinx.coroutines.launch
-import androidx.core.net.toUri
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 
@@ -52,7 +49,7 @@ fun GoalSettingsBottomSheet(
     usageToday: Long,
     existingShield: ShieldEntity?,
     onDismiss: () -> Unit,
-    onSave: (Int, Boolean, Int, Boolean, Boolean, String?, LimitPeriod, Boolean, Boolean) -> Unit
+    onSave: (Int, Boolean, Int, LimitPeriod, Boolean, Boolean) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -73,39 +70,8 @@ fun GoalSettingsBottomSheet(
     var goalReminderPeriodMinutes by remember { mutableIntStateOf(existingShield?.goalReminderPeriodMinutes ?: 120) }
 
     var selectedPeriod by remember { mutableStateOf(existingShield?.limitPeriod ?: LimitPeriod.DAILY) }
-    var isGoalCallerEnabled by remember { mutableStateOf(existingShield?.isGoalCallerEnabled ?: false) }
-    var isGoalCallerSoundEnabled by remember { mutableStateOf(existingShield?.isGoalCallerSoundEnabled ?: true) }
-    var goalCallerSoundUri by remember { mutableStateOf(existingShield?.goalCallerSoundUri) }
     var isHUDEnabled by remember { mutableStateOf(existingShield?.isHUDEnabled ?: true) }
     var isGoalOverlayEnabled by remember { mutableStateOf(existingShield?.isGoalOverlayEnabled ?: true) }
-
-    val ringtonePickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            val uri = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                result.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI, android.net.Uri::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                result.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            }
-            uri?.let {
-                goalCallerSoundUri = it.toString()
-            }
-        }
-    }
-
-    val filePickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            context.contentResolver.takePersistableUriPermission(
-                it,
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-            )
-            goalCallerSoundUri = it.toString()
-        }
-    }
 
     val goalReminderOptions = listOf(
         AppStringsHolder.current.t(StringKey.Text.everyHour) to 60,
@@ -418,156 +384,15 @@ fun GoalSettingsBottomSheet(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                CardGroup(shape = middleShape, containerColor = containerColor) {
+                CardGroup(shape = bottomShape, containerColor = containerColor) {
                     SettingsToggle(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.goalOverlay),
                         description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.showAnInApp),
                         checked = isGoalOverlayEnabled,
                         onCheckedChange = { isGoalOverlayEnabled = it },
                         icon = Icons.Outlined.Flag,
-                        shape = middleShape
+                        shape = bottomShape
                     )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                CardGroup(
-                    shape = if (isGoalCallerEnabled) middleShape else bottomShape,
-                    containerColor = containerColor
-                ) {
-                    SettingsToggle(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.goalCallerOverlay),
-                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.wakeDeviceWithA),
-                        checked = isGoalCallerEnabled,
-                        onCheckedChange = { isGoalCallerEnabled = it },
-                        icon = Icons.Outlined.PhoneInTalk,
-                        shape = if (isGoalCallerEnabled) middleShape else bottomShape
-                    )
-                }
-
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = isGoalCallerEnabled,
-                    enter = androidx.compose.animation.expandVertically(
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
-                    ) + androidx.compose.animation.fadeIn(),
-                    exit = androidx.compose.animation.shrinkVertically(
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
-                    ) + androidx.compose.animation.fadeOut()
-                ) {
-                    Column {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        CardGroup(shape = bottomShape, containerColor = containerColor) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp)
-                            ) {
-                                Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.callerConfiguration),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = if (isGoalCallerSoundEnabled) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.enableSound),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Switch(
-                                        checked = isGoalCallerSoundEnabled,
-                                        onCheckedChange = { isGoalCallerSoundEnabled = it },
-                                        thumbContent = { com.etrisad.zenith.ui.screens.settings.SwitchThumb(isGoalCallerSoundEnabled) }
-                                    )
-                                }
-                                
-                                AnimatedVisibility(
-                                    visible = isGoalCallerSoundEnabled,
-                                    enter = expandVertically(
-                                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
-                                    ) + fadeIn(),
-                                    exit = shrinkVertically(
-                                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
-                                    ) + fadeOut()
-                                ) {
-                                    Column {
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        
-                                        Text(
-                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.soundSource),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                        
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            val isDefault = goalCallerSoundUri == null
-                                            // "content://settings" is the phone's own default ringtone.
-                                            val isSystem = goalCallerSoundUri?.let { it.startsWith("content://media") || it.startsWith("content://settings") } == true
-                                            val isFile = !isDefault && !isSystem
-
-                                            GroupedOptionButton(
-                                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.default),
-                                                selected = isDefault,
-                                                onClick = { goalCallerSoundUri = null },
-                                                isFirst = true,
-                                                isLast = false
-                                            )
-                                            GroupedOptionButton(
-                                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.system),
-                                                selected = isSystem,
-                                                onClick = {
-                                                    val intent = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_ALL)
-                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, AppStringsHolder.current.t(StringKey.Text.selectSystemSound))
-                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, goalCallerSoundUri?.toUri())
-                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                                                    }
-                                                    ringtonePickerLauncher.launch(intent)
-                                                },
-                                                isFirst = false,
-                                                isLast = false
-                                            )
-                                            GroupedOptionButton(
-                                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.file),
-                                                selected = isFile,
-                                                onClick = { filePickerLauncher.launch(arrayOf("audio/*")) },
-                                                isFirst = false,
-                                                isLast = true
-                                            )
-                                        }
-                                        
-                                        if (goalCallerSoundUri != null) {
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            Text(
-                                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.customSoundSelected),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
 
                 Spacer(modifier = Modifier.height(120.dp))
@@ -610,9 +435,6 @@ fun GoalSettingsBottomSheet(
                                 goalMinutes,
                                 remindersEnabled,
                                 goalReminderPeriodMinutes,
-                                isGoalCallerEnabled,
-                                isGoalCallerSoundEnabled,
-                                goalCallerSoundUri,
                                 selectedPeriod,
                                 isHUDEnabled,
                                 isGoalOverlayEnabled

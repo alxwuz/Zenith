@@ -10,7 +10,6 @@ import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.util.DateTimeUtils
-import com.etrisad.zenith.worker.NotificationInsightsWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -288,11 +287,6 @@ class StreakCalculator(
         bestStreak = maxOf(bestStreak, liveStreak, storedBest)
         updateGlobalStreak(liveStreak, bestStreak, now)
 
-        // Only finished days count, and only the first refresh of a day may announce.
-        val firstRefreshToday = prefs.globalLastStreakUpdateTimestamp < todayStart
-        if (firstRefreshToday && pastStreak > 0 && pastStreak % 7 == 0 && pastStreak > earlierBest && pastStreak >= storedBest) {
-            NotificationInsightsWorker.scheduleMilestone(context, NotificationInsightsWorker.MILESTONE_STREAK, pastStreak)
-        }
         return Pair(liveStreak, bestStreak)
     }
 

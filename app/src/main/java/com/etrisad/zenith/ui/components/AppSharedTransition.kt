@@ -62,11 +62,9 @@ object AppSharedTransition {
     const val ORIGIN_TOP_APPS = "home_top_apps"
     const val ORIGIN_USAGE_STATS_HOURLY = "usage_stats_hourly"
     const val ORIGIN_CATEGORY = "category_detail"
-    const val ORIGIN_PROFILE = "profile"
     const val ORIGIN_HEATMAP = "heatmap"
 
     const val DURATION_MILLIS = 480
-    const val STAGGER_INTERVAL_MS = 80L
 
     const val Z_CONTAINER = 0.1f
     const val Z_ICON = 1f
@@ -118,15 +116,6 @@ fun appContainerSharedKey(packageName: String, origin: String?): AppSharedKey? =
     origin?.takeIf { it.isNotBlank() }?.let {
         AppSharedKey(packageName = packageName, origin = it, type = AppSharedKey.Type.Container)
     }
-
-fun levelCardSharedKey(): AppSharedKey =
-    AppSharedKey(packageName = "zenith.level", origin = "profile_level", type = AppSharedKey.Type.Container)
-
-fun levelBadgeSharedKey(): AppSharedKey =
-    AppSharedKey(packageName = "zenith.level", origin = "profile_level", type = AppSharedKey.Type.Icon)
-
-fun levelXpSharedKey(): AppSharedKey =
-    AppSharedKey(packageName = "zenith.level", origin = "profile_level", type = AppSharedKey.Type.Title)
 
 @Composable
 fun Modifier.appSharedBounds(

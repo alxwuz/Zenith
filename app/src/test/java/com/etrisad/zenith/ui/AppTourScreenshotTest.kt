@@ -108,10 +108,10 @@ class AppTourScreenshotTest(private val dark: Boolean) {
         val prefs = app.userPreferencesRepository
         prefs.swapLastSeenVersionCode(com.etrisad.zenith.BuildConfig.VERSION_CODE)
         prefs.setOnboardingStatsCompleted(true); prefs.setOnboardingUpdateCompleted(true); prefs.setCheckUpdateOnStart(false)
-        prefs.setDynamicColor(false); prefs.setUserName("Alex")
+        prefs.setDynamicColor(false)
         prefs.initializeDefaultWhitelist()
         prefs.setBedtimeEnabled(true); prefs.setBedtimeStartTime("22:30"); prefs.setBedtimeEndTime("07:00")
-        prefs.setReelsShieldEnabled(true); prefs.setMindfulGatewayEnabled(true); prefs.setEyeCareEnabled(true)
+        prefs.setReelsShieldEnabled(true); prefs.setMindfulGatewayEnabled(true);
         prefs.setGracePeriodEnabled(true)
 
         val db = ZenithDatabase.getDatabase(app)
@@ -152,11 +152,11 @@ class AppTourScreenshotTest(private val dark: Boolean) {
     private val pages = listOf(
         "home" to Screen.Home.route, "focus" to Screen.Focus.route, "settings" to Screen.Settings.route,
         "usage" to Screen.UsageStats.route, "app" to Screen.AppDetail.createRoute("com.google.android.youtube", appName = "YouTube"),
-        "bedtime" to Screen.Bedtime.route, "pomodoro" to Screen.Pomodoro.route, "profile" to Screen.Profile.route, "recap" to Screen.Recap.route,
-        "grace" to Screen.GracePeriod.route, "eyecare" to Screen.EyeCare.route, "reels" to Screen.ReelsShield.route, "redirect" to Screen.RedirectShield.route,
+        "bedtime" to Screen.Bedtime.route, "pomodoro" to Screen.Pomodoro.route, 
+        "grace" to Screen.GracePeriod.route, "reels" to Screen.ReelsShield.route, 
         "categories" to Screen.AppCategories.route, "lockdown" to Screen.Lockdown.route, "tamper" to Screen.TamperProtection.route,
-        "overlaylook" to Screen.OverlayAppearance.route,
-    ) + listOf("features", "general", "appearance", "privacy", "data", "performance", "about").map { "set-$it" to Screen.SettingsCategory.createRoute(it) }
+        
+    ) + listOf("features", "general", "appearance", "privacy", "data management").map { "set-$it" to Screen.SettingsCategory.createRoute(it) }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     @Test

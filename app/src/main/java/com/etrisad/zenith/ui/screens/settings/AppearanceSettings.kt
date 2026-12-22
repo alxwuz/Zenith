@@ -37,9 +37,7 @@ fun AppearanceSettings(
     onHeroAmbientGlowScaleChange: (Float) -> Unit,
     onFloatingTabBarEnabledChange: (Boolean) -> Unit,
     onHeaderInfoButtonEnabledChange: (Boolean) -> Unit,
-    onSharedTransitionsEnabledChange: (Boolean) -> Unit,
-    onNavigateToGSFlexCustomizer: () -> Unit,
-    onNavigateToOverlayAppearance: () -> Unit
+    onSharedTransitionsEnabledChange: (Boolean) -> Unit
 ) {
     val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     Column(modifier = Modifier) {
@@ -55,7 +53,6 @@ fun AppearanceSettings(
         FontSelector(
             selectedFont = preferences.fontOption,
             onFontChange = onFontChange,
-            onCustomizeGSFlex = onNavigateToGSFlexCustomizer,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -139,15 +136,6 @@ fun AppearanceSettings(
             checked = preferences.sharedTransitionsEnabled,
             onCheckedChange = onSharedTransitionsEnabledChange,
             icon = Icons.Outlined.Animation,
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsActionItem(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearance),
-            summary = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearanceDesc),
-            onClick = onNavigateToOverlayAppearance,
-            icon = Icons.Outlined.Style,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
     }

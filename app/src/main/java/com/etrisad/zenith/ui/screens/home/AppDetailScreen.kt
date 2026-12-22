@@ -66,7 +66,6 @@ import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -376,7 +375,6 @@ fun AppDetailScreen(
                                 history = uiState.usageHistory,
                                 targetMillis = if (isWeekly) 0L else targetMillis, // a week's limit says nothing about one day
                                 focusType = uiState.type,
-                                showDatabaseIndicator = preferences.showDatabaseIndicator,
                                 formatDuration = formatDuration,
                                 onDaySelected = { },
                                 olderWeekLoader = { chunkOffset -> viewModel.getPerAppWeekHistory(packageName, chunkOffset) },
@@ -421,20 +419,6 @@ fun AppDetailScreen(
                                 shape = RoundedCornerShape(8.dp)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                        }
-                    }
-
-                    if (uiState.batteryStatsResetEnabled) {
-                        item {
-                            StaggeredItem(index = 8, staggerStage = staggerStage) {
-                                BatteryUsageCard(
-                                    sinceLastCharge = formatDuration(uiState.sinceLastChargeUsage),
-                                    lastResetTimestamp = uiState.lastResetTimestamp,
-                                    onReset = { viewModel.resetAppUsage(packageName) },
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                            }
                         }
                     }
 
@@ -545,7 +529,7 @@ fun AppDetailScreen(
                 usageToday = uiState.todayUsage,
                 existingShield = existingShield,
                 onDismiss = { viewModel.closeSettingsSheet() },
-                onSave = { limit, reminders, goalReminder, isCaller, isSound, soundUri, period, isHudEnabled, isGoalOverlayEnabled ->
+                onSave = { limit, reminders, goalReminder, period, isHudEnabled, isGoalOverlayEnabled ->
                     viewModel.saveFocus(
                         packageName = uiState.packageName,
                         appName = uiState.appName,
@@ -558,9 +542,6 @@ fun AppDetailScreen(
                         refreshPeriodMinutes = 60,
                         goalReminderPeriodMinutes = goalReminder,
                         isDelayAppEnabled = false,
-                        isGoalCallerEnabled = isCaller,
-                        isGoalCallerSoundEnabled = isSound,
-                        goalCallerSoundUri = soundUri,
                         limitPeriod = period,
                         isHUDEnabled = isHudEnabled,
                         isGoalOverlayEnabled = isGoalOverlayEnabled
@@ -1463,82 +1444,6 @@ fun HourlyUsageChart(
                 Text("00:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("12:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("23:59", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-@Composable
-fun BatteryUsageCard(
-    sinceLastCharge: String,
-    lastResetTimestamp: Long,
-    onReset: () -> Unit,
-    shape: Shape = RoundedCornerShape(8.dp)
-) {
-    val lastResetText = remember(lastResetTimestamp) {
-        if (lastResetTimestamp <= 0L) AppStringsHolder.current.t(StringKey.Text.never)
-        else {
-            val sdf = java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.getDefault())
-            sdf.format(java.util.Date(lastResetTimestamp))
-        }
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.BatteryChargingFull,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.sinceLastChargeReset),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        sinceLastCharge,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.lastReset, lastResetText),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
-                }
-            }
-            
-            IconButton(
-                onClick = onReset,
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f),
-                    contentColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.reset),
-                    modifier = Modifier.size(18.dp)
-                )
             }
         }
     }

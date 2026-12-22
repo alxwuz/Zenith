@@ -24,12 +24,13 @@
 
 - **Bug fixes from upstream's issue tracker:**
   - Limits can no longer be bypassed by reopening the app or swiping to recents ([#111](https://github.com/1372Slash/Zenith/issues/111)).
-  - Fixes for widgets ([#113](https://github.com/1372Slash/Zenith/issues/113)), the eye-care break and streaks ([#119](https://github.com/1372Slash/Zenith/issues/119)), the website limit ([#121](https://github.com/1372Slash/Zenith/issues/121)), the bedtime switch ([#124](https://github.com/1372Slash/Zenith/issues/124)), battery drain ([#126](https://github.com/1372Slash/Zenith/issues/126)), the grace period ([#127](https://github.com/1372Slash/Zenith/issues/127)) and group schedules ([#128](https://github.com/1372Slash/Zenith/issues/128)).
+  - Fixes for widgets ([#113](https://github.com/1372Slash/Zenith/issues/113)), streaks ([#119](https://github.com/1372Slash/Zenith/issues/119)), the website limit ([#121](https://github.com/1372Slash/Zenith/issues/121)), the bedtime switch ([#124](https://github.com/1372Slash/Zenith/issues/124)), battery drain ([#126](https://github.com/1372Slash/Zenith/issues/126)), the grace period ([#127](https://github.com/1372Slash/Zenith/issues/127)) and group schedules ([#128](https://github.com/1372Slash/Zenith/issues/128)).
   - Screen time no longer goes wrong the next day or counts lock-screen time ([#6](https://github.com/1372Slash/Zenith/issues/6), [#50](https://github.com/1372Slash/Zenith/issues/50), [#123](https://github.com/1372Slash/Zenith/issues/123)).
 - **No gamification:** achievements, badges, XP, levels and the guided tour are removed. Your existing data and backups still work.
 - **Harder Lockdown:** during its hours Lockdown can no longer be switched off, and a backup can no longer be restored to undo it.
 - **No alarm clock:** the alarm feature is removed; use your phone's clock app. Alarms set in older versions stop ringing after you update.
-- **Flatter design:** outlined tiles, plain icons and serif headings, with the original colours and Material You.
+- **A living sky:** every page stands in one painted mountain lake whose light follows the time of day, or the page's own story. It is drawn by the app itself, with no image files. Text uses the phone's own font, and Material You colours still work.
+- **Smaller and simpler:** Pause Point, recaps, profile, eye care, Incentive Lock, Redirect Shield, Goal Caller, translations and other extras are removed.
 - **No raw text keys:** strings that showed up as code (e.g. `permission.grant`) are fixed, and a test keeps them that way.
 - **Own releases:** APKs are signed with this fork's key, and the in-app update check follows this repo.
 
@@ -70,19 +71,15 @@ Signing certificate SHA-256: `b8:5b:40:5c:24:30:32:bc:9f:01:29:46:5f:e9:b2:3f:9a
 - **Focus Sessions / Smart Schedules**: Time-based app blocking with BLOCK and ALLOW modes, plus notification interception (BLOCK schedules).
 - **Pomodoro**: Focus/break cycles with presets, pause/resume, session history and stats.
 - **Lockdown**: Restrict adding/editing/deleting shields, goals and schedules during set hours and days.
-- **Pause Point**: Mindful tasks before opening apps — waiting, breathing, walk, QR/NFC scan, number slide, switch, math, counting, typing, goal-app choice.
 - **Heatmap & History**: Long-term weekly/monthly/yearly summaries, per-app breakdown, week detail with delta, unlimited swipe-back history.
 - **Website Tracking & Shielding**: Track time spent on specific websites and apply shields to domains across 12+ browsers.
-- **Eye Care**: 20-20-20 rule reminders with configurable work/rest durations.
 - **Grace Period**: Time windows where all apps become unblocked.
-- **Incentive Lock**: Progressively unlock shields as you complete goals through five tiers.
 - **Session HUD**: A floating, customizable overlay (size & opacity) that shows remaining time for active sessions.
 - **Early Kick**: Optional reminders or early ejection to help you transition out of apps before your limit expires.
 - **Interactive Widgets**: Keep track of your app streaks and daily focus progress with Material 3 Expressive home screen widgets.
 - **Streak System**: Track global, per-app, per-website, and bedtime streaks with recovery mechanisms.
-- **Notification Insights**: Daily focus recaps, weekly trend comparisons, and milestone celebrations.
 - **Backup & Restore**: Securely save your settings and schedules with automated periodic backups or manual exports.
-- **Calm Design**: Material 3 with flat, outlined surfaces, serif headings, adaptive typography (GSFlex) and Material You colours.
+- **A Living Sky**: the sun rises while you focus, the day ends as your reels run out, and a landscape stands where a blocked app was.
 
 ## Privacy
 
@@ -134,9 +131,6 @@ These are optional, but they make Zenith much more reliable and powerful.
 13. **Precise Timing (`SCHEDULE_EXACT_ALARM`)**: Makes sure your daily resets, bedtime schedules, and reminders happen exactly when they're supposed to.
 14. **Storage Access (`READ_EXTERNAL_STORAGE`)**: Only used if you want to use the Backup & Restore feature to save or load your settings.
 15. **Internet Access (`INTERNET`)**: Used to check this fork's GitHub releases for updates and to open links from the settings. Website icons are fetched directly from the website itself; Zenith does not use a third-party favicon service.
-16. **Calendar Access (`READ_CALENDAR`)**: Enables the "Show Current Event" feature, which displays your current calendar event (title, description, and progress) during the app-opening delay in the intercept overlay.
-17. **Camera (`CAMERA`)**: Only needed if you use QR Scan tasks in Pause Point, so you can scan one of your saved QR codes to continue. You can grant it from Settings > Features > Pause Point > QR Scan, or from the permission sheet under Optional Service.
-18. **NFC (`NFC`)**: Only needed if you use NFC Scan tasks in Pause Point, so you can tap one of your registered NFC tags to continue. Turn on NFC in Android Settings, register tags from Settings > Features > Pause Point > NFC Scan, or check status from the permission sheet under Optional Service.
 
 ## Credits
 

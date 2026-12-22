@@ -214,12 +214,8 @@ object StringKey {
         const val typeAWebsiteDomain = "general.typeAWebsiteDomain"
         const val eGYoutubeTwitter = "general.eGYoutubeTwitter"
 
-        const val streak = "general.streak"
-        const val limittextPeriodtextStatustext = "general.limittextPeriodtextStatustext"
         const val scheduleStarttimeScheduleEndtime = "general.scheduleStarttimeScheduleEndtime"
-        const val scheduleEmergencyusecountScheduleMaxemer = "general.scheduleEmergencyusecountScheduleMaxemer"
         const val delete = "general.delete"
-        const val activeSchedules = "general.activeSchedules"
 
         const val setupWizard = "general.setupWizard"
         const val pickACategoryFor = "general.pickACategoryFor"
@@ -320,7 +316,6 @@ object StringKey {
         const val goal = "general.goal"
         const val other = "general.other"
 
-        const val currentStreak = "general.currentStreak"
         const val moreApps = "general.moreApps"
         const val versionLabel = "general.versionLabel"
         const val remaining = "general.remaining"
@@ -333,15 +328,7 @@ object StringKey {
         const val dynamicColorDesc = "appearance.dynamic_color_desc"
         const val expressiveColors = "appearance.expressive_colors"
         const val expressiveColorsDesc = "appearance.expressive_colors_desc"
-        const val heroGlow = "appearance.hero_glow"
-        const val heroGlowDesc = "appearance.hero_glow_desc"
-        const val baseGlowScale = "appearance.base_glow_scale"
-        const val baseGlowScaleDesc = "appearance.base_glow_scale_desc"
-        const val glowMotion = "appearance.glow_motion"
-        const val glowMotionDesc = "appearance.glow_motion_desc"
         const val layout = "appearance.layout"
-        const val floatingTabBar = "appearance.floating_tab_bar"
-        const val floatingTabBarDesc = "appearance.floating_tab_bar_desc"
         const val headerInfoButton = "appearance.header_info_button"
         const val headerInfoButtonDesc = "appearance.header_info_button_desc"
         const val sharedTransitions = "appearance.shared_transitions"
@@ -456,7 +443,6 @@ object StringKey {
     object About {
         const val title = "about.title"
         const val zenith = "about.zenith"
-        const val gleam = "about.gleam"
         const val checkForUpdate = "about.check_for_update"
         const val checkingForUpdate = "about.checking_for_update"
         const val checkUpdateOnStart = "about.check_update_on_start"
@@ -493,8 +479,6 @@ object StringKey {
         const val perWeekLimit = "home.per_week_limit"
         const val perDayLimit = "home.per_day_limit"
         const val schedules = "home.schedules"
-        const val goals = "home.goals"
-        const val limits = "home.limits"
         const val dayStreak = "home.day_streak"
         const val hourRange = "home.hour_range"
         const val thisWeek = "home.this_week"
@@ -552,7 +536,6 @@ object StringKey {
         const val focusEfficiency = "home.focus_efficiency"
         const val goalConsistency = "home.goal_consistency"
         const val goalUsage = "home.goal_usage"
-        const val highlight = "home.highlight"
         const val noCategoryUsage = "home.no_category_usage"
         const val otherAnalytics = "home.other_analytics"
         const val otherWebsites = "home.other_websites"
@@ -584,7 +567,6 @@ object StringKey {
         const val peakHour = "home.peak_hour"
         const val topApp = "home.top_app"
         // HomeScreen remaining
-        const val targetStreak = "home.target_streak"
         const val hours = "home.hours"
         const val minutes = "home.minutes"
         const val remove = "home.remove"
@@ -710,9 +692,7 @@ object StringKey {
         const val emergencyUseCount = "overlay.emergencyUseCount"
         const val timeLeftPeriod = "overlay.timeLeftPeriod"
         const val timeLeft = "overlay.timeLeft"
-        const val secondsLeft = "overlay.secondsLeft"
         const val remainingOverMax = "overlay.remainingOverMax"
-        const val secondsLeftS = "overlay.secondsLeftS"
         const val minutesMins = "overlay.minutesMins"
         const val emergencyCount = "overlay.emergencyCount"
     }
@@ -921,7 +901,6 @@ object StringKey {
         const val todayByApp = "reelsshield.today_by_app"
         const val untested = "reelsshield.untested"
         const val reelsHistory = "reelsshield.reels_history"
-        const val remaining = "reelsshield.remaining"
     }
 
     object Permission {
@@ -990,7 +969,6 @@ object StringKey {
         const val installApps = "appcategories.install_apps"
         const val websiteSites = "appcategories.website_sites"
         const val uncategorizedApps = "appcategories.uncategorized_apps"
-        const val progressPercent = "appcategories.progress_percent"
         const val startSetupWizard = "appcategories.start_setup_wizard"
         const val suggested = "appcategories.suggested"
         const val appsWebsites = "appcategories.apps_websites"
@@ -1042,9 +1020,7 @@ object StringKey {
 
     object SettingsScreen {
         const val allReleaseVersions = "settingsscreen.all_release_versions"
-        const val updatesImprovements = "settingsscreen.updates_improvements"
         const val changelogHistory = "settingsscreen.changelog_history"
-        const val gleamChangelog = "settingsscreen.gleam_changelog"
     }
 
     object DiagnosticExport {
@@ -1065,7 +1041,6 @@ object StringKey {
     }
 
     object SettingsComponents {
-        const val fontStyle = "settingscomponents.font_style"
         const val themeMode = "settingscomponents.theme_mode"
     }
 
@@ -1233,14 +1208,6 @@ object StringKey {
         const val isNoLongerInstalledOnYour = "text.is_no_longer_installed_on_your"
         const val moAgo = "text.mo_ago"
         const val justNow = "text.just_now"
-        const val welcomeBack = "text.welcome_back"
-        const val keepGoing = "text.keep_going"
-        const val stayStrong = "text.stay_strong"
-        const val youGotThis = "text.you_got_this"
-        const val strict = "text.strict"
-        const val normal = "text.normal"
-        const val toGo = "text.to_go"
-        const val resetIn = "text.reset_in"
         const val inactive = "text.inactive"
         const val completed = "text.completed"
         const val goalLock = "text.goal_lock"
@@ -1350,7 +1317,6 @@ object StringKey {
         const val notBeEntirelyAccurate = "text.not_be_entirely_accurate"
         const val soTakeItWithA = "text.so_take_it_with_a"
         const val grainOfSalt = "text.grain_of_salt"
-        const val limitExceededTimeToRestAnd = "text.limit_exceeded_time_to_rest_and"
         const val collapse = "text.collapse"
         const val statsSynchronizedWithSystemUsage = "text.stats_synchronized_with_system_usage"
         const val equalTo7dAvg = "text.equal_to7d_avg"
@@ -1435,10 +1401,6 @@ object StringKey {
         const val backupsCanOnlyBeRestoredOutside = "text.backups_can_only_be_restored_outside"
         const val light = "text.light"
         const val dark = "text.dark"
-        const val gsFlex = "text.gs_flex"
-        const val zenithV164QolWhats = "text.zenith_v164_qol_whats"
-        const val zenithV1631Bug = "text.zenith_v1631_bug"
-        const val zenithV163PerformancesPerformance = "text.zenith_v163_performances_performance"
         const val onlyTheseAppsCanBeInterrupted = "text.only_these_apps_can_be_interrupted"
         const val stillTrackedInStatsButSkips = "text.still_tracked_in_stats_but_skips"
         const val exportFailed = "text.export_failed"
@@ -1507,7 +1469,6 @@ object StringKey {
         const val do15PushUps = "text.do_15_push_ups"
         const val percentDone = "text.percent_done"
         const val limitLeft = "text.limit_left"
-        const val targetLeft = "text.target_left"
         const val inaccurate = "text.inaccurate"
         const val threeDays = "text.three_days"
         const val vs7dAvg = "text.vs_7d_avg"
@@ -1531,10 +1492,6 @@ object StringKey {
         const val privateCount = "text.private_count"
         const val hiddenCount = "text.hidden_count"
         const val websiteName = "text.website_name"
-        const val limitWord = "text.limit_word"
-        const val targetWord = "text.target_word"
-        const val perDay = "text.per_day"
-        const val perWeek = "text.per_week"
         const val capPerDay = "text.cap_per_day"
         const val customCount = "text.custom_count"
         const val pinLength = "text.pin_length"

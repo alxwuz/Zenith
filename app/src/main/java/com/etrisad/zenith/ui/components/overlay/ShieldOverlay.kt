@@ -299,7 +299,8 @@ fun ShieldOverlaySheetContent(
 
             value = ShieldOverlayCombinedState(
                 shield = shieldEntity,
-                totalUsageToday = usage.coerceAtMost(timeSinceMidnight),
+                // A week's use can be longer than today has lasted.
+                totalUsageToday = if (shieldEntity?.limitPeriod == LimitPeriod.WEEKLY) usage else usage.coerceAtMost(timeSinceMidnight),
                 totalGlobalUsageToday = detailedUsage.totalGlobalUsage.coerceAtMost(timeSinceMidnight),
                 isRealShield = s != null
             )

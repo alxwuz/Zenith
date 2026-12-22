@@ -38,6 +38,13 @@ import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalTime
 
+/** Runs [action], or tells the user why not while Lockdown hours are running. */
+fun UserPreferences.unlessLockdown(context: android.content.Context, action: () -> Unit) {
+    if (isInLockdown()) {
+        android.widget.Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.lockedDuringLockdownHours), android.widget.Toast.LENGTH_SHORT).show()
+    } else action()
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LockdownSettings(

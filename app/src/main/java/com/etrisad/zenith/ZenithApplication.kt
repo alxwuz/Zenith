@@ -26,7 +26,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class ZenithApplication : Application(), ImageLoaderFactory {
@@ -135,6 +138,21 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                 ) { prefs, catalogs -> prefs.activeLanguageTag to catalogs }
                     .collect { (tag, catalogs) ->
                         com.etrisad.zenith.i18n.AppStringsHolder.update(tag, catalogs)
+                    }
+            } catch (_: Exception) {
+            }
+        }
+        applicationScope.launch {
+            try {
+                userPreferencesRepository.userPreferencesFlow
+                    .map { it.incentiveLockDisableRequestTimestamp }
+                    .distinctUntilChanged()
+                    .collectLatest { requestedAt ->
+                        if (requestedAt <= 0L) return@collectLatest
+                        // Short waits: a single long delay stands still while the phone sleeps.
+                        while (System.currentTimeMillis() < requestedAt + 3_600_000L) kotlinx.coroutines.delay(15_000L)
+                        userPreferencesRepository.setIncentiveLockEnabled(false)
+                        userPreferencesRepository.setIncentiveLockDisableRequestTimestamp(0L)
                     }
             } catch (_: Exception) {
             }

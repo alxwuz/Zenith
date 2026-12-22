@@ -181,28 +181,18 @@ object WebsiteRepository {
         "jqssun.titanium"
     )
 
+    private val BROWSER_NAME_PARTS = setOf(
+        "chrome", "firefox", "opera", "brave", "vivaldi", "duckduckgo", "titanium", "jqssun",
+        "cromite", "vanadium", "via", "uc", "ucmobile", "fenix", "fennec"
+    )
+
     private val browserCheckCache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
     fun isKnownBrowser(packageName: String): Boolean {
         if (packageName in KNOWN_BROWSERS) return true
         val lower = packageName.lowercase()
-        return lower.contains("browser") ||
-            lower.contains("chrome") ||
-            lower.contains("firefox") ||
-            lower.contains("opera") ||
-            lower.contains("edge") ||
-            lower.contains("brave") ||
-            lower.contains("vivaldi") ||
-            lower.contains("duckduckgo") ||
-            lower.contains("titanium") ||
-            lower.contains("jqssun") ||
-            lower.contains("cromite") ||
-            lower.contains("vanadium") ||
-            lower.contains("kiwi") ||
-            lower.contains("via") ||
-            lower.contains("uc") ||
-            lower.contains("fenix") ||
-            lower.contains("fennec")
+        // Whole name parts only: "uc" also sits in "education" and "chrome" in "chromecast".
+        return lower.contains("browser") || lower.split('.', '_').any { it in BROWSER_NAME_PARTS }
     }
 
     fun isKnownBrowser(context: Context, packageName: String): Boolean {

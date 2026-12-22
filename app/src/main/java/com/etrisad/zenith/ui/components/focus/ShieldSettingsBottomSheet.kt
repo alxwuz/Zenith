@@ -88,7 +88,8 @@ fun ShieldSettingsBottomSheet(
     val isPreventEdit = remember(existingShield, usageToday) {
         if (existingShield != null) {
             val limitMillis = existingShield.timeLimitMinutes * 60 * 1000L
-            limitMillis > 0 && usageToday >= (limitMillis * 0.5)
+            val used = if (existingShield.limitPeriod == LimitPeriod.WEEKLY) limitMillis - existingShield.remainingTimeMillis else usageToday
+            limitMillis > 0 && used >= (limitMillis * 0.5)
         } else false
     }
 
@@ -625,13 +626,15 @@ fun ShieldSettingsBottomSheet(
             val canSave = remember(
                 existingShield, isPreventEdit, currentLimit, currentMaxUses, currentMaxEmergency,
                 remindersEnabled, strictModeEnabled, pausePointEnabled, autoQuitEnabled, endOverlayEnabled,
-                isDelayAppEnabled, refreshPeriodMinutes, selectedPeriod
+                isDelayAppEnabled, refreshPeriodMinutes, selectedPeriod, activeDays
             ) {
                 if (existingShield == null) {
                     currentLimit > 0
                 } else {
-                    val limitDecreased = currentLimit < existingShield.timeLimitMinutes
-                    val limitIncreased = currentLimit > existingShield.timeLimitMinutes
+                    // 0 means "no time limit", so it loosens the shield.
+                    val limitIncreased = currentLimit > existingShield.timeLimitMinutes ||
+                            (currentLimit == 0 && existingShield.timeLimitMinutes > 0)
+                    val limitDecreased = currentLimit != existingShield.timeLimitMinutes && !limitIncreased
 
                     val usesDecreased = currentMaxUses < existingShield.maxUsesPerPeriod
                     val usesIncreased = currentMaxUses > existingShield.maxUsesPerPeriod
@@ -661,12 +664,14 @@ fun ShieldSettingsBottomSheet(
                     val refreshChanged = refreshPeriodMinutes != existingShield.refreshPeriodMinutes
                     val periodChanged = selectedPeriod != existingShield.limitPeriod
                     val daysChanged = activeDays != existingShield.activeDays
+                    val daysRemoved = !activeDays.containsAll(existingShield.activeDays)
+                    val refreshShortened = refreshPeriodMinutes < existingShield.refreshPeriodMinutes
 
                     val hasPositiveChange = limitDecreased || usesDecreased || emergencyDecreased ||
-                            strictEnabled || autoQuitEnabledNew || pausePointEnabledNew || endOverlayDisabled || delayEnabledNew || remindersEnabledNew || daysChanged
+                            strictEnabled || autoQuitEnabledNew || pausePointEnabledNew || endOverlayDisabled || delayEnabledNew || remindersEnabledNew || (refreshChanged && !refreshShortened) || (daysChanged && !daysRemoved)
 
                     val hasNegativeChange = limitIncreased || usesIncreased || emergencyIncreased ||
-                            strictDisabled || autoQuitDisabled || endOverlayEnabledNew || pausePointDisabled || delayDisabled || (!remindersEnabledNew && remindersChanged)
+                            strictDisabled || autoQuitDisabled || endOverlayEnabledNew || pausePointDisabled || delayDisabled || (!remindersEnabledNew && remindersChanged) || daysRemoved || refreshShortened || periodChanged
 
                     val hasAnyChange = hasPositiveChange || hasNegativeChange || remindersChanged || pausePointChanged || endOverlayChanged || refreshChanged || periodChanged || daysChanged
 

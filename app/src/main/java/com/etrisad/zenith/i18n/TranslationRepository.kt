@@ -129,20 +129,14 @@ class TranslationRepository(context: Context) {
 
     fun saveInBackground(locale: String, key: String, value: String) {
         val current = _catalogs.value[locale] ?: return
-        if (current.strings[key] == value) return
+        if (current.strings[key].orEmpty() == value) return
         scope.launch { setString(locale, key, value) }
     }
 
+    /** Blank removes the translation, so the English text is used again. */
     suspend fun setString(locale: String, key: String, value: String) = withContext(io) {
         val current = _catalogs.value[locale] ?: return@withContext
-        val updated = current.copy(strings = current.strings + (key to value))
-        write(updated)
-        _catalogs.value = _catalogs.value + (locale to updated)
-    }
-
-    suspend fun resetString(locale: String, key: String) = withContext(io) {
-        val current = _catalogs.value[locale] ?: return@withContext
-        val updated = current.copy(strings = current.strings - key)
+        val updated = current.copy(strings = if (value.isBlank()) current.strings - key else current.strings + (key to value))
         write(updated)
         _catalogs.value = _catalogs.value + (locale to updated)
     }

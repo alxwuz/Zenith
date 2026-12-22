@@ -52,7 +52,11 @@ class UsageTotals(private val context: Context, private val repository: ShieldRe
     fun today(packageName: String): Long {
         clearOnNewDay()
         if (WebsiteRepository.isWebsitePackageName(packageName)) {
-            return website(WebsiteRepository.extractDomainFromPackageName(packageName))
+            val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
+            if (SharedMonitoringState.allShieldsCache[packageName]?.limitPeriod != LimitPeriod.WEEKLY) return website(domain)
+            return websiteMillis("week|$domain") { date ->
+                repository.getWeeklyUsageLive(packageName, repository.getWebsiteUsage(date, domain)?.usageTimeMillis ?: 0L)
+            }
         }
         SharedMonitoringState.lastKnownPackageUsage[packageName]?.let { if (it > 0L) return it }
         val systemNow = system(packageName)
@@ -89,7 +93,7 @@ class UsageTotals(private val context: Context, private val repository: ShieldRe
         return websiteCache[dated] ?: 0L
     }
 
-    /** All tracked apps and websites together. */
+    /** All tracked apps together. */
     fun global(): Long {
         clearOnNewDay()
         val now = System.currentTimeMillis()
@@ -102,8 +106,7 @@ class UsageTotals(private val context: Context, private val repository: ShieldRe
                 dayStartMinute = SharedMonitoringState.cachedDayStartMinute
             ).appUsageMap
         )
-        val websites = websiteMillis("") { date -> repository.getWebsiteUsageListForDate(date).sumOf { it.usageTimeMillis } }
-        globalCache = (apps + websites).coerceAtMost(now - SharedMonitoringState.getStartOfDay())
+        globalCache = apps // websites are already in their browser's time
         globalFetchedAt = now
         return globalCache
     }

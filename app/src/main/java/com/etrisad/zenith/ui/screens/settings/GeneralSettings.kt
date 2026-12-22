@@ -61,6 +61,7 @@ fun GeneralSettings(
     var showDelayAppSheet by remember { mutableStateOf(false) }
     var showDayStartSheet by remember { mutableStateOf(false) }
     var showBlockingModeSheet by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val isBlacklist = preferences.blockingMode == BlockingMode.BLACKLIST
     val exclusionSummary = appExclusionSummary(
@@ -97,7 +98,7 @@ fun GeneralSettings(
                 com.etrisad.zenith.i18n.StringKey.General.emergencyRechargeSummary,
                 durationLabel(strings, preferences.emergencyRechargeDurationMinutes)
             ),
-            onClick = { showEmergencyRechargeSheet = true },
+            onClick = { preferences.unlessLockdown(context) { showEmergencyRechargeSheet = true } },
             icon = Icons.Outlined.Shield,
             shape = RoundedCornerShape(8.dp)
         )
@@ -129,7 +130,7 @@ fun GeneralSettings(
                 }
                 strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelaySummary, label)
             },
-            onClick = { showDelayAppSheet = true },
+            onClick = { preferences.unlessLockdown(context) { showDelayAppSheet = true } },
             icon = Icons.Outlined.History,
             shape = RoundedCornerShape(8.dp)
         )
@@ -147,7 +148,7 @@ fun GeneralSettings(
                     String.format("%02d:%02d", h, m)
                 )
             },
-            onClick = { showDayStartSheet = true },
+            onClick = { preferences.unlessLockdown(context) { showDayStartSheet = true } },
             icon = Icons.Outlined.Schedule,
             shape = RoundedCornerShape(8.dp)
         )
@@ -157,7 +158,7 @@ fun GeneralSettings(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingMode),
             summary = if (isBlacklist) strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingModeBlacklistSummary)
                       else strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingModeWhitelistSummary),
-            onClick = { showBlockingModeSheet = true },
+            onClick = { preferences.unlessLockdown(context) { showBlockingModeSheet = true } },
             icon = Icons.Outlined.SwapVert,
             shape = RoundedCornerShape(8.dp)
         )
@@ -185,7 +186,7 @@ fun GeneralSettings(
                     com.etrisad.zenith.i18n.StringKey.General.bypassCount,
                     preferences.whitelistedPackages.size
                 ),
-                onClick = { onShowWhitelistSheetChange(true) },
+                onClick = { preferences.unlessLockdown(context) { onShowWhitelistSheetChange(true) } },
                 icon = if (blacklisted) Icons.Outlined.Block else Icons.Outlined.VerifiedUser,
                 shape = RoundedCornerShape(8.dp)
             )
@@ -195,7 +196,7 @@ fun GeneralSettings(
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.privateHiddenApps),
             summary = exclusionSummary,
-            onClick = { onShowAppExclusionsSheetChange(true) },
+            onClick = { preferences.unlessLockdown(context) { onShowAppExclusionsSheetChange(true) } },
             icon = Icons.Outlined.Security,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )

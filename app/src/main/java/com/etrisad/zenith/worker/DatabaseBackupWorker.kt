@@ -108,6 +108,6 @@ class DatabaseBackupWorker(
     }
 
     companion object {
-        private const val NOTIFICATION_ID = 1001
+        private const val NOTIFICATION_ID = 1005 // 1001-1004 belong to NotificationInsightsWorker
     }
 }

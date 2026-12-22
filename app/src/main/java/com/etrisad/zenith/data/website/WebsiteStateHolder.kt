@@ -11,6 +11,9 @@ object WebsiteStateHolder {
 
     val websiteSessionStarts = ConcurrentHashMap<String, Long>()
 
+    /** Sites whose clock stopped at screen-off; it starts again once their browser is back in front. */
+    val stoppedAtScreenOff: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     fun recordWebsiteSessionStart(websitePkg: String) {
         websiteSessionStarts[websitePkg] = System.currentTimeMillis()
     }

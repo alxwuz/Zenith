@@ -327,10 +327,6 @@ fun FeaturesSettings(
                 if (preferences.incentiveLockDisableRequestTimestamp > 0) {
                     while (timeLeftMillis > 0) {
                         timeLeftMillis = deactivationTime - System.currentTimeMillis()
-                        if (timeLeftMillis <= 0) {
-                            onIncentiveLockEnabledChange(false)
-                            onIncentiveLockCancelDisableRequest()
-                        }
                         delay(1000)
                     }
                 }

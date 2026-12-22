@@ -736,7 +736,6 @@ fun CategorySettingsBottomSheet(
                 pickerTab = pickerTab,
                 websiteSearchQuery = websiteQuery,
                 websiteSuggestions = TldSuggestions.suggest(websiteQuery),
-                websiteSuggestionsLoading = false,
                 recentWebsites = recentWebsites
             ),
             onDismiss = {

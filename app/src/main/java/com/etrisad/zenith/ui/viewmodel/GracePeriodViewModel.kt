@@ -41,7 +41,15 @@ class GracePeriodViewModel(
         return if (days > 0) "${days}d ${hours}h remaining" else "${hours}h remaining"
     }
 
+    // Grace Period lifts every block, so turning it on or moving its window would get around Lockdown.
+    private fun refusedByLockdown(): Boolean {
+        if (!userPreferences.value.isInLockdown()) return false
+        _editError.value = AppStringsHolder.current.t(StringKey.Text.lockedDuringLockdownHours)
+        return true
+    }
+
     fun setGracePeriodEnabled(enabled: Boolean) {
+        if (enabled && refusedByLockdown()) return
         viewModelScope.launch {
             if (!enabled) {
                 val prefs = userPreferences.value
@@ -62,6 +70,7 @@ class GracePeriodViewModel(
     }
 
     fun setGracePeriodStartTime(time: String) {
+        if (refusedByLockdown()) return
         viewModelScope.launch {
             val prefs = userPreferences.value
             val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)
@@ -75,6 +84,7 @@ class GracePeriodViewModel(
     }
 
     fun setGracePeriodEndTime(time: String) {
+        if (refusedByLockdown()) return
         viewModelScope.launch {
             val prefs = userPreferences.value
             val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)
@@ -96,6 +106,7 @@ class GracePeriodViewModel(
         }
 
     fun setGracePeriodDays(days: Set<Int>) {
+        if (refusedByLockdown()) return
         viewModelScope.launch {
             val prefs = userPreferences.value
             val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)

@@ -92,8 +92,13 @@ fun ScheduleSettingsBottomSheet(
     val showEndTimePicker = remember { mutableStateOf(false) }
 
     if (showStartTimePicker.value) {
+        val before = remember { startTimeState.hour to startTimeState.minute }
         TimePickerDialog(
-            onDismiss = { showStartTimePicker.value = false },
+            onDismiss = {
+                startTimeState.hour = before.first
+                startTimeState.minute = before.second
+                showStartTimePicker.value = false
+            },
             onConfirm = { showStartTimePicker.value = false }
         ) {
             MaterialTheme(
@@ -107,8 +112,13 @@ fun ScheduleSettingsBottomSheet(
     }
 
     if (showEndTimePicker.value) {
+        val before = remember { endTimeState.hour to endTimeState.minute }
         TimePickerDialog(
-            onDismiss = { showEndTimePicker.value = false },
+            onDismiss = {
+                endTimeState.hour = before.first
+                endTimeState.minute = before.second
+                showEndTimePicker.value = false
+            },
             onConfirm = { showEndTimePicker.value = false }
         ) {
             MaterialTheme(
@@ -498,13 +508,13 @@ fun ScheduleSettingsBottomSheet(
                     onClick = {
                             scope.launch {
                             val startStr = String.format(
-                                currentLocale,
+                                java.util.Locale.US,
                                 "%02d:%02d",
                                 startTimeState.hour,
                                 startTimeState.minute
                             )
                             val endStr = String.format(
-                                currentLocale,
+                                java.util.Locale.US,
                                 "%02d:%02d",
                                 endTimeState.hour,
                                 endTimeState.minute

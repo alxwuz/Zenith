@@ -135,8 +135,7 @@ fun PomodoroScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "status") {
-                val longBreakEvery = uiState.sessionsBeforeLongBreak.coerceAtLeast(1)
-                val isLongBreak = uiState.isBreakActive && uiState.currentSessionNumber % longBreakEvery == 0
+                val isLongBreak = uiState.isBreakActive && com.etrisad.zenith.service.isLongBreakBefore(uiState.currentSessionNumber, uiState.sessionsBeforeLongBreak)
                 val heroSize by animateDpAsState(
                     targetValue = if (uiState.isSessionActive) 320.dp else 240.dp,
                     animationSpec = spring(
@@ -347,7 +346,7 @@ fun PomodoroScreen(
 
                     if (uiState.isBreakActive) {
                         ZenithButton(
-                            onClick = { viewModel.skipToNextSession() },
+                            onClick = { viewModel.skipBreak() },
                             text = if (uiState.currentSessionNumber >= uiState.sessionCount) AppStringsHolder.current.t(StringKey.Text.skipToEnd) else AppStringsHolder.current.t(StringKey.Text.skipBreak),
                             icon = Icons.Outlined.SkipNext,
                             type = ZenithButtonType.Text,

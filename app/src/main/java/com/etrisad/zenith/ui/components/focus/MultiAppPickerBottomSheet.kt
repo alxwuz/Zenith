@@ -339,328 +339,301 @@ private fun MultiWebsitesContent(
 ) {
     val selectedWebsites = uiState.selectedAppsForSchedule.filter { WebsiteRepository.isWebsitePackageName(it) }
 
-    if (uiState.websiteSuggestionsLoading) {
-        Box(modifier = Modifier.fillMaxSize().padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()), contentAlignment = Alignment.Center) {
-            ZenithContainedLoadingIndicator()
+    val scrollIndicatorState = rememberLazyListState()
+    LazyColumn(
+        state = scrollIndicatorState,
+        modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 100.dp
+        ),
+    verticalArrangement = Arrangement.spacedBy(4.dp)
+) {
+    val recentWebsites = uiState.recentWebsites
+    if (uiState.websiteSearchQuery.isBlank() && recentWebsites.isNotEmpty()) {
+        item {
+            Text(
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.recentlyOpened),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
         }
-    } else {
-        val scrollIndicatorState = rememberLazyListState()
-        LazyColumn(
-            state = scrollIndicatorState,
-            modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 100.dp
-            ),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        val recentWebsites = uiState.recentWebsites
-        if (uiState.websiteSearchQuery.isBlank() && recentWebsites.isNotEmpty()) {
-            item {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.recentlyOpened),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 12.dp)
+        itemsIndexed(
+            items = recentWebsites,
+            key = { _, domain -> "recent_$domain" }
+        ) { index, domain ->
+            val packageName = WebsiteRepository.createPackageName(domain)
+            val isSelected = packageName in uiState.selectedAppsForSchedule
+            val shape = when {
+                recentWebsites.size == 1 -> RoundedCornerShape(24.dp)
+                index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                index == recentWebsites.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                else -> RoundedCornerShape(8.dp)
+            }
+            Card(
+                onClick = { onWebsiteToggled?.invoke(domain) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = shape,
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerHigh
+                )
+            ) {
+                ListItem(
+                    headlineContent = {
+                        Text(
+                            text = WebsiteRepository.getDisplayName(domain, "https://$domain"),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = domain,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    leadingContent = {
+                        val domainOnly = WebsiteRepository.extractDomain(domain)
+                        val wsShape = MaterialShapes.Square.toShape()
+                        SubcomposeAsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data("app-icon://${WebsiteRepository.createPackageName(domainOnly)}")
+                                .crossfade(400)
+                                .build(),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .background(MaterialTheme.colorScheme.surfaceVariant, wsShape)
+                                .clip(wsShape),
+                            contentScale = ContentScale.Crop,
+                            error = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(wsShape)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Outlined.Language, contentDescription = null)
+                                }
+                            }
+                        )
+                    },
+                    trailingContent = {
+                        Checkbox(
+                            checked = isSelected,
+                            onCheckedChange = { onWebsiteToggled?.invoke(domain) },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = MaterialTheme.colorScheme.primary,
+                                uncheckedColor = MaterialTheme.colorScheme.outline
+                            )
+                        )
+                    },
+                    colors = ListItemDefaults.colors(
+                        containerColor = Color.Transparent
+                    )
                 )
             }
-            itemsIndexed(
-                items = recentWebsites,
-                key = { _, domain -> "recent_$domain" }
-            ) { index, domain ->
-                val packageName = WebsiteRepository.createPackageName(domain)
-                val isSelected = packageName in uiState.selectedAppsForSchedule
-                val shape = when {
-                    recentWebsites.size == 1 -> RoundedCornerShape(24.dp)
-                    index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                    index == recentWebsites.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                    else -> RoundedCornerShape(8.dp)
-                }
-                Card(
-                    onClick = { onWebsiteToggled?.invoke(domain) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = shape,
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                ) {
-                    ListItem(
-                        headlineContent = {
-                            Text(
-                                text = WebsiteRepository.getDisplayName(domain, "https://$domain"),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        supportingContent = {
-                            Text(
-                                text = domain,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        leadingContent = {
-                            val domainOnly = WebsiteRepository.extractDomain(domain)
-                            val wsShape = MaterialShapes.Square.toShape()
-                            SubcomposeAsyncImage(
-                                model = ImageRequest.Builder(LocalContext.current)
-                                    .data("app-icon://${WebsiteRepository.createPackageName(domainOnly)}")
-                                    .crossfade(400)
-                                    .build(),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant, wsShape)
-                                    .clip(wsShape),
-                                contentScale = ContentScale.Crop,
-                                error = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(wsShape)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Outlined.Language, contentDescription = null)
-                                    }
-                                }
-                            )
-                        },
-                        trailingContent = {
-                            Checkbox(
-                                checked = isSelected,
-                                onCheckedChange = { onWebsiteToggled?.invoke(domain) },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = MaterialTheme.colorScheme.primary,
-                                    uncheckedColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
-                        },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent
-                        )
-                    )
-                }
-            }
-            item { Spacer(modifier = Modifier.height(16.dp)) }
+        }
+        item { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+
+    if (uiState.websiteSuggestions.isNotEmpty()) {
+        item {
+            Text(
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.suggestions),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
         }
 
-        if (uiState.websiteSuggestions.isNotEmpty()) {
-            item {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.suggestions),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
+        itemsIndexed(
+            items = uiState.websiteSuggestions,
+            key = { _, domain -> "web_$domain" }
+        ) { index, domain ->
+            val fullUrl = WebsiteRepository.normalizeUrl(domain)
+            val domainOnly = WebsiteRepository.extractDomain(domain)
+            val displayName = WebsiteRepository.getDisplayName(domainOnly, fullUrl)
+            val packageName = WebsiteRepository.createPackageName(domainOnly)
+            val isSelected = packageName in uiState.selectedAppsForSchedule
+
+            val itemScale by animateFloatAsState(
+                targetValue = if (isSelected) 1f else 0.98f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "itemScale"
+            )
+
+            val containerColor by animateColorAsState(
+                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "containerColor"
+            )
+
+            val shape = when {
+                uiState.websiteSuggestions.size == 1 -> RoundedCornerShape(24.dp)
+                index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                index == uiState.websiteSuggestions.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                else -> RoundedCornerShape(8.dp)
             }
 
-            itemsIndexed(
-                items = uiState.websiteSuggestions,
-                key = { _, domain -> "web_$domain" }
-            ) { index, domain ->
-                val fullUrl = WebsiteRepository.normalizeUrl(domain)
-                val domainOnly = WebsiteRepository.extractDomain(domain)
-                val displayName = WebsiteRepository.getDisplayName(domainOnly, fullUrl)
-                val packageName = WebsiteRepository.createPackageName(domainOnly)
-                val isSelected = packageName in uiState.selectedAppsForSchedule
-
-                val itemScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1f else 0.98f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    ),
-                    label = "itemScale"
-                )
-
-                val containerColor by animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "containerColor"
-                )
-
-                val shape = when {
-                    uiState.websiteSuggestions.size == 1 -> RoundedCornerShape(24.dp)
-                    index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                    index == uiState.websiteSuggestions.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                    else -> RoundedCornerShape(8.dp)
-                }
-
-                Card(
-                    onClick = { onWebsiteToggled?.invoke(domain) },
-                    modifier = Modifier.fillMaxWidth().scale(itemScale),
-                    shape = shape,
-                    colors = CardDefaults.cardColors(containerColor = containerColor)
-                ) {
-                    ListItem(
-                        headlineContent = {
-                            Text(
-                                text = displayName,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        supportingContent = {
-                            Text(
-                                text = domain,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        leadingContent = {
-                            val wsShape = MaterialShapes.Square.toShape()
-                            SubcomposeAsyncImage(
-                                model = ImageRequest.Builder(LocalContext.current)
-                                    .data("app-icon://${com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(domainOnly)}")
-                                    .crossfade(400)
-                                    .build(),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant, wsShape)
-                                    .clip(wsShape),
-                                contentScale = ContentScale.Crop,
-                                error = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(wsShape)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Outlined.Language, contentDescription = null)
-                                    }
+            Card(
+                onClick = { onWebsiteToggled?.invoke(domain) },
+                modifier = Modifier.fillMaxWidth().scale(itemScale),
+                shape = shape,
+                colors = CardDefaults.cardColors(containerColor = containerColor)
+            ) {
+                ListItem(
+                    headlineContent = {
+                        Text(
+                            text = displayName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = domain,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    leadingContent = {
+                        val wsShape = MaterialShapes.Square.toShape()
+                        SubcomposeAsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data("app-icon://${com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(domainOnly)}")
+                                .crossfade(400)
+                                .build(),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .background(MaterialTheme.colorScheme.surfaceVariant, wsShape)
+                                .clip(wsShape),
+                            contentScale = ContentScale.Crop,
+                            error = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(wsShape)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Outlined.Language, contentDescription = null)
                                 }
-                            )
-                        },
-                        trailingContent = {
-                            Checkbox(
-                                checked = isSelected,
-                                onCheckedChange = { onWebsiteToggled?.invoke(domain) },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = MaterialTheme.colorScheme.primary,
-                                    uncheckedColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
-                        },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent
+                            }
                         )
+                    },
+                    trailingContent = {
+                        Checkbox(
+                            checked = isSelected,
+                            onCheckedChange = { onWebsiteToggled?.invoke(domain) },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = MaterialTheme.colorScheme.primary,
+                                uncheckedColor = MaterialTheme.colorScheme.outline
+                            )
+                        )
+                    },
+                    colors = ListItemDefaults.colors(
+                        containerColor = Color.Transparent
                     )
-                }
-                }
-            } else if (selectedWebsites.isNotEmpty()) {
-            item {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.selectedWebsites),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 12.dp)
                 )
             }
+            }
+        } else if (selectedWebsites.isNotEmpty()) {
+        item {
+            Text(
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.selectedWebsites),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+        }
 
-            itemsIndexed(
-                items = selectedWebsites.toList(),
-                key = { _, pkg -> pkg }
-            ) { index, pkg ->
-                val domain = WebsiteRepository.extractDomainFromPackageName(pkg)
-                val displayName = WebsiteRepository.getDisplayName(domain, "https://$domain")
+        itemsIndexed(
+            items = selectedWebsites.toList(),
+            key = { _, pkg -> pkg }
+        ) { index, pkg ->
+            val domain = WebsiteRepository.extractDomainFromPackageName(pkg)
+            val displayName = WebsiteRepository.getDisplayName(domain, "https://$domain")
 
-                Card(
-                    onClick = { onWebsiteToggled?.invoke(domain) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    ListItem(
-                        headlineContent = {
-                            Text(
-                                text = displayName,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        supportingContent = {
-                            Text(
-                                text = domain,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        leadingContent = {
-                            val wsShape = MaterialShapes.Square.toShape()
-                            SubcomposeAsyncImage(
-                                model = ImageRequest.Builder(LocalContext.current)
-                                    .data("app-icon://${com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(domain)}")
-                                    .crossfade(400)
-                                    .build(),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant, wsShape)
-                                    .clip(wsShape),
-                                contentScale = ContentScale.Crop,
-                                error = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(wsShape)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Outlined.Language, contentDescription = null)
-                                    }
+            Card(
+                onClick = { onWebsiteToggled?.invoke(domain) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                )
+            ) {
+                ListItem(
+                    headlineContent = {
+                        Text(
+                            text = displayName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = domain,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    leadingContent = {
+                        val wsShape = MaterialShapes.Square.toShape()
+                        SubcomposeAsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data("app-icon://${com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(domain)}")
+                                .crossfade(400)
+                                .build(),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .background(MaterialTheme.colorScheme.surfaceVariant, wsShape)
+                                .clip(wsShape),
+                            contentScale = ContentScale.Crop,
+                            error = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(wsShape)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Outlined.Language, contentDescription = null)
                                 }
-                            )
-                        },
-                        trailingContent = {
-                            Icon(
-                                imageVector = Icons.Outlined.Close,
-                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.remove),
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent
+                            }
                         )
+                    },
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.remove),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    },
+                    colors = ListItemDefaults.colors(
+                        containerColor = Color.Transparent
                     )
-                }
+                )
             }
+        }
 
-            if (uiState.websiteSearchQuery.isEmpty()) {
-                item {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        )
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(32.dp).fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.typeAWebsiteName),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                        }
-                    }
-                }
-            }
-        } else if (uiState.websiteSearchQuery.isNotEmpty()) {
+        if (uiState.websiteSearchQuery.isEmpty()) {
             item {
+                Spacer(modifier = Modifier.height(16.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
@@ -673,49 +646,70 @@ private fun MultiWebsitesContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.noSuggestionsFound),
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.typeAWebsiteName),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.outline
                         )
                     }
                 }
             }
-        } else {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
+        }
+    } else if (uiState.websiteSearchQuery.isNotEmpty()) {
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Box(
+                    modifier = Modifier.padding(32.dp).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier.padding(32.dp).fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Outlined.Language,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.outlineVariant
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.typeAWebsiteName2),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                        }
+                    Text(
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.noSuggestionsFound),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+            }
+        }
+    } else {
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Box(
+                    modifier = Modifier.padding(32.dp).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = Icons.Outlined.Language,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                            tint = MaterialTheme.colorScheme.outlineVariant
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.typeAWebsiteName2),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.outline
+                        )
                     }
                 }
             }
         }
+    }
 
-        item {
-            Spacer(modifier = Modifier.height(32.dp))
-        }
-        }
+    item {
+        Spacer(modifier = Modifier.height(32.dp))
+    }
     }
 }
 

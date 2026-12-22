@@ -15,6 +15,7 @@ import com.etrisad.zenith.data.model.recap.RecapCategoryShare
 import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.model.recap.RecapStats
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.data.website.WebsiteRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -310,7 +311,10 @@ class RecapRepository(
 
     private fun label(packageName: String): String {
         appNames[packageName]?.let { return it }
-        val resolved = try {
+        val resolved = if (WebsiteRepository.isWebsitePackageName(packageName)) {
+            val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
+            WebsiteRepository.getDisplayName(domain, "https://$domain")
+        } else try {
             val pm = appContext.packageManager
             val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 pm.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0L))

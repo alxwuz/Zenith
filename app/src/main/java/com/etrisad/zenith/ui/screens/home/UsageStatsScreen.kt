@@ -40,6 +40,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,6 +89,7 @@ import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
+import com.etrisad.zenith.ui.screens.settings.unlessLockdown
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.components.focus.ShieldSettingsBottomSheet
 import com.etrisad.zenith.ui.components.focus.GoalSettingsBottomSheet
@@ -129,7 +131,7 @@ fun UsageStatsScreen(
         uiState.websiteUsage,
         categoryCatalog
     ) {
-        (uiState.allAppsUsage + uiState.websiteUsage)
+        (uiState.websiteUsage + uiState.allAppsUsage).distinctBy { it.packageName }
             .filter { it.totalTimeVisible > 0 }
             .groupBy { categoryCatalog.resolve(it.packageName, it.appName) }
             .map { (category, apps) -> category to apps.sumOf { it.totalTimeVisible } }
@@ -140,7 +142,7 @@ fun UsageStatsScreen(
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
-        if (preferences.refreshOnOpenUsageStats) {
+        if (userPreferencesRepository.userPreferencesFlow.first().refreshOnOpenUsageStats) {
             viewModel.resetCarryover()
         }
     }
@@ -722,10 +724,12 @@ fun UsageStatsScreen(
                     olderStampLoader = viewModel::getSnapshotWeekStamps,
                     loaderKey = "global",
                     onAddShield = { packageName, appName ->
-                        focusViewModel.selectAppForFocus(
-                            AppInfo(packageName = packageName, appName = appName),
-                            FocusType.SHIELD
-                        )
+                        preferences.unlessLockdown(context) {
+                            focusViewModel.selectAppForFocus(
+                                AppInfo(packageName = packageName, appName = appName),
+                                FocusType.SHIELD
+                            )
+                        }
                     }
                 )
                 Spacer(modifier = Modifier.height(4.dp))

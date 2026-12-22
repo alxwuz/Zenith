@@ -489,7 +489,8 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val LAST_KNOWN_DAILY_USAGE_DATE = stringPreferencesKey("last_known_daily_usage_date")
         val BEDTIME_CURRENT_STREAK = intPreferencesKey("bedtime_mode_streak_current")
         val BEDTIME_BEST_STREAK = intPreferencesKey("bedtime_mode_streak_best")
-        val BEDTIME_STREAK_RESET_DATE = stringPreferencesKey("bedtime_streak_reset_date")
+        /** First night that is not in the saved bedtime streak yet. */
+        val BEDTIME_COUNT_FROM = stringPreferencesKey("bedtime_count_from")
         val LAST_SYNC_TIMESTAMP = longPreferencesKey("last_sync_timestamp")
         val WHITELIST_INITIALIZED = booleanPreferencesKey("whitelist_initialized")
         val SHORTS_SCREEN_TIME_MS = longPreferencesKey("shorts_screen_time_ms")
@@ -584,7 +585,7 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
             bedtimeWhitelistedPackages = settings[PreferencesKeys.BEDTIME_WHITELISTED_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
             bedtimeCurrentStreak = runtime[RuntimeKeys.BEDTIME_CURRENT_STREAK] ?: 0,
             bedtimeBestStreak = runtime[RuntimeKeys.BEDTIME_BEST_STREAK] ?: 0,
-            bedtimeStreakResetDate = runtime[RuntimeKeys.BEDTIME_STREAK_RESET_DATE] ?: "",
+            bedtimeCountFrom = runtime[RuntimeKeys.BEDTIME_COUNT_FROM] ?: "",
             userName = settings[PreferencesKeys.USER_NAME] ?: "User",
             userBio = settings[PreferencesKeys.USER_BIO] ?: "",
             userAvatarUri = settings[PreferencesKeys.USER_AVATAR_URI] ?: "",
@@ -1296,17 +1297,18 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         val excludePackages = setOfNotNull(context.packageName, launcherPackage) + prefs.whitelistedPackages + prefs.bedtimeWhitelistedPackages + prefs.excludedFromTrackingPackages + prefs.privatePackages
 
         var liveStreak = 0
-        var currentBest = prefs.bedtimeBestStreak
+        var failed = false
+        var countFrom = prefs.bedtimeCountFrom
 
-        val bedtimeLoopLimit = (prefs.bedtimeBestStreak + 15).coerceAtMost(30)
-        for (i in 0..bedtimeLoopLimit) {
+        // Nights already in the saved streak are never judged again: Android forgets events after about a week,
+        // and a night without events would look perfect.
+        // shortcut: nights older than 5 days are skipped, not judged; matters only if Zenith didn't run for that long.
+        for (i in 0..5) {
             val cal = Calendar.getInstance()
             cal.add(Calendar.DAY_OF_YEAR, -i)
 
-            if (prefs.bedtimeStreakResetDate.isNotEmpty()) {
-                val dayStr = sdf.format(cal.time)
-                if (dayStr < prefs.bedtimeStreakResetDate) break
-            }
+            val dayStr = sdf.format(cal.time)
+            if (prefs.bedtimeCountFrom.isNotEmpty() && dayStr < prefs.bedtimeCountFrom) break
 
             val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
 
@@ -1337,6 +1339,12 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             if (startTime > now) continue
 
             val isSessionCompleted = endTime <= now
+            if (isSessionCompleted) {
+                if (countFrom == prefs.bedtimeCountFrom) {
+                    countFrom = sdf.format(Calendar.getInstance().apply { timeInMillis = cal.timeInMillis; add(Calendar.DAY_OF_YEAR, 1) }.time)
+                }
+                if (prefs.bedtimeCountFrom.isEmpty()) break // first run: counting starts with the next night
+            }
             val actualEnd = if (isSessionCompleted) endTime else now
             if (actualEnd <= startTime) continue
 
@@ -1408,14 +1416,16 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             }
 
             if (usage > targetMillis) {
+                failed = true
                 break
             } else if (isSessionCompleted) {
                 liveStreak++
             }
         }
 
-        currentBest = maxOf(currentBest, liveStreak)
-        updateBedtimeStreak(liveStreak, currentBest)
+        if (!failed) liveStreak += prefs.bedtimeCurrentStreak
+        val currentBest = maxOf(prefs.bedtimeBestStreak, liveStreak)
+        updateBedtimeStreak(liveStreak, currentBest, countFrom)
         return Pair(liveStreak, currentBest)
     }
 
@@ -1500,6 +1510,10 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
     }
 
     suspend fun setBedtimeEnabled(enabled: Boolean) {
+        // Nights while bedtime was off don't count.
+        if (enabled) context.runtimeDataStore.edit { preferences ->
+            preferences[RuntimeKeys.BEDTIME_COUNT_FROM] = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(System.currentTimeMillis())
+        }
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.BEDTIME_ENABLED] = enabled }
     }
 
@@ -1605,15 +1619,12 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         return true
     }
 
-    private var lastSavedBedtimeStreak: Pair<Int, Int>? = null
-
-    suspend fun updateBedtimeStreak(current: Int, best: Int) {
-        if (lastSavedBedtimeStreak == Pair(current, best)) return
+    private suspend fun updateBedtimeStreak(current: Int, best: Int, countFrom: String) {
         context.runtimeDataStore.edit { preferences ->
             preferences[RuntimeKeys.BEDTIME_CURRENT_STREAK] = current
             preferences[RuntimeKeys.BEDTIME_BEST_STREAK] = best
+            preferences[RuntimeKeys.BEDTIME_COUNT_FROM] = countFrom
         }
-        lastSavedBedtimeStreak = Pair(current, best)
     }
 
     suspend fun resetBedtimeStreak() {
@@ -1621,7 +1632,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.runtimeDataStore.edit { preferences ->
             preferences[RuntimeKeys.BEDTIME_CURRENT_STREAK] = 0
             preferences[RuntimeKeys.BEDTIME_BEST_STREAK] = 0
-            preferences[RuntimeKeys.BEDTIME_STREAK_RESET_DATE] = today
+            preferences[RuntimeKeys.BEDTIME_COUNT_FROM] = today
         }
     }
 
@@ -2094,8 +2105,13 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_SESSIONS_BEFORE_LONG_BREAK] = count }
     }
 
-    suspend fun setPomodoroCurrentSessionNumber(session: Int) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.POMODORO_CURRENT_SESSION_NUMBER] = session }
+    /** One write, so nobody sees a new break with the old focus end. */
+    suspend fun setPomodoroStep(session: Int, breakEnd: Long, sessionEnd: Long) {
+        context.runtimeDataStore.edit { preferences ->
+            preferences[RuntimeKeys.POMODORO_CURRENT_SESSION_NUMBER] = session
+            preferences[RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP] = breakEnd
+            preferences[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] = sessionEnd
+        }
     }
 
     suspend fun setPomodoroPresets(presetsJson: String) {
@@ -2423,7 +2439,7 @@ data class UserPreferences(
     val bedtimeWhitelistedPackages: Set<String> = emptySet(),
     val bedtimeCurrentStreak: Int = 0,
     val bedtimeBestStreak: Int = 0,
-    val bedtimeStreakResetDate: String = "",
+    val bedtimeCountFrom: String = "",
     val gracePeriodEnabled: Boolean = false,
     val gracePeriodStartTime: String = "12:00",
     val gracePeriodEndTime: String = "13:00",

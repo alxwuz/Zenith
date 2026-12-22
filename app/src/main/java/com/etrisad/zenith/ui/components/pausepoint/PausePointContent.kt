@@ -592,6 +592,16 @@ private fun NfcScanTask(
     }
 }
 
+/** Shuffled tiles with the gap last. Half of all shuffles can never be solved; swapping two tiles makes those solvable. */
+internal fun solvableTiles(gridSize: Int): List<Int> {
+    val tiles = (1 until gridSize * gridSize).shuffled().toMutableList()
+    if (tileInversions(tiles) % 2 == 1) tiles[0] = tiles[1].also { tiles[1] = tiles[0] }
+    return tiles + 0
+}
+
+internal fun tileInversions(tiles: List<Int>): Int =
+    tiles.indices.sumOf { i -> (i + 1 until tiles.size).count { tiles[it] != 0 && tiles[it] < tiles[i] } }
+
 @Composable
 private fun NumberSlideTask(
     task: PausePointTask.NumberSlide,
@@ -600,12 +610,7 @@ private fun NumberSlideTask(
     val gridSize = task.size
     val totalTiles = gridSize * gridSize
     var tiles by remember {
-        mutableStateOf(
-            (1 until totalTiles).shuffled().toMutableList().let {
-                it.add(0)
-                it
-            }
-        )
+        mutableStateOf(solvableTiles(gridSize))
     }
     var moves by remember { mutableIntStateOf(0) }
     val solved = remember { derivedStateOf { tiles == (1 until totalTiles).toList() + 0 } }

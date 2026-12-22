@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
+import com.etrisad.zenith.data.website.WebsiteRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -161,7 +162,7 @@ class UsageSyncManager(
                 carryOver.clear()
                 combined.addAll(newChunks)
 
-                val existingHourRecords = existingRecords.filter { it.hour == hour && it.packageName != "TOTAL" }
+                val existingHourRecords = existingRecords.filter { it.hour == hour && it.packageName != "TOTAL" && !WebsiteRepository.isWebsitePackageName(it.packageName) } // a website's time is already part of its browser's time
                 val currentHourAppState = existingHourRecords.associate { it.packageName to it.usageTimeMillis }.toMutableMap()
 
                 combined.forEach { chunk ->
@@ -279,7 +280,7 @@ class UsageSyncManager(
                 .mapValues { it.value.sumOf { h -> h.usageTimeMillis } }
             if (appTotals.isEmpty()) return@forEach
 
-            var totalTime = appTotals.values.sum()
+            var totalTime = appTotals.filterKeys { !WebsiteRepository.isWebsitePackageName(it) }.values.sum()
 
             val timeSinceMidnight = if (isToday) {
                 now - com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(now, dayStartHour, 0)
@@ -304,7 +305,7 @@ class UsageSyncManager(
                 else if (pkg in goalPkgs) goalTime += finalPkgTime
             }
 
-            val finalTotal = maxOf(totalTime, existingTotal, pkgFinals.values.sum())
+            val finalTotal = maxOf(totalTime, existingTotal, pkgFinals.filterKeys { !WebsiteRepository.isWebsitePackageName(it) }.values.sum())
 
             allPackages.forEach { pkg ->
                 val finalPkgTime = pkgFinals[pkg] ?: return@forEach

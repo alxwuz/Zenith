@@ -295,16 +295,6 @@ class ZenithService : AccessibilityService() {
                     cancelAccessibilityActivePersistentNotification()
                 }
 
-                if (preferences.incentiveLockDisableRequestTimestamp > 0) {
-                    val now = System.currentTimeMillis()
-                    if (now >= preferences.incentiveLockDisableRequestTimestamp + 3600000L) {
-                        serviceScope.launch {
-                            preferencesRepository.setIncentiveLockEnabled(false)
-                            preferencesRepository.setIncentiveLockDisableRequestTimestamp(0L)
-                        }
-                    }
-                }
-
                 ModeStatus.cacheTimes(preferences)
 
                 updateBedtimeStatus(preferences)

@@ -72,7 +72,6 @@ data class FocusUiState(
     val pickerTab: PickerTab = PickerTab.APPS,
     val websiteSearchQuery: String = "",
     val websiteSuggestions: List<String> = emptyList(),
-    val websiteSuggestionsLoading: Boolean = false,
     val selectedWebsiteUrl: String? = null,
     val recentWebsites: List<String> = emptyList()
 )
@@ -91,7 +90,6 @@ class FocusViewModel(
     private val _installedPackages = MutableStateFlow<Set<String>>(emptySet())
     private var allShields: List<ShieldEntity> = emptyList()
     private var loadAppsJob: kotlinx.coroutines.Job? = null
-    private var websiteValidationJob: kotlinx.coroutines.Job? = null
     private var dismissedUninstalledApps: Map<String, String> = emptyMap()
 
     init {
@@ -167,6 +165,11 @@ class FocusViewModel(
         updateShieldedLists(allShields)
     }
 
+    private suspend fun websiteUsageToday(packageName: String): Long = shieldRepository.getWebsiteUsage(
+        com.etrisad.zenith.util.DateTimeUtils.getDateFormat().format(java.util.Date()),
+        WebsiteRepository.extractDomainFromPackageName(packageName)
+    )?.usageTimeMillis ?: 0L
+
     private var updateShieldedJob: kotlinx.coroutines.Job? = null
 
     private fun updateShieldedLists(latestShields: List<ShieldEntity>) {
@@ -185,12 +188,10 @@ class FocusViewModel(
 
                 val liveShields = latestShields.map { shield ->
                     val usage = if (WebsiteRepository.isWebsitePackageName(shield.packageName)) {
-                        val domain = WebsiteRepository.extractDomainFromPackageName(shield.packageName)
-                        val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-                        shieldRepository.getWebsiteUsage(todayDate, domain)?.usageTimeMillis ?: 0L
+                        websiteUsageToday(shield.packageName)
                     } else {
                         accurateUsageMap[shield.packageName] ?: 0L
-                    }
+                    }.let { shieldRepository.usageInPeriod(shield, it) }
                     val limitMillis = shield.timeLimitMinutes * 60 * 1000L
                     val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
                     val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
@@ -359,7 +360,7 @@ class FocusViewModel(
 
     private fun updateUninstalledShields() {
         if (_allInstalledApps.value.isEmpty()) return
-        val installedPkgs = _allInstalledApps.value.map { it.packageName }.toSet()
+        val installedPkgs = _installedPackages.value
         val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
         val uninstalled = allShields
             .map { it.packageName }
@@ -391,50 +392,19 @@ class FocusViewModel(
     }
 
     fun setPickerTab(tab: PickerTab) {
-        websiteValidationJob?.cancel()
-        _uiState.value = _uiState.value.copy(pickerTab = tab, websiteSearchQuery = "", websiteSuggestions = emptyList(), websiteSuggestionsLoading = false)
+        _uiState.value = _uiState.value.copy(pickerTab = tab, websiteSearchQuery = "", websiteSuggestions = emptyList())
         if (tab == PickerTab.WEBSITES) viewModelScope.launch { refreshRecentWebsites() }
     }
 
     fun onWebsiteSearchQueryChange(query: String) {
-        websiteValidationJob?.cancel()
         val suggestions = if (query.isBlank()) emptyList() else TldSuggestions.suggest(query)
         _uiState.value = _uiState.value.copy(
             websiteSearchQuery = query,
-            websiteSuggestions = suggestions,
-            websiteSuggestionsLoading = query.isNotBlank()
+            websiteSuggestions = suggestions
         )
-        if (query.isBlank()) return
-        websiteValidationJob = viewModelScope.launch {
-            delay(3000)
-            withContext(Dispatchers.IO) {
-                val client = okhttp3.OkHttpClient.Builder()
-                    .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
-                    .readTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
-                    .followRedirects(true)
-                    .build()
-                val deferreds = suggestions.map { domain ->
-                    async {
-                        val ok = try {
-                            val request = okhttp3.Request.Builder().url("https://$domain").build()
-                            client.newCall(request).execute().use { it.isSuccessful }
-                        } catch (_: Exception) {
-                            false
-                        }
-                        Pair(domain, ok)
-                    }
-                }
-                val reachable = deferreds.awaitAll().filter { it.second }.map { it.first }
-                _uiState.value = _uiState.value.copy(
-                    websiteSuggestions = if (reachable.isNotEmpty()) reachable else suggestions,
-                    websiteSuggestionsLoading = false
-                )
-            }
-        }
     }
 
     fun confirmWebsite(domain: String) {
-        websiteValidationJob?.cancel()
         val fullUrl = WebsiteRepository.normalizeUrl(domain)
         val domainOnly = WebsiteRepository.extractDomain(domain)
         val displayName = WebsiteRepository.getDisplayName(domainOnly, fullUrl)
@@ -443,7 +413,6 @@ class FocusViewModel(
         _uiState.value = _uiState.value.copy(
             websiteSearchQuery = "",
             websiteSuggestions = emptyList(),
-            websiteSuggestionsLoading = false,
             selectedWebsiteUrl = fullUrl
         )
         selectAppForFocus(app, _uiState.value.selectedFocusType)
@@ -461,7 +430,6 @@ class FocusViewModel(
                     searchQuery = "",
                     websiteSearchQuery = "",
                     websiteSuggestions = emptyList(),
-                    websiteSuggestionsLoading = false,
                     isSchedulePickerOpen = false,
                     isScheduleSettingsOpen = false
                 )
@@ -501,8 +469,7 @@ class FocusViewModel(
             editingSchedule = if (resetSelection) null else _uiState.value.editingSchedule,
             searchQuery = "",
             websiteSearchQuery = "",
-            websiteSuggestions = emptyList(),
-            websiteSuggestionsLoading = false
+            websiteSuggestions = emptyList()
         )
         loadInstalledApps()
         viewModelScope.launch { refreshRecentWebsites() }
@@ -533,7 +500,7 @@ class FocusViewModel(
     }
 
     fun closeSchedulePicker() {
-        _uiState.value = _uiState.value.copy(isSchedulePickerOpen = false, pickerTab = PickerTab.APPS, searchQuery = "", websiteSearchQuery = "", websiteSuggestions = emptyList(), websiteSuggestionsLoading = false)
+        _uiState.value = _uiState.value.copy(isSchedulePickerOpen = false, pickerTab = PickerTab.APPS, searchQuery = "", websiteSearchQuery = "", websiteSuggestions = emptyList())
     }
 
     fun closeScheduleSettings() {
@@ -608,8 +575,9 @@ class FocusViewModel(
         }
     }
 
-    private fun getUsageTodayForPackage(packageName: String): Long {
+    private suspend fun getUsageTodayForPackage(packageName: String): Long {
         return try {
+            if (WebsiteRepository.isWebsitePackageName(packageName)) return websiteUsageToday(packageName)
             val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
             val accurateUsageMap = com.etrisad.zenith.util.ScreenUsageHelper.fetchAppUsageTodayTillNow(usm, dayStartHour = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartHour, dayStartMinute = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartMinute)
             accurateUsageMap[packageName] ?: 0L
@@ -674,7 +642,7 @@ class FocusViewModel(
                     type = type,
                     timeLimitMinutes = timeLimitMinutes,
                     limitPeriod = limitPeriod,
-                    emergencyUseCount = existing?.emergencyUseCount ?: 0,
+                    emergencyUseCount = existing?.emergencyUseCount ?: if (type == FocusType.SHIELD) maxEmergencyUses else 0,
                     maxEmergencyUses = if (type == FocusType.SHIELD) maxEmergencyUses else 0,
                     isRemindersEnabled = isRemindersEnabled,
                     isStrictModeEnabled = if (type == FocusType.SHIELD) isStrictModeEnabled else false,

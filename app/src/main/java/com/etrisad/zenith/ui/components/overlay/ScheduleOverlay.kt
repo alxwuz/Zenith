@@ -130,15 +130,6 @@ fun ScheduleOverlaySheetContent(
                 }
             }
 
-            val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            val websiteTotal = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                try {
-                    val websiteUsages = shieldRepository.getWebsiteUsageForDate(todayDate).first()
-                    websiteUsages.sumOf { it.usageTimeMillis }
-                } catch (_: Exception) { 0L }
-            }
-            totalToday += websiteTotal
-
             value = totalToday.coerceAtMost(timeSinceMidnight)
             delay(30000)
         }

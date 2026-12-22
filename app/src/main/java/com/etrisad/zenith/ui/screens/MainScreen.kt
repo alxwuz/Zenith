@@ -130,6 +130,7 @@ import com.etrisad.zenith.ui.components.FeatureInfoRegistry
 import androidx.compose.ui.res.stringResource
 import com.etrisad.zenith.R
 import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.ui.screens.settings.unlessLockdown
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 
@@ -745,7 +746,10 @@ fun MainScreen(
                                 )
 
                                 IconButton(
-                                    onClick = { focusViewModel.toggleSelectionMode() },
+                                    onClick = {
+                                        if (isSelected) focusViewModel.toggleSelectionMode()
+                                        else preferences.unlessLockdown(context) { focusViewModel.toggleSelectionMode() }
+                                    },
                                     modifier = Modifier
                                         .padding(start = 12.dp)
                                         .size(48.dp)
@@ -795,7 +799,7 @@ fun MainScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             IconButton(
-                                                onClick = { showBatchPauseSheet = true },
+                                                onClick = { preferences.unlessLockdown(context) { showBatchPauseSheet = true } },
                                                 enabled = focusUiState.selectedShields.isNotEmpty(),
                                                 modifier = Modifier.size(48.dp).clip(CircleShape)
                                             ) {
@@ -806,7 +810,7 @@ fun MainScreen(
                                                 )
                                             }
                                             IconButton(
-                                                onClick = { showBatchDeleteSheet = true },
+                                                onClick = { preferences.unlessLockdown(context) { showBatchDeleteSheet = true } },
                                                 enabled = hasSelection,
                                                 modifier = Modifier.size(48.dp).clip(CircleShape)
                                             ) {

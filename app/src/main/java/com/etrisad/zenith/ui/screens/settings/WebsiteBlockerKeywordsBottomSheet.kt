@@ -77,31 +77,38 @@ fun WebsiteBlockerKeywordsBottomSheet(
     val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
     val singleShape = RoundedCornerShape(24.dp)
 
+    // A plain word only matches a whole part of the domain, so well-known sites and "/path" rules are listed too.
     val presetCategories = remember {
         listOf(
             KeywordPresetCategory(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.shortsReels),
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.blockShortFormVideo),
                 icon = Icons.Outlined.Videocam,
-                keywords = listOf("shorts", "reels", "clips")
+                keywords = listOf("shorts", "reels", "clips", "/shorts", "/reels", "/reel", "/clips", "tiktok.com")
             ),
             KeywordPresetCategory(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.gamblingCasino),
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.blockGamblingBetting),
                 icon = Icons.Outlined.Casino,
-                keywords = listOf("casino", "bet", "poker", "slot", "gambling", "betting")
+                keywords = listOf(
+                    "casino", "bet", "poker", "slot", "gambling", "betting", "bet365.com", "stake.com", "betway.com", "betfair.com",
+                    "williamhill.com", "pokerstars.com", "draftkings.com", "fanduel.com", "1xbet.com", "bovada.lv"
+                )
             ),
             KeywordPresetCategory(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.adultDating),
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.blockAdultDating),
                 icon = Icons.Outlined.Security,
-                keywords = listOf("adult", "porn", "nsfw", "dating", "xxx")
+                keywords = listOf(
+                    "adult", "porn", "nsfw", "dating", "xxx", "pornhub.com", "xvideos.com", "xnxx.com", "xhamster.com", "onlyfans.com",
+                    "tinder.com", "bumble.com", "badoo.com", "okcupid.com", "match.com", "hinge.co", "pof.com"
+                )
             ),
             KeywordPresetCategory(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.liveStreams),
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.blockLiveStreaming),
                 icon = Icons.Outlined.LocalFireDepartment,
-                keywords = listOf("live", "stream", "twitch", "kick")
+                keywords = listOf("live", "stream", "twitch", "kick", "youtube.com/live", "facebook.com/live")
             )
         )
     }

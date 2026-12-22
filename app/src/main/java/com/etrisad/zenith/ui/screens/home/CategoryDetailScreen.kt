@@ -110,7 +110,8 @@ fun CategoryDetailScreen(
     }
 
     val allUsage = remember(uiState.allAppsUsage, uiState.websiteUsage) {
-        uiState.allAppsUsage + uiState.websiteUsage
+        // Stored days list websites in both; a repeated key crashes the list below.
+        (uiState.websiteUsage + uiState.allAppsUsage).distinctBy { it.packageName }
     }
     val categoryApps = remember(allUsage, categoryCatalog, category) {
         allUsage.filter {

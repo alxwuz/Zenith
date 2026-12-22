@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.preferences.dataStore
+import com.etrisad.zenith.data.preferences.runtimeDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -19,6 +20,8 @@ import java.util.zip.ZipOutputStream
 object BackupUtils {
     private const val DATABASE_NAME = "zenith_database"
     private const val PREFS_FILE_NAME = "settings.preferences_pb"
+    private const val RUNTIME_FILE_NAME = "runtime_state.preferences_pb" // best streaks, last sync
+    private const val PROFILE_DIR = "profile"
 
     data class BackupMetadata(
         val hasDatabase: Boolean,
@@ -49,7 +52,6 @@ object BackupUtils {
         // VACUUM INTO writes one consistent snapshot, even while the services keep writing.
         val snapshot = File(context.cacheDir, "backup_snapshot.db")
         try {
-            val prefsFile = File(context.filesDir, "datastore/$PREFS_FILE_NAME")
             snapshot.delete()
             ZenithDatabase.getDatabase(context).openHelper.writableDatabase
                 .execSQL("VACUUM INTO '${snapshot.path.replace("'", "''")}'")
@@ -59,9 +61,10 @@ object BackupUtils {
             out.use { outputStream ->
                 ZipOutputStream(outputStream).use { zipOut ->
                     addToZip(zipOut, snapshot, DATABASE_NAME)
-                    if (prefsFile.exists()) {
-                        addToZip(zipOut, prefsFile, PREFS_FILE_NAME)
+                    listOf(PREFS_FILE_NAME, RUNTIME_FILE_NAME).forEach { name ->
+                        File(context.filesDir, "datastore/$name").takeIf { it.exists() }?.let { addToZip(zipOut, it, name) }
                     }
+                    File(context.filesDir, PROFILE_DIR).listFiles()?.forEach { addToZip(zipOut, it, "$PROFILE_DIR/${it.name}") }
                 }
             }
             Result.success(Unit)
@@ -82,6 +85,8 @@ object BackupUtils {
             val tempDb = File(work, "restore.db")
             // DataStore only opens files ending in .preferences_pb.
             val tempPrefs = File(work, "restore.preferences_pb")
+            val tempRuntime = File(work, "restore_runtime.preferences_pb")
+            val tempProfile = File(work, PROFILE_DIR).apply { mkdirs() }
             val resolver = context.contentResolver
             resolver.openInputStream(sourceUri)?.use { inputStream ->
                 ZipInputStream(inputStream).use { zipIn ->
@@ -91,7 +96,10 @@ object BackupUtils {
                             DATABASE_NAME -> tempDb
                             "$DATABASE_NAME-wal" -> File("${tempDb.path}-wal")
                             PREFS_FILE_NAME -> tempPrefs
-                            else -> null // -shm is rebuilt by SQLite
+                            RUNTIME_FILE_NAME -> tempRuntime
+                            // Only the last part of the name, so an entry can't be written outside this folder.
+                            else -> if (entry.name.startsWith("$PROFILE_DIR/") && !entry.isDirectory) File(tempProfile, File(entry.name).name)
+                                else null // -shm is rebuilt by SQLite
                         }
                         target?.let { FileOutputStream(it).use { out -> zipIn.copyTo(out) } }
                         zipIn.closeEntry()
@@ -119,13 +127,17 @@ object BackupUtils {
 
             // Settings first: they can be put back, a replaced database can't.
             val previousPrefs = if (tempPrefs.exists()) context.dataStore.data.first() else null
-            if (previousPrefs != null) restorePreferences(context, tempPrefs)
+            val previousRuntime = if (tempRuntime.exists()) context.runtimeDataStore.data.first() else null
             try {
+                if (previousPrefs != null) restorePreferences(context.dataStore, tempPrefs)
+                if (previousRuntime != null) restorePreferences(context.runtimeDataStore, tempRuntime)
                 if (tempDb.exists()) replaceDatabase(context, tempDb)
             } catch (e: Exception) {
                 if (previousPrefs != null) context.dataStore.updateData { previousPrefs }
+                if (previousRuntime != null) context.runtimeDataStore.updateData { previousRuntime }
                 throw e
             }
+            tempProfile.copyRecursively(File(context.filesDir, PROFILE_DIR), overwrite = true)
 
             Result.success(Unit)
         } catch (e: Exception) {
@@ -174,13 +186,16 @@ object BackupUtils {
     }
 
     // Goes through the live DataStore: writing its file directly would be undone by its in-memory copy.
-    private suspend fun restorePreferences(context: Context, file: File) {
+    private suspend fun restorePreferences(
+        store: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>,
+        file: File
+    ) {
         val scope = kotlinx.coroutines.CoroutineScope(Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
         try {
             val restored = androidx.datastore.preferences.core.PreferenceDataStoreFactory
                 .create(scope = scope, produceFile = { file })
                 .data.first()
-            context.dataStore.updateData { restored.toMutablePreferences() }
+            store.updateData { restored.toMutablePreferences() }
         } finally {
             scope.cancel()
         }

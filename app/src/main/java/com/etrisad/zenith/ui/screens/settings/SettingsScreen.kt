@@ -82,7 +82,7 @@ fun SettingsScreen(
         }
     )
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(preferences.checkUpdateOnStart) {
         if (preferences.checkUpdateOnStart) {
             coroutineScope.launch {
                 when (val result = updateManager.checkForUpdates()) {

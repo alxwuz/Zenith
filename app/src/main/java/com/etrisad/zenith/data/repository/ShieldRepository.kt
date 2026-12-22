@@ -227,6 +227,10 @@ class ShieldRepository(
         return weeklyFromDb - todayFromDb + todayLiveUsage
     }
 
+    /** Use that counts against [shield]'s limit: today's, or this week's for a weekly one. */
+    suspend fun usageInPeriod(shield: ShieldEntity, today: Long): Long =
+        if (shield.limitPeriod == com.etrisad.zenith.data.local.entity.LimitPeriod.WEEKLY) getWeeklyUsageLive(shield.packageName, today) else today
+
     // daily_usage rows are keyed by the app day (after the user's day start), not the calendar date.
     private suspend fun appToday(): String {
         val prefs = userPreferencesRepository.userPreferencesFlow.first()
@@ -452,17 +456,6 @@ class ShieldRepository(
             }
             (totalProgress / goals.size).toFloat()
         })
-    }
-
-    suspend fun recordPomodoroSession(date: String, focusMillis: Long, sessionNumber: Int) {
-        database.pomodoroSessionDao().insert(
-            com.etrisad.zenith.data.local.entity.PomodoroSessionEntity(
-                date = date,
-                completedAt = System.currentTimeMillis(),
-                focusMillis = focusMillis,
-                sessionNumber = sessionNumber
-            )
-        )
     }
 
     fun getPomodoroSessionsBetween(startDate: String, endDate: String): Flow<List<com.etrisad.zenith.data.local.entity.PomodoroSessionEntity>> {

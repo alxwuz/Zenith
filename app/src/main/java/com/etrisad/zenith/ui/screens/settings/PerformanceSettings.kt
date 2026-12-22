@@ -229,7 +229,7 @@ fun PerformanceSettings(
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hours).format(preferences.disableTrackingStartHour),
+                            text = String.format(java.util.Locale.getDefault(), "%02d:00", preferences.disableTrackingStartHour),
                             style = MaterialTheme.typography.displayLarge.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold)
                         )
                     }
@@ -248,7 +248,7 @@ fun PerformanceSettings(
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hours).format(preferences.disableTrackingEndHour),
+                            text = String.format(java.util.Locale.getDefault(), "%02d:00", preferences.disableTrackingEndHour),
                             style = MaterialTheme.typography.displayLarge.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold)
                         )
                     }
@@ -308,114 +308,46 @@ fun PerformanceTuningPanel(
     var tuningExpanded by remember { mutableStateOf(selectedLevel == PerformanceLevel.CUSTOM) }
     var delayExpanded by remember { mutableStateOf(selectedLevel == PerformanceLevel.CUSTOM) }
 
-    var a11yActive by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().a11yActiveDelay
-            else preferences.performanceConfig.a11yActiveDelay
-        )
-    }
-    var a11yInactive by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().a11yInactiveDelay
-            else preferences.performanceConfig.a11yInactiveDelay
-        )
-    }
-    var screenOff by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().screenOffDelay
-            else preferences.performanceConfig.screenOffDelay
-        )
-    }
-    var powerSave by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().powerSaveDelay
-            else preferences.performanceConfig.powerSaveDelay
-        )
-    }
-    var usageCache by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().usageStatsCacheMs
-            else preferences.performanceConfig.usageStatsCacheMs
-        )
-    }
-    var dbWrite by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().shieldDbWriteMs
-            else preferences.performanceConfig.shieldDbWriteMs
-        )
-    }
-    var dbWriteNear by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().shieldDbWriteNearMs
-            else preferences.performanceConfig.shieldDbWriteNearMs
-        )
-    }
-    var launcherCache by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().launcherCacheMs
-            else preferences.performanceConfig.launcherCacheMs
-        )
-    }
+    val initial = if (selectedLevel.isPreset()) selectedLevel.toConfig() else preferences.performanceConfig
+    var a11yActive by remember { mutableStateOf(initial.a11yActiveDelay) }
+    var a11yInactive by remember { mutableStateOf(initial.a11yInactiveDelay) }
+    var screenOff by remember { mutableStateOf(initial.screenOffDelay) }
+    var powerSave by remember { mutableStateOf(initial.powerSaveDelay) }
+    var usageCache by remember { mutableStateOf(initial.usageStatsCacheMs) }
+    var dbWrite by remember { mutableStateOf(initial.shieldDbWriteMs) }
+    var dbWriteNear by remember { mutableStateOf(initial.shieldDbWriteNearMs) }
+    var launcherCache by remember { mutableStateOf(initial.launcherCacheMs) }
 
-    var delayPowerSave by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monPowerSave
-            else preferences.performanceConfig.monPowerSave
-        )
-    }
-    var delayOverlayShowing by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monOverlayShowing
-            else preferences.performanceConfig.monOverlayShowing
-        )
-    }
-    var delayGoalNear by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monGoalNear
-            else preferences.performanceConfig.monGoalNear
-        )
-    }
-    var delayGoalMid by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monGoalMid
-            else preferences.performanceConfig.monGoalMid
-        )
-    }
-    var delayGoalFar by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monGoalFar
-            else preferences.performanceConfig.monGoalFar
-        )
-    }
-    var delayShieldNear by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monShieldNear
-            else preferences.performanceConfig.monShieldNear
-        )
-    }
-    var delayShieldMid by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monShieldMid
-            else preferences.performanceConfig.monShieldMid
-        )
-    }
-    var delayShieldFar by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monShieldFar
-            else preferences.performanceConfig.monShieldFar
-        )
-    }
-    var delayShieldVeryFar by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monShieldVeryFar
-            else preferences.performanceConfig.monShieldVeryFar
-        )
-    }
-    var delayDefault by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monDefault
-            else preferences.performanceConfig.monDefault
-        )
+    var delayPowerSave by remember { mutableStateOf(initial.monPowerSave) }
+    var delayOverlayShowing by remember { mutableStateOf(initial.monOverlayShowing) }
+    var delayGoalNear by remember { mutableStateOf(initial.monGoalNear) }
+    var delayGoalMid by remember { mutableStateOf(initial.monGoalMid) }
+    var delayGoalFar by remember { mutableStateOf(initial.monGoalFar) }
+    var delayShieldNear by remember { mutableStateOf(initial.monShieldNear) }
+    var delayShieldMid by remember { mutableStateOf(initial.monShieldMid) }
+    var delayShieldFar by remember { mutableStateOf(initial.monShieldFar) }
+    var delayShieldVeryFar by remember { mutableStateOf(initial.monShieldVeryFar) }
+    var delayDefault by remember { mutableStateOf(initial.monDefault) }
+
+    fun show(cfg: PerformanceConfig) {
+        a11yActive = cfg.a11yActiveDelay
+        a11yInactive = cfg.a11yInactiveDelay
+        screenOff = cfg.screenOffDelay
+        powerSave = cfg.powerSaveDelay
+        usageCache = cfg.usageStatsCacheMs
+        dbWrite = cfg.shieldDbWriteMs
+        dbWriteNear = cfg.shieldDbWriteNearMs
+        launcherCache = cfg.launcherCacheMs
+        delayPowerSave = cfg.monPowerSave
+        delayOverlayShowing = cfg.monOverlayShowing
+        delayGoalNear = cfg.monGoalNear
+        delayGoalMid = cfg.monGoalMid
+        delayGoalFar = cfg.monGoalFar
+        delayShieldNear = cfg.monShieldNear
+        delayShieldMid = cfg.monShieldMid
+        delayShieldFar = cfg.monShieldFar
+        delayShieldVeryFar = cfg.monShieldVeryFar
+        delayDefault = cfg.monDefault
     }
 
     LaunchedEffect(selectedLevel) {
@@ -423,27 +355,11 @@ fun PerformanceTuningPanel(
             tuningExpanded = true
             delayExpanded = true
         }
-        if (selectedLevel.isPreset()) {
-            val cfg = selectedLevel.toConfig()
-            a11yActive = cfg.a11yActiveDelay
-            a11yInactive = cfg.a11yInactiveDelay
-            screenOff = cfg.screenOffDelay
-            powerSave = cfg.powerSaveDelay
-            usageCache = cfg.usageStatsCacheMs
-            dbWrite = cfg.shieldDbWriteMs
-            dbWriteNear = cfg.shieldDbWriteNearMs
-            launcherCache = cfg.launcherCacheMs
-            delayPowerSave = cfg.monPowerSave
-            delayOverlayShowing = cfg.monOverlayShowing
-            delayGoalNear = cfg.monGoalNear
-            delayGoalMid = cfg.monGoalMid
-            delayGoalFar = cfg.monGoalFar
-            delayShieldNear = cfg.monShieldNear
-            delayShieldMid = cfg.monShieldMid
-            delayShieldFar = cfg.monShieldFar
-            delayShieldVeryFar = cfg.monShieldVeryFar
-            delayDefault = cfg.monDefault
-        }
+        if (selectedLevel.isPreset()) show(selectedLevel.toConfig())
+    }
+    // The first composition only has default settings; put the saved custom values on the sliders once they load.
+    LaunchedEffect(preferences.performanceConfig) {
+        if (selectedLevel == PerformanceLevel.CUSTOM) show(preferences.performanceConfig)
     }
 
     val activeCfg = preferences.buildPerformanceConfig()

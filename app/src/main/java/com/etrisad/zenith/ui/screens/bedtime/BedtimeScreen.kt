@@ -1678,9 +1678,8 @@ fun TimePickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            val locale = LocalConfiguration.current.locales[0]
             TextButton(onClick = {
-                val time = String.format(locale, "%02d:%02d", timeState.hour, timeState.minute)
+                val time = String.format(java.util.Locale.US, "%02d:%02d", timeState.hour, timeState.minute) // saved, not shown
                 onTimeSelected(time)
             }) { Text("OK") }
         },

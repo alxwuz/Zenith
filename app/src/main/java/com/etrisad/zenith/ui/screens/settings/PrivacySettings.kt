@@ -27,6 +27,7 @@ fun PrivacySettings(
     var showAppExclusionsSheet by remember { mutableStateOf(false) }
     var showNotifExcludedSheet by remember { mutableStateOf(false) }
     var showPrivacyInfoSheet by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val exclusionSummary = appExclusionSummary(
         preferences.privatePackages,
@@ -39,7 +40,7 @@ fun PrivacySettings(
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.privateHiddenApps),
             summary = exclusionSummary,
-            onClick = { showAppExclusionsSheet = true },
+            onClick = { preferences.unlessLockdown(context) { showAppExclusionsSheet = true } },
             icon = Icons.Outlined.Security,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )

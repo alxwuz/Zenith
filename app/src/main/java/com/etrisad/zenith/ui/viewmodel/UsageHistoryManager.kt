@@ -259,7 +259,6 @@ class UsageHistoryManager(
                                 activePkg = null
                                 activeStartTime = 0L
                             }
-                            UsageEvents.Event.ACTIVITY_RESUMED,
                             UsageEvents.Event.ACTIVITY_RESUMED -> {
                                 if (isScreenOn) {
                                     if (activePkg != null) {
@@ -274,7 +273,6 @@ class UsageHistoryManager(
                                     activeStartTime = time
                                 }
                             }
-                            UsageEvents.Event.ACTIVITY_PAUSED,
                             UsageEvents.Event.ACTIVITY_PAUSED -> {
                                 if (activePkg == pkg) {
                                     val segmentStart = maxOf(activeStartTime, start)

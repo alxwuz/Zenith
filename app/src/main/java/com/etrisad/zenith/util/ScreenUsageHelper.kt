@@ -180,7 +180,6 @@ object ScreenUsageHelper {
                 currentActivePkg = null
                 currentActiveStartTime = 0L
             }
-            UsageEvents.Event.ACTIVITY_RESUMED,
             UsageEvents.Event.ACTIVITY_RESUMED -> {
                 if (currentIsScreenOn && pkg != null) {
                     val className = event.className
@@ -198,7 +197,6 @@ object ScreenUsageHelper {
                     currentActiveStartTime = time
                 }
             }
-            UsageEvents.Event.ACTIVITY_PAUSED,
             UsageEvents.Event.ACTIVITY_PAUSED -> {
                 if (pkg != null && currentActivePkg == pkg) {
                     commitSegment(pkg, currentActiveStartTime, time, todayStart, endQuery, zoneId, includeHourly)
@@ -407,7 +405,6 @@ object ScreenUsageHelper {
                     activePkg = null
                     activeStartTime = 0L
                 }
-                UsageEvents.Event.ACTIVITY_RESUMED,
                 UsageEvents.Event.ACTIVITY_RESUMED -> {
                     if (isScreenOn) {
                         if (activePkg != null) {
@@ -422,7 +419,6 @@ object ScreenUsageHelper {
                         activeStartTime = time
                     }
                 }
-                UsageEvents.Event.ACTIVITY_PAUSED,
                 UsageEvents.Event.ACTIVITY_PAUSED -> {
                     if (activePkg == pkg) {
                         val segmentStart = maxOf(activeStartTime, startTime)

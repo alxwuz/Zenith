@@ -132,7 +132,7 @@ fun PomodoroScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "status") {
-                val isLongBreak = uiState.isBreakActive && com.etrisad.zenith.service.isLongBreakBefore(uiState.currentSessionNumber, uiState.sessionsBeforeLongBreak)
+                val isLongBreak = uiState.isBreakActive && uiState.isLongBreak
                 val heroSize by animateDpAsState(
                     targetValue = if (uiState.isSessionActive) 320.dp else 240.dp,
                     animationSpec = spring(

@@ -1359,12 +1359,10 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
 
                 if (time < startTime) {
                     when (event.eventType) {
-                        android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED,
                         android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> {
                             activePkg = pkg
                             activeStartTime = startTime
                         }
-                        android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED,
                         android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED -> {
                             activePkg = null
                         }
@@ -1373,7 +1371,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                 }
 
                 when (event.eventType) {
-                    android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED,
                     android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> {
                         if (activePkg != null) {
                             val duration = time - activeStartTime
@@ -1382,7 +1379,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                         activePkg = pkg
                         activeStartTime = time
                     }
-                    android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED,
                     android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED -> {
                         if (activePkg == pkg) {
                             val duration = time - activeStartTime

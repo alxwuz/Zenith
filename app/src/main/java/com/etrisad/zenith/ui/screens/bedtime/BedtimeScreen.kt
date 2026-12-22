@@ -2,6 +2,7 @@
 
 package com.etrisad.zenith.ui.screens.bedtime
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import com.etrisad.zenith.ui.screens.settings.unlessLockdown
 import com.etrisad.zenith.ui.screens.home.UsageItem
@@ -65,6 +66,10 @@ fun BedtimeScreen(
 ) {
     val preferences by viewModel.userPreferences.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
     val bedtimeContext = LocalContext.current
 
     val bedtimeTargetMillis = remember(uiState.bedtimeDurationTotalMillis) { (uiState.bedtimeDurationTotalMillis * 0.1f).toLong() }

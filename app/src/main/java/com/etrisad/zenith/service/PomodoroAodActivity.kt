@@ -241,7 +241,7 @@ private fun AodContent(
 
     val session = prefs.pomodoroCurrentSessionNumber
     val isBreak = prefs.pomodoroBreakEndTimestamp > timerNow
-    val isLongBreak = isBreak && isLongBreakBefore(session, prefs.pomodoroSessionsBeforeLongBreak)
+    val isLongBreak = prefs.isOnLongBreak(timerNow)
     val phase = when {
         prefs.pomodoroPausedAt > 0L -> AodPhase.PAUSED
         isLongBreak -> AodPhase.LONG_BREAK

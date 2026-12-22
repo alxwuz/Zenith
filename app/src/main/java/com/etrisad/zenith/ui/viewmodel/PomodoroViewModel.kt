@@ -11,6 +11,7 @@ import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.PomodoroNotificationHelper
 import com.etrisad.zenith.service.PomodoroRunner
 import com.etrisad.zenith.service.ModeStatus
+import com.etrisad.zenith.service.isOnLongBreak
 import com.etrisad.zenith.service.pomodoroNow
 import com.etrisad.zenith.service.SharedMonitoringState
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,7 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 data class PomodoroUiState(
     val isSessionActive: Boolean = false,
     val isBreakActive: Boolean = false,
+    val isLongBreak: Boolean = false,
     val isPaused: Boolean = false,
     val sessionEndTimestamp: Long = 0L,
     val breakEndTimestamp: Long = 0L,
@@ -90,6 +92,7 @@ class PomodoroViewModel(
                     it.copy(
                         isSessionActive = isActive,
                         isBreakActive = isBreak,
+                        isLongBreak = prefs.isOnLongBreak(now),
                         isPaused = isPaused,
                         sessionEndTimestamp = prefs.pomodoroSessionEndTimestamp,
                         breakEndTimestamp = prefs.pomodoroBreakEndTimestamp,

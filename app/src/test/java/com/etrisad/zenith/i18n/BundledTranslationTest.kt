@@ -18,5 +18,6 @@ class BundledTranslationTest {
         assertEquals("mine", merged.getJSONObject("strings").getString("a"))
         assertEquals("new", merged.getJSONObject("strings").getString("b"))
         assertEquals("Deutsch", merged.getString("name"))
+        assertEquals(saved, TranslationRepository.addMissingStrings(saved, saved)) // nothing new: the file is left alone
     }
 }

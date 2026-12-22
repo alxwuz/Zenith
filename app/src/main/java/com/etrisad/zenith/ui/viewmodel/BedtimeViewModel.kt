@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -64,11 +65,16 @@ class BedtimeViewModel(
             userPreferencesRepository.userPreferencesFlow
                 .map { it.bedtimeStartTime to it.bedtimeEndTime }
                 .distinctUntilChanged()
-                .collect {
-                    loadHourlyUsage()
-                    loadBedtimeHistory()
-                }
+                .drop(1) // the page itself loads when it opens
+                .collect { refresh() }
         }
+    }
+
+    /** This view model lives as long as the app is open, so the page asks for new numbers each time it is shown. */
+    fun refresh() {
+        refreshStreak()
+        loadHourlyUsage()
+        loadBedtimeHistory()
     }
 
     private suspend fun getLauncherInfo(): Pair<Set<String>, String?> = withContext(Dispatchers.IO) {

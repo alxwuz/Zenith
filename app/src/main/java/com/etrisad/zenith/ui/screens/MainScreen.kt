@@ -848,7 +848,6 @@ fun MainScreen(
                         FocusScreen(
                             focusViewModel,
                             innerPadding,
-                            scrollBehavior = scrollBehavior,
                             onAppClick = { target ->
                                 navController.navigate(
                                     Screen.AppDetail.createRoute(

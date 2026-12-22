@@ -40,7 +40,6 @@ fun ZenithHeader(
     info: FeatureInfo? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    val isHome = currentRoute == Screen.Home.route
     val isDeepScreen = com.etrisad.zenith.ui.navigation.isDeepRoute(currentRoute)
 
     val sideSlotWidth = 68.dp
@@ -140,8 +139,8 @@ fun ZenithHeader(
                         text = state,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Normal,
-                        // Home needs no title while its sky is showing.
-                        color = androidx.compose.ui.graphics.lerp(page.onSurface, Color.White, overSky).copy(alpha = if (isHome) 1f - overSky else 1f),
+                        // The main pages say it in their sky.
+                        color = androidx.compose.ui.graphics.lerp(page.onSurface, Color.White, overSky).copy(alpha = if (isDeepScreen) 1f else 1f - overSky),
                         textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
                         maxLines = 1
                     )

@@ -149,11 +149,8 @@ class ThemeScreenshotTest(private val dark: Boolean) {
                         com.etrisad.zenith.ui.screens.settings.FeatureToggleCard(
                             icon = Icons.Outlined.Bedtime, title = "Bedtime", enabledText = "Active based on schedule", enabled = on, onToggle = {}
                         )
-                        com.etrisad.zenith.ui.components.ScheduleRing(
-                            window = com.etrisad.zenith.util.TimeWindow(22 * 60, 7 * 60),
-                            currentTime = java.time.LocalTime.of(if (on) 23 else 20, 30),
-                            endsInLabel = "Ends in",
-                        )
+                        val countdown = com.etrisad.zenith.ui.components.windowCountdown(com.etrisad.zenith.util.TimeWindow(22 * 60, 7 * 60), java.time.LocalTime.of(if (on) 23 else 20, 30), "Ends in")
+                        androidx.compose.material3.Text(countdown.time)
                     }
                     com.etrisad.zenith.ui.screens.home.TimeProfileItem(com.etrisad.zenith.i18n.StringKey.Text.earlyBird, 0, 1) {}
                 } }

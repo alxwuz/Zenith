@@ -2,6 +2,9 @@
 
 package com.etrisad.zenith.ui.screens.bedtime
 
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import com.etrisad.zenith.ui.screens.settings.unlessLockdown
@@ -144,10 +147,22 @@ fun BedtimeScreen(
             .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(
-            top = innerPadding.calculateTopPadding() + 16.dp,
             bottom = innerPadding.calculateBottomPadding() + 24.dp
         )
     ) {
+        item(key = "sky") {
+            val countdown = com.etrisad.zenith.ui.components.windowCountdown(
+                com.etrisad.zenith.util.TimeWindow.of(preferences.bedtimeStartTime, preferences.bedtimeEndTime, preferences.bedtimeDays),
+                currentTime, AppStringsHolder.current.t(StringKey.Text.bedtimeEndsIn),
+            )
+            // By day the page shows the night to come.
+            val hour = currentTime.hour + currentTime.minute / 60f
+            SkyHero(if (countdown.isActive && (hour >= 18.5f || hour <= 5.5f)) hour else 21.5f, innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll) {
+                if (preferences.bedtimeEnabled) SkyText(countdown.label, countdown.time)
+                else SkyText(AppStringsHolder.current.t(StringKey.Bedtime.bedtimeMode), AppStringsHolder.current.t(StringKey.Home.isOff))
+            }
+        }
+
         item(key = "bedtime_toggle_card") {
             AnimatedVisibility(
                 visible = !preferences.bedtimeEnabled,
@@ -171,19 +186,6 @@ fun BedtimeScreen(
         }
 
         if (preferences.bedtimeEnabled) {
-            item(key = "bedtime_status_progress") {
-                Column(
-                    modifier = Modifier
-                        .animateItem()
-                ) {
-                    com.etrisad.zenith.ui.components.ScheduleRing(
-                        window = com.etrisad.zenith.util.TimeWindow.of(preferences.bedtimeStartTime, preferences.bedtimeEndTime, preferences.bedtimeDays),
-                        currentTime = currentTime,
-                        endsInLabel = AppStringsHolder.current.t(StringKey.Text.bedtimeEndsIn),
-                        activeBody = com.etrisad.zenith.ui.components.SkyBody.MOON
-                    )
-                }
-            }
             
             item(key = "time_selection_row") {
                 Column(modifier = Modifier.animateItem()) {

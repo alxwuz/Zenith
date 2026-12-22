@@ -1,5 +1,10 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkySize
+import com.etrisad.zenith.ui.sky.SkyTitle
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -130,10 +135,14 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding() + 16.dp,
                 bottom = innerPadding.calculateBottomPadding() + 100.dp
             )
         ) {
+            item(key = "sky") {
+                SkyHero(hourOf(System.currentTimeMillis()), innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll, SkySize.SHORT) {
+                    SkyTitle(strings.t(StringKey.Features.settings))
+                }
+            }
             item {
                 GeneralSettings(
                     preferences = preferences,

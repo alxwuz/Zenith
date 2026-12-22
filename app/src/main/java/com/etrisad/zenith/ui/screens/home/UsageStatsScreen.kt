@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -311,10 +315,20 @@ fun UsageStatsScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding() + 16.dp,
                 bottom = innerPadding.calculateBottomPadding() + 24.dp
             )
         ) {
+        item(key = "sky") {
+            val strings = AppStringsHolder.current
+            SkyHero(hourOf(System.currentTimeMillis()), innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll) {
+                SkyText(
+                    strings.t(if (uiState.hourlyUsage.any { it.isLive } || uiState.hourlyUsage.isEmpty()) StringKey.Home.today else StringKey.Home.dailyScreenTime),
+                    viewModel.formatDuration(uiState.totalScreenTime),
+                    "${strings.t(StringKey.Home.weeklyAvg)} ${viewModel.formatDuration(uiState.weeklyAvgTime)}"
+                )
+            }
+        }
+
         item(key = "zenith_dashboard") {
             Column(
                 modifier = Modifier

@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
@@ -179,10 +182,21 @@ fun ReelsShieldScreen(
             .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(
-            top = innerPadding.calculateTopPadding() + 16.dp,
             bottom = innerPadding.calculateBottomPadding() + 24.dp
         )
     ) {
+        item(key = "sky") {
+            val limit = preferences.reelsShieldDailyLimit.coerceAtLeast(1)
+            val used by animateFloatAsState((todayCount.toFloat() / limit).coerceIn(0f, 1f), label = "reelsUsed")
+            // The day ends as the reels run out.
+            SkyHero(12f + 8f * used, innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll) {
+                if (preferences.reelsShieldEnabled) SkyText(
+                    AppStringsHolder.current.t(if (todayCount >= limit) StringKey.Text.limitReached2 else StringKey.Text.reelsLeft),
+                    "${(limit - todayCount).coerceAtLeast(0)}"
+                ) else SkyText(AppStringsHolder.current.t(StringKey.ReelsShield.reelsShield), AppStringsHolder.current.t(StringKey.Home.isOff))
+            }
+        }
+
         item(key = "reels_toggle_card") {
             AnimatedVisibility(
                 visible = !preferences.reelsShieldEnabled,
@@ -429,33 +443,10 @@ private fun ReelsShieldHero(
     totalCount: Long
 ) {
     val safeLimit = limit.coerceAtLeast(1)
-    val remaining = (safeLimit - todayCount).coerceAtLeast(0)
-    val poolEmpty = todayCount >= safeLimit
-    val progress = (remaining.toFloat() / safeLimit).coerceIn(0f, 1f)
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "reelsheroprogress"
-    )
-
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        com.etrisad.zenith.ui.components.SkyArc(
-        modifier = Modifier.padding(bottom = 12.dp),
-            progress = 1f - animatedProgress, // the sun goes down as the reels run out
-            color = if (poolEmpty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-        ) {
-            Text(
-                text = AppStringsHolder.current.t(if (poolEmpty) StringKey.Text.limitReached2 else StringKey.Text.reelsLeft),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text("$remaining", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(bottom = 16.dp))
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
         ReelsShieldStatsGrid(
             todayCount = todayCount,
             limit = safeLimit,

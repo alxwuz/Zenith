@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.graceperiod
 
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.foundation.rememberScrollState
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -65,18 +67,27 @@ fun GracePeriodScreen(
         label = "containerColor"
     )
 
+    val scrollState = rememberScrollState()
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScrollWithIndicator(rememberScrollState())
+                .verticalScrollWithIndicator(scrollState)
                 .padding(horizontal = 16.dp)
                 .padding(
-                    top = innerPadding.calculateTopPadding() + 16.dp,
                     bottom = innerPadding.calculateBottomPadding() + 24.dp
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            SkyHero(8.6f, innerPadding.calculateTopPadding(), { scrollState.value }) {
+                if (preferences.gracePeriodEnabled) {
+                    val countdown = com.etrisad.zenith.ui.components.windowCountdown(
+                        com.etrisad.zenith.util.TimeWindow.of(preferences.gracePeriodStartTime, preferences.gracePeriodEndTime, preferences.gracePeriodDays, 12 * 60, 13 * 60),
+                        currentTime, AppStringsHolder.current.t(StringKey.Text.gracePeriodEndsIn),
+                    )
+                    SkyText(countdown.label, countdown.time)
+                } else SkyText(AppStringsHolder.current.t(StringKey.GracePeriod.gracePeriod), AppStringsHolder.current.t(StringKey.Home.isOff))
+            }
             AnimatedVisibility(
                 visible = !preferences.gracePeriodEnabled,
                 enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) +
@@ -97,14 +108,6 @@ fun GracePeriodScreen(
             }
 
             if (preferences.gracePeriodEnabled) {
-                com.etrisad.zenith.ui.components.ScheduleRing(
-                    window = com.etrisad.zenith.util.TimeWindow.of(preferences.gracePeriodStartTime, preferences.gracePeriodEndTime, preferences.gracePeriodDays, 12 * 60, 13 * 60),
-                    currentTime = currentTime,
-                    endsInLabel = AppStringsHolder.current.t(StringKey.Text.gracePeriodEndsIn)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
                 TimeSelectionRow(
                     startTime = preferences.gracePeriodStartTime,
                     endTime = preferences.gracePeriodEndTime,

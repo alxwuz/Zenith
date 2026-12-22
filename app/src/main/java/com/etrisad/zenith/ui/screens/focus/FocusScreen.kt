@@ -1,12 +1,16 @@
 package com.etrisad.zenith.ui.screens.focus
 
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkySize
+import com.etrisad.zenith.ui.sky.SkyTitle
+import com.etrisad.zenith.ui.sky.SkyHero
 import androidx.compose.ui.unit.IntOffset
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -18,8 +22,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -45,7 +47,6 @@ import com.etrisad.zenith.ui.components.focus.*
 fun FocusScreen(
     viewModel: FocusViewModel,
     innerPadding: PaddingValues,
-    scrollBehavior: TopAppBarScrollBehavior,
     onAppClick: (AppClickTarget) -> Unit,
     onDeleteShield: (ShieldEntity) -> Unit,
     onDismissUninstalled: (String) -> Unit
@@ -85,7 +86,6 @@ fun FocusScreen(
         FocusScreenContent(
             uiState = uiState,
             innerPadding = innerPadding,
-            scrollBehavior = scrollBehavior,
             onEditShield = { shield ->
                 if (!isInLockdown) onEditShield(shield)
                 else lockdownShakeTrigger++
@@ -415,7 +415,6 @@ fun FocusScreen(
 fun FocusScreenContent(
     uiState: FocusUiState,
     innerPadding: PaddingValues,
-    scrollBehavior: TopAppBarScrollBehavior,
     onEditShield: (ShieldEntity) -> Unit,
     onDeleteShield: (ShieldEntity) -> Unit,
     onEditSchedule: (ScheduleEntity) -> Unit,
@@ -444,46 +443,23 @@ fun FocusScreenContent(
     var activeTab by remember { mutableStateOf(AppTypeTab.APPS) }
 
     val listState = rememberLazyListState()
-    val canScroll by remember {
-        derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
-    }
-    LaunchedEffect(canScroll) {
-        if (!canScroll) {
-            scrollBehavior.state.heightOffset = 0f
-            scrollBehavior.state.contentOffset = 0f
-        }
-    }
 
+    val tab = activeTab
     // Side padding lives inside the list, not around it, so the scroll bar sits in that margin instead of over the cards.
-    Column(modifier = Modifier.fillMaxSize()) {
-        Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + 4.dp))
-        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-            AppTypeTabRow(
-                selectedTab = activeTab,
-                onTabChange = { activeTab = it }
-            )
-        }
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            AnimatedContent(
-                targetState = activeTab,
-                transitionSpec = {
-                    val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                    (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
-                        .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
-                },
-                label = "tabcontent"
-            ) { tab ->
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.scrollIndicator(listState).fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 24.dp,
-                        bottom = 190.dp
-                    )
-                ) {
-
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.scrollIndicator(listState).fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 190.dp)
+    ) {
+            item(key = "sky") {
+                SkyHero(hourOf(nowMillis), innerPadding.calculateTopPadding(), listState::skyScroll, SkySize.SHORT) {
+                    SkyTitle(AppStringsHolder.current.t(StringKey.Language.moduleFocus))
+                }
+            }
+            item(key = "tabs") {
+                AppTypeTabRow(selectedTab = activeTab, onTabChange = { activeTab = it })
+                Spacer(modifier = Modifier.height(16.dp))
+            }
                 activeShieldSection(
                     key = "goals",
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.activeGoals),
@@ -566,26 +542,8 @@ fun FocusScreenContent(
                 onToggleSelection = onToggleScheduleSelection,
                 completedGoalPackages = completedGoalPackages
             )
-        }
-            }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(24.dp)
-                .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(MaterialTheme.colorScheme.surface, Color.Transparent)
-                    )
-                )
-        )
     }
 }
-}
-
-
-
-
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

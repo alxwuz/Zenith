@@ -1,5 +1,21 @@
 package com.etrisad.zenith.ui.sky
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import android.graphics.Bitmap
 import android.util.LruCache
 import androidx.compose.animation.core.Animatable
@@ -51,7 +67,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Calendar
-import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -169,21 +184,47 @@ class SkyBar {
 
 val LocalSkyBar = staticCompositionLocalOf { SkyBar() }
 
+/** How much room a sky takes: the whole view on pages about time, a strip on pages about lists. */
+enum class SkySize { TALL, SHORT }
+
 /**
- * The sky behind the top of a scrolling page. It leaves with the page, but slower inside its own frame, which gives
- * the landscape depth. Its lower edge is the rounded top of the page itself.
+ * The first thing on a scrolling page: a sky from edge to edge, with [content] written into it below the header.
+ * It leaves with the page, but slower inside its own frame, which gives the landscape depth. Its lower edge is the
+ * rounded top of the page itself. [sidePadding] is what the page pads its content with, so the sky can undo it.
  */
 @Composable
-fun SkyBackdrop(hour: Float, height: Dp, scrolled: () -> Int, modifier: Modifier = Modifier, horizon: Float = 0.7f) {
+fun SkyHero(
+    hour: Float,
+    topPadding: Dp,
+    scrolled: () -> Int,
+    size: SkySize = SkySize.TALL,
+    sidePadding: Dp = 16.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val screen = LocalConfiguration.current
+    val height = when (size) {
+        SkySize.TALL -> minOf(screen.screenWidthDp * 1.10f, screen.screenHeightDp * 0.54f).dp.coerceAtLeast(topPadding + 210.dp)
+        SkySize.SHORT -> topPadding + 196.dp
+    }
     val bar = LocalSkyBar.current
     val me = remember { Any() }
-    val px = with(androidx.compose.ui.platform.LocalDensity.current) { height.toPx() }
+    val px = with(LocalDensity.current) { height.toPx() }
     LaunchedEffect(px) {
-        snapshotFlow { 1f - ((scrolled() - px * 0.62f) / (px * 0.16f)).coerceIn(0f, 1f) }.collect { bar.set(me, it) }
+        snapshotFlow { 1f - ((scrolled() - px * 0.52f) / (px * 0.16f)).coerceIn(0f, 1f) }.collect { bar.set(me, it) }
     }
     DisposableEffect(Unit) { onDispose { bar.leave(me) } }
-    Box(modifier.fillMaxWidth().height(height).graphicsLayer { translationY = -scrolled().toFloat(); alpha = if (scrolled() > px) 0f else 1f }.clipToBounds()) {
-        Sky(hour, Modifier.fillMaxSize().graphicsLayer { translationY = scrolled() * 0.38f }, horizon)
+    Box(
+        Modifier
+            .layout { measurable, constraints ->
+                val side = sidePadding.roundToPx()
+                val placed = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * side, maxWidth = constraints.maxWidth + 2 * side))
+                layout(constraints.maxWidth, placed.height) { placed.place(-side, 0) }
+            }
+            .height(height)
+            .clipToBounds()
+    ) {
+        Sky(hour, Modifier.fillMaxSize().graphicsLayer { translationY = minOf(scrolled().toFloat(), px) * 0.38f }, horizon = if (size == SkySize.TALL) 0.70f else 0.74f)
+        Column(Modifier.fillMaxSize().padding(top = topPadding + 4.dp, start = 24.dp, end = 24.dp), content = content)
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(SheetLip)
                 .background(MaterialTheme.colorScheme.background, RoundedCornerShape(topStart = SheetLip, topEnd = SheetLip))
@@ -191,4 +232,32 @@ fun SkyBackdrop(hour: Float, height: Dp, scrolled: () -> Int, modifier: Modifier
     }
 }
 
-val SheetLip = 28.dp
+fun LazyListState.skyScroll(): Int = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset else Int.MAX_VALUE / 4
+
+private val lift = Shadow(Color.Black.copy(alpha = 0.30f), blurRadius = 18f)
+
+/** Words in the sky: what it is, the one number that matters, and at most a line or two about it. */
+@Composable
+fun SkyText(label: String, value: String, vararg lines: String) {
+    Text(label, style = MaterialTheme.typography.titleMedium.copy(shadow = lift), color = Color.White.copy(alpha = 0.92f))
+    AnimatedContent(value, transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) using SizeTransform(clip = false) }, label = "skyValue") {
+        Text(
+            it,
+            style = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp, lineHeight = 70.sp, letterSpacing = (-2).sp, fontWeight = FontWeight.Light, fontFeatureSettings = "tnum", shadow = lift),
+            color = Color.White, maxLines = 1,
+        )
+    }
+    lines.forEach { if (it.isNotEmpty()) SkyLine(it) }
+}
+
+@Composable
+fun SkyLine(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge.copy(shadow = lift), color = Color.White.copy(alpha = 0.92f))
+
+/** The title of a page that is about a list, not a number. */
+@Composable
+fun SkyTitle(text: String, line: String = "") {
+    Text(text, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Normal, shadow = lift), color = Color.White)
+    if (line.isNotEmpty()) SkyLine(line)
+}
+
+private val SheetLip = 28.dp

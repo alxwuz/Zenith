@@ -485,6 +485,7 @@ object StringKey {
     }
 
     object Home {
+        const val isOff = "home.is_off"
         const val scheduleLine = "home.schedule_line"
         const val untilReset = "home.until_reset"
         const val toGo = "home.to_go"

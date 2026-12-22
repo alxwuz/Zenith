@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.foundation.rememberScrollState
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -64,18 +66,27 @@ fun LockdownSettings(
         label = "containerColor"
     )
 
+    val scrollState = rememberScrollState()
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScrollWithIndicator(rememberScrollState())
+                .verticalScrollWithIndicator(scrollState)
                 .padding(horizontal = 16.dp)
                 .padding(
-                    top = innerPadding.calculateTopPadding() + 16.dp,
                     bottom = innerPadding.calculateBottomPadding() + 24.dp
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            SkyHero(18.1f, innerPadding.calculateTopPadding(), { scrollState.value }) {
+                if (preferences.lockdownEnabled) {
+                    val countdown = com.etrisad.zenith.ui.components.windowCountdown(
+                        com.etrisad.zenith.util.TimeWindow.of(preferences.lockdownStartTime, preferences.lockdownEndTime, preferences.lockdownDays, 22 * 60, 7 * 60),
+                        currentTime, AppStringsHolder.current.t(StringKey.Text.lockdownEndsIn), AppStringsHolder.current.t(StringKey.Text.lockdownStartsIn),
+                    )
+                    SkyText(countdown.label, countdown.time)
+                } else SkyText(AppStringsHolder.current.t(StringKey.Lockdown.lockdown), AppStringsHolder.current.t(StringKey.Home.isOff))
+            }
             AnimatedVisibility(
                 visible = !preferences.lockdownEnabled,
                 enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) +
@@ -109,16 +120,6 @@ fun LockdownSettings(
                 val inLockdownNow = remember(preferences, currentTime) {
                     preferences.isInLockdown()
                 }
-                com.etrisad.zenith.ui.components.ScheduleRing(
-                    window = com.etrisad.zenith.util.TimeWindow.of(preferences.lockdownStartTime, preferences.lockdownEndTime, preferences.lockdownDays, 22 * 60, 7 * 60),
-                    currentTime = currentTime,
-                    endsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownEndsIn),
-                    startsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownStartsIn),
-                    activeColor = MaterialTheme.colorScheme.error
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
                 TimeSelectionRow(
                     startTime = preferences.lockdownStartTime,
                     endTime = preferences.lockdownEndTime,

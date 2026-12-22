@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.ui.components.rememberFullSheetState
 import androidx.core.net.toUri
 import com.etrisad.zenith.util.appLabel
@@ -123,7 +126,6 @@ fun PomodoroScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 16.dp,
                 bottom = innerPadding.calculateBottomPadding() + 220.dp
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -131,64 +133,23 @@ fun PomodoroScreen(
         ) {
             item(key = "status") {
                 val isLongBreak = uiState.isBreakActive && uiState.isLongBreak
-                val heroSize by animateDpAsState(
-                    targetValue = if (uiState.isSessionActive) 320.dp else 240.dp,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessLow
-                    ),
-                    label = "pomodoroherosize"
-                )
-                AnimatedVisibility(
-                    visible = uiState.isSessionActive,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    Spacer(modifier = Modifier.height(48.dp))
-                }
-                AnimatedContent(
-                    targetState = uiState.isSessionActive,
-                    transitionSpec = {
-                        (fadeIn(spring(stiffness = Spring.StiffnessLow)) +
-                            scaleIn(
-                                initialScale = 0.9f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = Spring.StiffnessLow
-                                )
-                            ) + slideInVertically(
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessLow
-                                )
-                            ) { it / 6 }) togetherWith
-                            (fadeOut(spring(stiffness = Spring.StiffnessLow)) +
-                                scaleOut(
-                                    targetScale = 0.9f,
-                                    animationSpec = spring(stiffness = Spring.StiffnessLow)
-                                ) + slideOutVertically(
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessLow
-                                    )
-                                ) { -it / 6 })
+                val isActive = uiState.isSessionActive
+                PomodoroSky(
+                    topPadding = innerPadding.calculateTopPadding(),
+                    scrolled = scrollIndicatorState::skyScroll,
+                    remainingMillis = when {
+                        !isActive -> uiState.sessionDurationMinutes * 60000L
+                        uiState.isBreakActive -> uiState.remainingBreakMillis
+                        else -> uiState.remainingSessionMillis
                     },
-                    label = "pomodorostatusmorph"
-                ) { isActive -> // the one fading out keeps showing its own state
-                    PomodoroStatusProgress(
-                        remainingSessionMillis = if (isActive) uiState.remainingSessionMillis else uiState.sessionDurationMinutes * 60000L,
-                        remainingBreakMillis = if (isActive) uiState.remainingBreakMillis else uiState.breakDurationMinutes * 60000L,
-                        totalSessionMillis = uiState.sessionDurationMinutes * 60000L,
-                        totalBreakMillis = (if (isLongBreak) uiState.longBreakDurationMinutes else uiState.breakDurationMinutes) * 60000L,
-                        isBreakActive = uiState.isBreakActive,
-                        isPaused = uiState.isPaused,
-                        currentSession = uiState.currentSessionNumber,
-                        totalSessions = uiState.sessionCount,
-                        isPreview = !isActive,
-                        isLongBreak = isLongBreak,
-                        circleSize = heroSize
-                    )
-                }
+                    totalMillis = (if (!uiState.isBreakActive) uiState.sessionDurationMinutes else if (isLongBreak) uiState.longBreakDurationMinutes else uiState.breakDurationMinutes) * 60000L,
+                    isBreak = uiState.isBreakActive,
+                    isPaused = uiState.isPaused,
+                    session = uiState.currentSessionNumber,
+                    sessions = uiState.sessionCount,
+                    isPreview = !isActive,
+                    isLongBreak = isLongBreak
+                )
             }
 
             if (!uiState.isSessionActive) {
@@ -971,62 +932,33 @@ fun AppSelectionCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+/** The sun rises while you focus and goes down in a break. */
 @Composable
-fun PomodoroStatusProgress(
-    remainingSessionMillis: Long,
-    remainingBreakMillis: Long,
-    totalSessionMillis: Long,
-    totalBreakMillis: Long,
-    isBreakActive: Boolean,
+private fun PomodoroSky(
+    topPadding: androidx.compose.ui.unit.Dp,
+    scrolled: () -> Int,
+    remainingMillis: Long,
+    totalMillis: Long,
+    isBreak: Boolean,
     isPaused: Boolean,
-    currentSession: Int,
-    totalSessions: Int,
-    isPreview: Boolean = false,
-    isLongBreak: Boolean = false,
-    circleSize: androidx.compose.ui.unit.Dp = 240.dp
+    session: Int,
+    sessions: Int,
+    isPreview: Boolean,
+    isLongBreak: Boolean,
 ) {
-    val remaining = if (isBreakActive) remainingBreakMillis else remainingSessionMillis
-    val total = if (isBreakActive) totalBreakMillis else totalSessionMillis
-    val progressValue = when {
-        isPreview -> 0f
-        total <= 0L -> 0f
-        else -> (1f - remaining.toFloat() / total).coerceIn(0f, 1f)
-    }
-
-    val animatedProgress by animateFloatAsState(
-        targetValue = progressValue,
-        animationSpec = tween(durationMillis = 1000, easing = LinearEasing),
-        label = "pomodoroprogress"
-    )
-    val accentColor = when {
-        isBreakActive -> MaterialTheme.colorScheme.tertiary
-        isPaused -> MaterialTheme.colorScheme.secondary
-        else -> MaterialTheme.colorScheme.primary
-    }
-    com.etrisad.zenith.ui.components.SkyArc(
-        modifier = Modifier.padding(bottom = 12.dp),
-        progress = animatedProgress,
-        body = if (isBreakActive) com.etrisad.zenith.ui.components.SkyBody.MOON else com.etrisad.zenith.ui.components.SkyBody.SUN,
-        color = accentColor,
-        maxRadius = circleSize * 0.65f,
-    ) {
-        Text(
-            text = when {
+    val done = if (isPreview || totalMillis <= 0L) 0f else (1f - remainingMillis.toFloat() / totalMillis).coerceIn(0f, 1f)
+    SkyHero(if (isBreak) 16.6f + 1.7f * done else 6.15f + 5.5f * done, topPadding, scrolled) {
+        SkyText(
+            when {
                 isPreview -> AppStringsHolder.current.t(StringKey.Text.readyToFocus)
-                isBreakActive -> if (isLongBreak) AppStringsHolder.current.t(StringKey.Text.longBreak, currentSession, totalSessions) else AppStringsHolder.current.t(StringKey.Text.breakOf, currentSession, totalSessions)
-                isPaused -> AppStringsHolder.current.t(StringKey.Text.pausedSession, currentSession, totalSessions)
-                else -> AppStringsHolder.current.t(StringKey.Text.sessionShort, currentSession, totalSessions)
+                isBreak -> if (isLongBreak) AppStringsHolder.current.t(StringKey.Text.longBreak, session, sessions) else AppStringsHolder.current.t(StringKey.Text.breakOf, session, sessions)
+                isPaused -> AppStringsHolder.current.t(StringKey.Text.pausedSession, session, sessions)
+                else -> AppStringsHolder.current.t(StringKey.Text.sessionShort, session, sessions)
             },
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            String.format(LocalConfiguration.current.locales[0], "%d:%02d", remainingMillis / 60_000, remainingMillis % 60_000 / 1000)
         )
-        Text(
-            text = String.format(LocalConfiguration.current.locales[0], "%d:%02d", remaining / 60_000, remaining % 60_000 / 1000),
-            style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum")
-        )
-        SessionDots(currentSession, totalSessions, accentColor, isPreview)
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(8.dp))
+        SessionDots(session, sessions, Color.White, isPreview)
     }
 }
 
@@ -1046,7 +978,7 @@ private fun SessionDots(
             val color = when {
                 index < completed -> accentColor
                 index == completed -> accentColor.copy(alpha = 0.45f)
-                else -> MaterialTheme.colorScheme.surfaceVariant
+                else -> Color.White.copy(alpha = 0.35f)
             }
             val dotSize = if (index == completed) 10.dp else 8.dp
             Box(

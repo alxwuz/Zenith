@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.home
 
+import androidx.compose.ui.graphics.Color
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkyHero
 import androidx.compose.material.icons.automirrored.outlined.Launch
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -270,28 +273,32 @@ fun AppDetailScreen(
                     .padding(horizontal = 16.dp),
                 userScrollEnabled = !isExiting,
                 contentPadding = PaddingValues(
-                    top = innerPadding.calculateTopPadding() + 16.dp,
                     bottom = innerPadding.calculateBottomPadding() + 80.dp
                 )
             ) {
                 item {
-                    AppHeader(
-                        appName = if (uiState.packageName == packageName && uiState.appName.isNotEmpty()) {
-                            uiState.appName
-                        } else {
-                            initialAppName.ifEmpty { packageName }
-                        },
-                        packageName = packageName,
-                        focusType = uiState.type,
-                        isActive = isFocusActive,
-                        isPaused = isEffectivelyPaused,
-                        pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
-                        nowMillis = nowMillis,
-                        shield = shield,
-                        streak = if (shield != null) shield.currentStreak else initialStreak,
-                        sharedOrigin = sharedOrigin
+                    // The light fades as the limit runs out, and rises towards a goal.
+                    val used by animateFloatAsState(
+                        if (targetMillis > 0 && isFocusActive) (usedInPeriod.toFloat() / targetMillis).coerceIn(0f, 1f) else 0.25f, label = "limitUsed"
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    SkyHero(if (uiState.type == FocusType.GOAL) 6.3f + 5.7f * used else 12f + 6.3f * used, innerPadding.calculateTopPadding(), listState::skyScroll) {
+                        AppHeader(
+                            appName = if (uiState.packageName == packageName && uiState.appName.isNotEmpty()) {
+                                uiState.appName
+                            } else {
+                                initialAppName.ifEmpty { packageName }
+                            },
+                            packageName = packageName,
+                            focusType = uiState.type,
+                            isActive = isFocusActive,
+                            isPaused = isEffectivelyPaused,
+                            pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
+                            nowMillis = nowMillis,
+                            shield = shield,
+                            streak = if (shield != null) shield.currentStreak else initialStreak,
+                            sharedOrigin = sharedOrigin
+                        )
+                    }
                 }
 
                 if (showLoadingIndicator) {
@@ -618,7 +625,7 @@ fun AppHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp),
+            .padding(top = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         val isWebsite = com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(packageName)
@@ -775,7 +782,8 @@ fun AppHeader(
 
         Text(
             text = appName,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineMedium.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.3f), blurRadius = 18f)),
+            color = Color.White,
             textAlign = TextAlign.Center,
             modifier = Modifier.appSharedBounds(
                 key = titleSharedKey,
@@ -788,7 +796,7 @@ fun AppHeader(
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usesExhausted, remainingResetMillis / 60000),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                color = Color.White,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 4.dp)
             )
@@ -800,9 +808,8 @@ fun AppHeader(
             exit = fadeOut() + shrinkVertically()
         ) {
             if (focusType != null) {
-                val typeColor = if (focusType == FocusType.SHIELD) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
-                Surface(
-                    color = typeColor.copy(alpha = 0.1f),
+                                Surface(
+                    color = Color.White.copy(alpha = 0.22f),
                     shape = CircleShape,
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
@@ -810,7 +817,7 @@ fun AppHeader(
                         text = AppStringsHolder.current.t(if (focusType == FocusType.SHIELD) StringKey.General.shield else StringKey.General.goal),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
-                        color = typeColor,
+                        color = Color.White,
                         fontWeight = FontWeight.SemiBold
                     )
                 }

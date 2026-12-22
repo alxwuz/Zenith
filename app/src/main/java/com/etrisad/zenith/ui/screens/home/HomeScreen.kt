@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -87,9 +90,7 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.service.isOnLongBreak
 import com.etrisad.zenith.service.pomodoroNow
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.ui.sky.SkyBackdrop
 import com.etrisad.zenith.ui.sky.hourOf
-import androidx.compose.ui.platform.LocalConfiguration
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -282,12 +283,6 @@ fun HomeScreenContent(
         modifier = Modifier.fillMaxSize()
     ) {
         val targetMillis = preferences.screenTimeTargetMinutes * 60 * 1000L
-        val skyHeight = with(LocalConfiguration.current) { minOf(screenWidthDp * 1.12f, screenHeightDp * 0.56f).dp }.coerceAtLeast(innerPadding.calculateTopPadding() + 210.dp)
-        SkyBackdrop(
-            hour = hourOf(nowMillis),
-            height = skyHeight,
-            scrolled = { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else Int.MAX_VALUE / 4 },
-        )
         LazyColumn(
             state = listState,
             userScrollEnabled = !customizeState.quickEditOpen,
@@ -295,16 +290,17 @@ fun HomeScreenContent(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 150.dp)
         ) {
             item(key = "usage_dashboard") {
-                DaySummary(
-                    totalScreenTime = uiState.totalScreenTime,
-                    isToday = uiState.hourlyUsage.any { it.isLive } || uiState.hourlyUsage.isEmpty(),
-                    percentageChange = uiState.percentageChange,
-                    hasYesterday = uiState.yesterdayScreenTime > 0,
-                    streak = uiState.globalCurrentStreak,
-                    targetMinutes = preferences.screenTimeTargetMinutes,
-                    formatDuration = formatDuration,
-                    modifier = Modifier.height(skyHeight - 8.dp).padding(top = innerPadding.calculateTopPadding() + 4.dp),
-                )
+                SkyHero(hourOf(nowMillis), innerPadding.calculateTopPadding(), listState::skyScroll) {
+                    DaySummary(
+                        totalScreenTime = uiState.totalScreenTime,
+                        isToday = uiState.hourlyUsage.any { it.isLive } || uiState.hourlyUsage.isEmpty(),
+                        percentageChange = uiState.percentageChange,
+                        hasYesterday = uiState.yesterdayScreenTime > 0,
+                        streak = uiState.globalCurrentStreak,
+                        targetMinutes = preferences.screenTimeTargetMinutes,
+                        formatDuration = formatDuration,
+                    )
+                }
             }
 
             item(key = "data_warning") {
@@ -839,38 +835,21 @@ private fun DaySummary(
     streak: Int,
     targetMinutes: Int,
     formatDuration: (Long) -> String,
-    modifier: Modifier = Modifier,
 ) {
     val strings = AppStringsHolder.current
-    val white = Color.White
-    val lift = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.28f), blurRadius = 18f)
-    Column(modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        Text(strings.t(if (isToday) StringKey.Home.today else StringKey.Home.dailyScreenTime), style = MaterialTheme.typography.titleMedium.copy(shadow = lift), color = white.copy(alpha = 0.92f))
-        AnimatedContent(
-            targetState = formatDuration(totalScreenTime),
-            transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) using SizeTransform(clip = false) },
-            label = "dayTotal",
-        ) { total ->
-            Text(
-                total,
-                style = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp, lineHeight = 70.sp, letterSpacing = (-2).sp, fontWeight = FontWeight.Light, fontFeatureSettings = "tnum", shadow = lift),
-                color = white, maxLines = 1,
-            )
+    val targetMillis = targetMinutes * 60_000L
+    val lines = buildList {
+        if (targetMinutes > 0) add(
+            if (totalScreenTime > targetMillis) strings.t(StringKey.Home.overTarget, formatDuration(totalScreenTime - targetMillis))
+            else strings.t(StringKey.Home.leftOfTarget, formatDuration(targetMillis - totalScreenTime), formatDuration(targetMillis))
+        )
+        if (isToday && hasYesterday) {
+            val percent = abs(percentageChange).toInt().let { if (it > 100) "100%+" else "$it%" }
+            add(strings.t(if (abs(percentageChange) < 1f) StringKey.Home.sameByNow else if (percentageChange > 0) StringKey.Home.moreByNow else StringKey.Home.lessByNow, percent))
         }
-        val targetMillis = targetMinutes * 60_000L
-        val lines = buildList {
-            if (targetMinutes > 0) add(
-                if (totalScreenTime > targetMillis) strings.t(StringKey.Home.overTarget, formatDuration(totalScreenTime - targetMillis))
-                else strings.t(StringKey.Home.leftOfTarget, formatDuration(targetMillis - totalScreenTime), formatDuration(targetMillis))
-            )
-            if (isToday && hasYesterday) {
-                val percent = abs(percentageChange).toInt().let { if (it > 100) "100%+" else "$it%" }
-                add(strings.t(if (abs(percentageChange) < 1f) StringKey.Home.sameByNow else if (percentageChange > 0) StringKey.Home.moreByNow else StringKey.Home.lessByNow, percent))
-            }
-            if (targetMinutes > 0 && streak > 0) add(strings.t(StringKey.Home.dayStreak, streak))
-        }
-        lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge.copy(shadow = lift), color = white.copy(alpha = 0.92f)) }
+        if (targetMinutes > 0 && streak > 0) add(strings.t(StringKey.Home.dayStreak, streak))
     }
+    SkyText(strings.t(if (isToday) StringKey.Home.today else StringKey.Home.dailyScreenTime), formatDuration(totalScreenTime), *lines.toTypedArray())
 }
 
 /** When the phone was used: a bar for each hour. Tapping one tells how long. */

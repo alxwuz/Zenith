@@ -38,7 +38,6 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 
-@OptIn(ExperimentalGetImage::class)
 @Composable
 fun QrScanner(
     modifier: Modifier = Modifier,

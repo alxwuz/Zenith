@@ -1,8 +1,8 @@
 package com.etrisad.zenith.util
 
+import androidx.core.net.toUri
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -21,7 +21,7 @@ fun Context.appLabel(packageName: String, fallback: String = packageName): Strin
 /** Opens [url] in the browser; a phone without one gets a message instead of a crash. */
 fun Context.openUrl(url: String) {
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: Exception) {
         Toast.makeText(this, AppStringsHolder.current.t(StringKey.Text.noBrowserFound), Toast.LENGTH_LONG).show()
     }

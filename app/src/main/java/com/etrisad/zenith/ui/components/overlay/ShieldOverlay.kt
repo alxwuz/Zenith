@@ -306,7 +306,7 @@ fun ShieldOverlaySheetContent(
     val isDelayEnabled = currentShield != null && currentShield.isDelayAppEnabled && currentShield.type == FocusType.SHIELD
 
     val initialProgress = remember(packageName, delayDurationSeconds) {
-        if (isDelayEnabled && currentShield != null && currentShield.lastDelayStartTimestamp > 0 && delayDurationSeconds > 0) {
+        if (isDelayEnabled && currentShield.lastDelayStartTimestamp > 0 && delayDurationSeconds > 0) {
             val elapsed = System.currentTimeMillis() - currentShield.lastDelayStartTimestamp
             (elapsed.toFloat() / (delayDurationSeconds * 1000f)).coerceIn(0f, 1f)
         } else {
@@ -316,7 +316,7 @@ fun ShieldOverlaySheetContent(
 
     val delayProgressAnimatable = remember(packageName) { Animatable(initialProgress) }
     var isDelaying by remember(packageName) {
-        mutableStateOf(isDelayEnabled && currentShield != null && currentShield.lastDelayStartTimestamp != 0L && initialProgress < 1f)
+        mutableStateOf(isDelayEnabled && currentShield.lastDelayStartTimestamp != 0L && initialProgress < 1f)
     }
 
     val isPeriodExpired = remember(currentShield) {

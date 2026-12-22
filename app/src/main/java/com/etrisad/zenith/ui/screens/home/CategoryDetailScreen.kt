@@ -440,7 +440,7 @@ private fun CategoryHourlyChart(
                     val usage = hourly.getOrNull(hour) ?: 0L
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = String.format("%02d:00 - %02d:00", hour, (hour + 1) % 24),
+                            text = String.format(java.util.Locale.US, "%02d:00 - %02d:00", hour, (hour + 1) % 24),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold

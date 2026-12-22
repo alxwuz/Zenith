@@ -1,12 +1,11 @@
 package com.etrisad.zenith.worker
 
+import androidx.core.net.toUri
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.net.Uri
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.work.CoroutineWorker
@@ -26,7 +25,7 @@ class DatabaseBackupWorker(
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return@withContext Result.success()
         val directoryUriString = inputData.getString("directory_uri") ?: return@withContext Result.failure()
-        val directoryUri = Uri.parse(directoryUriString)
+        val directoryUri = directoryUriString.toUri()
         
         try {
             val formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
@@ -70,19 +69,16 @@ class DatabaseBackupWorker(
         val channelId = "zenith_backup_channel"
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (notificationManager.getNotificationChannel(channelId) == null) {
-                val channel = NotificationChannel(
-                    channelId,
-                    AppStringsHolder.current.t(StringKey.Text.databaseBackups),
-                    NotificationManager.IMPORTANCE_LOW
-                ).apply {
-                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsAutoDbBackups)
-                }
-                notificationManager.createNotificationChannel(channel)
+        if (notificationManager.getNotificationChannel(channelId) == null) {
+            val channel = NotificationChannel(
+                channelId,
+                AppStringsHolder.current.t(StringKey.Text.databaseBackups),
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsAutoDbBackups)
             }
+            notificationManager.createNotificationChannel(channel)
         }
-
         val notification = NotificationCompat.Builder(applicationContext, channelId)
             .setContentTitle(title)
             .setContentText(message)

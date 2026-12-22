@@ -1,8 +1,8 @@
 package com.etrisad.zenith.util.coil
 
+import androidx.core.graphics.drawable.toDrawable
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -37,11 +37,11 @@ internal object FaviconLoader {
                     .build()
                 client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) return@use
-                    val body = response.body ?: return@use
+                    val body = response.body
                     val bytes = body.bytes()
                     if (bytes.isEmpty()) return@use
                     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@use
-                    return BitmapDrawable(context.resources, bitmap)
+                    return bitmap.toDrawable(context.resources)
                 }
             } catch (_: Exception) {
             }

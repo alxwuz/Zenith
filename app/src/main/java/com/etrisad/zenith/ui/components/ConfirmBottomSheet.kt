@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.etrisad.zenith.ui.components
 
 import com.etrisad.zenith.i18n.AppStringsHolder

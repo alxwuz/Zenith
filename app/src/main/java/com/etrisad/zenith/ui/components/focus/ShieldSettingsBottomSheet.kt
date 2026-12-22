@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
@@ -20,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,7 +52,6 @@ fun ShieldSettingsBottomSheet(
     onDismiss: () -> Unit,
     onSave: (Int, Int, Boolean, Boolean, Boolean, Boolean, Boolean, Int, Int, Boolean, LimitPeriod, Set<Int>) -> Unit
 ) {
-    val configuration = LocalConfiguration.current
     val context = LocalContext.current
 
     val scope = rememberCoroutineScope()
@@ -64,7 +63,7 @@ fun ShieldSettingsBottomSheet(
         label = "containerColor"
     )
 
-    val screenHeight = configuration.screenHeightDp.dp
+    val screenHeight = windowHeight()
     val initialMinutes = existingShield?.timeLimitMinutes ?: 30
     var hourText by remember { mutableStateOf((initialMinutes / 60).toString()) }
     var minuteText by remember { mutableStateOf((initialMinutes % 60).toString()) }

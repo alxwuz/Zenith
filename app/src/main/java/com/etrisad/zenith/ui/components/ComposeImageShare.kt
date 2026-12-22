@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.core.graphics.get
+import androidx.core.graphics.createBitmap
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.app.Activity
@@ -155,7 +157,7 @@ private class OffscreenComposition(
     }
 
     private fun captureInSoftware(): Bitmap? {
-        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(widthPx, heightPx)
         val drawn = runCatching {
             bitmap.eraseColor(Color.TRANSPARENT)
             view.draw(Canvas(bitmap))
@@ -210,7 +212,7 @@ private fun Bitmap.isBlank(): Boolean {
         val y = ((row * height + height / 2) / rows).coerceIn(0, height - 1)
         for (column in 0 until columns) {
             val x = ((column * width + width / 2) / columns).coerceIn(0, width - 1)
-            if (Color.alpha(getPixel(x, y)) != 0) return false
+            if (Color.alpha(this[x, y]) != 0) return false
         }
     }
     return true

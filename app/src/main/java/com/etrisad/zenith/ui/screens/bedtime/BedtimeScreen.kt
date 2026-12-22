@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.etrisad.zenith.ui.screens.bedtime
 
 import com.etrisad.zenith.ui.screens.settings.unlessLockdown

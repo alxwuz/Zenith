@@ -1,9 +1,8 @@
 package com.etrisad.zenith.ui.screens.recap
 
+import androidx.core.graphics.drawable.toDrawable
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
-import android.graphics.drawable.ColorDrawable
-import android.os.Build
 import android.os.SystemClock
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
@@ -333,7 +332,7 @@ internal fun RecapStoryHost(
                 setWindowAnimations(0)
                 setDimAmount(0f)
                 clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+                setBackgroundDrawable(android.graphics.Color.TRANSPARENT.toDrawable())
                 setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
                 @Suppress("DEPRECATION")
                 clearFlags(
@@ -346,21 +345,13 @@ internal fun RecapStoryHost(
                 statusBarColor = android.graphics.Color.TRANSPARENT
                 @Suppress("DEPRECATION")
                 navigationBarColor = android.graphics.Color.TRANSPARENT
-                if (Build.VERSION.SDK_INT >= 28) {
-                    attributes = attributes.also {
-                        it.layoutInDisplayCutoutMode =
-                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                    }
+                attributes = attributes.also {
+                    it.layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 }
-                if (Build.VERSION.SDK_INT >= 29) {
-                    isNavigationBarContrastEnforced = false
-                    isStatusBarContrastEnforced = false
-                }
-                if (Build.VERSION.SDK_INT >= 30) {
-                    attributes = attributes.also { it.fitInsetsTypes = 0 }
-                } else {
-                    addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
-                }
+                isNavigationBarContrastEnforced = false
+                isStatusBarContrastEnforced = false
+                attributes = attributes.also { it.fitInsetsTypes = 0 }
                 WindowCompat.setDecorFitsSystemWindows(this, false)
                 val insetsController = WindowCompat.getInsetsController(this, decorView)
                 insetsController.apply {

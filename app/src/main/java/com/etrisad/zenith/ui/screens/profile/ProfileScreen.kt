@@ -1122,9 +1122,9 @@ private fun PodiumColumn(
     app: LifetimeApp,
     timeLabel: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     canRemove: Boolean = false,
-    onRemove: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onRemove: () -> Unit = {}
 ) {
     val barHeight = when (rank) {
         1 -> 96.dp

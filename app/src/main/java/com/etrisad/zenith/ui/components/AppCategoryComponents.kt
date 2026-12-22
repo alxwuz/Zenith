@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.runtime.mutableIntStateOf
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.core.Animatable
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.Article
@@ -579,8 +579,8 @@ fun CategoryDonutChart(
     slices: List<Pair<AppCategory, Long>>,
     total: Long,
     centerLabel: String,
-    centerCaption: String = AppStringsHolder.current.t(StringKey.Text.screenTime),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    centerCaption: String = AppStringsHolder.current.t(StringKey.Text.screenTime)
 ) {
     val visible = remember(slices) { slices.filter { it.second > 0 } }
     val progress = remember(visible) { Animatable(0f) }
@@ -650,7 +650,7 @@ fun CreateCategoryDialog(
 ) {
     var name by remember { mutableStateOf("") }
     var iconKey by remember { mutableStateOf(customCategoryIcons.first().first) }
-    var colorArgb by remember { mutableStateOf(customCategoryColors.first()) }
+    var colorArgb by remember { mutableIntStateOf(customCategoryColors.first()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -808,8 +808,8 @@ fun CategoryHeader(
 @Composable
 fun CategoryHeader(
     category: AppCategory,
-    color: Color = Color(category.colorArgb ?: MaterialTheme.colorScheme.primary.toArgb()),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    color: Color = Color(category.colorArgb ?: MaterialTheme.colorScheme.primary.toArgb())
 ) {
     CategoryHeader(
         title = category.label,

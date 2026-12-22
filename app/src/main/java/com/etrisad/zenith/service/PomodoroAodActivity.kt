@@ -1,5 +1,7 @@
 package com.etrisad.zenith.service
 
+import android.annotation.SuppressLint
+import androidx.compose.ui.unit.IntOffset
 import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -128,6 +130,7 @@ class PomodoroAodActivity : ComponentActivity() {
                     phoneBrightness = {
                         // Some phones use a bigger scale than 0..255 (e.g. 0..2047); the framework says which.
                         val res = android.content.res.Resources.getSystem()
+                        @SuppressLint("DiscouragedApi") // there is no public way to ask for this one
                         val id = res.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android")
                         val max = (if (id != 0) res.getInteger(id) else 255).coerceAtLeast(1)
                         (Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, max / 2) / max.toFloat()).coerceIn(0.05f, 1f)
@@ -283,7 +286,7 @@ private fun AodContent(
                 phase = phase,
                 session = session,
                 sessions = prefs.pomodoroSessionCount,
-                modifier = Modifier.offset(y = drift),
+                modifier = Modifier.offset { IntOffset(0, drift.roundToPx()) },
             )
         }
         AnimatedVisibility(

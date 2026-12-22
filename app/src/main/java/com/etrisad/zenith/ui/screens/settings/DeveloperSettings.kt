@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.windowHeight
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
@@ -406,10 +407,7 @@ fun DeveloperSettings(
 
     if (showBottomSheetTest) {
         var showContentB by remember { mutableStateOf(false) }
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        val screenHeightDp = with(density) {
-            androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
-        }
+        val screenHeightDp = windowHeight()
         val contentHeight = screenHeightDp * (0.3f + bottomSheetExpandValue * 0.6f)
 
         Dialog(

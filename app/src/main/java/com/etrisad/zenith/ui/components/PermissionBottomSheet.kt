@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import android.annotation.SuppressLint
+import androidx.core.net.toUri
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.app.Activity
@@ -475,8 +477,9 @@ fun PermissionBottomSheet(
                         icon = Icons.Outlined.BatteryStd,
                         onClick = {
                             try {
+                                @SuppressLint("BatteryLife") // a Play Store rule; without it Android stops the blocking service
                                 val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                    data = Uri.parse("package:${context.packageName}")
+                                    data = "package:${context.packageName}".toUri()
                                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 }
                                 context.startActivity(intent)
@@ -518,7 +521,7 @@ fun PermissionBottomSheet(
                             onClick = {
                                 try {
                                     context.startActivity(
-                                        Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))
+                                        Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, "package:${context.packageName}".toUri())
                                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     )
                                 } catch (_: Exception) {

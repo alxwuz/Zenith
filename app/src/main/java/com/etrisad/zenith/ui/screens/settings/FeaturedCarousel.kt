@@ -53,10 +53,10 @@ data class FeaturedItem(
 
 @Composable
 fun FeaturedCarousel(
+    modifier: Modifier = Modifier,
     onNavigate: (String) -> Unit = {},
     updateAvailable: GitHubRelease? = null,
-    onUpdateClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onUpdateClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     

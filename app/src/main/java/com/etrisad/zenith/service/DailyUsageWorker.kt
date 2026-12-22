@@ -6,8 +6,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.work.*
 import com.etrisad.zenith.R
@@ -15,7 +13,6 @@ import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
 import com.etrisad.zenith.data.local.entity.FocusType
-import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.util.DateTimeUtils
 import kotlinx.coroutines.flow.first
@@ -206,7 +203,7 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
     private fun sendDataSavedNotification() {
         val channelId = "zenith_usage_sync"
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && manager.getNotificationChannel(channelId) == null) {
+        if (manager.getNotificationChannel(channelId) == null) {
             val channel = NotificationChannel(channelId, AppStringsHolder.current.t(StringKey.Text.usageSync), NotificationManager.IMPORTANCE_LOW).apply {
                 setShowBadge(false)
             }

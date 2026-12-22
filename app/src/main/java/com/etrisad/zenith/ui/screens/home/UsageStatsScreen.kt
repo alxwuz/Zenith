@@ -405,7 +405,7 @@ fun UsageStatsScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsUsedAt, String.format("%02d:00", currentTargetHour)),
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsUsedAt, String.format(java.util.Locale.US, "%02d:00", currentTargetHour)),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = hourlyAccentColor,
@@ -2025,8 +2025,8 @@ fun DashboardSmallCard(
 fun GroupedCard(
     index: Int,
     total: Int,
-    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     sharedContainerKey: AppSharedKey? = null,
     content: @Composable () -> Unit
@@ -2139,7 +2139,7 @@ fun HourlyStatsContent(
                     val usage = hourlyUsage.find { it.hour == hour }?.usageTimeMillis ?: 0L
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = String.format("%02d:00 - %02d:00", hour, (hour + 1) % 24),
+                            text = String.format(java.util.Locale.US, "%02d:00 - %02d:00", hour, (hour + 1) % 24),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold
@@ -2727,12 +2727,12 @@ fun LongTermStatsSection(
 fun UsageItem(
     app: AppUsageInfo,
     type: String?,
+    modifier: Modifier = Modifier,
     category: AppCategory? = null,
     formatDuration: (Long) -> String,
     index: Int,
     total: Int,
     onClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     accentColor: Color = MaterialTheme.colorScheme.secondary,
     sharedOrigin: String? = null
@@ -3238,9 +3238,9 @@ private fun AnalyticsMiniCard(
     title: String,
     value: String,
     icon: ImageVector,
+    modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
-    shape: Shape = RoundedCornerShape(8.dp),
-    modifier: Modifier = Modifier
+    shape: Shape = RoundedCornerShape(8.dp)
 ) {
     Card(
         shape = shape,

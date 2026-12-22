@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.viewmodel
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -74,10 +75,13 @@ data class FocusUiState(
 
 @OptIn(kotlinx.coroutines.FlowPreview::class)
 class FocusViewModel(
-    private val context: Context,
+    context: Context,
     private val shieldRepository: ShieldRepository,
     private val preferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
+
+    @SuppressLint("StaticFieldLeak") // the application context lives as long as the app
+    private val context = context.applicationContext
 
     private val _uiState = MutableStateFlow(FocusUiState())
     val uiState: StateFlow<FocusUiState> = _uiState.asStateFlow()

@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.components.windowHeight
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
@@ -90,7 +93,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -156,10 +158,10 @@ internal class QuickActionDragState {
 
     var dropRect by mutableStateOf<Rect?>(null)
     var slotLeftPx by mutableStateOf(FloatArray(0))
-    var slotWidthPx by mutableStateOf(0f)
-    var slotCount by mutableStateOf(0)
+    var slotWidthPx by mutableFloatStateOf(0f)
+    var slotCount by mutableIntStateOf(0)
 
-    var hoverIndex by mutableStateOf(-1)
+    var hoverIndex by mutableIntStateOf(-1)
 
     fun begin(source: QuickActionDragSource, nodeOrigin: Offset, localOffset: Offset) {
         this.source = source
@@ -267,8 +269,8 @@ internal fun QuickActionsEditSheet(
     val densityScale = 1f / LocalDensity.current.density.pow(0.2f)
     val available = remember(actions) { QuickActionType.ALL.filter { it.id !in actions } }
     val full = actions.size >= HomeQuickActionsDefaults.MAX
-    val availableMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.30f)
-        .dp.coerceAtLeast(120.dp)
+    val availableMaxHeight = (windowHeight() * 0.30f)
+        .coerceAtLeast(120.dp)
     val containerColor = if (expressiveColors) {
         MaterialTheme.colorScheme.surfaceContainerHighest
     } else {

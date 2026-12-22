@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import androidx.core.graphics.createBitmap
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.Manifest
@@ -14,7 +15,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.os.Build
@@ -634,7 +634,7 @@ class AppUsageMonitorService : Service() {
                     (width * scale).toInt() to (height * scale).toInt()
                 } else width to height
                 isCustomBitmap = true
-                val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+                val bitmap = createBitmap(targetW, targetH)
                 val canvas = Canvas(bitmap)
                 drawable.setBounds(0, 0, canvas.width, canvas.height)
                 drawable.draw(canvas)
@@ -667,17 +667,14 @@ class AppUsageMonitorService : Service() {
             val channelId = "zenith_goal_caller_channel"
             val manager = getSystemService(NotificationManager::class.java)
 
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                if (manager.getNotificationChannel(channelId) == null) {
-                    val channel = NotificationChannel(
-                        channelId, AppStringsHolder.current.t(StringKey.Text.goalCaller), NotificationManager.IMPORTANCE_HIGH
-                    ).apply {
-                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.fullScreenGoalCallerAlerts)
-                    }
-                    manager.createNotificationChannel(channel)
+            if (manager.getNotificationChannel(channelId) == null) {
+                val channel = NotificationChannel(
+                    channelId, AppStringsHolder.current.t(StringKey.Text.goalCaller), NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.fullScreenGoalCallerAlerts)
                 }
+                manager.createNotificationChannel(channel)
             }
-
             val firstGoal = goals.first()
             val intent = Intent(this, AppGoalOverlayActivity::class.java).apply {
                 putStringArrayListExtra(
@@ -746,17 +743,15 @@ class AppUsageMonitorService : Service() {
     }
 
     private fun createGoalNotificationChannel() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            val channelId = "zenith_goal_channel"
-            val manager = getSystemService(NotificationManager::class.java)
-            if (manager.getNotificationChannel(channelId) == null) {
-                val channel = NotificationChannel(
-                    channelId, AppStringsHolder.current.t(StringKey.Focus.goalReminders), NotificationManager.IMPORTANCE_DEFAULT
-                ).apply {
-                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notifiesAppUsageGoals)
-                }
-                manager.createNotificationChannel(channel)
+        val channelId = "zenith_goal_channel"
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager.getNotificationChannel(channelId) == null) {
+            val channel = NotificationChannel(
+                channelId, AppStringsHolder.current.t(StringKey.Focus.goalReminders), NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notifiesAppUsageGoals)
             }
+            manager.createNotificationChannel(channel)
         }
     }
 
@@ -1386,9 +1381,9 @@ class AppUsageMonitorService : Service() {
                 }
                 val currentUsage = if (isGoal) getTotalUsageToday(currentApp) else cachedTotalUsage
 
-                val shouldShowHUD = !(isGoal && (!(sh?.isHUDEnabled ?: true) || ((currentUsage >= limitMillis || SharedMonitoringState.notifiedGoals.contains(currentApp)) && limitMillis > 0)))
+                val shouldShowHUD = !(isGoal && (!sh.isHUDEnabled || ((currentUsage >= limitMillis || SharedMonitoringState.notifiedGoals.contains(currentApp)) && limitMillis > 0)))
                 if (shouldShowHUD) {
-                    val duration = if (isGoal) sh?.timeLimitMinutes ?: 0 else remainingMinutes
+                    val duration = if (isGoal) sh.timeLimitMinutes else remainingMinutes
                     val currentUsageSeconds = (currentUsage / 1000).toInt()
                     withContext(Dispatchers.Main) {
                         sessionUsageOverlayManager.showHUD(
@@ -1581,7 +1576,7 @@ class AppUsageMonitorService : Service() {
             var isScheduled = checkSchedules(currentApp)
             val websiteDomain = WebsiteStateHolder.currentWebsiteDomain.value
             val isBrowserWithDomain = WebsiteRepository.isKnownBrowser(currentApp) && websiteDomain != null
-            if (!isScheduled && isBrowserWithDomain && websiteDomain != null) {
+            if (!isScheduled && isBrowserWithDomain) {
                 isScheduled = checkSchedules("zenith-web:$websiteDomain")
             }
             if (isScheduled) return
@@ -1846,16 +1841,14 @@ class AppUsageMonitorService : Service() {
     }
 
     private fun createBedtimeNotificationChannel() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            val manager = getSystemService(NotificationManager::class.java)
-            if (manager.getNotificationChannel(BEDTIME_CHANNEL_ID) == null) {
-                val channel = NotificationChannel(
-                    BEDTIME_CHANNEL_ID, AppStringsHolder.current.t(StringKey.Text.bedtimeWindDown), NotificationManager.IMPORTANCE_DEFAULT
-                ).apply {
-                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsBedtimeWindDown)
-                }
-                manager.createNotificationChannel(channel)
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager.getNotificationChannel(BEDTIME_CHANNEL_ID) == null) {
+            val channel = NotificationChannel(
+                BEDTIME_CHANNEL_ID, AppStringsHolder.current.t(StringKey.Text.bedtimeWindDown), NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsBedtimeWindDown)
             }
+            manager.createNotificationChannel(channel)
         }
     }
 
@@ -1938,7 +1931,7 @@ class AppUsageMonitorService : Service() {
         val isWebsite = WebsiteRepository.isKnownBrowser(targetPackageName) && websiteDomain != null
 
         if (SharedMonitoringState.isBlockingExempt(targetPackageName)) {
-            val websiteIsTargeted = isWebsite && websiteDomain != null &&
+            val websiteIsTargeted = isWebsite &&
                 !SharedMonitoringState.isBlockingExempt("zenith-web:$websiteDomain")
             if (!websiteIsTargeted) return
         }
@@ -1947,7 +1940,7 @@ class AppUsageMonitorService : Service() {
             if (System.currentTimeMillis() < allowedUntil) return
         }
 
-        var actualTargetPackage = if (isWebsite && websiteDomain != null) {
+        var actualTargetPackage = if (isWebsite) {
             "zenith-web:$websiteDomain"
         } else {
             targetPackageName
@@ -2369,7 +2362,7 @@ class AppUsageMonitorService : Service() {
                 }
                 startForeground(NOTIFICATION_ID, notification, type)
             }
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && withCamera -> {
+            withCamera -> {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
             }
             else -> startForeground(NOTIFICATION_ID, notification)

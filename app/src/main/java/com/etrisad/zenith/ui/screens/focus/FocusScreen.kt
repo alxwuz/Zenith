@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.focus
 
+import androidx.compose.ui.unit.IntOffset
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
@@ -162,7 +163,7 @@ fun FocusScreen(
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 16.dp, vertical = 110.dp)
                     .fillMaxWidth()
-                    .offset(x = shakeOffset.value.dp),
+                    .offset { IntOffset(shakeOffset.value.dp.roundToPx(), 0) },
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer

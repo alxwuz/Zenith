@@ -120,7 +120,7 @@ fun SnapshotSection(
     var olderStampWeeks by remember(loaderKey) { mutableStateOf(listOf<List<AppUsageInfo>>()) }
     var loadingOlder by remember(loaderKey) { mutableStateOf(false) }
     var olderExhausted by remember(loaderKey) { mutableStateOf(false) }
-    var emptyStreak by remember(loaderKey) { mutableStateOf(0) }
+    var emptyStreak by remember(loaderKey) { mutableIntStateOf(0) }
 
     val allStamps = remember(stamps, olderStampWeeks) { olderStampWeeks.flatten() + stamps }
     val pages = remember(allStamps) { allStamps.chunked(7) }

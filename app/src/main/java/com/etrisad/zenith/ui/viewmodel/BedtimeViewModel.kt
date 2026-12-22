@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.viewmodel
 
+import android.annotation.SuppressLint
 import com.etrisad.zenith.util.appLabel
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -40,6 +41,7 @@ class BedtimeViewModel(
     private val shieldRepository: ShieldRepository
 ) : ViewModel() {
 
+    @SuppressLint("StaticFieldLeak") // the application context lives as long as the app
     private val context = context.applicationContext
     private val appInfoCache = mutableMapOf<String, String>()
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.crash
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.Intent
 import android.os.Process
@@ -32,9 +33,7 @@ object SafeMode {
         try {
             context.applicationContext
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit()
-                .putBoolean(KEY_ENABLED, enabled)
-                .commit()
+                .edit(commit = true) { putBoolean(KEY_ENABLED, enabled) } // a restart follows right away
         } catch (_: Throwable) {
         }
         try {

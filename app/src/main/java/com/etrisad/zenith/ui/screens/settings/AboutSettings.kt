@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import androidx.core.net.toUri
 import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -317,7 +318,7 @@ fun DeveloperCard(
                     val last = i == links.lastIndex
                     QuickLinkButton(
                         icon = linkIcon,
-                        name = android.net.Uri.parse(url).host.orEmpty(),
+                        name = url.toUri().host.orEmpty(),
                         shape = RoundedCornerShape(
                             topStart = if (first) 20.dp else 6.dp, bottomStart = if (first) 20.dp else 6.dp,
                             topEnd = if (last) 20.dp else 6.dp, bottomEnd = if (last) 20.dp else 6.dp

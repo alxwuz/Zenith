@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import androidx.core.net.toUri
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
@@ -119,7 +120,7 @@ fun AutoBackupSettings(
         if (directoryUri.isNotEmpty()) {
             isLocationValid = withContext(Dispatchers.IO) {
                 try {
-                    val uri = android.net.Uri.parse(directoryUri)
+                    val uri = directoryUri.toUri()
                     val file = DocumentFile.fromTreeUri(context, uri)
                     file?.exists() == true && file.canWrite()
                 } catch (e: Exception) {
@@ -135,7 +136,7 @@ fun AutoBackupSettings(
         if (directoryUri.isEmpty()) AppStringsHolder.current.t(StringKey.Text.notSelected)
         else {
             try {
-                val uri = android.net.Uri.parse(directoryUri)
+                val uri = directoryUri.toUri()
                 val path = uri.path ?: ""
                 if (path.contains(":")) {
                     path.substringAfterLast(":")

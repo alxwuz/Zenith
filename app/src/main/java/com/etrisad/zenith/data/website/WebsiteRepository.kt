@@ -1,8 +1,8 @@
 package com.etrisad.zenith.data.website
 
+import androidx.core.net.toUri
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import java.net.URI
 import java.util.regex.Pattern
 
@@ -136,7 +136,7 @@ object WebsiteRepository {
     }
 
     private fun createLaunchIntent(url: String): Intent =
-        Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /** Opens the app, or the site in a browser; null when the app has no launcher screen. */
     fun launchIntentFor(context: Context, packageName: String): Intent? =
@@ -204,7 +204,7 @@ object WebsiteRepository {
         if (isKnownBrowser(packageName)) return true
         return browserCheckCache.getOrPut(packageName) {
             try {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).apply {
+                val intent = Intent(Intent.ACTION_VIEW, "https://example.com".toUri()).apply {
                     setPackage(packageName)
                 }
                 val activities = context.packageManager.queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)

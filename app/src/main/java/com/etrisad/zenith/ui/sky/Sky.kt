@@ -105,7 +105,7 @@ fun moonPhaseOf(millis: Long): Float = ((millis - 947_182_440_000L) / 86_400_000
  */
 @Composable
 fun Sky(hour: Float, modifier: Modifier = Modifier, horizon: Float = 0.7f, moonPhase: Float = moonPhaseOf(System.currentTimeMillis())) {
-    BoxWithConstraints(modifier.clipToBounds().background(placeholder(hour))) {
+    BoxWithConstraints(modifier.clipToBounds().background(remember((hour * 12).roundToInt()) { placeholder(hour) })) {
         val full = IntSize(constraints.maxWidth, constraints.maxHeight)
         if (full.width <= 0 || full.height <= 0) return@BoxWithConstraints
         // shortcut: at most 1080 pixels wide, raise when tablets matter.

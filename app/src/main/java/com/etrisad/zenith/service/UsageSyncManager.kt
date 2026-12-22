@@ -394,7 +394,7 @@ internal fun foregroundSegments(
                 closeAll(ev.time)
                 carriedForegroundPossible = false
             }
-            UsageEvents.Event.MOVE_TO_FOREGROUND, UsageEvents.Event.ACTIVITY_RESUMED -> {
+            UsageEvents.Event.ACTIVITY_RESUMED -> {
                 if (pkg == null) continue
                 val cls = ev.className ?: ""
                 if (cls.contains("Notification", ignoreCase = true) || cls.contains("Toast", ignoreCase = true)) continue
@@ -408,7 +408,7 @@ internal fun foregroundSegments(
                 active[pkg] = ev.time
                 carriedForegroundPossible = false
             }
-            UsageEvents.Event.MOVE_TO_BACKGROUND, UsageEvents.Event.ACTIVITY_PAUSED -> {
+            UsageEvents.Event.ACTIVITY_PAUSED -> {
                 if (pkg == null) continue
                 val start = active.remove(pkg)
                 if (start != null) emit(pkg, start, ev.time)

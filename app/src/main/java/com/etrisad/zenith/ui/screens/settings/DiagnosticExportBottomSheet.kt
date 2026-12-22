@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.util.copyText
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
@@ -26,7 +29,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Check
@@ -37,7 +39,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,7 +48,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,8 +58,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -86,9 +84,9 @@ fun DiagnosticExportBottomSheet(
     onOpenGitHub: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
-    val clipboard = LocalClipboardManager.current
+    val clipContext = androidx.compose.ui.platform.LocalContext.current
 
     var showError by remember { mutableStateOf(false) }
 
@@ -409,7 +407,7 @@ fun DiagnosticExportBottomSheet(
                     ZenithGroupedButton(size = ZenithButtonSize.Large) {
                         ZenithButtonWeighted(
                             onClick = {
-                                clipboard.setText(AnnotatedString(targetDisplayName.orEmpty()))
+                                clipContext.copyText(targetDisplayName.orEmpty())
                             },
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.copyName),
                             icon = Icons.Outlined.ContentCopy,
@@ -420,7 +418,7 @@ fun DiagnosticExportBottomSheet(
                         ZenithButtonWeighted(
                             onClick = onOpenGitHub,
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.githubIssues),
-                            icon = Icons.Outlined.OpenInNew,
+                            icon = Icons.AutoMirrored.Outlined.OpenInNew,
                             type = ZenithButtonType.Filled,
                             isFirst = false,
                             size = ZenithButtonSize.ExtraLarge

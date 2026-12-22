@@ -64,7 +64,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Tab
 import androidx.compose.material3.toShape
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -124,7 +124,7 @@ fun AppTypeTabRow(
     onTabChange: (AppTypeTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    TabRow(
+    SecondaryTabRow(
         selectedTabIndex = if (selectedTab == AppTypeTab.APPS) 0 else 1,
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.primary,

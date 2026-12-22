@@ -223,9 +223,12 @@ object CrashStore {
         }
     }
 
-    private fun logTail(): String {
+    /** The last log lines without app names: people share this report. */
+    internal fun logTail(): String {
         return try {
-            DbLogBuffer.getAll().takeLast(MAX_LOG_TAIL_LINES).joinToString("\n") { it.format() }
+            com.etrisad.zenith.util.DiagnosticReportUtils.sanitizeLogText(
+                DbLogBuffer.getAll().takeLast(MAX_LOG_TAIL_LINES).joinToString("\n") { it.format() }
+            )
         } catch (_: Throwable) {
             "(log buffer unavailable)"
         }

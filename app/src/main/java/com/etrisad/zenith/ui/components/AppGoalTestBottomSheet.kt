@@ -40,7 +40,7 @@ fun AppGoalTestBottomSheet(
     val focusUiState by focusViewModel.uiState.collectAsState()
     
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     var showAppPicker by remember { mutableStateOf(false) }
 
     val containerColor by animateColorAsState(

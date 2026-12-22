@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,7 +33,7 @@ fun RecordedWebsitesBottomSheet(
     onDelete: (String) -> Unit
 ) {
     val screenHeight = windowHeight()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     val context = LocalContext.current
 
     ModalBottomSheet(

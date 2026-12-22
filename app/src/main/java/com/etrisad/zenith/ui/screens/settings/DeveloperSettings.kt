@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.windowHeight
 import android.widget.Toast
 import androidx.compose.animation.*
@@ -714,7 +715,7 @@ private fun TtsTestBottomSheet(
     var ttsStatus by remember { mutableStateOf(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.initializing)) }
     var availableLocales by remember { mutableStateOf<List<java.util.Locale>>(emptyList()) }
     var selectedLocale by remember { mutableStateOf(java.util.Locale.getDefault()) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {

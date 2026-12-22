@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -52,7 +53,7 @@ fun MultiAppPickerBottomSheet(
 ) {
     val screenHeight = windowHeight()
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
 
     val selectionCount = uiState.selectedAppsForSchedule.size
 
@@ -99,7 +100,7 @@ fun MultiAppPickerBottomSheet(
                     }
 
                     if (showTabs) {
-                        TabRow(
+                        SecondaryTabRow(
                             selectedTabIndex = if (uiState.pickerTab == PickerTab.APPS) 0 else 1,
                             containerColor = Color.Transparent,
                             contentColor = MaterialTheme.colorScheme.primary,

@@ -1360,12 +1360,12 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                 if (time < startTime) {
                     when (event.eventType) {
                         android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED,
-                        android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                        android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> {
                             activePkg = pkg
                             activeStartTime = startTime
                         }
                         android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED,
-                        android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                        android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED -> {
                             activePkg = null
                         }
                     }
@@ -1374,7 +1374,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
 
                 when (event.eventType) {
                     android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED,
-                    android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                    android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> {
                         if (activePkg != null) {
                             val duration = time - activeStartTime
                             if (duration > 0) usageMap[activePkg] = (usageMap[activePkg] ?: 0L) + duration
@@ -1383,7 +1383,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
                         activeStartTime = time
                     }
                     android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED,
-                    android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                    android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED -> {
                         if (activePkg == pkg) {
                             val duration = time - activeStartTime
                             if (duration > 0) usageMap[pkg] = (usageMap[pkg] ?: 0L) + duration

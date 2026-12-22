@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings.pausepoint
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.screens.settings.unlessLockdown
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -49,7 +50,7 @@ fun PausePointScreen(
     val coroutineScope = rememberCoroutineScope()
     val isSingleType = preferences.pausePointTaskTypes.size == 1
     var showExitWarning by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
 
     fun hideWarningSheet(afterHide: () -> Unit = {}) {
         coroutineScope.launch {

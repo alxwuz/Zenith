@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedContent
@@ -267,7 +268,7 @@ fun BlockingModeBottomSheet(
     val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     var mode by remember { mutableStateOf(initialMode) }
 
     val scrollState = rememberScrollState()
@@ -419,7 +420,7 @@ fun DelayAppBottomSheet(
     val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     var seconds by remember { mutableIntStateOf(initialSeconds) }
 
     val containerColor by animateColorAsState(
@@ -579,7 +580,7 @@ fun EmergencyRechargeBottomSheet(
     val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     var minutes by remember { mutableIntStateOf(initialMinutes) }
 
     val containerColor by animateColorAsState(
@@ -748,8 +749,8 @@ fun DayStartTimeBottomSheet(
     val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val currentLocale = androidx.compose.ui.text.intl.Locale.current.platformLocale
+    val sheetState = rememberFullSheetState()
+    val currentLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
 
     val containerColor by animateColorAsState(
         targetValue = MaterialTheme.colorScheme.surfaceContainerLow,

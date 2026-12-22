@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.home
 
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -87,7 +88,6 @@ import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.HourlySortType
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
-import androidx.compose.material.icons.outlined.Sort
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import java.time.Instant
@@ -413,7 +413,7 @@ fun UsageStatsScreen(
                             )
                             ZenithToggleButtonGroup(
                                 options = listOf(
-                                    ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usage), icon = Icons.Outlined.Sort),
+                                    ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usage), icon = Icons.AutoMirrored.Outlined.Sort),
                                     ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.recent), icon = Icons.Outlined.Schedule)
                                 ),
                                 selectedIndices = setOf(if (uiState.hourlySortType == HourlySortType.USAGE_TIME) 0 else 1),
@@ -975,10 +975,7 @@ fun UsageStatsScreen(
                         }
                     }
                     if (bestWindowStart != -1 && maxWindowSum > 0L) {
-                        val locale = java.util.Locale.getDefault()
-                        val startStr = String.format(locale, "%02d:00", bestWindowStart)
-                        val endStr = String.format(locale, "%02d:00", bestWindowStart + 3)
-                        "$startStr - $endStr"
+                        String.format(java.util.Locale.US, "%02d:00 - %02d:00", bestWindowStart, (bestWindowStart + 3) % 24)
                     } else {
                         "—"
                     }

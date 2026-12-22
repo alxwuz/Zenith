@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -128,7 +129,7 @@ internal fun AppListSheet(
     var isLoading by remember { mutableStateOf(true) }
     val screenHeight = windowHeight()
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
 
     LaunchedEffect(Unit) {
         apps = withContext(Dispatchers.IO) { loadApps(pm, priorityPackages, include) }

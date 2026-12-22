@@ -30,7 +30,7 @@ fun InterceptServiceWarningBottomSheet(
     onOpenSettings: () -> Unit,
     onDontShowAgain: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     val screenHeight = windowHeight()
 

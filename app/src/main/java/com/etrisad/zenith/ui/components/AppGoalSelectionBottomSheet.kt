@@ -39,7 +39,7 @@ fun AppGoalSelectionBottomSheet(
     val repository = remember { UserPreferencesRepository(context) }
     val preferences by repository.userPreferencesFlow.collectAsState(initial = UserPreferences())
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     
     val apps = remember(packageNames) {
         packageNames.map { pkg ->

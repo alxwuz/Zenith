@@ -1188,9 +1188,12 @@ class ZenithService : AccessibilityService() {
         }
         if (isExpired) {
             val s = shield ?: SharedMonitoringState.allShieldsCache[currentPkg] ?: shieldRepository.getShieldByPackageName(currentPkg)
-            // A shield that is paused or off today neither kicks nor blocks when its session runs out.
+            // A shield that is paused or off today neither kicks nor blocks when its session runs out,
+            // but a schedule or wind-down that gave the extra minutes still does.
             if (s != null && (isPaused(s) || !s.isActiveToday())) {
                 sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
+                synchronized(allowedApps) { allowedApps.remove(currentPkg) }
+                checkSchedules(currentPkg)
                 return
             }
             if (s?.isAutoQuitEnabled == true) {

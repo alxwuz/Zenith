@@ -45,7 +45,7 @@ fun RestoreConfirmationBottomSheet(
 ) {
     val scope = rememberCoroutineScope()
     val screenHeight = windowHeight()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     var selectedTab by remember { mutableIntStateOf(0) }
 
     val containerColor by animateColorAsState(

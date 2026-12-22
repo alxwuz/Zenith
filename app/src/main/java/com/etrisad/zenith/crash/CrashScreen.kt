@@ -1,5 +1,6 @@
 package com.etrisad.zenith.crash
 
+import com.etrisad.zenith.util.copyText
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FileDownload
@@ -47,9 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -68,7 +66,6 @@ fun CrashScreen(
     onExportZip: () -> Unit
 ) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     var showDetails by remember { mutableStateOf(false) }
     val shareText = record?.toReportText().orEmpty()
 
@@ -246,7 +243,7 @@ fun CrashScreen(
             OutlinedButton(
                 onClick = {
                     if (shareText.isNotBlank()) {
-                        clipboard.setText(AnnotatedString(shareText))
+                        context.copyText(shareText)
                     }
                 },
                 enabled = shareText.isNotBlank(),

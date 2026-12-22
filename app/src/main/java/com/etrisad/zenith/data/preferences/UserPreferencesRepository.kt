@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -284,6 +285,10 @@ val USER_TITLE = stringPreferencesKey("user_title")
         val POMODORO_LAST_STREAK_DATE = stringPreferencesKey("pomodoro_last_streak_date")
     }
 
+    /** The settings as last read, so a page opens with the real ones instead of flashing the defaults. */
+    @Volatile var lastKnown = UserPreferences()
+        private set
+
     val userPreferencesFlow: Flow<UserPreferences> = combine(
         context.dataStore.data.catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception },
         context.runtimeDataStore.data.catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception }
@@ -448,7 +453,7 @@ userTitle = settings[PreferencesKeys.USER_TITLE] ?: "",
             pomodoroPausedAt = runtime[RuntimeKeys.POMODORO_PAUSED_AT] ?: 0L,
             pomodoroNextBreakAllowedTimestamp = runtime[RuntimeKeys.POMODORO_NEXT_BREAK_ALLOWED_TIMESTAMP] ?: 0L
         )
-    }.distinctUntilChanged()
+    }.distinctUntilChanged().onEach { lastKnown = it }
     data class AppearancePrefs(
         val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
         val dynamicColor: Boolean = true,

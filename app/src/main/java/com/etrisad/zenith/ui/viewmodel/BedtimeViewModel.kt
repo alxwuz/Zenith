@@ -51,7 +51,7 @@ class BedtimeViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = UserPreferences()
+            initialValue = userPreferencesRepository.lastKnown
         )
 
     private val _uiState = MutableStateFlow(BedtimeUiState())

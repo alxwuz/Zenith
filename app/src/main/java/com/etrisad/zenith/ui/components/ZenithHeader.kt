@@ -79,7 +79,7 @@ fun ZenithHeader(
 
         val titleBias by animateFloatAsState(
             targetValue = if (isDeepScreen) -1f else 0f,
-            animationSpec = spring(stiffness = Spring.StiffnessLow),
+            animationSpec = snap(delayMillis = 60),
             label = "titlealignment"
         )
 
@@ -93,7 +93,7 @@ fun ZenithHeader(
         ) {
             val titleXOffset by animateDpAsState(
                 targetValue = if (isDeepScreen) 80.dp else 0.dp,
-                animationSpec = spring(stiffness = Spring.StiffnessLow),
+                animationSpec = snap(delayMillis = 60),
                 label = "titleoffset"
             )
 
@@ -126,11 +126,12 @@ fun ZenithHeader(
             AnimatedContent(
                 targetState = title,
                 transitionSpec = {
-                    fadeIn(tween(210, delayMillis = 90)).togetherWith(fadeOut(tween(90)))
+                    fadeIn(tween(160, delayMillis = 60)).togetherWith(fadeOut(tween(60))).using(SizeTransform(clip = false) { _, _ -> snap() })
                 },
                 label = "headertitleanimation",
                 modifier = Modifier.offset { IntOffset(titleXOffset.roundToPx(), 0) }
             ) { state ->
+                val saysItself = remember { !isDeepScreen } // kept while this title fades out
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -140,7 +141,7 @@ fun ZenithHeader(
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Normal,
                         // The main pages say it in their sky.
-                        color = androidx.compose.ui.graphics.lerp(page.onSurface, Color.White, overSky).copy(alpha = if (isDeepScreen) 1f else 1f - overSky),
+                        color = androidx.compose.ui.graphics.lerp(page.onSurface, Color.White, overSky).copy(alpha = if (saysItself) 1f - overSky else 1f),
                         textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
                         maxLines = 1
                     )

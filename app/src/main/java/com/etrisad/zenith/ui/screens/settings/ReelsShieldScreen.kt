@@ -67,7 +67,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.ReelsShieldDefaults
-import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.ZenithTooltipBox
 import com.etrisad.zenith.ui.components.focus.rememberAccessibilityServiceEnabled
@@ -84,7 +83,7 @@ fun ReelsShieldScreen(
     innerPadding: PaddingValues
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(
-        initial = UserPreferences()
+        initial = preferencesRepository.lastKnown
     )
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current

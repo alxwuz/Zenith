@@ -27,7 +27,6 @@ import androidx.navigation.NavController
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.BlockingMode
-import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.ui.navigation.Screen
@@ -43,7 +42,7 @@ fun SettingsScreen(
     onOpenPermissions: () -> Unit,
     permissionsMissing: Boolean = false
 ) {
-    val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
+    val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = preferencesRepository.lastKnown)
     val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val coroutineScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current

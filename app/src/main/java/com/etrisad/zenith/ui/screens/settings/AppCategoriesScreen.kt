@@ -57,7 +57,6 @@ import coil.request.ImageRequest
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
-import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.AppCategoryPickerSheet
@@ -91,7 +90,7 @@ fun AppCategoriesScreen(
     val context = LocalContext.current
     val application = context.applicationContext as ZenithApplication
     val shieldRepository = remember(application) { application.shieldRepository }
-    val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
+    val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = preferencesRepository.lastKnown)
     val categoryCatalog = remember(preferences) { CategoryCatalog(preferences) }
     val defaultCategories = remember(preferences.defaultCategoryOverrides) {
         AppCategory.assignable.map { preferences.defaultCategoryOverrides[it.id] ?: it }

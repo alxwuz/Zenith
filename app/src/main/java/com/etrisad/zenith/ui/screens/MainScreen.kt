@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens
 
+import androidx.compose.foundation.background
 import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -799,7 +800,7 @@ fun MainScreen(
                     predictivePopEnterTransition = { popEnter() },
                     predictivePopExitTransition = { popExit() }
                 ) {
-                    composable(Screen.Home.route) {
+                    page(Screen.Home.route) {
                         val homeScope = rememberCoroutineScope()
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         HomeScreen(
@@ -842,7 +843,7 @@ fun MainScreen(
                         )
                         }
                     }
-                    composable(Screen.Focus.route) {
+                    page(Screen.Focus.route) {
                         val focusScope = rememberCoroutineScope()
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         FocusScreen(
@@ -870,7 +871,7 @@ fun MainScreen(
                         )
                         }
                     }
-                    composable(Screen.Settings.route) {
+                    page(Screen.Settings.route) {
                         SettingsScreen(
                             preferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding,
@@ -879,45 +880,45 @@ fun MainScreen(
                             permissionsMissing = permissionsMissing
                         )
                     }
-                    composable(Screen.AppCategories.route) {
+                    page(Screen.AppCategories.route) {
                         com.etrisad.zenith.ui.screens.settings.AppCategoriesScreen(
                             preferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding
                         )
                     }
-                    composable(Screen.Bedtime.route) {
+                    page(Screen.Bedtime.route) {
                         BedtimeScreen(bedtimeViewModel, innerPadding)
                     }
-                    composable(Screen.GracePeriod.route) {
+                    page(Screen.GracePeriod.route) {
                         GracePeriodScreen(gracePeriodViewModel, innerPadding)
                     }
-                    composable(Screen.ReelsShield.route) {
+                    page(Screen.ReelsShield.route) {
                         com.etrisad.zenith.ui.screens.settings.ReelsShieldScreen(
                             preferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding
                         )
                     }
-                    composable(Screen.Lockdown.route) {
+                    page(Screen.Lockdown.route) {
                         LockdownSettings(
                             preferences = preferences,
                             innerPadding = innerPadding,
                             preferencesRepository = userPreferencesRepository
                         )
                     }
-                    composable(Screen.TamperProtection.route) {
+                    page(Screen.TamperProtection.route) {
                         TamperProtectionSettings(
                             preferences = preferences,
                             innerPadding = innerPadding,
                             preferencesRepository = userPreferencesRepository
                         )
                     }
-                    composable(Screen.Pomodoro.route) {
+                    page(Screen.Pomodoro.route) {
                         PomodoroScreen(
                             viewModel = PomodoroViewModel,
                             innerPadding = innerPadding
                         )
                     }
-                    composable(Screen.UsageStats.route) {
+                    page(Screen.UsageStats.route) {
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         UsageStatsScreen(
                             viewModel = homeViewModel,
@@ -940,7 +941,7 @@ fun MainScreen(
                         )
                         }
                     }
-                    composable(
+                    page(
                         route = Screen.AppDetail.route,
                         arguments = listOf(
                             androidx.navigation.navArgument("packageName") {
@@ -991,7 +992,7 @@ fun MainScreen(
                         )
                         }
                     }
-                    composable(
+                    page(
                         route = Screen.CategoryDetail.route,
                         arguments = listOf(androidx.navigation.navArgument("category") {
                             type = androidx.navigation.NavType.StringType
@@ -1017,7 +1018,7 @@ fun MainScreen(
                             )
                         }
                     }
-                    composable(
+                    page(
                         route = Screen.SettingsCategory.route,
                         arguments = listOf(androidx.navigation.navArgument("category") {
                             type = androidx.navigation.NavType.StringType
@@ -1083,9 +1084,19 @@ private fun HeaderSwitch(
     )
 }
 
-/** Pages change like the pages of one book: the old one is gone before the new one shows, both moving the same way. */
-private fun pageEnter(forward: Boolean) =
-    slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { if (forward) it / 10 else -it / 10 } + fadeIn(tween(210, delayMillis = 90))
+/**
+ * Pages stand in the same landscape, so they dissolve into each other in place and only the light seems to change.
+ * The page on top does the fading while the other stays solid below: fading both would flash the empty background.
+ */
+private fun pageEnter(forward: Boolean) = if (forward) fadeIn(tween(200)) else fadeIn(tween(1))
 
-private fun pageExit(forward: Boolean) =
-    slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { if (forward) -it / 10 else it / 10 } + fadeOut(tween(90))
+private fun pageExit(forward: Boolean) = if (forward) fadeOut(tween(60, delayMillis = 190)) else fadeOut(tween(200))
+
+/** A page with its own solid ground, so nothing of the page below shows through its gaps while they change. */
+private fun androidx.navigation.NavGraphBuilder.page(
+    route: String,
+    arguments: List<androidx.navigation.NamedNavArgument> = emptyList(),
+    content: @Composable androidx.compose.animation.AnimatedContentScope.(androidx.navigation.NavBackStackEntry) -> Unit,
+) = composable(route, arguments) { entry ->
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { this@composable.content(entry) }
+}

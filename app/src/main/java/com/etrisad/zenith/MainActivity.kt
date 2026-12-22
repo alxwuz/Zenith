@@ -56,7 +56,8 @@ class MainActivity : ComponentActivity() {
         val focusViewModelFactory = FocusViewModelFactory(applicationContext, shieldRepository, userPreferencesRepository)
         val focusViewModel = ViewModelProvider(this, focusViewModelFactory)[FocusViewModel::class.java]
 
-        lifecycle.addObserver(LifecycleEventObserver { _, event ->
+        lifecycle.addObserver(LifecycleEventObserver { source, event ->
+            isInFront = source.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     homeViewModel.setActive(true)
@@ -118,5 +119,10 @@ class MainActivity : ComponentActivity() {
             else -> "UNDEFINED"
         }
         com.etrisad.zenith.data.local.database.DbLogBuffer.d("ZenithDB", "CONFIG_CHANGED: uiMode=$uiModeStr orientation=${newConfig.orientation} locale=${newConfig.locales[0]} fontScale=${newConfig.fontScale} density=${newConfig.densityDpi}")
+    }
+
+    companion object {
+        @Volatile var isInFront = false
+            private set
     }
 }

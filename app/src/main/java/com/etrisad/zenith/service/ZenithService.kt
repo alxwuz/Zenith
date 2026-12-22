@@ -1290,6 +1290,8 @@ class ZenithService : AccessibilityService() {
                 try { rootInActiveWindow?.packageName?.toString() } catch (_: Exception) { null }
             }
             if (windowPkg != null && windowPkg != packageName) return windowPkg
+            // Our own window: the app itself, or only something drawn over the blocked one.
+            if (windowPkg != null && com.etrisad.zenith.MainActivity.isInFront) return windowPkg
         }
         return lastForegroundApp
     }

@@ -314,7 +314,7 @@ class OverlayActionHandler(
             cancelWebsiteSessionDismiss(targetPackageName)
             val browserPkg = WebsiteStateHolder.lastBrowserPackage
             if (browserPkg != null && !pausedBrowserSessions.containsKey(browserPkg)) {
-                pausedBrowserSessions[browserPkg] = minutes * 60 * 1000L
+                pausedBrowserSessions[browserPkg] = 0L // parked, not granted: the minutes are for the site only
             }
             WebsiteStateHolder.recordWebsiteSessionStart(targetPackageName)
         }
@@ -786,23 +786,13 @@ class OverlayActionHandler(
         if (PomodoroAodActivity.isInFront) return true
         if (SharedMonitoringState.isPrivatePackage(packageName)) return true
 
-        if (SharedMonitoringState.isPomodoroActive && !SharedMonitoringState.isPomodoroRelaxedMode) {
+        if (SharedMonitoringState.isPomodoroBlockingActive) { // not while it is paused
             if (packageName in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES) return true
             if (SharedMonitoringState.isBlockingExempt(packageName)) return true
             if (isKeyboardApp(packageName)) return true
             if (SharedMonitoringState.isLauncherPackage(packageName)) return true
             if (WebsiteRepository.findMatchingWebsitePackage(packageName, SharedMonitoringState.restrictedPackages) != null) return false
             if (SharedMonitoringState.isBlacklistMode) return false
-            if (SharedMonitoringState.isPomodoroPaused) {
-                if (packageName in SharedMonitoringState.pomodoroAllowedPackages) return true
-                val isSystem = SharedMonitoringState.systemAppCache.getOrPut(packageName) {
-                    try {
-                        val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                        (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                    } catch (_: Exception) { false }
-                }
-                return isSystem
-            }
             if (packageName in SharedMonitoringState.pomodoroAllowedPackages) {
                 if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) return false
                 return true
@@ -940,7 +930,7 @@ class OverlayActionHandler(
         val holder = browser ?: packageName
         val holderIsFree = browser != null && shouldBypassBlocking(browser)
 
-        if (SharedMonitoringState.isPomodoroActive && !SharedMonitoringState.isPomodoroRelaxedMode) {
+        if (SharedMonitoringState.isPomodoroBlockingActive) { // not while it is paused
             return when {
                 holderIsFree -> null
                 holder !in SharedMonitoringState.pomodoroAllowedPackages -> ModeBlock.Pomodoro(isBlocked = true)
@@ -984,7 +974,7 @@ class OverlayActionHandler(
                 DateTimeUtils.isPastScheduleEnd(ps.startMinutes, ps.endMinutes, minuteOfDay)
 
             if (!isInInterval && !isExtendedGoalLock) continue
-            if (schedule == null) return null
+            if (schedule == null) continue // just deleted: the others still count
             if (!shouldFireSchedule(schedule)) continue
             val listed = WebsiteRepository.findMatchingWebsitePackage(packageName, ps.packageNames)
             when (ps.mode) {

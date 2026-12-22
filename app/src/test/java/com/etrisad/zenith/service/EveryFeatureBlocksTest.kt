@@ -59,6 +59,7 @@ class EveryFeatureBlocksTest {
         state.isBedtimeActive = false
         state.isWindDownActive = false
         state.isPomodoroActive = false
+        state.isPomodoroBlockingActive = false
         state.isGracePeriodActive = false
         state.bedtimeWhitelistedPackages = emptySet()
         state.whitelistedPackages = emptySet()
@@ -86,7 +87,7 @@ class EveryFeatureBlocksTest {
             "limit" to { limits(limit(pkg)) },
             "bedtime" to { state.isBedtimeActive = true },
             "wind-down" to { state.isWindDownActive = true; state.currentPreferences = UserPreferences(bedtimeWindDownEnabled = true) },
-            "pomodoro" to { state.isPomodoroActive = true },
+            "pomodoro" to { state.isPomodoroActive = true; state.isPomodoroBlockingActive = true },
             "blocking schedule" to { state.setSchedules(listOf(schedule(ScheduleMode.BLOCK, pkg))) },
             "allow-only schedule" to { state.setSchedules(listOf(schedule(ScheduleMode.ALLOW, "com.other"))) },
             "mindful gateway" to { state.currentPreferences = UserPreferences(mindfulGatewayEnabled = true) },
@@ -134,11 +135,28 @@ class EveryFeatureBlocksTest {
     }
 
     @Test
+    fun aPausedPomodoroFreesAppsButNotTheirLimits() {
+        state.isPomodoroActive = true // paused: active, but not blocking
+        assertFalse(blocked())
+        limits(limit(pkg))
+        assertTrue(blocked())
+    }
+
+    @Test
+    fun aJustDeletedScheduleDoesNotHideTheNextOne() {
+        val gone = schedule(ScheduleMode.BLOCK, pkg).copy(id = 41)
+        val stays = schedule(ScheduleMode.BLOCK, pkg).copy(id = 42)
+        state.setSchedules(listOf(gone, stays))
+        state.activeSchedules = listOf(stays)
+        assertTrue(blocked())
+    }
+
+    @Test
     fun anAllowedBrowserMayOpenAnySite() {
         val ways = mapOf<String, () -> Unit>(
             "bedtime" to { state.isBedtimeActive = true; state.bedtimeWhitelistedPackages = setOf(browser) },
             "always allowed" to { state.isBedtimeActive = true; state.whitelistedPackages = setOf(browser) },
-            "pomodoro" to { state.isPomodoroActive = true; state.pomodoroBlockAllowedApps = false; state.pomodoroAllowedPackages = setOf(browser) },
+            "pomodoro" to { state.isPomodoroActive = true; state.isPomodoroBlockingActive = true; state.pomodoroBlockAllowedApps = false; state.pomodoroAllowedPackages = setOf(browser) },
             "allow-only schedule" to { state.setSchedules(listOf(schedule(ScheduleMode.ALLOW, browser))) },
         )
         for ((name, turnOn) in ways) {
@@ -164,14 +182,14 @@ class EveryFeatureBlocksTest {
         state.isBedtimeActive = true
         assertTrue(blocked(preinstalled))
         reset()
-        state.isPomodoroActive = true
+        state.isPomodoroActive = true; state.isPomodoroBlockingActive = true
         assertTrue(blocked(preinstalled))
     }
 
     /** Swiping home from the lock screen left the always-on screen alive in the background, and with it nothing was blocked. */
     @Test
     fun leavingTheAlwaysOnScreenBringsBlockingBack() {
-        state.isPomodoroActive = true
+        state.isPomodoroActive = true; state.isPomodoroBlockingActive = true
         val aod = Robolectric.buildActivity(PomodoroAodActivity::class.java).create().start().resume()
         assertFalse(blocked())
         shadowOf(app.getSystemService(android.app.KeyguardManager::class.java)).setKeyguardLocked(true)

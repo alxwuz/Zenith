@@ -87,8 +87,9 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.service.isOnLongBreak
 import com.etrisad.zenith.service.pomodoroNow
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.ui.components.SkyArc
-import com.etrisad.zenith.ui.components.SkyBody
+import com.etrisad.zenith.ui.sky.SkyBackdrop
+import com.etrisad.zenith.ui.sky.hourOf
+import androidx.compose.ui.platform.LocalConfiguration
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -281,29 +282,29 @@ fun HomeScreenContent(
         modifier = Modifier.fillMaxSize()
     ) {
         val targetMillis = preferences.screenTimeTargetMinutes * 60 * 1000L
+        val skyHeight = with(LocalConfiguration.current) { minOf(screenWidthDp * 1.12f, screenHeightDp * 0.56f).dp }.coerceAtLeast(innerPadding.calculateTopPadding() + 210.dp)
+        SkyBackdrop(
+            hour = hourOf(nowMillis),
+            height = skyHeight,
+            scrolled = { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else Int.MAX_VALUE / 4 },
+        )
         LazyColumn(
             state = listState,
             userScrollEnabled = !customizeState.quickEditOpen,
-            modifier = Modifier.scrollIndicator(listState)
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding() + 16.dp,
-                bottom = 150.dp
-            )
+            modifier = Modifier.scrollIndicator(listState).fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 150.dp)
         ) {
             item(key = "usage_dashboard") {
-                DayHero(
+                DaySummary(
                     totalScreenTime = uiState.totalScreenTime,
-                    hourlyUsage = uiState.hourlyUsage,
-                    nowMillis = nowMillis,
-                    yesterdayScreenTime = uiState.yesterdayScreenTime,
+                    isToday = uiState.hourlyUsage.any { it.isLive } || uiState.hourlyUsage.isEmpty(),
                     percentageChange = uiState.percentageChange,
+                    hasYesterday = uiState.yesterdayScreenTime > 0,
                     streak = uiState.globalCurrentStreak,
                     targetMinutes = preferences.screenTimeTargetMinutes,
                     formatDuration = formatDuration,
+                    modifier = Modifier.height(skyHeight - 8.dp).padding(top = innerPadding.calculateTopPadding() + 4.dp),
                 )
-                Spacer(modifier = Modifier.height(24.dp))
             }
 
             item(key = "data_warning") {
@@ -447,6 +448,11 @@ fun HomeScreenContent(
                 }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            item(key = "day_hours") {
+                DayHours(uiState.hourlyUsage, uiState.yesterdayScreenTime, formatDuration)
+                Spacer(modifier = Modifier.height(24.dp))
             }
 
             activeTypeTabRow(tabValue = activeTab, onTabChange = { activeTab = it })
@@ -823,95 +829,100 @@ fun ScreenTimeTargetBottomSheet(
     }
 }
 
-/** The whole day as the sun's way across the sky: a bar for each hour the phone was used, the sun where it is now. */
+/** The day in one glance, written into the sky. */
 @Composable
-private fun DayHero(
+private fun DaySummary(
     totalScreenTime: Long,
-    hourlyUsage: List<HourlyUsageInfo>,
-    nowMillis: Long,
-    yesterdayScreenTime: Long,
+    isToday: Boolean,
     percentageChange: Float,
+    hasYesterday: Boolean,
     streak: Int,
     targetMinutes: Int,
     formatDuration: (Long) -> String,
+    modifier: Modifier = Modifier,
 ) {
     val strings = AppStringsHolder.current
-    val liveIndex = hourlyUsage.indexOfFirst { it.isLive }
-    val clock = remember(nowMillis) { java.util.Calendar.getInstance().apply { timeInMillis = nowMillis } }
-    val hour = clock.get(java.util.Calendar.HOUR_OF_DAY)
-    val progress = if (liveIndex < 0) 1f else (liveIndex + clock.get(java.util.Calendar.MINUTE) / 60f) / hourlyUsage.size
-    val longest = hourlyUsage.maxOfOrNull { it.usageTimeMillis }?.coerceAtLeast(20 * 60_000L)?.toFloat() ?: 1f // full height: the busiest hour
-    var tappedHour by remember(hourlyUsage.size) { mutableStateOf<Int?>(null) }
-    val tapped = tappedHour?.let(hourlyUsage::getOrNull)
-    val targetMillis = targetMinutes * 60_000L
-    val isOver = targetMinutes > 0 && totalScreenTime > targetMillis
-    val accent = if (isOver) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        SkyArc(
-            progress = progress,
-            body = if (liveIndex < 0) SkyBody.NONE else if (hour in 6..18) SkyBody.SUN else SkyBody.MOON,
-            color = accent,
-            maxRadius = 148.dp,
-            bodySize = 26.dp,
-            bars = hourlyUsage.map { it.usageTimeMillis / longest },
-            selectedBar = tappedHour,
-            onBarTap = { index -> tappedHour = index?.takeIf { it != tappedHour && hourlyUsage[it].usageTimeMillis > 0L } },
-        ) {
-            val timeFormat = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
-            fun oClock(h: Int) = timeFormat.format(java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, h % 24); set(java.util.Calendar.MINUTE, 0) }.time)
+    val white = Color.White
+    val lift = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.28f), blurRadius = 18f)
+    Column(modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        Text(strings.t(if (isToday) StringKey.Home.today else StringKey.Home.dailyScreenTime), style = MaterialTheme.typography.titleMedium.copy(shadow = lift), color = white.copy(alpha = 0.92f))
+        AnimatedContent(
+            targetState = formatDuration(totalScreenTime),
+            transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) using SizeTransform(clip = false) },
+            label = "dayTotal",
+        ) { total ->
             Text(
-                text = tapped?.let { strings.t(StringKey.Home.hourRange, oClock(it.hour), oClock(it.hour + 1)) } ?: strings.t(StringKey.Home.today),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            AnimatedContent(
-                targetState = formatDuration(tapped?.usageTimeMillis ?: totalScreenTime),
-                transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) using SizeTransform(clip = false) },
-                contentAlignment = Alignment.Center,
-                label = "dayTotal",
-            ) { total ->
-                Text(total, style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-            }
-            Text(
-                text = when {
-                    targetMinutes <= 0 -> ""
-                    isOver -> strings.t(StringKey.Home.overTarget, formatDuration(totalScreenTime - targetMillis))
-                    else -> strings.t(StringKey.Home.leftOfTarget, formatDuration(targetMillis - totalScreenTime), formatDuration(targetMillis))
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (isOver) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 14.dp),
+                total,
+                style = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp, lineHeight = 70.sp, letterSpacing = (-2).sp, fontWeight = FontWeight.Light, fontFeatureSettings = "tnum", shadow = lift),
+                color = white, maxLines = 1,
             )
         }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-            Text(
-                text = if (yesterdayScreenTime > 0) strings.t(StringKey.Home.yesterdayTotal, formatDuration(yesterdayScreenTime)) else "",
-                style = MaterialTheme.typography.bodyMedium, color = quiet,
+        val targetMillis = targetMinutes * 60_000L
+        val lines = buildList {
+            if (targetMinutes > 0) add(
+                if (totalScreenTime > targetMillis) strings.t(StringKey.Home.overTarget, formatDuration(totalScreenTime - targetMillis))
+                else strings.t(StringKey.Home.leftOfTarget, formatDuration(targetMillis - totalScreenTime), formatDuration(targetMillis))
             )
-            if (yesterdayScreenTime > 0 && liveIndex >= 0) {
+            if (isToday && hasYesterday) {
                 val percent = abs(percentageChange).toInt().let { if (it > 100) "100%+" else "$it%" }
+                add(strings.t(if (abs(percentageChange) < 1f) StringKey.Home.sameByNow else if (percentageChange > 0) StringKey.Home.moreByNow else StringKey.Home.lessByNow, percent))
+            }
+            if (targetMinutes > 0 && streak > 0) add(strings.t(StringKey.Home.dayStreak, streak))
+        }
+        lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge.copy(shadow = lift), color = white.copy(alpha = 0.92f)) }
+    }
+}
+
+/** When the phone was used: a bar for each hour. Tapping one tells how long. */
+@Composable
+private fun DayHours(hours: List<HourlyUsageInfo>, yesterdayScreenTime: Long, formatDuration: (Long) -> String) {
+    if (hours.isEmpty()) return
+    val strings = AppStringsHolder.current
+    var tapped by remember(hours.size) { mutableStateOf<Int?>(null) }
+    val now = hours.indexOfFirst { it.isLive }
+    val longest = hours.maxOf { it.usageTimeMillis }.coerceAtLeast(20 * 60_000L).toFloat() // full height: the busiest hour
+    val timeFormat = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+    fun oClock(h: Int): String = timeFormat.format(java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, h % 24); set(java.util.Calendar.MINUTE, 0) }.time)
+    Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                val hour = tapped?.let(hours::getOrNull)
                 Text(
-                    text = when {
-                        abs(percentageChange) < 1f -> strings.t(StringKey.Home.sameByNow)
-                        percentageChange > 0 -> strings.t(StringKey.Home.moreByNow, percent)
-                        else -> strings.t(StringKey.Home.lessByNow, percent)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (percentageChange >= 1f) MaterialTheme.colorScheme.error else quiet,
+                    hour?.let { strings.t(StringKey.Home.hourRange, oClock(it.hour), oClock(it.hour + 1)) } ?: strings.t(StringKey.Home.hourlyUsage),
+                    style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
+                )
+                Text(
+                    hour?.let { formatDuration(it.usageTimeMillis) } ?: if (yesterdayScreenTime > 0) strings.t(StringKey.Home.yesterdayTotal, formatDuration(yesterdayScreenTime)) else "",
+                    style = MaterialTheme.typography.bodyMedium, color = if (hour != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp).height(84.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
+                hours.forEachIndexed { i, hour ->
+                    val share = hour.usageTimeMillis / longest
+                    val ink = MaterialTheme.colorScheme.primary
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .clickable(interactionSource = null, indication = null, onClickLabel = oClock(hour.hour)) { tapped = i.takeIf { it != tapped } },
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth().height((84 * share).dp.coerceAtLeast(4.dp)).clip(RoundedCornerShape(4.dp)).background(
+                                when {
+                                    hour.usageTimeMillis <= 0L -> MaterialTheme.colorScheme.surfaceContainerHighest
+                                    tapped == i || (tapped == null && i == now) -> ink
+                                    else -> ink.copy(alpha = 0.38f)
+                                }
+                            )
+                        )
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                listOf(hours.first().hour, hours[hours.size / 4].hour, hours[hours.size / 2].hour, hours[hours.size * 3 / 4].hour).forEach {
+                    Text(oClock(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                }
+            }
         }
-        if (targetMinutes > 0 && streak > 0) Text(
-            text = strings.t(StringKey.Home.dayStreak, streak),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.Start).padding(start = 4.dp, top = 2.dp),
-        )
     }
 }
 

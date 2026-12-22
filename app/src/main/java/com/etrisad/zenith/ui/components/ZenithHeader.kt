@@ -17,7 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -26,27 +25,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
-private class SmoothedHeaderValues(
-    val alpha: State<Float>,
-    val offset: State<Float>
-)
-
-@Composable
-private fun rememberSmoothedHeaderValues(state: TopAppBarState): SmoothedHeaderValues {
-    val alpha = animateFloatAsState(
-        targetValue = (1f - state.collapsedFraction).coerceIn(0f, 1f),
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "smoothedheaderalpha"
-    )
-    val offset = animateFloatAsState(
-        targetValue = state.heightOffset,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "smoothedheaderoffset"
-    )
-    return SmoothedHeaderValues(alpha, offset)
-}
+/** Colour of the icons in the page header: white over a sky, quiet over a plain page. */
+val LocalHeaderInk = androidx.compose.runtime.compositionLocalOf { Color.Unspecified }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,17 +45,25 @@ fun ZenithHeader(
 
     val sideSlotWidth = 68.dp
 
-    val smoothed = rememberSmoothedHeaderValues(scrollBehavior.state)
-    val smoothedAlpha = smoothed.alpha
-    val smoothedOffset = smoothed.offset
+    val skyBar = com.etrisad.zenith.ui.sky.LocalSkyBar.current
+    val overSky = skyBar.share
+    val page = MaterialTheme.colorScheme
+    val view = androidx.compose.ui.platform.LocalView.current
+    val lightPage = !com.etrisad.zenith.ui.theme.isDarkTheme
+    LaunchedEffect(overSky > 0.5f, lightPage) {
+        (view.context as? android.app.Activity)?.window?.let {
+            androidx.core.view.WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = lightPage && overSky <= 0.5f
+        }
+    }
 
+    val ink = androidx.compose.ui.graphics.lerp(page.onSurfaceVariant, Color.White, overSky)
+    CompositionLocalProvider(LocalHeaderInk provides ink) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer { alpha = smoothedAlpha.value }
             .background(
                 // Solid behind the title so scrolled rows don't show through it.
-                androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.surface)
+                androidx.compose.ui.graphics.SolidColor(page.surface.copy(alpha = 1f - overSky))
             )
     ) {
         CenterAlignedTopAppBar(
@@ -100,14 +89,6 @@ fun ZenithHeader(
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .height(64.dp)
-                .offset { IntOffset(0, smoothedOffset.value.roundToInt()) }
-                .graphicsLayer {
-                    val alpha = smoothedAlpha.value
-                    this.alpha = alpha
-                    val scale = 1f - ((1f - alpha) * 0.08f)
-                    scaleX = scale
-                    scaleY = scale
-                }
                 .zIndex(1f),
             contentAlignment = BiasAlignment(horizontalBias = titleBias, verticalBias = 0f)
         ) {
@@ -159,7 +140,8 @@ fun ZenithHeader(
                         text = state,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Normal,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        // Home needs no title while its sky is showing.
+                        color = androidx.compose.ui.graphics.lerp(page.onSurface, Color.White, overSky).copy(alpha = if (isHome) 1f - overSky else 1f),
                         textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
                         maxLines = 1
                     )
@@ -198,17 +180,9 @@ fun ZenithHeader(
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .offset { IntOffset(0, smoothedOffset.value.roundToInt()) }
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .height(64.dp)
                 .widthIn(min = sideSlotWidth)
-                .graphicsLayer {
-                    val alpha = smoothedAlpha.value
-                    this.alpha = alpha
-                    val scale = 1f - ((1f - alpha) * 0.12f)
-                    scaleX = scale
-                    scaleY = scale
-                }
                 .zIndex(2f),
             contentAlignment = Alignment.CenterStart
         ) {
@@ -228,14 +202,14 @@ fun ZenithHeader(
                         .padding(start = 16.dp)
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .background(ink.copy(alpha = 0.14f))
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = AppStringsHolder.current.t(StringKey.Text.back),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = ink,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -245,17 +219,9 @@ fun ZenithHeader(
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .offset { IntOffset(0, smoothedOffset.value.roundToInt()) }
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .height(64.dp)
                 .widthIn(min = sideSlotWidth)
-                .graphicsLayer {
-                    val alpha = smoothedAlpha.value
-                    this.alpha = alpha
-                    val scale = 1f - ((1f - alpha) * 0.12f)
-                    scaleX = scale
-                    scaleY = scale
-                }
                 .zIndex(3f),
             contentAlignment = Alignment.CenterEnd
         ) {
@@ -308,5 +274,6 @@ fun ZenithHeader(
                 actions()
             }
         }
+    }
     }
 }

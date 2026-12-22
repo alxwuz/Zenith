@@ -19,7 +19,6 @@ fun AppearanceSettings(
     onThemeChange: (ThemeConfig) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onExpressiveColorsChange: (Boolean) -> Unit,
-    onFloatingTabBarEnabledChange: (Boolean) -> Unit,
     onHeaderInfoButtonEnabledChange: (Boolean) -> Unit,
     onSharedTransitionsEnabledChange: (Boolean) -> Unit
 ) {
@@ -57,22 +56,12 @@ fun AppearanceSettings(
         PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.layout))
 
         SettingsToggle(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.floatingTabBar),
-            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.floatingTabBarDesc),
-            checked = preferences.floatingTabBarEnabled,
-            onCheckedChange = onFloatingTabBarEnabledChange,
-            icon = Icons.Outlined.Flaky,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.headerInfoButton),
             description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.headerInfoButtonDesc),
             checked = preferences.headerInfoButtonEnabled,
             onCheckedChange = onHeaderInfoButtonEnabledChange,
             icon = Icons.Outlined.Info,
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))

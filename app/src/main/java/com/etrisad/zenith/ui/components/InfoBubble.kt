@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -106,7 +107,7 @@ fun InfoButton(
             Icon(
                 imageVector = Icons.Outlined.Info,
                 contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = LocalHeaderInk.current.takeIf { it != Color.Unspecified } ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(iconSize)
             )
         }

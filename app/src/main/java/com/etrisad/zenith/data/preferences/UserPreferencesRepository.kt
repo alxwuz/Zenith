@@ -130,7 +130,6 @@ class UserPreferencesRepository(private val context: Context) {
         val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
         val BACKUP_DIRECTORY_URI = stringPreferencesKey("backup_directory_uri")
         val BACKUP_INTERVAL_HOURS = intPreferencesKey("backup_interval_hours")
-        val FLOATING_TAB_BAR_ENABLED = booleanPreferencesKey("floating_tab_bar_enabled")
         val SHARED_TRANSITIONS_ENABLED = booleanPreferencesKey("shared_transitions_enabled")
         val HEADER_INFO_BUTTON_ENABLED = booleanPreferencesKey("header_info_button_enabled")
         val EXPRESSIVE_COLORS = booleanPreferencesKey("expressive_colors")
@@ -325,7 +324,6 @@ val USER_TITLE = stringPreferencesKey("user_title")
             backupDirectoryUri = settings[PreferencesKeys.BACKUP_DIRECTORY_URI] ?: "",
             backupIntervalHours = settings[PreferencesKeys.BACKUP_INTERVAL_HOURS] ?: 3,
             lastBackupTimestamp = runtime[RuntimeKeys.LAST_BACKUP_TIMESTAMP] ?: 0L,
-            floatingTabBarEnabled = settings[PreferencesKeys.FLOATING_TAB_BAR_ENABLED] ?: false,
             sharedTransitionsEnabled = settings[PreferencesKeys.SHARED_TRANSITIONS_ENABLED] ?: true,
             headerInfoButtonEnabled = settings[PreferencesKeys.HEADER_INFO_BUTTON_ENABLED] ?: true,
             expressiveColors = settings[PreferencesKeys.EXPRESSIVE_COLORS] ?: false,
@@ -913,10 +911,6 @@ userTitle = settings[PreferencesKeys.USER_TITLE] ?: "",
 
     suspend fun setLastBackupTimestamp(timestamp: Long) {
         context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.LAST_BACKUP_TIMESTAMP] = timestamp }
-    }
-
-    suspend fun setFloatingTabBarEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.FLOATING_TAB_BAR_ENABLED] = enabled }
     }
 
     suspend fun setSharedTransitionsEnabled(enabled: Boolean) {
@@ -1619,7 +1613,6 @@ data class UserPreferences(
     val backupDirectoryUri: String = "",
     val backupIntervalHours: Int = 3,
     val lastBackupTimestamp: Long = 0L,
-    val floatingTabBarEnabled: Boolean = false,
     val sharedTransitionsEnabled: Boolean = true,
     val headerInfoButtonEnabled: Boolean = true,
     val expressiveColors: Boolean = false,

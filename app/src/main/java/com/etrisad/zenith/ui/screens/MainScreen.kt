@@ -10,12 +10,10 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.*
@@ -24,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Close
@@ -36,7 +33,6 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -61,6 +57,7 @@ import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
 import com.etrisad.zenith.ui.components.LocalSharedTransitionScope
 import com.etrisad.zenith.ui.navigation.Screen
+import com.etrisad.zenith.ui.components.LocalHeaderInk
 import com.etrisad.zenith.ui.navigation.isDeepRoute
 import com.etrisad.zenith.ui.navigation.tabLabel
 import com.etrisad.zenith.ui.navigation.navItems
@@ -160,21 +157,12 @@ fun MainScreen(
 
     val isDeepScreen = isDeepRoute(currentRoute)
 
-    val enterAlwaysScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val pinnedScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val isMainTab = currentRoute == Screen.Home.route ||
         currentRoute == Screen.Focus.route ||
         currentRoute == Screen.Settings.route
 
-    val scrollBehavior = if (isDeepScreen || currentRoute == Screen.Focus.route) pinnedScrollBehavior else enterAlwaysScrollBehavior
-
-    LaunchedEffect(currentRoute) {
-        if (!isDeepScreen) {
-            enterAlwaysScrollBehavior.state.heightOffset = 0f
-            enterAlwaysScrollBehavior.state.contentOffset = 0f
-        }
-    }
 
     val preferencesResult by userPreferencesRepository.userPreferencesFlow.collectAsState(
         initial = null
@@ -473,7 +461,7 @@ fun MainScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.Tune,
                                         contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.customizeHome),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = LocalHeaderInk.current,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
@@ -582,7 +570,7 @@ fun MainScreen(
                                             Icon(
                                                 imageVector = Icons.Outlined.Edit,
                                                 contentDescription = if (isCategory) AppStringsHolder.current.t(StringKey.Text.editCategory) else AppStringsHolder.current.t(StringKey.Text.editAppSettings),
-                                                tint = if (detailLocked) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
+                                                tint = if (detailLocked) MaterialTheme.colorScheme.outline else LocalHeaderInk.current,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }
@@ -1058,141 +1046,20 @@ fun MainScreen(
                         enter = slideInVertically(initialOffsetY = { it }) + expandVertically(expandFrom = Alignment.Top),
                         exit = slideOutVertically(targetOffsetY = { it }) + shrinkVertically(shrinkTowards = Alignment.Top)
                     ) {
-                        AnimatedContent(
-                            targetState = preferences.floatingTabBarEnabled,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        scaleIn(initialScale = 0.92f, animationSpec = spring(stiffness = Spring.StiffnessLow)))
-                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                            scaleOut(targetScale = 0.92f, animationSpec = spring(stiffness = Spring.StiffnessLow)))
-                            },
-                            label = "tabbartransition"
-                        ) { isFloating ->
-                            if (isFloating) {
-                                val currentDestination = navBackStackEntry?.destination
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(bottom = 36.dp),
-                                    contentAlignment = Alignment.BottomCenter
-                                ) {
-                                    HorizontalFloatingToolbar(
-                                        expanded = true,
-                                        modifier = Modifier
-                                            .animateContentSize()
-                                            .height(68.dp),
-                                        shape = RoundedCornerShape(100),
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                                        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                                            toolbarContainerColor = MaterialTheme.colorScheme.primaryContainer
-                                        )
-                                    ) {
-                                        navItems.forEach { screen ->
-                                            val selected = activeTabRoute == screen.route
-                                            ShortNavigationBarItem(
-                                                selected = selected,
-                                                onClick = {
-                                                    if (currentDestination?.route != screen.route) {
-                                                        navController.navigate(screen.route) {
-                                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                                saveState = true
-                                                            }
-                                                            launchSingleTop = true
-                                                            restoreState = true
-                                                        }
-                                                    }
-                                                },
-                                                icon = {
-                                                    val extraHeight by animateDpAsState(
-                                                        targetValue = if (selected) 16.dp else 0.dp,
-                                                        animationSpec = spring(
-                                                            dampingRatio = Spring.DampingRatioLowBouncy,
-                                                            stiffness = Spring.StiffnessLow
-                                                        ),
-                                                        label = "indicatorHeight"
-                                                    )
-                                                    Box(
-                                                        modifier = Modifier.height(26.dp + extraHeight),
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                                            contentDescription = screen.tabLabel(),
-                                                            modifier = Modifier.size(26.dp)
-                                                        )
-                                                    }
-                                                },
-                                                label = {
-                                                    androidx.compose.animation.AnimatedVisibility(
-                                                        visible = selected,
-                                                        enter = fadeIn() + slideInHorizontally(
-                                                            initialOffsetX = { -15 },
-                                                            animationSpec = spring(
-                                                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                                                stiffness = Spring.StiffnessLow
-                                                            )
-                                                        ) + expandHorizontally(expandFrom = Alignment.Start),
-                                                        exit = fadeOut() + slideOutHorizontally(
-                                                            targetOffsetX = { -15 }) + shrinkHorizontally(
-                                                            shrinkTowards = Alignment.Start
-                                                        )
-                                                    ) {
-                                                        Text(
-                                                            text = screen.tabLabel(),
-                                                            style = MaterialTheme.typography.titleMedium,
-                                                            maxLines = 1,
-                                                            modifier = Modifier.padding(start = 2.dp, end = 4.dp)
-                                                        )
-                                                    }
-                                                },
-                                                iconPosition = NavigationItemIconPosition.Start,
-                                                colors = ShortNavigationBarItemDefaults.colors(
-                                                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                                    selectedTextColorStartIconPosition = MaterialTheme.colorScheme.onPrimary,
-                                                    selectedIndicatorColor = MaterialTheme.colorScheme.primary,
-                                                    unselectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                    unselectedTextColor = Color.Transparent
-                                                ),
-                                                modifier = Modifier
-                                                    .testTag("nav_${screen.route}")
-                                                    .padding(horizontal = 4.dp)
-                                                    .fillMaxHeight()
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                NavigationBar(
-                                    containerColor = MaterialTheme.colorScheme.surface
-                                ) {
-                                    navItems.forEach { screen ->
-                                        val selected = activeTabRoute == screen.route
-                                        NavigationBarItem(
-                                            icon = {
-                                                Icon(
-                                                    imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                                    contentDescription = null
-                                                )
-                                            },
-                                            label = { Text(screen.tabLabel()) },
-                                            selected = selected,
-                                            modifier = Modifier.testTag("nav_${screen.route}"),
-                                            onClick = {
-                                                if (currentDestination?.route != screen.route) {
-                                                    navController.navigate(screen.route) {
-                                                        popUpTo(navController.graph.findStartDestination().id) {
-                                                            saveState = true
-                                                        }
-                                                        launchSingleTop = true
-                                                        restoreState = true
-                                                    }
-                                                }
-                                            }
-                                        )
+                        com.etrisad.zenith.ui.components.TabBar(
+                            tabs = navItems,
+                            selectedRoute = activeTabRoute,
+                            label = { it.tabLabel() },
+                            onSelect = { screen ->
+                                if (currentDestination?.route != screen.route) {
+                                    navController.navigate(screen.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
                                 }
                             }
-                        }
+                        )
                     }
                 }
 

@@ -164,7 +164,6 @@ object StringKey {
         const val snapshot = "general.snapshot"
         const val pending9Pm = "general.pending9Pm"
 
-
         const val nameYourCategory = "general.nameYourCategory"
         const val categorySettings = "general.categorySettings"
         const val description = "general.description"
@@ -256,7 +255,6 @@ object StringKey {
         const val automaticallyCheckForUpdates = "general.automaticallyCheckForUpdates"
         const val continueBtn = "general.continue"
 
-
         const val home = "general.home"
         const val yourDailyDashboardFor = "general.yourDailyDashboardFor"
         const val focus = "general.focus"
@@ -314,12 +312,6 @@ object StringKey {
         const val diagnosticGroundTruthPulled = "general.diagnosticGroundTruthPulled"
         const val m3ExpressiveEditor = "general.m3ExpressiveEditor"
         const val variableFontPlaygroundFor = "general.variableFontPlaygroundFor"
-        const val language = "general.language"
-        const val chooseTheAppLanguage = "general.chooseTheAppLanguage"
-        const val translations = "general.translations"
-        const val yourContributedLanguagesTheir = "general.yourContributedLanguagesTheir"
-        const val strings = "general.strings"
-        const val everyStringOfOne = "general.everyStringOfOne"
         const val appCategories = "general.appCategories"
         const val organizeYourInstalledApps = "general.organizeYourInstalledApps"
 
@@ -336,7 +328,6 @@ object StringKey {
         const val previousWeek = "general.previousWeek"
         const val nextWeek = "general.nextWeek"
         const val today = "general.today"
-
 
         const val hold = "general.hold"
         const val left = "general.left"
@@ -360,17 +351,11 @@ object StringKey {
 
         const val removeDomain = "general.removeDomain"
 
-        const val str = "general.str"
-
         const val addKeyword = "general.addKeyword"
 
         const val saveSelection = "general.saveSelection"
 
         const val away = "general.away"
-
-
-
-
 
         const val database = "general.database"
         const val userPreferences = "general.userPreferences"
@@ -382,24 +367,11 @@ object StringKey {
         const val goal = "general.goal"
         const val other = "general.other"
 
-
-
-
-
-
-
-
-
         const val currentStreak = "general.currentStreak"
         const val moreApps = "general.moreApps"
-        const val catalogDisplayNameLocale = "general.catalogDisplayNameLocale"
-        const val fractionPercent = "general.fractionPercent"
-        const val translatedTotal = "general.translatedTotal"
-        const val translatedGroupSize = "general.translatedGroupSize"
         const val versionLabel = "general.versionLabel"
         const val remaining = "general.remaining"
         const val selectionCountMax = "general.selectionCountMax"
-        const val tagStatus = "general.tagStatus"
     }
 
     object Appearance {
@@ -423,8 +395,6 @@ object StringKey {
         const val sharedTransitionsDesc = "appearance.shared_transitions_desc"
         const val overlayAppearance = "appearance.overlay_appearance"
         const val overlayAppearanceDesc = "appearance.overlay_appearance_desc"
-        const val languageCard = "appearance.language_card"
-        const val languageText = "appearance.language_text"
     }
 
     object Features {
@@ -595,7 +565,6 @@ object StringKey {
         const val creditAssistant = "about.credit_assistant"
         const val viewRepository = "about.view_repository"
         const val license = "about.license"
-        const val helpTranslate = "about.help_translate"
         const val later = "about.later"
         const val update = "about.update"
         const val newVersionAvailable = "about.newVersionAvailable"
@@ -603,161 +572,15 @@ object StringKey {
     }
 
     object Language {
-        const val title = "language.title"
-        const val subtitle = "language.subtitle"
-        const val activeLanguage = "language.active_language"
-        const val appLanguage = "language.app_language"
-        const val systemDefault = "language.system_default"
-        const val english = "language.english"
-        const val translation = "language.translation"
-        const val contributions = "language.contributions"
-        const val contributionsDesc = "language.contributions_desc"
-        const val note = "language.note"
-        const val save = "language.save"
         const val cancel = "language.cancel"
-        const val languagesTitle = "language.languages_title"
-        const val languagesDesc = "language.languages_desc"
-        const val add = "language.add"
-        const val addCustom = "language.add_custom"
-        const val customHint = "language.custom_hint"
-        const val empty = "language.empty"
-        const val draft = "language.draft"
-        const val complete = "language.complete"
-        const val edit = "language.edit"
-        const val exportJson = "language.export_json"
-        const val exportXml = "language.export_xml"
-        const val exportEnglish = "language.export_english"
-        const val exportEnglishDesc = "language.export_english_desc"
-        const val exportNothing = "language.export_nothing"
         const val share = "language.share"
         const val delete = "language.delete"
-        const val deleteTitle = "language.delete_title"
-        const val deleteBody = "language.delete_body"
-        const val searchHint = "language.search_hint"
-        const val filterAll = "language.filter_all"
-        const val filterMissing = "language.filter_missing"
-        const val filterTranslated = "language.filter_translated"
-        const val filterInvalid = "language.filter_invalid"
-        const val statusTranslated = "language.status_translated"
-        const val statusMissing = "language.status_missing"
-        const val statusInvalid = "language.status_invalid"
-        const val fillNext = "language.fill_next"
-        const val noneFound = "language.none_found"
-        const val englishSource = "language.english_source"
-        const val yourTranslation = "language.your_translation"
-        const val placeholders = "language.placeholders"
-        const val resetToEnglish = "language.reset_to_english"
-        const val saveString = "language.save_string"
-        const val saved = "language.saved"
-        const val previous = "language.previous"
         const val next = "language.next"
-        const val importJson = "language.import_json"
-        const val importFailed = "language.import_failed"
-        const val importSuccess = "language.import_success"
-        const val importNoLanguage = "language.import_no_language"
         const val exportFailed = "language.export_failed"
-        const val exported = "language.exported"
-        const val invalidLocale = "language.invalid_locale"
-        const val restore = "language.restore"
-        const val compileTxt = "language.compile_txt"
-        const val compileIncomplete = "language.compile_incomplete"
-        const val compileDone = "language.compile_done"
-        const val restoreSuccess = "language.restore_success"
-        const val backupTitle = "language.backup_title"
-        const val backupBody = "language.backup_body"
-        const val backupAll = "language.backup_all"
-        const val backupDone = "language.backup_done"
-        const val backupFailed = "language.backup_failed"
-        const val exit = "language.exit"
-        const val stay = "language.stay"
-        const val draftsSaved = "language.drafts_saved"
-        const val placeholderMissing = "language.placeholder_missing"
-        const val placeholderUnexpected = "language.placeholder_unexpected"
-        const val moduleHub = "language.module_hub"
-        const val moduleGeneral = "language.module_general"
-        const val moduleText = "language.module_text"
-        const val moduleAppearance = "language.module_appearance"
-        const val moduleFeatures = "language.module_features"
-        const val modulePrivacy = "language.module_privacy"
-        const val moduleAbout = "language.module_about"
-        const val moduleLanguage = "language.module_language"
-        const val moduleHome = "language.module_home"
         const val moduleFocus = "language.module_focus"
-        const val moduleOverlay = "language.module_overlay"
-        const val moduleNotifications = "language.module_notifications"
-        const val moduleWidgets = "language.module_widgets"
-        const val moduleRecap = "language.module_recap"
         const val moduleProfile = "language.module_profile"
-        const val modulePomodoro = "language.module_pomodoro"
         const val moduleBedtime = "language.module_bedtime"
-        const val moduleGracePeriod = "language.module_grace_period"
-        const val moduleDeveloper = "language.module_developer"
-        const val modulePerformance = "language.module_performance"
-        const val moduleOverlayAppearance = "language.module_overlay_appearance"
-        const val moduleLockdown = "language.module_lockdown"
-        const val moduleTamperProtection = "language.module_tamper_protection"
-        const val moduleEyeCare = "language.module_eye_care"
-        const val moduleDataManagement = "language.module_data_management"
-        const val moduleReelsShield = "language.module_reels_shield"
-        const val moduleRedirectShield = "language.module_redirect_shield"
-        const val modulePausePoint = "language.module_pause_point"
-        const val modulePermission = "language.module_permission"
-        const val moduleAppCategories = "language.module_app_categories"
-        const val moduleAppExclusions = "language.module_app_exclusions"
-        const val moduleWebsiteBlocker = "language.module_website_blocker"
-        const val moduleWhitelist = "language.module_whitelist"
-        const val moduleDbLog = "language.module_db_log"
-        const val moduleOverlayLog = "language.module_overlay_log"
-        const val moduleDiagnosticExport = "language.module_diagnostic_export"
-        const val moduleFeaturedCarousel = "language.module_featured_carousel"
-        const val moduleGSFlexCustomizer = "language.module_gs_flex_customizer"
-        const val moduleSystemUsageDebug = "language.module_system_usage_debug"
         const val moduleDataRepairment = "language.module_data_repairment"
-        const val moduleSettingsComponents = "language.module_settings_components"
-        const val moduleSettingsScreen = "language.module_settings_screen"
-        const val screenSettings = "language.screen_settings"
-        const val screenLanguages = "language.screen_languages"
-        const val screenStrings = "language.screen_strings"
-        const val screenEditor = "language.screen_editor"
-        const val moduleKeys = "language.module_keys"
-        const val metadataTitle = "language.metadata_title"
-        const val metadataDesc = "language.metadata_desc"
-        const val metadataName = "language.metadata_name"
-        const val metadataLocale = "language.metadata_locale"
-        const val metadataAuthor = "language.metadata_author"
-        const val metadataNotes = "language.metadata_notes"
-        const val metadataSave = "language.metadata_save"
-        const val metadataRequired = "language.metadata_required"
-        const val metadataRequiredHint = "language.metadata_required_hint"
-        const val metadataNameRequired = "language.metadata_name_required"
-        const val metadataAuthorRequired = "language.metadata_author_required"
-        const val editDetails = "language.edit_details"
-        const val byAuthor = "language.by_author"
-        const val metadataFirst = "language.metadata_first"
-        const val zenMode = "language.zen_mode"
-        const val zenDesc = "language.zen_desc"
-        const val zenSaveNext = "language.zen_save_next"
-        const val zenSkip = "language.zen_skip"
-        const val zenDoneTitle = "language.zen_done_title"
-        const val zenDoneBody = "language.zen_done_body"
-        const val zenClose = "language.zen_close"
-        const val zenRemaining = "language.zen_remaining"
-        const val saving = "language.saving"
-        const val autosaveOn = "language.autosave_on"
-        const val percent = "language.percent"
-        const val resume = "language.resume"
-        const val notStarted = "language.not_started"
-        const val addDesc = "language.add_desc"
-        const val encourage = "language.encourage"
-        const val encourageStart = "language.encourage_start"
-        const val encourageDone = "language.encourage_done"
-        const val position = "language.position"
-        const val estimateMinUnit = "language.estimate_min_unit"
-        const val estimateHourUnit = "language.estimate_hour_unit"
-        const val estimateLeft = "language.estimate_left"
-        const val estimateNew = "language.estimate_new"
-        const val contributeSuggest = "language.contribute_suggest"
-        const val fixInvalid = "language.fix_invalid"
     }
 
     object Home {
@@ -864,10 +687,6 @@ object StringKey {
 
         const val userProfile = "home.userProfile"
 
-
-
-
-
         const val streak = "home.streak"
 
         const val pause = "home.pause"
@@ -883,15 +702,12 @@ object StringKey {
         const val closeEditor = "home.closeEditor"
         const val removeQuickAction = "home.removeQuickAction"
 
-
-
         const val weight = "home.weight"
         const val width = "home.width"
         const val opticalSize = "home.opticalSize"
         const val grade = "home.grade"
         const val slant = "home.slant"
         const val roundness = "home.roundness"
-
 
     }
 
@@ -973,8 +789,6 @@ object StringKey {
         const val system = "focus.system"
         const val file = "focus.file"
 
-
-
         const val moreAppsCount = "focus.moreAppsCount"
     }
 
@@ -1012,13 +826,8 @@ object StringKey {
         const val enableThisPausePoint = "overlay.enableThisPausePoint"
         const val itWillAppearBefore = "overlay.itWillAppearBefore"
 
-
         const val minutesShort = "overlay.minutesShort"
         const val today = "overlay.today"
-
-
-
-
 
         const val goalLockedBy = "overlay.goalLockedBy"
         const val goalProgress = "overlay.goalProgress"
@@ -1065,11 +874,6 @@ object StringKey {
         const val editName = "profile.editName"
         const val editBio = "profile.editBio"
         const val removeAppAppnameFrom = "profile.removeAppAppnameFrom"
-
-
-
-
-
 
     }
 
@@ -1118,7 +922,6 @@ object StringKey {
         const val gotItLetS = "pomodoro.gotItLetS"
 
         const val sessionHistory = "pomodoro.sessionHistory"
-
 
     }
 
@@ -1827,9 +1630,6 @@ object StringKey {
 
         const val zenith = "recap.zenith"
 
-
-
-
         const val sharePercent = "recap.sharePercent"
         const val sinceDayOne = "recap.sinceDayOne"
         const val periodProgress = "recap.periodProgress"
@@ -1911,9 +1711,6 @@ object StringKey {
         const val gleamChangelog = "settingsscreen.gleam_changelog"
         const val applySettingsFirst = "settingsscreen.apply_settings_first"
     }
-
-
-
 
     object DiagnosticExport {
         const val errorBg = "diagnosticexport.error_bg"
@@ -2027,7 +1824,6 @@ object StringKey {
         const val utilities = "appcategory.utilities"
         const val uncategorized = "appcategory.uncategorized"
     }
-
 
     object Ui {
         const val selectYourFinalSessionDuration = "general.ui_select_your_final_session_duration"
@@ -2812,7 +2608,6 @@ object StringKey {
         const val pinLength = "text.pin_length"
         const val maxOperandValue = "text.max_operand_value"
         const val failedWith = "text.failed_with"
-        const val unreadableFile = "text.unreadable_file"
         const val yearsAgo = "text.years_ago"
         const val daysAgo = "text.days_ago"
         const val hoursAgo = "text.hours_ago"

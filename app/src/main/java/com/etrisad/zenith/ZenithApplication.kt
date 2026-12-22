@@ -46,10 +46,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         UserPreferencesRepository(this)
     }
 
-    val translationRepository: com.etrisad.zenith.i18n.TranslationRepository by lazy {
-        com.etrisad.zenith.i18n.TranslationRepository(this)
-    }
-
     val recapRepository: com.etrisad.zenith.data.repository.RecapRepository by lazy {
         com.etrisad.zenith.data.repository.RecapRepository(
             this,
@@ -127,18 +123,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         applicationScope.launch(Dispatchers.IO) {
             try {
                 shieldRepository
-            } catch (_: Exception) {
-            }
-        }
-        applicationScope.launch {
-            try {
-                kotlinx.coroutines.flow.combine(
-                    userPreferencesRepository.userPreferencesFlow,
-                    translationRepository.catalogs
-                ) { prefs, catalogs -> prefs.activeLanguageTag to catalogs }
-                    .collect { (tag, catalogs) ->
-                        com.etrisad.zenith.i18n.AppStringsHolder.update(tag, catalogs)
-                    }
             } catch (_: Exception) {
             }
         }

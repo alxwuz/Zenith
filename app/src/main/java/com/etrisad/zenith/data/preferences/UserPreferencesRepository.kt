@@ -97,7 +97,7 @@ enum class GSFlexPreset {
     ZENITH, NEO, COMPACT, AIRY, CUSTOM
 }
 
-/** [label] and [description] are translation keys. */
+/** [label] and [description] are [StringKey]s. */
 enum class PerformanceLevel(val label: String, val description: String) {
     MAX_RESPONSIVENESS(StringKey.Text.perfMaxResponsive, StringKey.Text.perfMaxResponsiveDesc),
     RESPONSIVE(StringKey.Text.perfResponsive, StringKey.Text.perfResponsiveDesc),
@@ -262,7 +262,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     private object PreferencesKeys {
         val THEME_CONFIG = stringPreferencesKey("theme_config")
-        val ACTIVE_LANGUAGE_TAG = stringPreferencesKey("active_language_tag")
         val FONT_OPTION = stringPreferencesKey("font_option")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val ACCESSIBILITY_DISABLED = booleanPreferencesKey("accessibility_disabled")
@@ -520,7 +519,6 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val appToday = appDay(settings)
         UserPreferences(
             themeConfig = enumOr(settings[PreferencesKeys.THEME_CONFIG], ThemeConfig.FOLLOW_SYSTEM),
-            activeLanguageTag = settings[PreferencesKeys.ACTIVE_LANGUAGE_TAG] ?: "",
             fontOption = enumOr(settings[PreferencesKeys.FONT_OPTION], FontOption.GOOGLE_SANS_FLEX),
             dynamicColor = settings[PreferencesKeys.DYNAMIC_COLOR] ?: true,
             accessibilityDisabled = settings[PreferencesKeys.ACCESSIBILITY_DISABLED] ?: false,
@@ -964,10 +962,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
 
     suspend fun setDynamicColor(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.DYNAMIC_COLOR] = enabled }
-    }
-
-    suspend fun setActiveLanguageTag(localeTag: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACTIVE_LANGUAGE_TAG] = localeTag }
     }
 
     suspend fun setAccessibilityRequired(required: Boolean) {
@@ -2366,7 +2360,6 @@ private fun encodeCustomCategories(categories: List<AppCategory>): String =
 
 data class UserPreferences(
     val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
-    val activeLanguageTag: String = "",
     val fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
     val dynamicColor: Boolean = true,
     val accessibilityDisabled: Boolean = false,

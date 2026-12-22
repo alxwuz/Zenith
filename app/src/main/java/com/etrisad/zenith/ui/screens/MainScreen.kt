@@ -1,6 +1,5 @@
 package com.etrisad.zenith.ui.screens
 
-import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -210,117 +209,9 @@ fun MainScreen(
     val enterAlwaysScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val pinnedScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    val zenithApp = context.applicationContext as com.etrisad.zenith.ZenithApplication
-    val translationRepository = zenithApp.translationRepository
-    val translationCatalogs by translationRepository.catalogs.collectAsState()
-    val appStrings = com.etrisad.zenith.i18n.LocalAppStrings.current
-    var showExitSheet by remember { mutableStateOf(false) }
     val isMainTab = currentRoute == Screen.Home.route ||
         currentRoute == Screen.Focus.route ||
         currentRoute == Screen.Settings.route
-
-    val backupLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
-    ) { uri ->
-        if (uri != null) {
-            val text = translationRepository.exportBundle().getOrNull()
-            if (text != null) {
-                runCatching {
-                    context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
-                }.onSuccess {
-                    android.widget.Toast.makeText(
-                        context,
-                        appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.backupDone),
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
-                }.onFailure { error ->
-                    android.widget.Toast.makeText(
-                        context,
-                        appStrings.t(
-                            com.etrisad.zenith.i18n.StringKey.Language.backupFailed,
-                            error.message ?: ""
-                        ),
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
-        }
-    }
-
-    androidx.activity.compose.BackHandler(
-        enabled = currentRoute == Screen.Home.route && translationCatalogs.isNotEmpty() && !showExitSheet
-    ) { showExitSheet = true }
-
-    if (showExitSheet) {
-        val exitSheetState = rememberFullSheetState()
-        androidx.compose.material3.ModalBottomSheet(
-            onDismissRequest = { showExitSheet = false },
-            sheetState = exitSheetState,
-            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface
-        ) {
-            androidx.compose.foundation.layout.Column(
-                modifier = androidx.compose.ui.Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .navigationBarsPadding()
-            ) {
-                androidx.compose.material3.Text(
-                    text = appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.backupTitle),
-                    style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                )
-                androidx.compose.foundation.layout.Spacer(
-                    modifier = androidx.compose.ui.Modifier.height(8.dp)
-                )
-                androidx.compose.material3.Text(
-                    text = appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.backupBody),
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                androidx.compose.foundation.layout.Spacer(
-                    modifier = androidx.compose.ui.Modifier.height(16.dp)
-                )
-                com.etrisad.zenith.ui.components.ZenithButton(
-                    onClick = {
-                        showExitSheet = false
-                        backupLauncher.launch("zenith-translations-backup.json")
-                    },
-                    modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
-                    text = appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.backupAll)
-                )
-                androidx.compose.foundation.layout.Spacer(
-                    modifier = androidx.compose.ui.Modifier.height(8.dp)
-                )
-                androidx.compose.foundation.layout.Row(
-                    modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-                ) {
-                    com.etrisad.zenith.ui.components.ZenithButton(
-                        onClick = {
-                            android.widget.Toast.makeText(
-                                context,
-                                appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.draftsSaved),
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
-                            showExitSheet = false
-                            (context as? android.app.Activity)?.finish()
-                        },
-                        modifier = androidx.compose.ui.Modifier.weight(1f),
-                        text = appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.exit),
-                        type = com.etrisad.zenith.ui.components.ZenithButtonType.Tonal
-                    )
-                    com.etrisad.zenith.ui.components.ZenithButton(
-                        onClick = { showExitSheet = false },
-                        modifier = androidx.compose.ui.Modifier.weight(1f),
-                        text = appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.stay)
-                    )
-                }
-                androidx.compose.foundation.layout.Spacer(
-                    modifier = androidx.compose.ui.Modifier.height(16.dp)
-                )
-            }
-        }
-    }
 
     val scrollBehavior = if (isDeepScreen || currentRoute == Screen.Focus.route) pinnedScrollBehavior else enterAlwaysScrollBehavior
 
@@ -1220,45 +1111,6 @@ fun MainScreen(
                             navController = navController,
                             onOpenPermissions = { showPermissionSheet = true },
                             permissionsMissing = permissionsMissing
-                        )
-                    }
-                    composable(Screen.LanguageSettings.route) {
-                        com.etrisad.zenith.ui.screens.settings.LanguageSettingsScreen(
-                            preferences = preferences,
-                            preferencesRepository = userPreferencesRepository,
-                            translationRepository = (context.applicationContext as com.etrisad.zenith.ZenithApplication).translationRepository,
-                            innerPadding = innerPadding,
-                            onOpenTranslations = { navController.navigate(Screen.TranslationLanguages.route) }
-                        )
-                    }
-                    composable(Screen.TranslationLanguages.route) {
-                        val translationRepository =
-                            (context.applicationContext as com.etrisad.zenith.ZenithApplication).translationRepository
-                        com.etrisad.zenith.ui.screens.settings.TranslationLanguageListScreen(
-                            translationRepository = translationRepository,
-                            innerPadding = innerPadding,
-                            onOpenLanguage = { locale ->
-                                navController.navigate(Screen.TranslationStrings.createRoute(locale))
-                            }
-                        )
-                    }
-                    composable(
-                        route = Screen.TranslationStrings.route,
-                        arguments = listOf(
-                            androidx.navigation.navArgument("locale") {
-                                type = androidx.navigation.NavType.StringType
-                            }
-                        )
-                    ) { backStackEntry ->
-                        val locale = android.net.Uri.decode(
-                            backStackEntry.arguments?.getString("locale").orEmpty()
-                        )
-                        val translationRepository =
-                            (context.applicationContext as com.etrisad.zenith.ZenithApplication).translationRepository
-                        com.etrisad.zenith.ui.screens.settings.TranslationStringListScreen(
-                            locale = locale,
-                            translationRepository = translationRepository,
-                            innerPadding = innerPadding
                         )
                     }
                     composable(Screen.AppCategories.route) {

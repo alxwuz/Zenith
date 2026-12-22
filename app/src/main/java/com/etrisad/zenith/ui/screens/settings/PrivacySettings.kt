@@ -28,7 +28,7 @@ fun PrivacySettings(
     var showNotifExcludedSheet by remember { mutableStateOf(false) }
     var showPrivacyInfoSheet by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val exclusionSummary = appExclusionSummary(
         preferences.privatePackages,
         preferences.excludedFromTrackingPackages

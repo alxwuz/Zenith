@@ -30,7 +30,6 @@ enum class PausePointTaskType(private val nameKey: String, private val descripti
     MATH(StringKey.Text.math, StringKey.Text.solveAQuickMathProblem, Icons.Outlined.Calculate),
     CHOOSE_APP(StringKey.Text.chooseApp, StringKey.Text.openASuggestedGoalApp, Icons.Outlined.TouchApp);
 
-    // Looked up on every read, so they follow a language change.
     val displayName: String get() = AppStringsHolder.current.t(nameKey)
     val description: String get() = AppStringsHolder.current.t(descriptionKey)
 }

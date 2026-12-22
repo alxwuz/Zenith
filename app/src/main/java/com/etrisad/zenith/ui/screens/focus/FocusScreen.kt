@@ -516,7 +516,7 @@ fun FocusScreenContent(
     
             item(key = "shields_header") {
                 ShieldSortHeader(
-                    title = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.activeShields),
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.activeShields),
                     currentSortType = uiState.shieldSortType,
                     onSortTypeChange = onShieldSortTypeChange
                 )
@@ -560,8 +560,8 @@ fun FocusScreenContent(
                                 }
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsTier, tierLabel), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsHint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsTier, tierLabel), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                    Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsHint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(text = "$percentage%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)

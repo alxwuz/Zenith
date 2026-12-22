@@ -32,9 +32,6 @@ object FeatureInfoRegistry {
         route == Screen.DataRepairment.route -> dataRepairment
         route == Screen.SystemUsageDebug.route -> systemUsageDebug
         route == Screen.FontTest.route -> fontTest
-        route == Screen.LanguageSettings.route -> languageSettings
-        route == Screen.TranslationLanguages.route -> translationLanguages
-        route?.startsWith("translation_strings") == true -> translationStrings
         route?.startsWith("settings_category") == true -> when (category?.lowercase()) {
             "features" -> featuresCategory
             "appearance" -> appearanceCategory
@@ -47,7 +44,6 @@ object FeatureInfoRegistry {
         else -> null
     }
 
-    // get(), not a stored value: these must follow a language change.
     private val home get() = FeatureInfo(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.home),
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourDailyDashboardFor)
@@ -191,21 +187,6 @@ object FeatureInfoRegistry {
     private val fontTest get() = FeatureInfo(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.m3ExpressiveEditor),
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.variableFontPlaygroundFor)
-    )
-
-    private val languageSettings get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.language),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.chooseTheAppLanguage)
-    )
-
-    private val translationLanguages get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.translations),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourContributedLanguagesTheir)
-    )
-
-    private val translationStrings get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.strings),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.everyStringOfOne)
     )
 
     private val appCategories get() = FeatureInfo(

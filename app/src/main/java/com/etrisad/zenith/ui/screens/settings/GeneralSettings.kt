@@ -61,7 +61,7 @@ fun GeneralSettings(
     var showDayStartSheet by remember { mutableStateOf(false) }
     var showBlockingModeSheet by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val isBlacklist = preferences.blockingMode == BlockingMode.BLACKLIST
     val exclusionSummary = appExclusionSummary(
         preferences.privatePackages,
@@ -264,7 +264,7 @@ fun BlockingModeBottomSheet(
     onDismiss: () -> Unit,
     onSave: (BlockingMode) -> Unit
 ) {
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
@@ -416,7 +416,7 @@ fun DelayAppBottomSheet(
     onSave: (Int) -> Unit
 ) {
     val context = LocalContext.current
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
@@ -576,7 +576,7 @@ fun EmergencyRechargeBottomSheet(
     onSave: (Int) -> Unit
 ) {
     val context = LocalContext.current
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
@@ -745,7 +745,7 @@ fun DayStartTimeBottomSheet(
     onSave: (Int, Int) -> Unit
 ) {
     val context = LocalContext.current
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()

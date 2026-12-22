@@ -43,7 +43,7 @@ fun SettingsScreen(
     permissionsMissing: Boolean = false
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val coroutineScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val app = context.applicationContext as ZenithApplication
@@ -312,8 +312,7 @@ fun SettingsScreen(
                         diagnosticSuccess = false
                         diagnosticExporting = false
                         showDiagnosticSheet = true
-                    },
-                    onHelpTranslate = { navController.navigate(Screen.LanguageSettings.route) }
+                    }
                 )
             }
         }

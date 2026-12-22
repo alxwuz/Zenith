@@ -169,9 +169,6 @@ fun ZenithHeader(
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { AppStringsHolder.current.t(StringKey.Features.settings) }
                 }
-                currentRoute == Screen.LanguageSettings.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Appearance.languageCard)
-                currentRoute == Screen.TranslationLanguages.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.translations)
-                currentRoute?.startsWith("translation_strings") == true -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.strings)
                 currentRoute?.startsWith("app_detail") == true -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appDetail)
                 currentRoute?.startsWith("category_detail") == true -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.titleCategoryDetail)
                 else -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.zenith)

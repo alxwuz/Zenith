@@ -256,7 +256,6 @@ object BaseStrings {
         StringKey.General.noCrashDetailsSaved to "No crash details were saved, but the app can be restarted or booted in Safe Mode from here.",
         StringKey.General.startsZenithWithoutLoadingData to "Starts Zenith without loading your data. Recommended when the crash keeps coming back; your saved data is not modified.",
         StringKey.General.nothingSentAutomatically to "Nothing is sent automatically. Reports are only shared when you tap Export or Share above.",
-        StringKey.Language.contributeSuggest to "Want to help? Add your language, then export as txt and submit it by creating a new issue on GitHub.",
         StringKey.AppCategory.productive to "Work, study, and tools that move you forward",
         StringKey.AppCategory.social to "Messaging, social feeds, and communities",
         StringKey.AppCategory.leisure to "Games, video, and time-wasting scrolling",
@@ -395,8 +394,6 @@ object BaseStrings {
         StringKey.Appearance.sharedTransitionsDesc to "Smooth card expanding and flying animations when opening screens",
         StringKey.Appearance.overlayAppearance to "Overlay Appearance",
         StringKey.Appearance.overlayAppearanceDesc to "Customize bottom sheet colors, opacity, and sizing",
-        StringKey.Appearance.languageCard to "Language",
-        StringKey.Appearance.languageText to "Language & text",
 
         StringKey.Features.overlays to "Interface Overlays",
         StringKey.Features.notifications to "Notifications",
@@ -520,162 +517,16 @@ object BaseStrings {
         StringKey.About.creditAssistant to "Development assistant",
         StringKey.About.viewRepository to "View Repository",
         StringKey.About.license to "GNU General Public Licence v3.0",
-        StringKey.About.helpTranslate to "Help Translate",
 
-        StringKey.Language.title to "Language",
-        StringKey.Language.subtitle to "Choose the app language and help translate Zenith",
-        StringKey.Language.activeLanguage to "Active language",
-        StringKey.Language.appLanguage to "App language",
-        StringKey.Language.systemDefault to "System default",
-        StringKey.Language.english to "English",
-        StringKey.Language.translation to "Translation",
-        StringKey.Language.contributions to "Translation contributions",
-        StringKey.Language.contributionsDesc to "Add or edit languages contributed on this device",
-        StringKey.Language.note to "%1\$d strings can be translated. Anything left empty stays in English.",
-        StringKey.Language.save to "Save",
         StringKey.Language.cancel to "Cancel",
-        StringKey.Language.languagesTitle to "Translation contributions",
-        StringKey.Language.languagesDesc to "Languages stored on this device. Changes apply instantly.",
-        StringKey.Language.add to "Add a language",
-        StringKey.Language.addCustom to "Custom locale",
-        StringKey.Language.customHint to "Locale code, e.g. id, jv, pt-BR",
-        StringKey.Language.empty to "No languages yet. Add one to start translating.",
-        StringKey.Language.draft to "Draft",
-        StringKey.Language.complete to "Complete",
-        StringKey.Language.edit to "Edit",
-        StringKey.Language.exportJson to "Export JSON",
-        StringKey.Language.exportXml to "Export XML",
-        StringKey.Language.exportEnglish to "Export English",
-        StringKey.Language.exportEnglishDesc to "Exports only missing or invalid strings. Translate the file, then import the result; manual translations stay untouched.",
-        StringKey.Language.exportNothing to "Nothing left to export",
         StringKey.Language.share to "Share",
         StringKey.Language.delete to "Delete",
-        StringKey.Language.deleteTitle to "Delete language?",
-        StringKey.Language.deleteBody to "All translations for %1\$s on this device will be removed.",
-        StringKey.Language.searchHint to "Search strings",
-        StringKey.Language.filterAll to "All",
-        StringKey.Language.filterMissing to "Missing",
-        StringKey.Language.filterTranslated to "Translated",
-        StringKey.Language.filterInvalid to "Invalid",
-        StringKey.Language.statusTranslated to "Translated",
-        StringKey.Language.statusMissing to "Missing",
-        StringKey.Language.statusInvalid to "Invalid placeholder",
-        StringKey.Language.fillNext to "Fill next empty",
-        StringKey.Language.noneFound to "No strings match this filter",
-        StringKey.Language.englishSource to "English (source)",
-        StringKey.Language.yourTranslation to "Your translation",
-        StringKey.Language.placeholders to "Keep these placeholders: %1\$s",
-        StringKey.Language.resetToEnglish to "Reset to English",
-        StringKey.Language.saveString to "Save",
-        StringKey.Language.saved to "Saved",
-        StringKey.Language.previous to "Previous",
         StringKey.Language.next to "Next",
-        StringKey.Language.importJson to "Import JSON",
-        StringKey.Language.importFailed to "Import failed: %1\$s",
-        StringKey.Language.importSuccess to "Imported %1\$s",
-        StringKey.Language.importNoLanguage to "The file never says which language it holds",
         StringKey.Language.exportFailed to "Export failed: %1\$s",
-        StringKey.Language.exported to "Exported",
-        StringKey.Language.invalidLocale to "Enter a valid locale code",
-        StringKey.Language.restore to "Restore from file",
-        StringKey.Language.compileTxt to "Compile submission TXT",
-        StringKey.Language.compileIncomplete to "Translate every string (100%) before compiling",
-        StringKey.Language.compileDone to "Submission file saved",
-        StringKey.Language.restoreSuccess to "Restored %1\$d strings",
-        StringKey.Language.backupTitle to "Back up your translations?",
-        StringKey.Language.backupBody to "Drafts are saved on this device automatically. Export a backup so your work can be restored later or on another device.",
-        StringKey.Language.backupAll to "Back up all languages",
-        StringKey.Language.backupDone to "Backup saved",
-        StringKey.Language.backupFailed to "Backup failed: %1\$s",
-        StringKey.Language.exit to "Exit",
-        StringKey.Language.stay to "Keep editing",
-        StringKey.Language.draftsSaved to "Drafts saved",
-        StringKey.Language.placeholderMissing to "Missing placeholder: %1\$s",
-        StringKey.Language.placeholderUnexpected to "Unexpected placeholder: %1\$s",
-        StringKey.Language.moduleHub to "Settings home",
-        StringKey.Language.moduleGeneral to "General",
-        StringKey.Language.moduleText to "Messages and labels",
-        StringKey.Language.moduleAppearance to "Appearance",
-        StringKey.Language.moduleFeatures to "Features",
-        StringKey.Language.modulePrivacy to "Privacy",
-        StringKey.Language.moduleAbout to "About",
-        StringKey.Language.moduleLanguage to "Language screens",
-        StringKey.Language.moduleHome to "Home",
         StringKey.Language.moduleFocus to "Focus",
-        StringKey.Language.moduleOverlay to "Overlays",
-        StringKey.Language.moduleNotifications to "Notifications",
-        StringKey.Language.moduleWidgets to "Widgets",
-        StringKey.Language.moduleRecap to "Recap",
         StringKey.Language.moduleProfile to "Profile",
-        StringKey.Language.modulePomodoro to "Pomodoro",
         StringKey.Language.moduleBedtime to "Bedtime",
-        StringKey.Language.moduleGracePeriod to "Grace Period",
-        StringKey.Language.moduleDeveloper to "Developer",
-        StringKey.Language.modulePerformance to "Performance",
-        StringKey.Language.moduleOverlayAppearance to "Overlay Appearance",
-        StringKey.Language.moduleLockdown to "Lockdown",
-        StringKey.Language.moduleTamperProtection to "Tamper Protection",
-        StringKey.Language.moduleEyeCare to "Eye Care",
-        StringKey.Language.moduleDataManagement to "Data Management",
-        StringKey.Language.moduleReelsShield to "Reels Shield",
-        StringKey.Language.moduleRedirectShield to "Redirect Shield",
-        StringKey.Language.modulePausePoint to "Pause Point",
-        StringKey.Language.modulePermission to "Permission",
-        StringKey.Language.moduleAppCategories to "App Categories",
-        StringKey.Language.moduleAppExclusions to "App Exclusions",
-        StringKey.Language.moduleWebsiteBlocker to "Website Blocker",
-        StringKey.Language.moduleWhitelist to "Whitelist",
-        StringKey.Language.moduleDbLog to "DB Log",
-        StringKey.Language.moduleOverlayLog to "Overlay Log",
-        StringKey.Language.moduleDiagnosticExport to "Diagnostic Export",
-        StringKey.Language.moduleFeaturedCarousel to "Featured Carousel",
-        StringKey.Language.moduleGSFlexCustomizer to "GS Flex Customizer",
-        StringKey.Language.moduleSystemUsageDebug to "System Usage Debug",
         StringKey.Language.moduleDataRepairment to "Data Repairment",
-        StringKey.Language.moduleSettingsComponents to "Settings Components",
-        StringKey.Language.moduleSettingsScreen to "Settings Screen",
-        StringKey.Language.screenSettings to "Language settings",
-        StringKey.Language.screenLanguages to "Translation contributions",
-        StringKey.Language.screenStrings to "String list",
-        StringKey.Language.screenEditor to "String editor",
-        StringKey.Language.moduleKeys to "%1\$d strings",
-        StringKey.Language.metadataTitle to "Language details",
-        StringKey.Language.metadataDesc to "Fill these in first. They are saved with the language and included in the file you submit.",
-        StringKey.Language.metadataName to "Language name",
-        StringKey.Language.metadataLocale to "Locale code",
-        StringKey.Language.metadataAuthor to "Translator name",
-        StringKey.Language.metadataNotes to "Notes (optional)",
-        StringKey.Language.metadataSave to "Save details",
-        StringKey.Language.metadataRequired to "Fill in all required fields before continuing.",
-        StringKey.Language.metadataRequiredHint to "Fields marked * are required.",
-        StringKey.Language.metadataNameRequired to "Language name is required.",
-        StringKey.Language.metadataAuthorRequired to "Translator name is required.",
-        StringKey.Language.editDetails to "Edit details",
-        StringKey.Language.byAuthor to "by %1\$s",
-        StringKey.Language.metadataFirst to "Add the language details before translating",
-        StringKey.Language.zenMode to "Zen mode",
-        StringKey.Language.zenDesc to "One random string at a time. Save and the next one appears right away.",
-        StringKey.Language.zenSaveNext to "Save & next",
-        StringKey.Language.zenSkip to "Skip",
-        StringKey.Language.zenDoneTitle to "All strings translated",
-        StringKey.Language.zenDoneBody to "This language is complete. Compile the submission file and attach it to an issue.",
-        StringKey.Language.zenClose to "Close",
-        StringKey.Language.zenRemaining to "%1\$d strings left",
-        StringKey.Language.saving to "Saving…",
-        StringKey.Language.autosaveOn to "Autosave on · drafts save by themselves",
-        StringKey.Language.percent to "%1\$d%%",
-        StringKey.Language.resume to "Continue from %1\$d%%",
-        StringKey.Language.notStarted to "Not started yet",
-        StringKey.Language.addDesc to "Installed languages continue from their progress, new ones start from 0%.",
-        StringKey.Language.encourage to "%1\$d strings left · keep going",
-        StringKey.Language.encourageStart to "Pick a screen below and start",
-        StringKey.Language.encourageDone to "Complete — compile it and send it to an issue",
-        StringKey.Language.position to "%1\$d of %2\$d",
-        StringKey.Language.estimateMinUnit to "%1\$d min",
-        StringKey.Language.estimateHourUnit to "%1\$d h %2\$d min",
-        StringKey.Language.estimateLeft to "~%1\$s left",
-        StringKey.Language.estimateNew to "A new language takes about %1\$s.",
-        StringKey.Language.fixInvalid to "Fix invalid placeholders to finish",
 
         StringKey.Home.activeGoals to "Active Goals",
         StringKey.Home.activeShields to "Active Shields",
@@ -1014,7 +865,6 @@ object BaseStrings {
         StringKey.Bedtime.windDownNotification to "Wind Down Notification",
         StringKey.Bedtime.windDownRestrictions to "Wind Down Restrictions",
 
-
         StringKey.GracePeriod.settingsLocked to "Grace Period settings are locked (one change per week)",
         StringKey.GracePeriod.gracePeriod to "Grace Period",
         StringKey.GracePeriod.nextChangeAvailable to "Next change available in %1\$s",
@@ -1258,7 +1108,6 @@ object BaseStrings {
         StringKey.OverlayAppearance.fullScreen to "Full Screen",
         StringKey.OverlayAppearance.preview to "Preview",
         StringKey.OverlayAppearance.sheetCustomization to "Sheet Customization",
-
 
         StringKey.Lockdown.disableLockdown to "Disable Lockdown",
         StringKey.Lockdown.duringLockdownHours to "During lockdown hours, adding, editing, or deleting shields, goals, and schedules is blocked to help you stay focused.",
@@ -1524,8 +1373,6 @@ object BaseStrings {
         StringKey.SettingsScreen.gleamChangelog to "Gleam Changelog",
         StringKey.SettingsScreen.applySettingsFirst to "Apply settings first before leaving",
 
-
-
         StringKey.Home.select to "Select",
 
         StringKey.Home.pauseSelected to "Pause selected",
@@ -1553,8 +1400,6 @@ object BaseStrings {
         StringKey.DataManagement.breakdownOnMetadataLatestusagedate to "Breakdown on %1\$s",
 
         StringKey.DataManagement.topAppsInBackup to "Top apps in this backup",
-
-
 
         StringKey.Profile.useYourProfileBanner to "Use your profile banner in the Daily Screen Time card",
         StringKey.Profile.removeBanner to "Remove banner",
@@ -1793,12 +1638,6 @@ object BaseStrings {
         StringKey.General.diagnosticGroundTruthPulled to "Diagnostic ground truth pulled straight from Android's UsageStatsManager using Digital Wellbeing logic.",
         StringKey.General.m3ExpressiveEditor to "M3 Expressive Editor",
         StringKey.General.variableFontPlaygroundFor to "Variable-font playground for testing type scales, presets, and axis values.",
-        StringKey.General.language to "Language",
-        StringKey.General.chooseTheAppLanguage to "Choose the app language and contribute translations for languages that are not complete yet.",
-        StringKey.General.translations to "Translations",
-        StringKey.General.yourContributedLanguagesTheir to "Your contributed languages, their progress, and the entry point to continue or submit work.",
-        StringKey.General.strings to "Strings",
-        StringKey.General.everyStringOfOne to "Every string of one language, grouped by the screen it appears on.",
         StringKey.General.appCategories to "App Categories",
         StringKey.General.organizeYourInstalledApps to "Organize your installed apps and websites into functional categories for clearer insights and streamlined blocking.",
         StringKey.Focus.next to "Next",
@@ -1843,7 +1682,6 @@ object BaseStrings {
         StringKey.General.reset to "Reset",
         StringKey.General.info to "Info",
         StringKey.General.removeDomain to "Remove %1\$s",
-        StringKey.General.str to " *",
         StringKey.General.addKeyword to "Add keyword",
         StringKey.General.saveSelection to "Save selection",
         StringKey.General.away to "AWAY",
@@ -1894,10 +1732,6 @@ object BaseStrings {
         StringKey.Recap.activeUsed to "%1\$s active · %2\$s used",
         StringKey.Recap.formatShortWithIt to "%1\$s with it this period",
         StringKey.Recap.daysWithScreenOn to "%1\$s with screen on in %2\$s",
-        StringKey.General.catalogDisplayNameLocale to "%1\$s · %2\$s",
-        StringKey.General.fractionPercent to "%1\$d%%",
-        StringKey.General.translatedTotal to "%1\$d/%2\$d",
-        StringKey.General.translatedGroupSize to "%1\$d/%2\$d",
         StringKey.Overlay.minutesMins to "%1\$d mins",
 StringKey.General.versionLabel to "v%1\$s",
 StringKey.General.remaining to "%1\$d",
@@ -1905,7 +1739,6 @@ StringKey.General.selectionCountMax to "%1\$d/%2\$d",
 StringKey.Overlay.emergencyCount to "%1\$d",
 StringKey.Recap.moreThanSecondPlace to "+%1\$d%% more than 2nd place",
 StringKey.Recap.streakNumber to "%1\$d",
-StringKey.General.tagStatus to "%1\$s · %2\$s",
         StringKey.Text.permissionsMissing to "%1\$d required permissions still missing.",
         StringKey.Text.permissionMissing to "%1\$d required permission still missing.",
         StringKey.Text.itsApp to "It's %1\$s.",
@@ -2605,7 +2438,6 @@ StringKey.General.tagStatus to "%1\$s · %2\$s",
         StringKey.Text.pinLength to "4-8 digits",
         StringKey.Text.maxOperandValue to "%1\$s • Max %2\$d",
         StringKey.Text.failedWith to "Failed: %1\$s",
-        StringKey.Text.unreadableFile to "unreadable file",
         StringKey.Text.yearsAgo to "%1\$dy ago",
         StringKey.Text.daysAgo to "%1\$dd ago",
         StringKey.Text.hoursAgo to "%1\$dh ago",
@@ -2645,165 +2477,4 @@ StringKey.General.tagStatus to "%1\$s · %2\$s",
         StringKey.Text.perfCustom to "Custom",
         StringKey.Text.perfCustomDesc to "Your personalized configuration.",
     )
-
-    val keys: List<String> get() = values.keys.toList()
-
-    fun english(key: String): String = values[key] ?: key
-}
-
-data class TranslationModule(val id: String, val labelKey: String)
-
-object TranslationModules {
-
-    val all: List<TranslationModule> = listOf(
-        TranslationModule("hub", StringKey.Language.moduleHub),
-        TranslationModule("general", StringKey.Language.moduleGeneral),
-        TranslationModule("text", StringKey.Language.moduleText),
-        TranslationModule("appearance", StringKey.Language.moduleAppearance),
-        TranslationModule("features", StringKey.Language.moduleFeatures),
-        TranslationModule("privacy", StringKey.Language.modulePrivacy),
-        TranslationModule("home", StringKey.Language.moduleHome),
-        TranslationModule("focus", StringKey.Language.moduleFocus),
-        TranslationModule("overlay", StringKey.Language.moduleOverlay),
-        TranslationModule("notifications", StringKey.Language.moduleNotifications),
-        TranslationModule("widgets", StringKey.Language.moduleWidgets),
-        TranslationModule("recap", StringKey.Language.moduleRecap),
-        TranslationModule("profile", StringKey.Language.moduleProfile),
-        TranslationModule("pomodoro", StringKey.Language.modulePomodoro),
-        TranslationModule("bedtime", StringKey.Language.moduleBedtime),
-        TranslationModule("grace", StringKey.Language.moduleGracePeriod),
-        TranslationModule("developer", StringKey.Language.moduleDeveloper),
-        TranslationModule("performance", StringKey.Language.modulePerformance),
-        TranslationModule("overlayappearance", StringKey.Language.moduleOverlayAppearance),
-        TranslationModule("lockdown", StringKey.Language.moduleLockdown),
-        TranslationModule("tamper", StringKey.Language.moduleTamperProtection),
-        TranslationModule("eyecare", StringKey.Language.moduleEyeCare),
-        TranslationModule("datamanagement", StringKey.Language.moduleDataManagement),
-        TranslationModule("reelsshield", StringKey.Language.moduleReelsShield),
-        TranslationModule("redirectshield", StringKey.Language.moduleRedirectShield),
-        TranslationModule("pausepoint", StringKey.Language.modulePausePoint),
-        TranslationModule("permission", StringKey.Language.modulePermission),
-        TranslationModule("appcategories", StringKey.Language.moduleAppCategories),
-        TranslationModule("appexclusions", StringKey.Language.moduleAppExclusions),
-        TranslationModule("websiteblocker", StringKey.Language.moduleWebsiteBlocker),
-        TranslationModule("whitelist", StringKey.Language.moduleWhitelist),
-        TranslationModule("dblog", StringKey.Language.moduleDbLog),
-        TranslationModule("overlaylog", StringKey.Language.moduleOverlayLog),
-        TranslationModule("diagnosticexport", StringKey.Language.moduleDiagnosticExport),
-        TranslationModule("featuredcarousel", StringKey.Language.moduleFeaturedCarousel),
-        TranslationModule("gsflexcustomizer", StringKey.Language.moduleGSFlexCustomizer),
-        TranslationModule("systemusagedebug", StringKey.Language.moduleSystemUsageDebug),
-        TranslationModule("datarepairment", StringKey.Language.moduleDataRepairment),
-        TranslationModule("settingscomponents", StringKey.Language.moduleSettingsComponents),
-        TranslationModule("settingsscreen", StringKey.Language.moduleSettingsScreen),
-        TranslationModule("about", StringKey.Language.moduleAbout),
-        TranslationModule("language", StringKey.Language.moduleLanguage),
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    )
-
-    fun moduleOf(key: String): String = when (val prefix = key.substringBefore('.')) {
-        "appcategory", "recordedwebsites" -> "appcategories"
-        else -> prefix
-    }
-
-    fun keysOf(moduleId: String): List<String> = BaseStrings.keys.filter { moduleOf(it) == moduleId }
-
-    fun labelOf(moduleId: String, strings: AppStrings): String {
-        val module = all.firstOrNull { it.id == moduleId }
-        return if (module != null) strings.t(module.labelKey) else moduleId.replaceFirstChar { it.uppercase() }
-    }
 }

@@ -39,11 +39,9 @@ fun AppearanceSettings(
     onHeaderInfoButtonEnabledChange: (Boolean) -> Unit,
     onSharedTransitionsEnabledChange: (Boolean) -> Unit,
     onNavigateToGSFlexCustomizer: () -> Unit,
-    onNavigateToOverlayAppearance: () -> Unit,
-    activeLanguageTag: String = "",
-    onNavigateToLanguageSettings: () -> Unit = {}
+    onNavigateToOverlayAppearance: () -> Unit
 ) {
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     Column(modifier = Modifier) {
         PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.theming))
 
@@ -113,21 +111,14 @@ fun AppearanceSettings(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.languageText)
-        )
+        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.layout))
 
-        val activeLanguageSummary = if (activeLanguageTag.isBlank()) {
-            strings.t(com.etrisad.zenith.i18n.StringKey.Language.english)
-        } else {
-            com.etrisad.zenith.i18n.TranslationRepository.displayNameFor(activeLanguageTag) +
-                " (" + activeLanguageTag + ")"
-        }
-        SettingsActionItem(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.languageCard),
-            summary = activeLanguageSummary,
-            onClick = onNavigateToLanguageSettings,
-            icon = Icons.Outlined.Translate,
+        SettingsToggle(
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.floatingTabBar),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.floatingTabBarDesc),
+            checked = preferences.floatingTabBarEnabled,
+            onCheckedChange = onFloatingTabBarEnabledChange,
+            icon = Icons.Outlined.Flaky,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
@@ -138,19 +129,7 @@ fun AppearanceSettings(
             checked = preferences.headerInfoButtonEnabled,
             onCheckedChange = onHeaderInfoButtonEnabledChange,
             icon = Icons.Outlined.Info,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.layout))
-
-        SettingsToggle(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.floatingTabBar),
-            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.floatingTabBarDesc),
-            checked = preferences.floatingTabBarEnabled,
-            onCheckedChange = onFloatingTabBarEnabledChange,
-            icon = Icons.Outlined.Flaky,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(8.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))

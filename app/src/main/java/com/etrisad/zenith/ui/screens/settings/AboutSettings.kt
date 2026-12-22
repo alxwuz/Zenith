@@ -48,12 +48,11 @@ fun AboutSettings(
     onCheckForUpdate: () -> Unit,
     onViewChangelog: () -> Unit,
     onViewMajorChangelog: () -> Unit,
-    onExportDiagnostics: () -> Unit,
-    onHelpTranslate: () -> Unit = {}
+    onExportDiagnostics: () -> Unit
 ) {
     val context = LocalContext.current
     val versionName = BuildConfig.VERSION_NAME
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
 
     Column {
         PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.About.title))
@@ -138,14 +137,6 @@ fun AboutSettings(
             icon = Icons.Outlined.Code,
             shape = RoundedCornerShape(8.dp),
             onClick = { context.openUrl(com.etrisad.zenith.util.ForkLinks.REPO) }
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        AboutActionCard(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.helpTranslate),
-            icon = Icons.Outlined.Translate,
-            shape = RoundedCornerShape(8.dp),
-            onClick = onHelpTranslate
         )
 
         Spacer(modifier = Modifier.height(4.dp))

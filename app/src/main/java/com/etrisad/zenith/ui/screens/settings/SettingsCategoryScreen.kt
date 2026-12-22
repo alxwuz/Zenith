@@ -269,9 +269,7 @@ fun SettingsCategoryScreen(
                         onHeroBallsIdleAnimationChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeroBallsIdleAnimationEnabled(enabled) } },
                         onHeroAmbientGlowScaleChange = { scale -> coroutineScope.launch { preferencesRepository.setHeroAmbientGlowScale(scale) } },
                         onNavigateToGSFlexCustomizer = { navController.navigate(Screen.GSFlexCustomizer.route) },
-                        onNavigateToOverlayAppearance = { navController.navigate(Screen.OverlayAppearance.route) },
-                        activeLanguageTag = preferences.activeLanguageTag,
-                        onNavigateToLanguageSettings = { navController.navigate(Screen.LanguageSettings.route) }
+                        onNavigateToOverlayAppearance = { navController.navigate(Screen.OverlayAppearance.route) }
                     )
                     "data management" -> DataManagementSettings(
                         preferences = preferences,

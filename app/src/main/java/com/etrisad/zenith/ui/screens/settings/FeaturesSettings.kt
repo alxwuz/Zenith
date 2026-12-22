@@ -97,7 +97,7 @@ fun FeaturesSettings(
     goalCount: Int
 ) {
     val context = LocalContext.current
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val F = com.etrisad.zenith.i18n.StringKey.Features
     var calendarPermissionGranted by remember { mutableStateOf(hasCalendarPermission(context)) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {

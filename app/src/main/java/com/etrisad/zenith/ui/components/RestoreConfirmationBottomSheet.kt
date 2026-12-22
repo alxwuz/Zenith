@@ -92,8 +92,7 @@ fun RestoreConfirmationBottomSheet(
 
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.restoreData),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.headlineSmall
                 )
                 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -119,7 +118,7 @@ fun RestoreConfirmationBottomSheet(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.backupContents),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         
@@ -212,7 +211,7 @@ fun RestoreConfirmationBottomSheet(
                             Text(
                                 text = formatFileSize(metadata.fileSize),
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -287,7 +286,7 @@ private fun BackupBadge(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (isAvailable) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
         }
     }
@@ -328,7 +327,6 @@ private fun HistoryDetail(
         history = history,
         targetMillis = preferences.screenTimeTargetMinutes * 60 * 1000L,
         formatDuration = { formatDuration(it) },
-        showDatabaseIndicator = preferences.showDatabaseIndicator,
         selectedDateMillis = history.lastOrNull()?.date,
         containerColor = Color.Transparent,
         shape = RoundedCornerShape(0.dp),
@@ -391,7 +389,6 @@ private fun SnapshotDetail(
         getAppType = { _ -> null },
         onDaySelected = { _ -> },
         formatDuration = { formatDuration(it) },
-        showDatabaseIndicator = preferences.showDatabaseIndicator,
         pagerState = pagerState,
         isBackupPreview = true,
         referenceDateMillis = latestDateMillis,
@@ -424,7 +421,7 @@ private fun HourlyDetail(preferences: UserPreferences, metadata: BackupUtils.Bac
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.usageOnMetadataLatestusagedate, metadata.latestUsageDate ?: AppStringsHolder.current.t(StringKey.Text.latestDay)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
             val hourlyUsage = (0..23).map { hour ->
@@ -445,7 +442,6 @@ private fun HourlyDetail(preferences: UserPreferences, metadata: BackupUtils.Bac
                 bedtimeEndTime = "07:00",
                 bedtimeDays = emptySet(),
                 dateMillis = latestDateMillis,
-                showDatabaseIndicator = preferences.showDatabaseIndicator
             )
         }
     }
@@ -472,7 +468,7 @@ private fun PiechartDetail(metadata: BackupUtils.BackupMetadata) {
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.breakdownOnMetadataLatestusagedate, metadata.latestUsageDate ?: AppStringsHolder.current.t(StringKey.Text.latestDay)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
             ZenithDashboard(
@@ -491,7 +487,7 @@ private fun PiechartDetail(metadata: BackupUtils.BackupMetadata) {
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.topAppsInBackup),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
                 
@@ -527,23 +523,11 @@ private fun PiechartDetail(metadata: BackupUtils.BackupMetadata) {
                         Text(
                             text = formatDuration(duration),
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun CategorySmallPreview(label: String, value: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
-        Spacer(modifier = Modifier.width(8.dp))
-        Column {
-            Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(text = value, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -1,27 +1,20 @@
 package com.etrisad.zenith.ui.components
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SortByAlpha
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.outlined.SortByAlpha
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
 
@@ -35,31 +28,26 @@ fun ShieldSortHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(bottom = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
+        com.etrisad.zenith.ui.theme.SectionTitle(title, Modifier.padding(top = 8.dp))
 
-        ZenithToggleButtonGroup(
-            modifier = Modifier.width(140.dp),
-            size = ZenithButtonSize.Medium,
-            options = listOf(
-                ZenithToggleOption(
-                    icon = if (currentSortType == ShieldSortType.ALPHABETICAL) Icons.Filled.SortByAlpha else Icons.Outlined.SortByAlpha,
-                ),
-                ZenithToggleOption(
-                    icon = if (currentSortType == ShieldSortType.REMAINING_TIME) Icons.Filled.Timer else Icons.Outlined.Timer,
-                )
-            ),
-            selectedIndices = setOf(if (currentSortType == ShieldSortType.ALPHABETICAL) 0 else 1),
-            onToggle = { index ->
-                onSortTypeChange(if (index == 0) ShieldSortType.ALPHABETICAL else ShieldSortType.REMAINING_TIME)
-            }
-        )
+        val byName = currentSortType == ShieldSortType.ALPHABETICAL
+        val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
+        val label = strings.t(if (byName) com.etrisad.zenith.i18n.StringKey.Home.sortName else com.etrisad.zenith.i18n.StringKey.Home.sortTimeLeft)
+        SortButton(label) { onSortTypeChange(if (byName) ShieldSortType.REMAINING_TIME else ShieldSortType.ALPHABETICAL) }
+    }
+}
+
+/** Shows how a list is sorted; tapping it switches to the other way. */
+@Composable
+fun SortButton(label: String, onClick: () -> Unit) {
+    val description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.sortBy, label)
+    androidx.compose.material3.TextButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = description }) {
+        Icon(Icons.Outlined.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label)
     }
 }

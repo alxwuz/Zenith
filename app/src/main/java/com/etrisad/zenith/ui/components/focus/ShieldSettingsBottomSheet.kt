@@ -11,7 +11,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ExitToApp
@@ -25,7 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
@@ -34,10 +32,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.ZenithButton
-import com.etrisad.zenith.ui.components.ZenithButtonSize
-import com.etrisad.zenith.ui.components.ZenithButtonType
-import com.etrisad.zenith.ui.components.ZenithButtonWeighted
-import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -51,7 +45,7 @@ fun ShieldSettingsBottomSheet(
     usageToday: Long,
     existingShield: ShieldEntity?,
     onDismiss: () -> Unit,
-    onSave: (Int, Int, Boolean, Boolean, Boolean, Boolean, Boolean, Int, Int, Boolean, LimitPeriod, Set<Int>) -> Unit
+    onSave: (Int, Int, Boolean, Boolean, Boolean, Boolean, Int, Int, Boolean, LimitPeriod, Set<Int>) -> Unit
 ) {
     val context = LocalContext.current
 
@@ -73,7 +67,6 @@ fun ShieldSettingsBottomSheet(
     var strictModeEnabled by remember { mutableStateOf(existingShield?.isStrictModeEnabled ?: false) }
     var autoQuitEnabled by remember { mutableStateOf(existingShield?.isAutoQuitEnabled ?: false) }
     var endOverlayEnabled by remember { mutableStateOf(existingShield?.isEndOverlayEnabled ?: true) }
-    var pausePointEnabled by remember { mutableStateOf(existingShield?.isPausePointEnabled ?: true) }
     var isDelayAppEnabled by remember { mutableStateOf(existingShield?.isDelayAppEnabled ?: false) }
     var maxUses by remember { mutableStateOf(existingShield?.maxUsesPerPeriod?.toString() ?: "5") }
     var refreshPeriodMinutes by remember { mutableIntStateOf(existingShield?.refreshPeriodMinutes ?: 60) }
@@ -155,8 +148,7 @@ fun ShieldSettingsBottomSheet(
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = appInfo.appName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -180,175 +172,25 @@ fun ShieldSettingsBottomSheet(
                             .verticalScrollWithIndicator(rememberScrollState())
                             .padding(horizontal = 16.dp)
                     ) {
-                        val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                        val middleShape = RoundedCornerShape(8.dp)
-                        val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                        val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                        val middleShape = RoundedCornerShape(0.dp)
+                        val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        ZenithGroupedButton(size = ZenithButtonSize.Medium) {
-                            val isDaily = selectedPeriod == LimitPeriod.DAILY
-                            ZenithButtonWeighted(
-                                onClick = { selectedPeriod = LimitPeriod.DAILY },
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.daily),
-                                type = if (isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                                selected = isDaily,
-                                size = ZenithButtonSize.Medium,
-                                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
-                                isLast = false,
-                                isDisableWeight = true,
-                                containerColor = if (isDaily) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                                contentColor = if (isDaily) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                            ZenithButtonWeighted(
-                                onClick = { selectedPeriod = LimitPeriod.WEEKLY },
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.weekly),
-                                type = if (!isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                                selected = !isDaily,
-                                size = ZenithButtonSize.Medium,
-                                shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp),
-                                isFirst = false,
-                                isDisableWeight = true,
-                                containerColor = if (!isDaily) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                                contentColor = if (!isDaily) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = middleShape,
-                                color = containerColor
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.hours),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    BasicTextField(
-                                        value = hourText,
-                                        onValueChange = { newValue ->
-                                            if (newValue.all { it.isDigit() } && newValue.length <= 2) {
-                                                hourText = newValue
-                                            }
-                                        },
-                                        textStyle = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        ),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = middleShape,
-                                color = containerColor
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.minutes),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    BasicTextField(
-                                        value = minuteText,
-                                        onValueChange = { newValue ->
-                                            if (newValue.all { it.isDigit() } && newValue.length <= 2) {
-                                                if (newValue.isEmpty() || (newValue.toIntOrNull() ?: 0) < 60) {
-                                                    minuteText = newValue
-                                                }
-                                            }
-                                        },
-                                        textStyle = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        ),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        ZenithGroupedButton(size = ZenithButtonSize.Small) {
-                            val presets = when (selectedPeriod) {
-                                LimitPeriod.DAILY -> listOf(15, 30, 60, 120)
-                                LimitPeriod.WEEKLY -> listOf(60, 120, 300, 600)
-                            }
-                            presets.forEachIndexed { index, preset ->
-                                val isPresetSelected = ((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0)) == preset
-                                val pShape = RoundedCornerShape(8.dp)
-                                ZenithButtonWeighted(
-                                    onClick = {
-                                        hourText = (preset / 60).toString()
-                                        minuteText = (preset % 60).toString()
-                                    },
-                                    text = if (preset >= 60) "${preset / 60}h" else "${preset}m",
-                                    type = if (isPresetSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                                    size = ZenithButtonSize.Small,
-                                    selected = isPresetSelected,
-                                    shape = pShape,
-                                    isFirst = index == 0,
-                                    isLast = index == presets.lastIndex,
-                                    contentScaleEnabled = false
-                                )
-                            }
-                        }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                val dayNames = com.etrisad.zenith.util.DateTimeUtils.weekdayLetters()
-                ZenithGroupedButton(size = ZenithButtonSize.Small) {
-                    dayNames.forEachIndexed { index, dayLabel ->
-                        val dayNum = index + 1
-                        val isSelected = dayNum in activeDays
-                        val pShape = when (index) {
-                            0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
-                            dayNames.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)
-                            else -> RoundedCornerShape(8.dp)
-                        }
-                        ZenithButtonWeighted(
-                            onClick = {
-                                activeDays = if (isSelected) {
-                                    if (activeDays.size > 1) activeDays - dayNum else activeDays
-                                } else {
-                                    activeDays + dayNum
-                                }
-                            },
-                            text = dayLabel,
-                            type = if (isSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                            size = ZenithButtonSize.Small,
-                            selected = isSelected,
-                            shape = pShape,
-                            isFirst = index == 0,
-                            isLast = index == dayNames.lastIndex,
-                            contentScaleEnabled = false
+                        TimeLimitEditor(
+                            period = selectedPeriod,
+                            onPeriodChange = { selectedPeriod = it },
+                            hourText = hourText,
+                            minuteText = minuteText,
+                            onTimeChange = { hours, minutes -> hourText = hours; minuteText = minutes },
+                            presets = if (selectedPeriod == LimitPeriod.DAILY) listOf(15, 30, 60, 120) else listOf(60, 120, 300, 600),
                         )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(shape = RoundedCornerShape(28.dp), color = com.etrisad.zenith.ui.theme.flatTileColor, modifier = Modifier.fillMaxWidth()) {
+                    Box(Modifier.padding(16.dp)) {
+                        com.etrisad.zenith.ui.screens.bedtime.DaysSelector(selectedDays = activeDays, onDaysChange = { if (it.isNotEmpty()) activeDays = it })
                     }
                 }
 
@@ -363,25 +205,12 @@ fun ShieldSettingsBottomSheet(
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Timer,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Timer)
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.timesOfUses),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.dailyOpeningLimit),
@@ -411,7 +240,7 @@ fun ShieldSettingsBottomSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     Row(
@@ -420,25 +249,12 @@ fun ShieldSettingsBottomSheet(
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Refresh,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Refresh)
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.refreshPeriod),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.usageResetInterval),
@@ -455,7 +271,7 @@ fun ShieldSettingsBottomSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 CardGroup(shape = bottomShape, containerColor = containerColor) {
                     Row(
@@ -464,25 +280,12 @@ fun ShieldSettingsBottomSheet(
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Bolt,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Bolt)
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.emergencyUses),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.emergencyAccessUses),
@@ -527,7 +330,7 @@ fun ShieldSettingsBottomSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     SettingsToggle(
@@ -540,20 +343,7 @@ fun ShieldSettingsBottomSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
-
-                CardGroup(shape = middleShape, containerColor = containerColor) {
-                    SettingsToggle(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pausePoint),
-                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.guardThisAppWith),
-                        checked = pausePointEnabled,
-                        onCheckedChange = { pausePointEnabled = it },
-                        icon = Icons.Outlined.PauseCircle,
-                        shape = middleShape
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     SettingsToggle(
@@ -569,7 +359,7 @@ fun ShieldSettingsBottomSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     SettingsToggle(
@@ -585,7 +375,7 @@ fun ShieldSettingsBottomSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 CardGroup(shape = bottomShape, containerColor = containerColor) {
                     SettingsToggle(
@@ -621,7 +411,7 @@ fun ShieldSettingsBottomSheet(
             val canSave = if (existingShield == null) currentLimit > 0 else {
                 val edited = existingShield.copy(
                     timeLimitMinutes = currentLimit, maxUsesPerPeriod = currentMaxUses, maxEmergencyUses = currentMaxEmergency,
-                    isRemindersEnabled = remindersEnabled, isStrictModeEnabled = strictModeEnabled, isPausePointEnabled = pausePointEnabled,
+                    isRemindersEnabled = remindersEnabled, isStrictModeEnabled = strictModeEnabled, 
                     isAutoQuitEnabled = autoQuitEnabled, isEndOverlayEnabled = endOverlayEnabled, isDelayAppEnabled = isDelayAppEnabled,
                     refreshPeriodMinutes = refreshPeriodMinutes, limitPeriod = selectedPeriod, activeDays = activeDays
                 )
@@ -664,7 +454,7 @@ fun ShieldSettingsBottomSheet(
                                 Text(
                                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.settingsAreCurrentlyRestricted),
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Icon(
@@ -696,7 +486,6 @@ fun ShieldSettingsBottomSheet(
                                 currentMaxEmergency,
                                 remindersEnabled,
                                 strictModeEnabled,
-                                pausePointEnabled,
                                 endOverlayEnabled,
                                 autoQuitEnabled,
                                 currentMaxUses,
@@ -728,6 +517,5 @@ internal fun loosensShield(old: ShieldEntity, new: ShieldEntity): Boolean =
         (old.isStrictModeEnabled && !new.isStrictModeEnabled) ||
         (old.isAutoQuitEnabled && !new.isAutoQuitEnabled) ||
         (!old.isEndOverlayEnabled && new.isEndOverlayEnabled) ||
-        (old.isPausePointEnabled && !new.isPausePointEnabled) ||
         (old.isDelayAppEnabled && !new.isDelayAppEnabled) ||
         (old.isRemindersEnabled && !new.isRemindersEnabled)

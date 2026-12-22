@@ -6,14 +6,12 @@ import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.app.Activity
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -46,12 +44,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.ui.components.nfc.isNfcEnabled
-import com.etrisad.zenith.ui.components.nfc.isNfcSupported
-import com.etrisad.zenith.ui.components.nfc.openNfcSettings
 import com.etrisad.zenith.service.AppUsageMonitorService
 import com.etrisad.zenith.util.canScheduleExactAlarms
-import com.etrisad.zenith.util.hasCalendarPermission
 import com.etrisad.zenith.util.hasNotificationPermission
 import com.etrisad.zenith.util.hasUsageStatsPermission
 import com.etrisad.zenith.util.isAccessibilityServiceEnabled
@@ -87,17 +81,7 @@ fun PermissionBottomSheet(
     var hasNotifications by remember { mutableStateOf(hasNotificationPermission(context)) }
     var hasNotificationPolicy by remember { mutableStateOf((context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted) }
     var hasNotificationListener by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
-    var hasCalendar by remember { mutableStateOf(hasCalendarPermission(context)) }
-    var hasNfcSupport by remember { mutableStateOf(isNfcSupported(context)) }
-    var hasNfcEnabled by remember { mutableStateOf(isNfcEnabled(context)) }
-    var hasCamera by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
     var notificationsAsked by remember { mutableStateOf(false) }
-    var cameraAsked by remember { mutableStateOf(false) }
     var isBatteryOptimized by remember { mutableStateOf(!isIgnoringBatteryOptimizations(context)) }
     var canExactAlarm by remember { mutableStateOf(canScheduleExactAlarms(context)) }
     // Android 14+ can deny it; the always-on Pomodoro timer opens over the lock screen through it.
@@ -125,24 +109,6 @@ fun PermissionBottomSheet(
         }
     )
 
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { isGranted ->
-            hasCamera = isGranted
-            if (!isGranted) cameraAsked = true
-            if (isGranted) {
-                AppUsageMonitorService.requestCameraTypeUpgrade(context)
-            }
-        }
-    )
-    var calendarAsked by remember { mutableStateOf(false) }
-    val calendarPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { isGranted ->
-            hasCalendar = isGranted
-            if (!isGranted) calendarAsked = true
-        }
-    )
     /** Asks for [permission], or opens the app's settings page once Android no longer shows the question. */
     fun ask(permission: String, askedBefore: Boolean, launcher: androidx.activity.result.ActivityResultLauncher<String>) {
         val activity = context as? Activity
@@ -155,20 +121,6 @@ fun PermissionBottomSheet(
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     }
-    fun openCalendarPermission() {
-        ask(android.Manifest.permission.READ_CALENDAR, calendarAsked, calendarPermissionLauncher)
-        calendarAsked = true
-    }
-    val cameraPermanentlyDenied = !hasCamera && cameraAsked &&
-        (context as? Activity)?.let {
-            !ActivityCompat.shouldShowRequestPermissionRationale(it, android.Manifest.permission.CAMERA)
-        } == true
-
-    fun openCameraPermission() {
-        ask(android.Manifest.permission.CAMERA, cameraAsked, cameraPermissionLauncher)
-        cameraAsked = true
-    }
-
     fun openAccessibilitySettings(ctx: android.content.Context) {
         val wasAlreadyEnabled = isAccessibilityServiceEnabled(ctx)
         ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
@@ -211,13 +163,6 @@ fun PermissionBottomSheet(
                 hasNotifications = hasNotificationPermission(context)
                 hasNotificationPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
                 hasNotificationListener = isNotificationListenerEnabled(context)
-                hasCalendar = hasCalendarPermission(context)
-                hasNfcSupport = isNfcSupported(context)
-                hasNfcEnabled = isNfcEnabled(context)
-                hasCamera = ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.CAMERA
-                ) == PackageManager.PERMISSION_GRANTED
                 isBatteryOptimized = !isIgnoringBatteryOptimizations(context)
                 canExactAlarm = canScheduleExactAlarms(context)
                 canFullScreenIntent = canFullScreen()
@@ -254,8 +199,7 @@ fun PermissionBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.permissionsRequired),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.zenithNeedsThesePermissions),
@@ -305,7 +249,7 @@ fun PermissionBottomSheet(
                 position = GroupPosition.Top
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
 
             PermissionItemRow(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.usageStats),
@@ -321,7 +265,7 @@ fun PermissionBottomSheet(
                 position = GroupPosition.Middle
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
 
             PermissionItemRow(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.notificationPolicy),
@@ -337,7 +281,7 @@ fun PermissionBottomSheet(
                 position = GroupPosition.Middle
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
 
             PermissionItemRow(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.systemOverlay),
@@ -355,7 +299,7 @@ fun PermissionBottomSheet(
             )
 
             if (preferences.accessibilityRequired) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 PermissionItemRow(
                     title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityService),
                     description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.toDetectAppLaunches),
@@ -400,7 +344,7 @@ fun PermissionBottomSheet(
                             position = GroupPosition.Top,
                             isInsideCollapse = true
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
                     }
                     PermissionItemRow(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.interceptService),
@@ -418,44 +362,7 @@ fun PermissionBottomSheet(
                         },
                         info = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.notificationInterceptionOptional),
                         icon = Icons.Outlined.PhonelinkErase,
-                        position = if (preferences.accessibilityRequired) GroupPosition.Top else GroupPosition.Middle,
-                        isInsideCollapse = true
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    PermissionItemRow(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.calendarAccess),
-                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.showCurrentCalendarEvent),
-                        isGranted = hasCalendar,
-                        onClick = { openCalendarPermission() },
-                        icon = Icons.Outlined.CalendarMonth,
-                        position = GroupPosition.Middle,
-                        isInsideCollapse = true
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    PermissionItemRow(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.camera),
-                        description = if (cameraPermanentlyDenied)
-                            AppStringsHolder.current.t(StringKey.Text.deniedOpenSettingsToEnableFor)
-                        else
-                            AppStringsHolder.current.t(StringKey.Text.onlyNeededForQrScanTasks),
-                        isGranted = hasCamera,
-                        onClick = { openCameraPermission() },
-                        icon = Icons.Outlined.QrCodeScanner,
-                        position = GroupPosition.Middle,
-                        isInsideCollapse = true
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    PermissionItemRow(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.nfc),
-                        description = when {
-                            !hasNfcSupport -> AppStringsHolder.current.t(StringKey.Text.notSupportedOnThisDevice)
-                            hasNfcEnabled -> AppStringsHolder.current.t(StringKey.Text.readyForNfcTagScanTasks)
-                            else -> AppStringsHolder.current.t(StringKey.Text.turnOnNfcForTagScan)
-                        },
-                        isGranted = !hasNfcSupport || hasNfcEnabled,
-                        onClick = { if (hasNfcSupport) openNfcSettings(context) },
-                        icon = Icons.Outlined.Nfc,
-                        position = GroupPosition.Bottom,
+                        position = if (preferences.accessibilityRequired) GroupPosition.Single else GroupPosition.Bottom,
                         isInsideCollapse = true
                     )
                 }
@@ -493,7 +400,7 @@ fun PermissionBottomSheet(
                         position = GroupPosition.Top,
                         isInsideCollapse = true
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     PermissionItemRow(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.exactAlarms),
                         description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.requiredForPreciseReset),
@@ -512,7 +419,7 @@ fun PermissionBottomSheet(
                         isInsideCollapse = true
                     )
                     if (Build.VERSION.SDK_INT >= 34) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
                         PermissionItemRow(
                             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.fullScreenNotifications),
                             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.fullScreenNotificationsDesc),
@@ -557,10 +464,10 @@ fun PermissionBottomSheet(
                         Brush.verticalGradient(
                             listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
                             startY = 0f,
-                            endY = 40f
+                            endY = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
                         )
                     )
-                    .padding(16.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 16.dp) // text starts where the fade is solid
                     .navigationBarsPadding()
             ) {
                 if (!allGranted) {
@@ -654,7 +561,7 @@ private fun CollapsibleSection(
     Surface(
         onClick = onToggle,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         color = backgroundColor
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -684,7 +591,7 @@ private fun CollapsibleSection(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = contentColor
                     )
                 }
@@ -740,10 +647,10 @@ internal fun PermissionItemRow(
     )
 
     val shape = when (position) {
-        GroupPosition.Top -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+        GroupPosition.Top -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         GroupPosition.Middle -> RoundedCornerShape(8.dp)
-        GroupPosition.Bottom -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        GroupPosition.Single -> RoundedCornerShape(24.dp)
+        GroupPosition.Bottom -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+        GroupPosition.Single -> RoundedCornerShape(28.dp)
     }
 
     Surface(
@@ -828,7 +735,7 @@ internal fun PermissionItemRow(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.grant),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.labelMedium
                         )
                     }

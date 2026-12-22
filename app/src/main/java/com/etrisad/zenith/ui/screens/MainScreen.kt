@@ -1,23 +1,20 @@
 package com.etrisad.zenith.ui.screens
 
-import com.etrisad.zenith.ui.components.rememberFullSheetState
+import androidx.compose.foundation.background
 import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.*
@@ -26,11 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
@@ -40,13 +33,8 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -55,11 +43,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -74,6 +58,7 @@ import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
 import com.etrisad.zenith.ui.components.LocalSharedTransitionScope
 import com.etrisad.zenith.ui.navigation.Screen
+import com.etrisad.zenith.ui.components.LocalHeaderInk
 import com.etrisad.zenith.ui.navigation.isDeepRoute
 import com.etrisad.zenith.ui.navigation.tabLabel
 import com.etrisad.zenith.ui.navigation.navItems
@@ -84,21 +69,8 @@ import com.etrisad.zenith.ui.screens.home.UsageStatsScreen
 import com.etrisad.zenith.ui.screens.bedtime.BedtimeScreen
 import com.etrisad.zenith.ui.screens.graceperiod.GracePeriodScreen
 import com.etrisad.zenith.ui.screens.pomodoro.PomodoroScreen
-import com.etrisad.zenith.ui.screens.profile.AVATAR_BORDERS
-import com.etrisad.zenith.ui.screens.profile.PROFILE_SHAPES
-import com.etrisad.zenith.ui.screens.profile.avatarRing
-import com.etrisad.zenith.ui.screens.profile.ProfileScreen
-import com.etrisad.zenith.ui.screens.profile.ProfileViewModel
-import com.etrisad.zenith.ui.screens.profile.ProfileViewModelFactory
-import com.etrisad.zenith.ui.screens.recap.RecapScreen
-import com.etrisad.zenith.ui.viewmodel.RecapViewModel
-import com.etrisad.zenith.ui.viewmodel.RecapViewModelFactory
-import com.etrisad.zenith.ui.screens.settings.EyeCareScreen
 import com.etrisad.zenith.ui.screens.settings.LockdownSettings
 import com.etrisad.zenith.ui.screens.settings.TamperProtectionSettings
-import com.etrisad.zenith.ui.screens.settings.pausepoint.PausePointScreen
-import com.etrisad.zenith.ui.screens.settings.pausepoint.PausePointTypeSettingsScreen
-import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.ui.screens.settings.SettingsScreen
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
@@ -138,8 +110,7 @@ fun MainScreen(
     windowSizeClass: WindowSizeClass,
     initialPackageName: String? = null,
     onInitialPackageHandled: () -> Unit = {},
-    initialRecap: Boolean = false,
-    onInitialRecapHandled: () -> Unit = {}
+    navController: androidx.navigation.NavHostController = rememberNavController(),
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val bedtimeViewModel: BedtimeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
@@ -151,19 +122,6 @@ fun MainScreen(
     val PomodoroViewModel: PomodoroViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         factory = PomodoroViewModelFactory(context, userPreferencesRepository, shieldRepository)
     )
-    val profileViewModel: ProfileViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-        factory = ProfileViewModelFactory(context, shieldRepository, userPreferencesRepository)
-    )
-    val navController = rememberNavController()
-    LaunchedEffect(Unit) {
-        userPreferencesRepository.userPreferencesFlow
-            .map { it.globalCurrentStreak to it.globalBestStreak }
-            .distinctUntilChanged()
-            .debounce(800)
-            .catch { }
-            .collect { profileViewModel.refresh(silent = true) }
-    }
-
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val currentDestination = navBackStackEntry?.destination
@@ -198,138 +156,14 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(initialRecap) {
-        if (initialRecap) {
-            navController.navigate(Screen.Recap.route) { launchSingleTop = true }
-            onInitialRecapHandled()
-        }
-    }
-
     val isDeepScreen = isDeepRoute(currentRoute)
 
-    val enterAlwaysScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val pinnedScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    val zenithApp = context.applicationContext as com.etrisad.zenith.ZenithApplication
-    val translationRepository = zenithApp.translationRepository
-    val translationCatalogs by translationRepository.catalogs.collectAsState()
-    val appStrings = com.etrisad.zenith.i18n.LocalAppStrings.current
-    var showExitSheet by remember { mutableStateOf(false) }
     val isMainTab = currentRoute == Screen.Home.route ||
         currentRoute == Screen.Focus.route ||
         currentRoute == Screen.Settings.route
 
-    val backupLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
-    ) { uri ->
-        if (uri != null) {
-            val text = translationRepository.exportBundle().getOrNull()
-            if (text != null) {
-                runCatching {
-                    context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
-                }.onSuccess {
-                    android.widget.Toast.makeText(
-                        context,
-                        appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.backupDone),
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
-                }.onFailure { error ->
-                    android.widget.Toast.makeText(
-                        context,
-                        appStrings.t(
-                            com.etrisad.zenith.i18n.StringKey.Language.backupFailed,
-                            error.message ?: ""
-                        ),
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
-        }
-    }
-
-    androidx.activity.compose.BackHandler(
-        enabled = currentRoute == Screen.Home.route && translationCatalogs.isNotEmpty() && !showExitSheet
-    ) { showExitSheet = true }
-
-    if (showExitSheet) {
-        val exitSheetState = rememberFullSheetState()
-        androidx.compose.material3.ModalBottomSheet(
-            onDismissRequest = { showExitSheet = false },
-            sheetState = exitSheetState,
-            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface
-        ) {
-            androidx.compose.foundation.layout.Column(
-                modifier = androidx.compose.ui.Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .navigationBarsPadding()
-            ) {
-                androidx.compose.material3.Text(
-                    text = appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.backupTitle),
-                    style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                )
-                androidx.compose.foundation.layout.Spacer(
-                    modifier = androidx.compose.ui.Modifier.height(8.dp)
-                )
-                androidx.compose.material3.Text(
-                    text = appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.backupBody),
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                androidx.compose.foundation.layout.Spacer(
-                    modifier = androidx.compose.ui.Modifier.height(16.dp)
-                )
-                com.etrisad.zenith.ui.components.ZenithButton(
-                    onClick = {
-                        showExitSheet = false
-                        backupLauncher.launch("zenith-translations-backup.json")
-                    },
-                    modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
-                    text = appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.backupAll)
-                )
-                androidx.compose.foundation.layout.Spacer(
-                    modifier = androidx.compose.ui.Modifier.height(8.dp)
-                )
-                androidx.compose.foundation.layout.Row(
-                    modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-                ) {
-                    com.etrisad.zenith.ui.components.ZenithButton(
-                        onClick = {
-                            android.widget.Toast.makeText(
-                                context,
-                                appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.draftsSaved),
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
-                            showExitSheet = false
-                            (context as? android.app.Activity)?.finish()
-                        },
-                        modifier = androidx.compose.ui.Modifier.weight(1f),
-                        text = appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.exit),
-                        type = com.etrisad.zenith.ui.components.ZenithButtonType.Tonal
-                    )
-                    com.etrisad.zenith.ui.components.ZenithButton(
-                        onClick = { showExitSheet = false },
-                        modifier = androidx.compose.ui.Modifier.weight(1f),
-                        text = appStrings.t(com.etrisad.zenith.i18n.StringKey.Language.stay)
-                    )
-                }
-                androidx.compose.foundation.layout.Spacer(
-                    modifier = androidx.compose.ui.Modifier.height(16.dp)
-                )
-            }
-        }
-    }
-
-    val scrollBehavior = if (isDeepScreen || currentRoute == Screen.Focus.route) pinnedScrollBehavior else enterAlwaysScrollBehavior
-
-    LaunchedEffect(currentRoute) {
-        if (!isDeepScreen) {
-            enterAlwaysScrollBehavior.state.heightOffset = 0f
-            enterAlwaysScrollBehavior.state.contentOffset = 0f
-        }
-    }
 
     val preferencesResult by userPreferencesRepository.userPreferencesFlow.collectAsState(
         initial = null
@@ -349,32 +183,19 @@ fun MainScreen(
     )
 
     val focusUiState by focusViewModel.uiState.collectAsState()
-    val headerProfile by profileViewModel.uiState.collectAsState()
-    val headerBorder = remember(preferences.userAvatarBorder) {
-        AVATAR_BORDERS.find { it.id == preferences.userAvatarBorder }
-    }
-    val headerShapeDef = remember(preferences.userProfileShape) {
-        PROFILE_SHAPES.find { it.id == preferences.userProfileShape } ?: PROFILE_SHAPES.first()
-    }
-    val headerShape = headerShapeDef.shapeResolver()
 
     val useNavigationRail = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
 
     val scope = rememberCoroutineScope()
     var showPauseSheet by remember { mutableStateOf(false) }
-    val performanceBackInterceptor = remember { mutableStateOf<() -> Boolean>({ false }) }
-    val pausePointBackInterceptor = remember { mutableStateOf<() -> Boolean>({ false }) }
 
     var showBatchDeleteSheet by remember { mutableStateOf(false) }
     var showBatchPauseSheet by remember { mutableStateOf(false) }
     val headerSwitchKey: String? = when {
         currentRoute == Screen.Bedtime.route && preferences.bedtimeEnabled -> "bedtime"
         currentRoute == Screen.GracePeriod.route && preferences.gracePeriodEnabled -> "grace"
-        currentRoute == Screen.EyeCare.route && preferences.eyeCareEnabled -> "eye"
         currentRoute == Screen.Lockdown.route && preferences.lockdownEnabled -> "lockdown"
         currentRoute == Screen.ReelsShield.route && preferences.reelsShieldEnabled -> "reels"
-        currentRoute == Screen.RedirectShield.route && preferences.redirectShieldEnabled -> "redirect"
-        currentRoute == Screen.PausePoint.route && preferences.pausePointEnabled -> "pause"
         else -> null
     }
 
@@ -485,7 +306,6 @@ fun MainScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 updatePermissionsBadge()
-                profileViewModel.refresh(silent = true)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -594,21 +414,8 @@ fun MainScreen(
                 ZenithHeader(
                     currentRoute = currentRoute,
                     scrollBehavior = scrollBehavior,
-                    overMedia = currentRoute == Screen.Profile.route,
-                    userName = preferences.userName,
                     categoryName = navBackStackEntry?.arguments?.getString("category"),
-                    pausePointTypeName = navBackStackEntry?.arguments?.getString("type")
-                        ?.let { runCatching { PausePointTaskType.valueOf(it).displayName }.getOrNull() },
-                    onBack = {
-                        val intercepted = when {
-                            currentRoute?.startsWith("settings_category") == true ->
-                                performanceBackInterceptor.value()
-                            currentRoute == Screen.PausePoint.route ->
-                                pausePointBackInterceptor.value()
-                            else -> false
-                        }
-                        if (!intercepted) navController.popBackStack()
-                    },
+                    onBack = { navController.popBackStack() },
                     info = when {
                         !preferences.headerInfoButtonEnabled -> null
                         currentRoute?.startsWith("category_detail") == true ->
@@ -633,7 +440,7 @@ fun MainScreen(
                                         scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) +
                                         slideInHorizontally(initialOffsetX = { -it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
                                     .togetherWith(
-                                        fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                        fadeOut(animationSpec = tween(90)) +
                                         scaleOut(targetScale = 0.92f) +
                                         slideOutHorizontally(targetOffsetX = { -it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                     )
@@ -655,7 +462,7 @@ fun MainScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.Tune,
                                         contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.customizeHome),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = LocalHeaderInk.current,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
@@ -684,7 +491,7 @@ fun MainScreen(
                                     Icon(
                                         imageVector = if (isSelected) Icons.Outlined.Close else Icons.Outlined.Checklist,
                                         contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.select),
-                                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = LocalHeaderInk.current,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
@@ -703,7 +510,6 @@ fun MainScreen(
                                     // "Uncategorized" is not a real category, so there is nothing to edit.
                                     currentRoute?.startsWith("category_detail") == true ->
                                         if (navBackStackEntry?.arguments?.getString("category") == com.etrisad.zenith.data.model.AppCategory.UNCATEGORIZED.id) "none" else "edit"
-                                    !isDeepScreen -> "user"
                                     else -> "none"
                                 },
                                 transitionSpec = {
@@ -711,7 +517,7 @@ fun MainScreen(
                                             scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) +
                                             slideInHorizontally(initialOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
                                         .togetherWith(
-                                            fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                            fadeOut(animationSpec = tween(90)) +
                                             scaleOut(targetScale = 0.92f) +
                                             slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                         )
@@ -732,7 +538,7 @@ fun MainScreen(
                                                 Icon(
                                                     imageVector = Icons.Outlined.PauseCircle,
                                                     contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.pauseSelected),
-                                                    tint = if (focusUiState.selectedShields.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                                                    tint = LocalHeaderInk.current.copy(alpha = if (focusUiState.selectedShields.isNotEmpty()) 1f else 0.4f)
                                                 )
                                             }
                                             IconButton(
@@ -743,7 +549,7 @@ fun MainScreen(
                                                 Icon(
                                                     imageVector = Icons.Outlined.Delete,
                                                     contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.deleteSelected),
-                                                    tint = if (hasSelection) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+                                                    tint = LocalHeaderInk.current.copy(alpha = if (hasSelection) 1f else 0.4f)
                                                 )
                                             }
                                         }
@@ -765,68 +571,9 @@ fun MainScreen(
                                             Icon(
                                                 imageVector = Icons.Outlined.Edit,
                                                 contentDescription = if (isCategory) AppStringsHolder.current.t(StringKey.Text.editCategory) else AppStringsHolder.current.t(StringKey.Text.editAppSettings),
-                                                tint = if (detailLocked) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
+                                                tint = LocalHeaderInk.current.copy(alpha = if (detailLocked) 0.4f else 1f),
                                                 modifier = Modifier.size(24.dp)
                                             )
-                                        }
-                                    }
-                                    "user" -> {
-                                        IconButton(
-                                            onClick = { navController.navigate(Screen.Profile.route) },
-                                            modifier = Modifier.padding(end = 12.dp).size(48.dp).clip(CircleShape)
-                                        ) {
-                                            if (preferences.userAvatarUri.isEmpty()) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.AccountCircle,
-                                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.userProfile),
-                                                    modifier = Modifier.size(24.dp)
-                                                )
-                                            } else {
-                                                var headerImgError by remember(preferences.userAvatarUri) {
-                                                    mutableStateOf(false)
-                                                }
-                                                if (headerImgError) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.AccountCircle,
-                                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.userProfile),
-                                                        modifier = Modifier.size(24.dp)
-                                                    )
-                                                } else {
-                                                    AsyncImage(
-                                                        model = ImageRequest.Builder(context)
-                                                            .data(preferences.userAvatarUri)
-                                                            .crossfade(300).build(),
-                                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.userProfile),
-                                                        contentScale = ContentScale.Crop,
-                                                        onError = { headerImgError = true },
-                                                        modifier = Modifier
-                                                            .size(32.dp)
-                                                            .then(
-                                                                if (headerBorder != null) {
-                                                                    Modifier
-                                                                        .avatarRing(
-                                                                            headerBorder, 2.dp,
-                                                                            SolidColor(
-                                                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                                                                            ),
-                                                                            animate = false,
-                                                                            shape = headerShape
-                                                                        )
-                                                                        .padding(2.dp)
-                                                                } else {
-                                                                    Modifier
-                                                                        .border(
-                                                                            1.dp,
-                                                                            SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                                                                            headerShape
-                                                                        )
-                                                                        .padding(1.dp)
-                                                                }
-                                                            )
-                                                            .clip(headerShape)
-                                                    )
-                                                }
-                                            }
                                         }
                                     }
                                 }
@@ -884,14 +631,6 @@ fun MainScreen(
                                                     gracePeriodViewModel.setGracePeriodEnabled(!preferences.gracePeriodEnabled)
                                                 }
                                             )
-                                            "eye" -> HeaderSwitch(
-                                                checked = preferences.eyeCareEnabled,
-                                                onCheckedChange = {
-                                                    scope.launch {
-                                                        userPreferencesRepository.setEyeCareEnabled(!preferences.eyeCareEnabled)
-                                                    }
-                                                }
-                                            )
                                             "lockdown" -> HeaderSwitch(
                                                 checked = preferences.lockdownEnabled,
                                                 onCheckedChange = {
@@ -917,23 +656,6 @@ fun MainScreen(
                                                     }
                                                 }
                                             )
-                                            "redirect" -> HeaderSwitch(
-                                                checked = preferences.redirectShieldEnabled,
-                                                onCheckedChange = { enabled ->
-                                                    preferences.unlessLockdown(context, loosens = !enabled) {
-                                                        scope.launch { userPreferencesRepository.setRedirectShieldEnabled(enabled) }
-                                                    }
-                                                }
-                                            )
-                                            "pause" -> HeaderSwitch(
-                                                checked = preferences.pausePointEnabled,
-                                                onCheckedChange = { enabled ->
-                                                    preferences.unlessLockdown(context, loosens = !enabled) {
-                                                        scope.launch { userPreferencesRepository.setPausePointEnabled(enabled) }
-                                                    }
-                                                }
-                                            )
-                                            else -> Box(modifier = Modifier.size(0.dp))
                                         }
                                     }
                                 }
@@ -992,6 +714,38 @@ fun MainScreen(
             Box(modifier = Modifier.fillMaxSize()) {
                 SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
                     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.EnterTransition = {
+                    val useSharedTransitions = preferences.sharedTransitionsEnabled
+                    val initialRoute = initialState.destination.route
+                    val isSharedRoute = initialRoute?.startsWith("app_detail") == true
+                    val hasSource = initialState.hasSharedSource()
+                    if (useSharedTransitions && isSharedRoute && hasSource) {
+                        fadeIn(
+                            animationSpec = tween(
+                                durationMillis = AppSharedTransition.DURATION_MILLIS,
+                                easing = FastOutSlowInEasing
+                            )
+                        )
+                    } else {
+                        pageEnter(forward = false)
+                    }
+                }
+                val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.ExitTransition = {
+                    val useSharedTransitions = preferences.sharedTransitionsEnabled
+                    val initialRoute = initialState.destination.route
+                    val isSharedRoute = initialRoute?.startsWith("app_detail") == true
+                    val hasSource = initialState.hasSharedSource()
+                    if (useSharedTransitions && isSharedRoute && hasSource) {
+                        fadeOut(
+                            animationSpec = tween(
+                                durationMillis = AppSharedTransition.DURATION_MILLIS,
+                                easing = FastOutSlowInEasing
+                            )
+                        )
+                    } else {
+                        pageExit(forward = false)
+                    }
+                }
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Home.route,
@@ -1000,14 +754,6 @@ fun MainScreen(
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
 
-                        val isTargetDeep = isDeepRoute(targetRoute)
-                        val isInitialDeep = isDeepRoute(initialRoute)
-
-                        val animationSpec = spring<IntOffset>(
-                            dampingRatio = Spring.DampingRatioLowBouncy,
-                            stiffness = Spring.StiffnessLow
-                        )
-
                         val useSharedTransitions = preferences.sharedTransitionsEnabled
                         val isSharedRoute = targetRoute?.startsWith("app_detail") == true
                         val hasSource = targetState.hasSharedSource()
@@ -1019,40 +765,17 @@ fun MainScreen(
                                     easing = FastOutSlowInEasing
                                 )
                             )
-                        } else if (isTargetDeep) {
-                            slideInHorizontally(
-                                initialOffsetX = { it },
-                                animationSpec = animationSpec
-                            ) + fadeIn()
                         } else {
-                            val initialIndex = navItems.indexOfFirst { it.route == initialRoute }
-                            val targetIndex = navItems.indexOfFirst { it.route == targetRoute }
-
-                            if (targetIndex > initialIndex && initialIndex != -1) {
-                                slideInHorizontally(
-                                    initialOffsetX = { it },
-                                    animationSpec = animationSpec
-                                ) + fadeIn()
-                            } else {
-                                slideInHorizontally(
-                                    initialOffsetX = { -it },
-                                    animationSpec = animationSpec
-                                ) + fadeIn()
-                            }
+                            // Deeper is to the right, and so is a later tab.
+                            val from = navItems.indexOfFirst { it.route == initialRoute }
+                            val to = navItems.indexOfFirst { it.route == targetRoute }
+                            pageEnter(forward = isDeepRoute(targetRoute) || (from in 0 until to))
                         }
                     },
                     exitTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
 
-                        val isTargetDeep = isDeepRoute(targetRoute)
-                        val isInitialDeep = isDeepRoute(initialRoute)
-
-                        val animationSpec = spring<IntOffset>(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessLow
-                        )
-
                         val useSharedTransitions = preferences.sharedTransitionsEnabled
                         val isSharedRoute = targetRoute?.startsWith("app_detail") == true
                         val hasSource = targetState.hasSharedSource()
@@ -1064,79 +787,20 @@ fun MainScreen(
                                     easing = FastOutSlowInEasing
                                 )
                             )
-                        } else if (isTargetDeep) {
-                            slideOutHorizontally(
-                                targetOffsetX = { -it / 3 },
-                                animationSpec = animationSpec
-                            ) + fadeOut()
-                        } else if (isInitialDeep) {
-                            slideOutHorizontally(
-                                targetOffsetX = { it },
-                                animationSpec = animationSpec
-                            ) + fadeOut()
                         } else {
-                            val initialIndex = navItems.indexOfFirst { it.route == initialRoute }
-                            val targetIndex = navItems.indexOfFirst { it.route == targetRoute }
-
-                            if (targetIndex > initialIndex) {
-                                slideOutHorizontally(
-                                    targetOffsetX = { -it / 3 },
-                                    animationSpec = animationSpec
-                                ) + fadeOut()
-                            } else {
-                                slideOutHorizontally(
-                                    targetOffsetX = { it / 3 },
-                                    animationSpec = animationSpec
-                                ) + fadeOut()
-                            }
+                            // Deeper is to the right, and so is a later tab.
+                            val from = navItems.indexOfFirst { it.route == initialRoute }
+                            val to = navItems.indexOfFirst { it.route == targetRoute }
+                            pageExit(forward = isDeepRoute(targetRoute) || (from in 0 until to))
                         }
                     },
-                    popEnterTransition = {
-                        val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val initialRoute = initialState.destination.route
-                        val isSharedRoute = initialRoute?.startsWith("app_detail") == true
-                        val hasSource = initialState.hasSharedSource()
-                        if (useSharedTransitions && isSharedRoute && hasSource) {
-                            fadeIn(
-                                animationSpec = tween(
-                                    durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
-                        } else {
-                            slideInHorizontally(
-                                initialOffsetX = { -it / 3 },
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessLow
-                                )
-                            ) + fadeIn()
-                        }
-                    },
-                    popExitTransition = {
-                        val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val initialRoute = initialState.destination.route
-                        val isSharedRoute = initialRoute?.startsWith("app_detail") == true
-                        val hasSource = initialState.hasSharedSource()
-                        if (useSharedTransitions && isSharedRoute && hasSource) {
-                            fadeOut(
-                                animationSpec = tween(
-                                    durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
-                        } else {
-                            slideOutHorizontally(
-                                targetOffsetX = { it },
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessLow
-                                )
-                            ) + fadeOut()
-                        }
-                    }
+                    popEnterTransition = popEnter,
+                    popExitTransition = popExit,
+                    // The library's own back-swipe animation shrinks the page without fading it, so both pages show at once.
+                    predictivePopEnterTransition = { popEnter() },
+                    predictivePopExitTransition = { popExit() }
                 ) {
-                    composable(Screen.Home.route) {
+                    page(Screen.Home.route) {
                         val homeScope = rememberCoroutineScope()
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         HomeScreen(
@@ -1179,13 +843,12 @@ fun MainScreen(
                         )
                         }
                     }
-                    composable(Screen.Focus.route) {
+                    page(Screen.Focus.route) {
                         val focusScope = rememberCoroutineScope()
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         FocusScreen(
                             focusViewModel,
                             innerPadding,
-                            scrollBehavior = scrollBehavior,
                             onAppClick = { target ->
                                 navController.navigate(
                                     Screen.AppDetail.createRoute(
@@ -1208,7 +871,7 @@ fun MainScreen(
                         )
                         }
                     }
-                    composable(Screen.Settings.route) {
+                    page(Screen.Settings.route) {
                         SettingsScreen(
                             preferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding,
@@ -1217,172 +880,51 @@ fun MainScreen(
                             permissionsMissing = permissionsMissing
                         )
                     }
-                    composable(Screen.LanguageSettings.route) {
-                        com.etrisad.zenith.ui.screens.settings.LanguageSettingsScreen(
-                            preferences = preferences,
-                            preferencesRepository = userPreferencesRepository,
-                            translationRepository = (context.applicationContext as com.etrisad.zenith.ZenithApplication).translationRepository,
-                            innerPadding = innerPadding,
-                            onOpenTranslations = { navController.navigate(Screen.TranslationLanguages.route) }
-                        )
-                    }
-                    composable(Screen.TranslationLanguages.route) {
-                        val translationRepository =
-                            (context.applicationContext as com.etrisad.zenith.ZenithApplication).translationRepository
-                        com.etrisad.zenith.ui.screens.settings.TranslationLanguageListScreen(
-                            translationRepository = translationRepository,
-                            innerPadding = innerPadding,
-                            onOpenLanguage = { locale ->
-                                navController.navigate(Screen.TranslationStrings.createRoute(locale))
-                            }
-                        )
-                    }
-                    composable(
-                        route = Screen.TranslationStrings.route,
-                        arguments = listOf(
-                            androidx.navigation.navArgument("locale") {
-                                type = androidx.navigation.NavType.StringType
-                            }
-                        )
-                    ) { backStackEntry ->
-                        val locale = android.net.Uri.decode(
-                            backStackEntry.arguments?.getString("locale").orEmpty()
-                        )
-                        val translationRepository =
-                            (context.applicationContext as com.etrisad.zenith.ZenithApplication).translationRepository
-                        com.etrisad.zenith.ui.screens.settings.TranslationStringListScreen(
-                            locale = locale,
-                            translationRepository = translationRepository,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.AppCategories.route) {
+                    page(Screen.AppCategories.route) {
                         com.etrisad.zenith.ui.screens.settings.AppCategoriesScreen(
                             preferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding
                         )
                     }
-                    composable(Screen.Bedtime.route) {
+                    page(Screen.Bedtime.route) {
                         BedtimeScreen(bedtimeViewModel, innerPadding)
                     }
-                    composable(Screen.GracePeriod.route) {
+                    page(Screen.GracePeriod.route) {
                         GracePeriodScreen(gracePeriodViewModel, innerPadding)
                     }
-                    composable(Screen.EyeCare.route) {
-                        EyeCareScreen(
-                            preferences = preferences,
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.ReelsShield.route) {
+                    page(Screen.ReelsShield.route) {
                         com.etrisad.zenith.ui.screens.settings.ReelsShieldScreen(
                             preferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding
                         )
                     }
-                    composable(Screen.RedirectShield.route) {
-                        com.etrisad.zenith.ui.screens.settings.RedirectShieldScreen(
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding,
-                        )
-                    }
-                    composable(Screen.Lockdown.route) {
+                    page(Screen.Lockdown.route) {
                         LockdownSettings(
                             preferences = preferences,
                             innerPadding = innerPadding,
                             preferencesRepository = userPreferencesRepository
                         )
                     }
-                    composable(Screen.TamperProtection.route) {
+                    page(Screen.TamperProtection.route) {
                         TamperProtectionSettings(
                             preferences = preferences,
                             innerPadding = innerPadding,
                             preferencesRepository = userPreferencesRepository
                         )
                     }
-                    composable(Screen.Pomodoro.route) {
+                    page(Screen.Pomodoro.route) {
                         PomodoroScreen(
                             viewModel = PomodoroViewModel,
                             innerPadding = innerPadding
                         )
                     }
-                    composable(Screen.Profile.route) {
-                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            ProfileScreen(
-                                profileViewModel = profileViewModel,
-                                homeViewModel = homeViewModel,
-                                preferencesRepository = userPreferencesRepository,
-                                innerPadding = innerPadding,
-                                onAppClick = { target ->
-                                    navController.navigate(
-                                        Screen.AppDetail.createRoute(
-                                            packageName = target.packageName,
-                                            sharedOrigin = target.sharedOrigin,
-                                            appName = target.appName,
-                                            streak = target.streak
-                                        )
-                                    )
-                                },
-                                onOpenRecap = {
-                                    navController.navigate(Screen.Recap.route)
-                                }
-                            )
-                        }
-                    }
-                    composable(Screen.PausePoint.route) {
-                        PausePointScreen(
-                            preferences = preferences,
-                            innerPadding = innerPadding,
-                            preferencesRepository = userPreferencesRepository,
-                            onTaskTypeClick = { taskType ->
-                                navController.navigate(Screen.PausePointTypeSettings.createRoute(taskType.name))
-                            },
-                            onBack = { navController.popBackStack() },
-                            backInterceptor = pausePointBackInterceptor
-                        )
-                    }
-                    composable(
-                        route = Screen.PausePointTypeSettings.route,
-                        arguments = listOf(androidx.navigation.navArgument("type") {
-                            type = androidx.navigation.NavType.StringType
-                        })
-                    ) { backStackEntry ->
-                        val typeName = backStackEntry.arguments?.getString("type") ?: ""
-                        val taskType = runCatching {
-                            PausePointTaskType.valueOf(typeName)
-                        }.getOrNull()
-                        if (taskType != null) {
-                            PausePointTypeSettingsScreen(
-                                taskType = taskType,
-                                preferences = preferences,
-                                innerPadding = innerPadding,
-                                preferencesRepository = userPreferencesRepository
-                            )
-                        } else {
-                            LaunchedEffect(Unit) { navController.popBackStack() }
-                        }
-                    }
-                    composable(Screen.Recap.route) {
-                        val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
-                        val recapViewModel: RecapViewModel =
-                            androidx.lifecycle.viewmodel.compose.viewModel(
-                                factory = RecapViewModelFactory(app, app.recapRepository)
-                            )
-                        RecapScreen(
-                            viewModel = recapViewModel,
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.UsageStats.route) {
+                    page(Screen.UsageStats.route) {
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         UsageStatsScreen(
                             viewModel = homeViewModel,
                             focusViewModel = focusViewModel,
                             userPreferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding,
-                            showDatabaseIndicator = preferences.showDatabaseIndicator,
                             onAppClick = { target ->
                                 navController.navigate(
                                     Screen.AppDetail.createRoute(
@@ -1399,43 +941,7 @@ fun MainScreen(
                         )
                         }
                     }
-                    composable(Screen.DatabaseDebug.route) {
-                        com.etrisad.zenith.ui.screens.settings.DatabaseDebugScreen(
-                            viewModel = homeViewModel,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.DataRepairment.route) {
-                        com.etrisad.zenith.ui.screens.settings.DataRepairmentScreen(
-                            viewModel = homeViewModel,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.FontTest.route) {
-                        com.etrisad.zenith.ui.screens.home.FontTestScreen(
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.GSFlexCustomizer.route) {
-                        com.etrisad.zenith.ui.screens.settings.GSFlexCustomizerScreen(
-                            repository = userPreferencesRepository,
-                            onBack = { navController.popBackStack() },
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.OverlayAppearance.route) {
-                        com.etrisad.zenith.ui.screens.settings.OverlayAppearanceScreen(
-                            repository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.SystemUsageDebug.route) {
-                        com.etrisad.zenith.ui.screens.settings.SystemUsageDebugScreen(
-                            viewModel = homeViewModel,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(
+                    page(
                         route = Screen.AppDetail.route,
                         arguments = listOf(
                             androidx.navigation.navArgument("packageName") {
@@ -1486,7 +992,7 @@ fun MainScreen(
                         )
                         }
                     }
-                    composable(
+                    page(
                         route = Screen.CategoryDetail.route,
                         arguments = listOf(androidx.navigation.navArgument("category") {
                             type = androidx.navigation.NavType.StringType
@@ -1512,7 +1018,7 @@ fun MainScreen(
                             )
                         }
                     }
-                    composable(
+                    page(
                         route = Screen.SettingsCategory.route,
                         arguments = listOf(androidx.navigation.navArgument("category") {
                             type = androidx.navigation.NavType.StringType
@@ -1524,10 +1030,7 @@ fun MainScreen(
                             preferencesRepository = userPreferencesRepository,
                             navController = navController,
                             innerPadding = innerPadding,
-                            onOpenPermissions = { showPermissionSheet = true },
-                            onTriggerOnboardingStats = { showOnboardingStatsSheet = true },
-                            onTriggerOnboardingUpdate = { showOnboardingUpdateSheet = true },
-                            performanceBackInterceptor = performanceBackInterceptor
+                            onOpenPermissions = { showPermissionSheet = true }
                         )
                     }
                 }
@@ -1543,142 +1046,20 @@ fun MainScreen(
                         enter = slideInVertically(initialOffsetY = { it }) + expandVertically(expandFrom = Alignment.Top),
                         exit = slideOutVertically(targetOffsetY = { it }) + shrinkVertically(shrinkTowards = Alignment.Top)
                     ) {
-                        AnimatedContent(
-                            targetState = preferences.floatingTabBarEnabled,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        scaleIn(initialScale = 0.92f, animationSpec = spring(stiffness = Spring.StiffnessLow)))
-                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                            scaleOut(targetScale = 0.92f, animationSpec = spring(stiffness = Spring.StiffnessLow)))
-                            },
-                            label = "tabbartransition"
-                        ) { isFloating ->
-                            if (isFloating) {
-                                val currentDestination = navBackStackEntry?.destination
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(bottom = 36.dp),
-                                    contentAlignment = Alignment.BottomCenter
-                                ) {
-                                    HorizontalFloatingToolbar(
-                                        expanded = true,
-                                        modifier = Modifier
-                                            .animateContentSize()
-                                            .height(68.dp),
-                                        shape = RoundedCornerShape(100),
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                                        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                                            toolbarContainerColor = MaterialTheme.colorScheme.primaryContainer
-                                        )
-                                    ) {
-                                        navItems.forEach { screen ->
-                                            val selected = activeTabRoute == screen.route
-                                            ShortNavigationBarItem(
-                                                selected = selected,
-                                                onClick = {
-                                                    if (currentDestination?.route != screen.route) {
-                                                        navController.navigate(screen.route) {
-                                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                                saveState = true
-                                                            }
-                                                            launchSingleTop = true
-                                                            restoreState = true
-                                                        }
-                                                    }
-                                                },
-                                                icon = {
-                                                    val extraHeight by animateDpAsState(
-                                                        targetValue = if (selected) 16.dp else 0.dp,
-                                                        animationSpec = spring(
-                                                            dampingRatio = Spring.DampingRatioLowBouncy,
-                                                            stiffness = Spring.StiffnessLow
-                                                        ),
-                                                        label = "indicatorHeight"
-                                                    )
-                                                    Box(
-                                                        modifier = Modifier.height(26.dp + extraHeight),
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                                            contentDescription = screen.tabLabel(),
-                                                            modifier = Modifier.size(26.dp)
-                                                        )
-                                                    }
-                                                },
-                                                label = {
-                                                    androidx.compose.animation.AnimatedVisibility(
-                                                        visible = selected,
-                                                        enter = fadeIn() + slideInHorizontally(
-                                                            initialOffsetX = { -15 },
-                                                            animationSpec = spring(
-                                                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                                                stiffness = Spring.StiffnessLow
-                                                            )
-                                                        ) + expandHorizontally(expandFrom = Alignment.Start),
-                                                        exit = fadeOut() + slideOutHorizontally(
-                                                            targetOffsetX = { -15 }) + shrinkHorizontally(
-                                                            shrinkTowards = Alignment.Start
-                                                        )
-                                                    ) {
-                                                        Text(
-                                                            text = screen.tabLabel(),
-                                                            style = MaterialTheme.typography.titleMedium,
-                                                            fontWeight = FontWeight.ExtraBold,
-                                                            maxLines = 1,
-                                                            modifier = Modifier.padding(start = 2.dp, end = 4.dp)
-                                                        )
-                                                    }
-                                                },
-                                                iconPosition = NavigationItemIconPosition.Start,
-                                                colors = ShortNavigationBarItemDefaults.colors(
-                                                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                                    selectedTextColorStartIconPosition = MaterialTheme.colorScheme.onPrimary,
-                                                    selectedIndicatorColor = MaterialTheme.colorScheme.primary,
-                                                    unselectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                    unselectedTextColor = Color.Transparent
-                                                ),
-                                                modifier = Modifier
-                                                    .testTag("nav_${screen.route}")
-                                                    .padding(horizontal = 4.dp)
-                                                    .fillMaxHeight()
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                NavigationBar(
-                                    containerColor = MaterialTheme.colorScheme.surface
-                                ) {
-                                    navItems.forEach { screen ->
-                                        val selected = activeTabRoute == screen.route
-                                        NavigationBarItem(
-                                            icon = {
-                                                Icon(
-                                                    imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                                    contentDescription = null
-                                                )
-                                            },
-                                            label = { Text(screen.tabLabel()) },
-                                            selected = selected,
-                                            modifier = Modifier.testTag("nav_${screen.route}"),
-                                            onClick = {
-                                                if (currentDestination?.route != screen.route) {
-                                                    navController.navigate(screen.route) {
-                                                        popUpTo(navController.graph.findStartDestination().id) {
-                                                            saveState = true
-                                                        }
-                                                        launchSingleTop = true
-                                                        restoreState = true
-                                                    }
-                                                }
-                                            }
-                                        )
+                        com.etrisad.zenith.ui.components.TabBar(
+                            tabs = navItems,
+                            selectedRoute = activeTabRoute,
+                            label = { it.tabLabel() },
+                            onSelect = { screen ->
+                                if (currentDestination?.route != screen.route) {
+                                    navController.navigate(screen.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
                                 }
                             }
-                        }
+                        )
                     }
                 }
 
@@ -1703,3 +1084,19 @@ private fun HeaderSwitch(
     )
 }
 
+/**
+ * Pages stand in the same landscape, so they dissolve into each other in place and only the light seems to change.
+ * The page on top does the fading while the other stays solid below: fading both would flash the empty background.
+ */
+private fun pageEnter(forward: Boolean) = if (forward) fadeIn(tween(130)) else fadeIn(tween(1))
+
+private fun pageExit(forward: Boolean) = if (forward) fadeOut(tween(40, delayMillis = 125)) else fadeOut(tween(130))
+
+/** A page with its own solid ground, so nothing of the page below shows through its gaps while they change. */
+private fun androidx.navigation.NavGraphBuilder.page(
+    route: String,
+    arguments: List<androidx.navigation.NamedNavArgument> = emptyList(),
+    content: @Composable androidx.compose.animation.AnimatedContentScope.(androidx.navigation.NavBackStackEntry) -> Unit,
+) = composable(route, arguments) { entry ->
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { this@composable.content(entry) }
+}

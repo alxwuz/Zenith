@@ -52,8 +52,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FreeBreakfast
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PauseCircle
-import androidx.compose.material.icons.outlined.RemoveRedEye
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SwapVert
@@ -106,7 +104,6 @@ import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.pow
 enum class QuickActionType(
     val id: String,
     private val labelKey: String,
@@ -122,10 +119,8 @@ enum class QuickActionType(
     ),
     FOCUS("focus", StringKey.Language.moduleFocus, Icons.Outlined.Shield, Screen.Focus.route),
     SETTINGS("settings", StringKey.Features.settings, Icons.Outlined.Settings, Screen.Settings.route),
-    EYE_CARE("eye_care", StringKey.Features.eyeCare, Icons.Outlined.RemoveRedEye, Screen.EyeCare.route),
     GRACE_PERIOD("grace_period", StringKey.Features.gracePeriod, Icons.Outlined.FreeBreakfast, Screen.GracePeriod.route),
-    LOCKDOWN("lockdown", StringKey.Features.lockdown, Icons.Outlined.Lock, Screen.Lockdown.route),
-    PAUSE_POINT("pause_point", StringKey.Focus.pausePoint, Icons.Outlined.PauseCircle, Screen.PausePoint.route);
+    LOCKDOWN("lockdown", StringKey.Features.lockdown, Icons.Outlined.Lock, Screen.Lockdown.route);
 
     val label: String get() = AppStringsHolder.current.t(labelKey)
 
@@ -266,7 +261,7 @@ internal fun QuickActionsEditSheet(
     onCancel: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val densityScale = 1f / LocalDensity.current.density.pow(0.2f)
+    val densityScale = QUICK_ACTION_SCALE
     val available = remember(actions) { QuickActionType.ALL.filter { it.id !in actions } }
     val full = actions.size >= HomeQuickActionsDefaults.MAX
     val availableMaxHeight = (windowHeight() * 0.30f)
@@ -457,7 +452,7 @@ internal fun QuickActionDragLayer(
         is QuickActionDragSource.Row ->
             actions.getOrNull(dragging.index)?.let(QuickActionType::fromId)
     }
-    val densityScale = 1f / LocalDensity.current.density.pow(0.2f)
+    val densityScale = QUICK_ACTION_SCALE
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         appear.animateTo(
@@ -522,7 +517,7 @@ internal fun QuickActionDragLayer(
             Text(
                 text = type?.label ?: AppStringsHolder.current.t(StringKey.Text.move),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -592,20 +587,7 @@ private fun HomeCustomizeMenuItem(
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        com.etrisad.zenith.ui.theme.RowIcon(icon)
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -762,7 +744,7 @@ internal fun QuickActionCardContent(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = if (isPressed || launching) {
                     MaterialTheme.colorScheme.primary
                 } else {
@@ -787,7 +769,7 @@ internal fun QuickActionsEditRow(
     onDragEnd: () -> Unit
 ) {
     val density = LocalDensity.current
-    val densityScale = 1f / density.density.pow(0.2f)
+    val densityScale = QUICK_ACTION_SCALE
     val slotW = 82.dp * densityScale
     val slotH = 60.dp * densityScale
     val ringGap = 4.dp
@@ -991,3 +973,6 @@ internal fun QuickActionsEditRow(
         }
     }
 }
+
+/** Four of them fit side by side on the narrowest phones too. */
+internal const val QUICK_ACTION_SCALE = 0.8f

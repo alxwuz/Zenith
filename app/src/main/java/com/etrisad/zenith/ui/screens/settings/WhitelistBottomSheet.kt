@@ -173,7 +173,6 @@ internal fun AppListSheet(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
                     Text(
@@ -232,7 +231,7 @@ internal fun AppListSheet(
                             end = 16.dp,
                             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 100.dp
                         ),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
                         if (searchQuery.isNotEmpty()) {
                             itemsIndexed(
@@ -253,7 +252,7 @@ internal fun AppListSheet(
                                     Text(
                                         com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.userApps),
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.padding(top = 8.dp, bottom = 8.dp, start = 4.dp)
                                     )
@@ -277,7 +276,7 @@ internal fun AppListSheet(
                                     Text(
                                         com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.preinstalledApps),
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 4.dp)
                                     )
@@ -300,7 +299,7 @@ internal fun AppListSheet(
                                 item(key = "system_apps_header") {
                                     Surface(
                                         onClick = { isSystemAppsExpanded = !isSystemAppsExpanded },
-                                        shape = RoundedCornerShape(24.dp),
+                                        shape = RoundedCornerShape(28.dp),
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -310,8 +309,7 @@ internal fun AppListSheet(
                                             headlineContent = {
                                                 Text(
                                                     com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.systemApps),
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.SemiBold
+                                                    style = MaterialTheme.typography.titleMedium
                                                 )
                                             },
                                             supportingContent = {
@@ -370,20 +368,20 @@ internal fun AppListSheet(
 @Composable
 private fun getAdaptiveShape(index: Int, size: Int): RoundedCornerShape {
     return when {
-        size == 1 -> RoundedCornerShape(24.dp)
+        size == 1 -> RoundedCornerShape(28.dp)
         index == 0 -> RoundedCornerShape(
-            topStart = 24.dp,
-            topEnd = 24.dp,
-            bottomStart = 8.dp,
-            bottomEnd = 8.dp
+            topStart = 28.dp,
+            topEnd = 28.dp,
+            bottomStart = 0.dp,
+            bottomEnd = 0.dp
         )
         index == size - 1 -> RoundedCornerShape(
-            topStart = 8.dp,
-            topEnd = 8.dp,
-            bottomStart = 24.dp,
-            bottomEnd = 24.dp
+            topStart = 0.dp,
+            topEnd = 0.dp,
+            bottomStart = 28.dp,
+            bottomEnd = 28.dp
         )
-        else -> RoundedCornerShape(8.dp)
+        else -> RoundedCornerShape(0.dp)
     }
 }
 

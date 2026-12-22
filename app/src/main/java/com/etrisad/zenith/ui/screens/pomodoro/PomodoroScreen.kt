@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.ui.components.rememberFullSheetState
 import androidx.core.net.toUri
 import com.etrisad.zenith.util.appLabel
@@ -30,13 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.ui.components.StreakCard
@@ -125,7 +126,6 @@ fun PomodoroScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 16.dp,
                 bottom = innerPadding.calculateBottomPadding() + 220.dp
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -133,64 +133,23 @@ fun PomodoroScreen(
         ) {
             item(key = "status") {
                 val isLongBreak = uiState.isBreakActive && uiState.isLongBreak
-                val heroSize by animateDpAsState(
-                    targetValue = if (uiState.isSessionActive) 320.dp else 240.dp,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessLow
-                    ),
-                    label = "pomodoroherosize"
-                )
-                AnimatedVisibility(
-                    visible = uiState.isSessionActive,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    Spacer(modifier = Modifier.height(48.dp))
-                }
-                AnimatedContent(
-                    targetState = uiState.isSessionActive,
-                    transitionSpec = {
-                        (fadeIn(spring(stiffness = Spring.StiffnessLow)) +
-                            scaleIn(
-                                initialScale = 0.9f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                    stiffness = Spring.StiffnessLow
-                                )
-                            ) + slideInVertically(
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessLow
-                                )
-                            ) { it / 6 }) togetherWith
-                            (fadeOut(spring(stiffness = Spring.StiffnessLow)) +
-                                scaleOut(
-                                    targetScale = 0.9f,
-                                    animationSpec = spring(stiffness = Spring.StiffnessLow)
-                                ) + slideOutVertically(
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessLow
-                                    )
-                                ) { -it / 6 })
+                val isActive = uiState.isSessionActive
+                PomodoroSky(
+                    topPadding = innerPadding.calculateTopPadding(),
+                    scrolled = scrollIndicatorState::skyScroll,
+                    remainingMillis = when {
+                        !isActive -> uiState.sessionDurationMinutes * 60000L
+                        uiState.isBreakActive -> uiState.remainingBreakMillis
+                        else -> uiState.remainingSessionMillis
                     },
-                    label = "pomodorostatusmorph"
-                ) { isActive -> // the one fading out keeps showing its own state
-                    PomodoroStatusProgress(
-                        remainingSessionMillis = if (isActive) uiState.remainingSessionMillis else uiState.sessionDurationMinutes * 60000L,
-                        remainingBreakMillis = if (isActive) uiState.remainingBreakMillis else uiState.breakDurationMinutes * 60000L,
-                        totalSessionMillis = uiState.sessionDurationMinutes * 60000L,
-                        totalBreakMillis = (if (isLongBreak) uiState.longBreakDurationMinutes else uiState.breakDurationMinutes) * 60000L,
-                        isBreakActive = uiState.isBreakActive,
-                        isPaused = uiState.isPaused,
-                        currentSession = uiState.currentSessionNumber,
-                        totalSessions = uiState.sessionCount,
-                        isPreview = !isActive,
-                        isLongBreak = isLongBreak,
-                        circleSize = heroSize
-                    )
-                }
+                    totalMillis = (if (!uiState.isBreakActive) uiState.sessionDurationMinutes else if (isLongBreak) uiState.longBreakDurationMinutes else uiState.breakDurationMinutes) * 60000L,
+                    isBreak = uiState.isBreakActive,
+                    isPaused = uiState.isPaused,
+                    session = uiState.currentSessionNumber,
+                    sessions = uiState.sessionCount,
+                    isPreview = !isActive,
+                    isLongBreak = isLongBreak
+                )
             }
 
             if (!uiState.isSessionActive) {
@@ -215,7 +174,7 @@ fun PomodoroScreen(
                         PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.statistics))
                         PomodoroStatsSection(
                             viewModel = viewModel,
-                            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                         )
                         PomodoroStreakCard(
                             currentStreak = preferences.pomodoroCurrentStreak,
@@ -224,7 +183,7 @@ fun PomodoroScreen(
                             dayStartHour = preferences.dayStartHour,
                             dayStartMinute = preferences.dayStartMinute,
                             expressiveColors = preferences.expressiveColors,
-                            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
                         )
                     }
                 }
@@ -444,8 +403,7 @@ fun PomodoroScreen(
             ) {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.saveAppSelection),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.headlineSmall
                 )
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.namePreset),
@@ -514,8 +472,7 @@ fun PomodoroScreen(
             ) {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.applyPreset),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.headlineSmall
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 
@@ -527,10 +484,10 @@ fun PomodoroScreen(
                         val packages = pair.second
                         
                         val shape = when {
-                            presetList.size == 1 -> RoundedCornerShape(24.dp)
-                            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                            index == presetList.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                            else -> RoundedCornerShape(8.dp)
+                            presetList.size == 1 -> RoundedCornerShape(28.dp)
+                            index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                            index == presetList.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                            else -> RoundedCornerShape(0.dp)
                         }
 
                         Card(
@@ -561,7 +518,7 @@ fun PomodoroScreen(
                             }
                         }
                         if (index < presetList.size - 1) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
                 }
@@ -585,8 +542,8 @@ fun TimeSettingsCard(
     onSessionsBeforeLongBreakChange: (Int) -> Unit,
     containerColor: androidx.compose.ui.graphics.Color
 ) {
-    val middleShape = RoundedCornerShape(8.dp)
-    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+    val middleShape = RoundedCornerShape(0.dp)
+    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     var focusText by remember(sessionDuration) { mutableStateOf(sessionDuration.toString()) }
     var breakText by remember(breakDuration) { mutableStateOf(breakDuration.toString()) }
@@ -597,14 +554,14 @@ fun TimeSettingsCard(
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             TimeAdjustmentCard(
                 modifier = Modifier.weight(1f),
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.focus),
                 value = focusText,
                 onValueChange = { focusText = it; it.toIntOrNull()?.let(onSessionDurationChange) },
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 0.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                 containerColor = timeAdjustmentColor
             )
             TimeAdjustmentCard(
@@ -620,12 +577,12 @@ fun TimeSettingsCard(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.longLabel),
                 value = longBreakText,
                 onValueChange = { longBreakText = it; it.toIntOrNull()?.let(onLongBreakDurationChange) },
-                shape = RoundedCornerShape(topEnd = 24.dp, topStart = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                shape = RoundedCornerShape(topEnd = 28.dp, topStart = 0.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                 containerColor = timeAdjustmentColor
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = middleShape, containerColor = containerColor) {
             ToggleOptionRow(
                 icon = Icons.Outlined.Repeat,
@@ -636,7 +593,7 @@ fun TimeSettingsCard(
                 onSelect = onSessionCountChange
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             ToggleOptionRow(
                 icon = Icons.Outlined.HourglassEmpty,
@@ -672,7 +629,7 @@ private fun TimeAdjustmentCard(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(8.dp))
             BasicTextField(
@@ -680,7 +637,6 @@ private fun TimeAdjustmentCard(
                 onValueChange = { if (it.all { c -> c.isDigit() } && it.length <= 3) onValueChange(it) },
                 textStyle = MaterialTheme.typography.displayLarge.copy(
                     fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
@@ -703,26 +659,12 @@ fun ToggleOptionRow(
 ) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            com.etrisad.zenith.ui.theme.RowIcon(icon)
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     subtitle,
@@ -768,9 +710,9 @@ fun AppSelectionCard(
     containerColor: androidx.compose.ui.graphics.Color,
     viewModel: PomodoroViewModel
 ) {
-    val topShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-    val middleShape = RoundedCornerShape(8.dp)
-    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+    val middleShape = RoundedCornerShape(0.dp)
+    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     Column {
         PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.appProtection))
@@ -784,7 +726,7 @@ fun AppSelectionCard(
                 shape = topShape
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = middleShape, containerColor = containerColor, enabled = !relaxedMode) {
             SettingsToggle(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.blockAppsBehindPuzzle),
@@ -796,7 +738,7 @@ fun AppSelectionCard(
                 enabled = !relaxedMode
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = middleShape, containerColor = containerColor) {
             SettingsToggle(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pauseableSession),
@@ -807,7 +749,7 @@ fun AppSelectionCard(
                 shape = middleShape
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             SettingsToggle(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.aod),
@@ -833,29 +775,15 @@ fun AppSelectionCard(
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Outlined.Apps,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Apps)
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.allowedApps),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.allAppsWillBeBlocked),
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.staysOpen),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -889,8 +817,7 @@ fun AppSelectionCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.selectedAppsCount, selectedCount),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleMedium
                         )
                         Text(
                             text = buildString {
@@ -915,7 +842,7 @@ fun AppSelectionCard(
                 }
             }
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             Box(modifier = Modifier.padding(16.dp)) {
                 ZenithButton(
@@ -966,10 +893,10 @@ fun AppSelectionCard(
                     val packages = pair.second
                     
                     val shape = when {
-                        presetList.size == 1 -> RoundedCornerShape(24.dp)
-                        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                        index == presetList.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                        else -> RoundedCornerShape(8.dp)
+                        presetList.size == 1 -> RoundedCornerShape(28.dp)
+                        index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                        index == presetList.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                        else -> RoundedCornerShape(0.dp)
                     }
 
                     Card(
@@ -997,7 +924,7 @@ fun AppSelectionCard(
                         }
                     }
                     if (index < presetList.size - 1) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
                     }
                 }
             }
@@ -1005,136 +932,33 @@ fun AppSelectionCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+/** The sun rises while you focus and goes down in a break. */
 @Composable
-fun PomodoroStatusProgress(
-    remainingSessionMillis: Long,
-    remainingBreakMillis: Long,
-    totalSessionMillis: Long,
-    totalBreakMillis: Long,
-    isBreakActive: Boolean,
+private fun PomodoroSky(
+    topPadding: androidx.compose.ui.unit.Dp,
+    scrolled: () -> Int,
+    remainingMillis: Long,
+    totalMillis: Long,
+    isBreak: Boolean,
     isPaused: Boolean,
-    currentSession: Int,
-    totalSessions: Int,
-    isPreview: Boolean = false,
-    isLongBreak: Boolean = false,
-    circleSize: androidx.compose.ui.unit.Dp = 240.dp
+    session: Int,
+    sessions: Int,
+    isPreview: Boolean,
+    isLongBreak: Boolean,
 ) {
-    val remaining = if (isBreakActive) remainingBreakMillis else remainingSessionMillis
-    val total = if (isBreakActive) totalBreakMillis else totalSessionMillis
-    val progressValue = when {
-        isPreview -> 0f
-        total <= 0L -> 0f
-        isBreakActive -> (remaining.toFloat() / total).coerceIn(0f, 1f)
-        else -> (1f - remaining.toFloat() / total).coerceIn(0f, 1f)
-    }
-
-    val animatedProgress by animateFloatAsState(
-        targetValue = progressValue,
-        animationSpec = tween(durationMillis = 1000, easing = LinearEasing),
-        label = "pomodoroprogress"
-    )
-    val waveAmplitude: Float
-    val iconScale: Float
-    if (!isPreview) {
-        val infiniteTransition = rememberInfiniteTransition(label = "pomodoroWavy")
-        val amp by infiniteTransition.animateFloat(
-            initialValue = 0.8f,
-            targetValue = 1.2f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(3000, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "amplitude"
-        )
-        val scl by infiniteTransition.animateFloat(
-            initialValue = 0.9f,
-            targetValue = 1.1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(3000, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "iconScale"
-        )
-        waveAmplitude = amp
-        iconScale = scl
-    } else {
-        waveAmplitude = 1f
-        iconScale = 1f
-    }
-
-    val density = LocalDensity.current
-    val strokeWidthPx = remember(density) { with(density) { 4.dp.toPx() } }
-    val accentColor = if (isBreakActive) MaterialTheme.colorScheme.tertiary
-    else if (isPaused) MaterialTheme.colorScheme.secondary
-    else MaterialTheme.colorScheme.primary
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(circleSize)
-            .padding(20.dp)
-    ) {
-        CircularWavyProgressIndicator(
-            progress = { animatedProgress },
-            modifier = Modifier.fillMaxSize(),
-            color = accentColor,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-            stroke = Stroke(width = strokeWidthPx),
-            trackStroke = Stroke(width = strokeWidthPx),
-            amplitude = { waveAmplitude },
-            wavelength = 48.dp
-        )
-        AnimatedContent(
-            targetState = Triple(isBreakActive, isPaused, isPreview),
-            transitionSpec = {
-                (fadeIn() + scaleIn(initialScale = 0.85f))
-                    .togetherWith(fadeOut() + scaleOut(targetScale = 0.85f))
+    val done = if (isPreview || totalMillis <= 0L) 0f else (1f - remainingMillis.toFloat() / totalMillis).coerceIn(0f, 1f)
+    SkyHero(if (isBreak) 16.6f + 1.7f * done else 6.15f + 5.5f * done, topPadding, scrolled) {
+        SkyText(
+            when {
+                isPreview -> AppStringsHolder.current.t(StringKey.Text.readyToFocus)
+                isBreak -> if (isLongBreak) AppStringsHolder.current.t(StringKey.Text.longBreak, session, sessions) else AppStringsHolder.current.t(StringKey.Text.breakOf, session, sessions)
+                isPaused -> AppStringsHolder.current.t(StringKey.Text.pausedSession, session, sessions)
+                else -> AppStringsHolder.current.t(StringKey.Text.sessionShort, session, sessions)
             },
-            label = "pomodorocenterswap"
-        ) { (isBreakActive, isPaused, isPreview) ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = when {
-                        isBreakActive -> if (isLongBreak) Icons.Outlined.Coffee else Icons.Outlined.FreeBreakfast
-                        isPaused -> Icons.Outlined.Pause
-                        else -> Icons.Outlined.Timer
-                    },
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                        }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                val minutes = (remaining / 60000).toInt()
-                val seconds = ((remaining % 60000) / 1000).toInt()
-                Text(
-                    text = if (isPreview) "${minutes}m" else "${minutes}m ${seconds}s",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Black
-                )
-                Text(
-                    text = when {
-                        isPreview -> AppStringsHolder.current.t(StringKey.Text.readyToFocus)
-                        isBreakActive -> if (isLongBreak) AppStringsHolder.current.t(StringKey.Text.longBreak, currentSession, totalSessions) else AppStringsHolder.current.t(StringKey.Text.breakOf, currentSession, totalSessions)
-                        isPaused -> AppStringsHolder.current.t(StringKey.Text.pausedSession, currentSession, totalSessions)
-                        else -> AppStringsHolder.current.t(StringKey.Text.sessionShort, currentSession, totalSessions)
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                SessionDots(
-                    currentSession = currentSession,
-                    totalSessions = totalSessions,
-                    accentColor = accentColor,
-                    isPreview = isPreview
-                )
-            }
-        }
+            String.format(LocalConfiguration.current.locales[0], "%d:%02d", remainingMillis / 60_000, remainingMillis % 60_000 / 1000)
+        )
+        Spacer(Modifier.height(8.dp))
+        SessionDots(session, sessions, Color.White, isPreview)
     }
 }
 
@@ -1154,7 +978,7 @@ private fun SessionDots(
             val color = when {
                 index < completed -> accentColor
                 index == completed -> accentColor.copy(alpha = 0.45f)
-                else -> MaterialTheme.colorScheme.surfaceVariant
+                else -> Color.White.copy(alpha = 0.35f)
             }
             val dotSize = if (index == completed) 10.dp else 8.dp
             Box(
@@ -1176,7 +1000,7 @@ fun PomodoroStreakCard(
     dayStartHour: Int,
     dayStartMinute: Int,
     expressiveColors: Boolean,
-    shape: RoundedCornerShape = RoundedCornerShape(24.dp)
+    shape: RoundedCornerShape = RoundedCornerShape(28.dp)
 ) {
     val todayDate = remember(dayStartHour, dayStartMinute) {
         DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), dayStartHour, dayStartMinute)

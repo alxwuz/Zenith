@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -32,7 +33,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -40,18 +40,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Coffee
-import androidx.compose.material.icons.outlined.FreeBreakfast
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.ui.theme.ZenithTheme
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -114,9 +113,7 @@ class PomodoroAodActivity : ComponentActivity() {
             ZenithTheme(
                 darkTheme = true,
                 dynamicColor = prefs.dynamicColor,
-                fontOption = prefs.fontOption,
                 expressiveColors = prefs.expressiveColors,
-                gsFlexSettings = prefs.gsFlexSettings
             ) {
                 AodContent(
                     prefs = prefs,
@@ -154,7 +151,10 @@ class PomodoroAodActivity : ComponentActivity() {
         private var current: WeakReference<PomodoroAodActivity>? = null
 
         /** True while the AOD covers the screen: the app "in front" under it is stale, so nothing gets blocked. */
-        val isShowing: Boolean get() = current?.get()?.let { !it.isFinishing && !it.isDestroyed } == true
+        val isInFront: Boolean get() = isShowing && current?.get()?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true
+
+        /** True until it is closed, also while it waits behind the lock screen. */
+        private val isShowing: Boolean get() = current?.get()?.let { !it.isFinishing && !it.isDestroyed } == true
 
         /** Opened from the Pomodoro screen's button: Zenith is in front, so nothing can block it. */
         fun open(context: Context) {
@@ -308,7 +308,7 @@ private fun AodContent(
             }
         }
         AnimatedVisibility(
-            visible = showHint && loaded,
+            visible = showHint && loaded && windowHeight() >= 480.dp,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp),
@@ -324,7 +324,11 @@ private fun AodContent(
 
 internal enum class AodPhase { FOCUS, BREAK, LONG_BREAK, PAUSED }
 
-/** The AOD itself, stateless so it can be rendered in a screenshot test. */
+/**
+ * The AOD itself, stateless so it can be rendered in a screenshot test. The sun rises when the focus starts,
+ * stands at its zenith halfway and sets when the time is up; a break has a moon instead.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PomodoroAodFace(
     now: Long,
@@ -337,13 +341,12 @@ internal fun PomodoroAodFace(
 ) {
     val scheme = MaterialTheme.colorScheme
     val strings = AppStringsHolder.current
-    val context = LocalContext.current
     val accent = when (phase) {
         AodPhase.BREAK, AodPhase.LONG_BREAK -> scheme.tertiary
         AodPhase.PAUSED -> scheme.secondary
         AodPhase.FOCUS -> scheme.primary
     }
-    val remainingFraction = if (totalMs > 0L) (remainingMs.toFloat() / totalMs).coerceIn(0f, 1f) else 0f
+    val elapsed = if (totalMs > 0L) 1f - (remainingMs.toFloat() / totalMs).coerceIn(0f, 1f) else 1f
     val pausedAlpha = if (phase == AodPhase.PAUSED) {
         val pulse by rememberInfiniteTransition(label = "aodPause").animateFloat(
             initialValue = 0.35f, targetValue = 0.9f,
@@ -352,126 +355,98 @@ internal fun PomodoroAodFace(
         )
         pulse
     } else 1f
-    val tabular = "tnum"
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val timeFormat = android.text.format.DateFormat.getTimeFormat(context)
-    val datePattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEdMMM")
+    val timeFormat = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+    val datePattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM")
     val seconds = (remainingMs + 999L) / 1_000L
-    val label = when (phase) {
-        AodPhase.FOCUS -> strings.t(StringKey.Pomodoro.focus)
-        AodPhase.BREAK -> strings.t(StringKey.Pomodoro.breakLabel)
-        AodPhase.LONG_BREAK -> strings.t(StringKey.Pomodoro.aodLongBreak)
-        AodPhase.PAUSED -> strings.t(StringKey.Pomodoro.aodPaused)
-    }
-    val icon = when (phase) {
-        AodPhase.FOCUS -> Icons.Outlined.Timer
-        AodPhase.BREAK -> Icons.Outlined.FreeBreakfast
-        AodPhase.LONG_BREAK -> Icons.Outlined.Coffee
-        AodPhase.PAUSED -> Icons.Outlined.Pause
-    }
+    val label = strings.t(
+        when (phase) {
+            AodPhase.FOCUS -> StringKey.Pomodoro.focus
+            AodPhase.BREAK -> StringKey.Pomodoro.breakLabel
+            AodPhase.LONG_BREAK -> StringKey.Pomodoro.aodLongBreak
+            AodPhase.PAUSED -> StringKey.Pomodoro.aodPaused
+        }
+    )
+    val quiet = Color(0xFFB0B0B0)
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(top = 96.dp, bottom = 88.dp),
+            .padding(vertical = if (windowHeight() < 480.dp) 20.dp else 112.dp), // a phone lying on its side has no room to spare
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = timeFormat.format(Date(now)),
-            style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = tabular),
-            color = Color(0xFFF5F5F5),
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+            color = Color(0xFFE6E6E6),
         )
         Text(
             text = java.text.SimpleDateFormat(datePattern, locale).format(Date(now)),
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-            color = Color(0xFFBDBDBD),
+            style = MaterialTheme.typography.bodyLarge,
+            color = quiet,
         )
 
         Spacer(Modifier.weight(1f))
 
-        Box(modifier = Modifier.size(300.dp), contentAlignment = Alignment.Center) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val radius = size.minDimension / 2f
-                drawCircle(
-                    brush = Brush.radialGradient(listOf(accent.copy(alpha = 0.10f), Color.Transparent), center, radius),
-                    radius = radius,
-                )
-                val ticks = 60
-                val elapsedTicks = (1f - remainingFraction) * ticks
-                // The first lit tick is "now": longest and brightest.
-                val headTick = kotlin.math.ceil(elapsedTicks).toInt()
-                for (i in 0 until ticks) {
-                    val major = i % 5 == 0
-                    val lit = i >= elapsedTicks && remainingFraction > 0f
-                    val head = lit && i == headTick
-                    val angle = Math.toRadians(-90.0 + i * 6.0)
-                    val outer = radius - 4.dp.toPx()
-                    val inner = outer - (if (head) 22.dp else if (major) 14.dp else 8.dp).toPx()
-                    val dir = Offset(kotlin.math.cos(angle).toFloat(), kotlin.math.sin(angle).toFloat())
-                    drawLine(
-                        color = when {
-                            head -> Color.White
-                            lit -> accent.copy(alpha = if (major) 1f else 0.7f)
-                            else -> Color.White.copy(alpha = if (major) 0.16f else 0.08f)
-                        },
-                        start = center + dir * inner,
-                        end = center + dir * outer,
-                        strokeWidth = (if (head) 3.dp else if (major) 2.5.dp else 1.5.dp).toPx(),
-                        cap = StrokeCap.Round,
-                    )
-                }
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = label.uppercase(locale),
-                        style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 2.sp),
-                        color = accent,
-                    )
-                }
-                Text(
-                    text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60),
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 80.sp,
-                        lineHeight = 88.sp,
-                        fontWeight = FontWeight.Normal,
-                        fontFeatureSettings = tabular,
-                    ),
-                    color = Color(0xFFF2F2F2).copy(alpha = pausedAlpha),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val done = (session - 1).coerceAtLeast(0)
-                    repeat(sessions.coerceIn(1, 12)) { index ->
-                        Box(
-                            modifier = Modifier
-                                .size(if (index == done) 9.dp else 6.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        index < done -> accent.copy(alpha = 0.8f)
-                                        index == done -> accent
-                                        else -> Color.White.copy(alpha = 0.14f)
-                                    }
-                                )
+        // A half circle on its horizon, with the countdown standing on the line.
+        com.etrisad.zenith.ui.components.SkyArc(
+            progress = elapsed,
+            body = if (phase == AodPhase.BREAK || phase == AodPhase.LONG_BREAK) com.etrisad.zenith.ui.components.SkyBody.MOON else com.etrisad.zenith.ui.components.SkyBody.SUN,
+            color = accent,
+            faint = Color.White.copy(alpha = 0.16f),
+            maxRadius = ArcRadius,
+            bodySize = SunSize,
+        ) {
+            Text(text = label, style = MaterialTheme.typography.titleMedium, color = accent)
+            // Sized in dp: at this size a bigger system font would only push the digits out of the arc.
+            val digits = with(LocalDensity.current) { (if (seconds >= 6_000L) 66.dp else 84.dp).toSp() }
+            Text(
+                text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60),
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = digits,
+                    lineHeight = digits * 1.15f,
+                    fontWeight = FontWeight.Normal,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = Color(0xFFF5F5F5).copy(alpha = pausedAlpha),
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        val sessionText = strings.t(StringKey.Pomodoro.aodSession, session, sessions)
+        Text(
+            // A paused timer has no end time yet.
+            text = if (phase == AodPhase.PAUSED) sessionText else strings.t(StringKey.Pomodoro.aodEndsAt, timeFormat.format(Date(now + remainingMs))),
+            style = MaterialTheme.typography.bodyLarge,
+            color = quiet,
+        )
+
+        Spacer(Modifier.height(20.dp))
+
+        Row(
+            modifier = Modifier.clearAndSetSemantics { contentDescription = sessionText },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            repeat(sessions.coerceIn(1, 12)) { index ->
+                Box(
+                    modifier = Modifier
+                        .size(width = if (index == session - 1) 28.dp else 8.dp, height = 8.dp)
+                        .clip(CircleShape)
+                        .background(
+                            when {
+                                index == session - 1 -> accent
+                                index < session - 1 -> accent.copy(alpha = 0.55f)
+                                else -> Color.White.copy(alpha = 0.2f)
+                            }
                         )
-                    }
-                }
+                )
             }
         }
 
         Spacer(Modifier.weight(1f))
-
-        Text(
-            text = if (phase == AodPhase.PAUSED) {
-                strings.t(StringKey.Pomodoro.aodSession, session, sessions)
-            } else {
-                strings.t(StringKey.Pomodoro.aodEndsAt, timeFormat.format(Date(now + remainingMs))) +
-                    "  ·  " + strings.t(StringKey.Pomodoro.aodSession, session, sessions)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFFBDBDBD),
-        )
     }
 }
+
+private val ArcRadius = 156.dp
+private val SunSize = 36.dp

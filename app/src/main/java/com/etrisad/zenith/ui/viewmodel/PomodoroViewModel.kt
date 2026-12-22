@@ -72,7 +72,7 @@ class PomodoroViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = UserPreferences()
+            initialValue = userPreferencesRepository.lastKnown
         )
 
     private val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()

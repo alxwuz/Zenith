@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.SkySize
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.foundation.rememberScrollState
@@ -27,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -143,18 +145,19 @@ fun TamperProtectionSettings(
         }
     }
 
+    val scrollState = rememberScrollState()
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScrollWithIndicator(rememberScrollState())
+                .verticalScrollWithIndicator(scrollState)
                 .padding(horizontal = 16.dp)
                 .padding(
-                    top = innerPadding.calculateTopPadding() + 16.dp,
                     bottom = innerPadding.calculateBottomPadding() + 24.dp
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            SkyHero(hourOf(System.currentTimeMillis()), innerPadding.calculateTopPadding(), { scrollState.value }, SkySize.STRIP)
             TamperStatusCard(
                 active = protectionActive,
                 revoked = adminRevoked
@@ -164,7 +167,7 @@ fun TamperProtectionSettings(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                 colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
@@ -179,8 +182,7 @@ fun TamperProtectionSettings(
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.howItWorks),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleSmall
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -202,10 +204,10 @@ fun TamperProtectionSettings(
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp),
                 colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
@@ -220,8 +222,7 @@ fun TamperProtectionSettings(
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.TamperProtection.ifSomethingGoesWrong),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleSmall
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -406,7 +407,7 @@ private fun TamperStatusCard(active: Boolean, revoked: Boolean) {
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
@@ -432,7 +433,6 @@ private fun TamperStatusCard(active: Boolean, revoked: Boolean) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = statusColor
                 )
                 Text(
@@ -481,8 +481,7 @@ private fun TamperPinSheet(
         ) {
             Text(
                 text = if (mode == TamperPinMode.SETUP) AppStringsHolder.current.t(StringKey.Text.setYourProtectionPin) else AppStringsHolder.current.t(StringKey.Text.enterYourPin),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleLarge
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(

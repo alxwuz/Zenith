@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -27,12 +31,9 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Stars
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -84,7 +85,6 @@ import com.etrisad.zenith.ui.screens.settings.unlessLockdown
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.components.focus.ShieldSettingsBottomSheet
 import com.etrisad.zenith.ui.components.focus.GoalSettingsBottomSheet
-import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.HourlySortType
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
@@ -105,7 +105,6 @@ fun UsageStatsScreen(
     focusViewModel: FocusViewModel,
     userPreferencesRepository: com.etrisad.zenith.data.preferences.UserPreferencesRepository,
     innerPadding: PaddingValues,
-    showDatabaseIndicator: Boolean,
     onAppClick: (AppClickTarget) -> Unit,
     onCategoryClick: (AppCategory) -> Unit
 ) {
@@ -138,11 +137,7 @@ fun UsageStatsScreen(
     LaunchedEffect(uiState.isLoading) {
         if (!uiState.isLoading && isManualRefreshing) {
             isManualRefreshing = false
-            val message = if (preferences.smartRepairOnRefresh) {
-                AppStringsHolder.current.t(StringKey.Text.smartRepairCompleteHourlyStatsRecalculated)
-            } else {
-                AppStringsHolder.current.t(StringKey.Text.statsSynchronizedWithSystemUsage)
-            }
+            val message = AppStringsHolder.current.t(StringKey.Text.statsSynchronizedWithSystemUsage)
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         } else if (!uiState.isLoading) {
             isManualRefreshing = false
@@ -210,7 +205,7 @@ fun UsageStatsScreen(
             1 + appsListSize
         } else 0
         val webSize = if (hourlyWebsiteUsage.isNotEmpty()) 1 + (if (isHourlyWebsiteExpanded) hourlyWebsiteUsage.size else 0) else 0
-        2 + appsCount + webSize
+        1 + appsCount + webSize
     }
 
     val appTypes = remember(uiState.activeShields, uiState.activeGoals) {
@@ -229,10 +224,10 @@ fun UsageStatsScreen(
 
     fun getGroupShape(index: Int, total: Int): RoundedCornerShape {
         return when {
-            total == 1 -> RoundedCornerShape(24.dp)
-            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-            index == total - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-            else -> RoundedCornerShape(8.dp)
+            total == 1 -> RoundedCornerShape(28.dp)
+            index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+            index == total - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+            else -> RoundedCornerShape(0.dp)
         }
     }
 
@@ -264,7 +259,7 @@ fun UsageStatsScreen(
 
     val hourlyAccentColor by animateColorAsState(
         targetValue = if (selectedHour != null && isBedtimeHour(selectedHour!!)) {
-            MaterialTheme.colorScheme.tertiary
+            MaterialTheme.colorScheme.secondary
         } else {
             MaterialTheme.colorScheme.primary
         },
@@ -272,15 +267,7 @@ fun UsageStatsScreen(
         label = "HourlyAccentColor"
     )
     
-    val hourlyAccentContainerColor by animateColorAsState(
-        targetValue = if (selectedHour != null && isBedtimeHour(selectedHour!!)) {
-            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
-        } else {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "HourlyAccentContainerColor"
-    )
+    val hourlyAccentContainerColor = com.etrisad.zenith.ui.theme.flatTileColor
 
     PullToRefreshBox(
         isRefreshing = uiState.isLoading,
@@ -326,10 +313,20 @@ fun UsageStatsScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding() + 16.dp,
                 bottom = innerPadding.calculateBottomPadding() + 24.dp
             )
         ) {
+        item(key = "sky") {
+            val strings = AppStringsHolder.current
+            SkyHero(hourOf(System.currentTimeMillis()), innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll) {
+                SkyText(
+                    strings.t(if (uiState.hourlyUsage.any { it.isLive } || uiState.hourlyUsage.isEmpty()) StringKey.Home.today else StringKey.Home.dailyScreenTime),
+                    viewModel.formatDuration(uiState.totalScreenTime),
+                    if (uiState.weeklyAvgTime > 0) "${strings.t(StringKey.Home.weeklyAvg)} ${viewModel.formatDuration(uiState.weeklyAvgTime)}" else ""
+                )
+            }
+        }
+
         item(key = "zenith_dashboard") {
             Column(
                 modifier = Modifier
@@ -372,8 +369,7 @@ fun UsageStatsScreen(
                         bedtimeEndTime = uiState.bedtimeEndTime,
                         bedtimeDays = uiState.bedtimeDays,
                         dateMillis = uiState.selectedDateMillis,
-                        accentColor = hourlyAccentColor,
-                        showDatabaseIndicator = showDatabaseIndicator
+                        accentColor = hourlyAccentColor
                     )
                 }
             }
@@ -385,7 +381,7 @@ fun UsageStatsScreen(
 
             item(key = "hourly_apps_label_$currentTargetHour") {
                 Column(modifier = Modifier.animateItem()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     GroupedCard(
                         index = 1,
                         total = hourlyGroupTotal,
@@ -407,7 +403,7 @@ fun UsageStatsScreen(
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsUsedAt, String.format(java.util.Locale.US, "%02d:00", currentTargetHour)),
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = hourlyAccentColor,
                                 modifier = Modifier.weight(1f)
                             )
@@ -438,7 +434,7 @@ fun UsageStatsScreen(
             ) { index, app ->
                 val groupIndex = 2 + index
                 Column(modifier = Modifier.animateItem()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     UsageItem(
                         app = app,
                         type = appTypes[app.packageName] ?: "OTHER",
@@ -476,8 +472,7 @@ fun UsageStatsScreen(
                                 headlineContent = {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherWebsites),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                 },
                                 supportingContent = {
@@ -492,7 +487,7 @@ fun UsageStatsScreen(
                                         Text(
                                             text = viewModel.formatDuration(hourlyWebsiteUsage.sumOf { it.totalTimeVisible }),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = hourlyAccentColor
                                         )
                                         Icon(
@@ -504,20 +499,7 @@ fun UsageStatsScreen(
                                     }
                                 },
                                 leadingContent = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(hourlyAccentColor.copy(alpha = 0.1f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Language,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                            tint = hourlyAccentColor
-                                        )
-                                    }
+                                    com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Language)
                                 },
                                 colors = ListItemDefaults.colors(
                                     containerColor = Color.Transparent
@@ -525,7 +507,7 @@ fun UsageStatsScreen(
                             )
                         }
                         if (isHourlyWebsiteExpanded) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
                 }
@@ -549,7 +531,7 @@ fun UsageStatsScreen(
                                 accentColor = hourlyAccentColor
                             )
                             if (index < hourlyWebsiteUsage.size - 1) {
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(1.dp))
                             }
                         }
                     }
@@ -561,7 +543,7 @@ fun UsageStatsScreen(
                 val otherIndexInGroup = 2 + regularHourApps.size + otherWebSectionSize
                 item(key = "hourly_other_header_$currentTargetHour") {
                     Column(modifier = Modifier.animateItem()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     GroupedCard(
                             index = otherIndexInGroup,
                             total = hourlyGroupTotal,
@@ -572,8 +554,7 @@ fun UsageStatsScreen(
                                 headlineContent = {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherApps),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                 },
                                 supportingContent = {
@@ -588,7 +569,7 @@ fun UsageStatsScreen(
                                         Text(
                                             text = viewModel.formatDuration(totalLowUsageHourTime),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = hourlyAccentColor
                                         )
                                         Icon(
@@ -600,20 +581,7 @@ fun UsageStatsScreen(
                                     }
                                 },
                                 leadingContent = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(hourlyAccentColor.copy(alpha = 0.1f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Android,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp),
-                                            tint = hourlyAccentColor
-                                        )
-                                    }
+                                    com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Android)
                                 },
                                 colors = ListItemDefaults.colors(
                                     containerColor = Color.Transparent
@@ -631,7 +599,7 @@ fun UsageStatsScreen(
                         val otherWebSectionSize = if (hourlyWebsiteUsage.isNotEmpty()) 1 + (if (isHourlyWebsiteExpanded) hourlyWebsiteUsage.size else 0) else 0
                         val groupIndex = 2 + regularHourApps.size + otherWebSectionSize + 1 + index
                         Column(modifier = Modifier.animateItem()) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                             UsageItem(
                                 app = app,
                                 type = appTypes[app.packageName] ?: "OTHER",
@@ -658,9 +626,213 @@ fun UsageStatsScreen(
             }
         }
 
+        item(key = "app_usage_header") {
+            Column(modifier = Modifier.animateItem()) {
+                Spacer(modifier = Modifier.height(24.dp))
+                com.etrisad.zenith.ui.theme.SectionTitle(AppStringsHolder.current.t(StringKey.Home.appUsage))
+            }
+        }
+
+        itemsIndexed(
+            items = regularApps,
+            key = { _, app -> "regular-${app.packageName}" }
+        ) { index, app ->
+            Column(modifier = Modifier.animateItem()) {
+                UsageItem(
+                    app = app,
+                    type = appTypes[app.packageName] ?: "OTHER",
+                    category = categoryCatalog.resolve(app.packageName, app.appName),
+                    formatDuration = viewModel::formatDuration,
+                    index = index,
+                    total = totalAppsCount,
+                    onClick = {
+                        onAppClick(
+                            AppClickTarget(
+                                packageName = app.packageName,
+                                appName = app.appName,
+                                sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS,
+                                streak = streaksByPackage[app.packageName] ?: 0
+                            )
+                        )
+                    },
+                    sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS
+                )
+                Spacer(modifier = Modifier.height(1.dp))
+            }
+        }
+        if (lowWebsiteUsage.isNotEmpty()) {
+            val otherWebIndex = regularApps.size
+            val otherWebItemCount = if (isWebsiteExpanded) lowWebsiteUsage.size else 0
+
+            item(key = "other_web_header") {
+                Column(modifier = Modifier.animateItem()) {
+                    GroupedCard(
+                        index = otherWebIndex,
+                        total = totalAppsCount,
+                        onClick = { isWebsiteExpanded = !isWebsiteExpanded }
+                    ) {
+                        ListItem(
+                            headlineContent = {
+                                Text(
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherWebsites),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            },
+                            supportingContent = {
+                                Text(
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.domainsVisited, lowWebsiteUsage.size),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            trailingContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = viewModel.formatDuration(lowWebsiteUsage.sumOf { it.totalTimeVisible }),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                    Icon(
+                                        imageVector = if (isWebsiteExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp).padding(start = 4.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            },
+                            leadingContent = {
+                                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Language)
+                            },
+                            colors = ListItemDefaults.colors(
+                                containerColor = Color.Transparent
+                            )
+                        )
+                    }
+                    if (isWebsiteExpanded) {
+                        Spacer(modifier = Modifier.height(1.dp))
+                    }
+                }
+            }
+
+            if (isWebsiteExpanded) {
+                itemsIndexed(
+                    items = lowWebsiteUsage,
+                    key = { _, site -> "other-web-${site.packageName}" }
+                ) { index, site ->
+                    Column(modifier = Modifier.animateItem()) {
+                        UsageItem(
+                            app = site,
+                            type = "WEBSITE",
+                            formatDuration = viewModel::formatDuration,
+                            index = otherWebIndex + 1 + index,
+                            total = totalAppsCount,
+                            onClick = {
+                                onAppClick(AppClickTarget(packageName = site.packageName, appName = site.appName, sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS))
+                            }
+                        )
+                        if (index < lowWebsiteUsage.size - 1) {
+                            Spacer(modifier = Modifier.height(1.dp))
+                        }
+                    }
+                }
+            }
+        }
+        if (totalLowUsageTime > 0) {
+            val otherAppSectionSize = if (lowWebsiteUsage.isNotEmpty()) 1 + (if (isWebsiteExpanded) lowWebsiteUsage.size else 0) else 0
+            val otherAppIndex = regularApps.size + otherAppSectionSize
+
+            item(key = "other_apps_header") {
+                Column(modifier = Modifier.animateItem()) {
+                    if (lowWebsiteUsage.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(1.dp))
+                    }
+                    GroupedCard(
+                        index = otherAppIndex,
+                        total = totalAppsCount,
+                        onClick = { isOtherAppsExpanded = !isOtherAppsExpanded }
+                    ) {
+                        ListItem(
+                            headlineContent = {
+                                Text(
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherApps),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            },
+                            supportingContent = {
+                                Text(
+                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsMinimalUsage, lowUsageApps.size),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            trailingContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = viewModel.formatDuration(totalLowUsageTime),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                    Icon(
+                                        imageVector = if (isOtherAppsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp).padding(start = 4.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            },
+                            leadingContent = {
+                                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Android)
+                            },
+                            colors = ListItemDefaults.colors(
+                                containerColor = Color.Transparent
+                            )
+                        )
+                    }
+                    if (isOtherAppsExpanded) {
+                        Spacer(modifier = Modifier.height(1.dp))
+                    }
+                }
+            }
+
+            if (isOtherAppsExpanded) {
+                itemsIndexed(
+                    items = lowUsageApps,
+                    key = { _, app -> "low-${app.packageName}" }
+                ) { index, app ->
+                    Column(modifier = Modifier.animateItem()) {
+                        UsageItem(
+                            app = app,
+                            type = appTypes[app.packageName] ?: "OTHER",
+                        category = categoryCatalog.resolve(app.packageName, app.appName),
+                            formatDuration = viewModel::formatDuration,
+                            index = otherAppIndex + 1 + index,
+                            total = totalAppsCount,
+                            onClick = {
+                                onAppClick(
+                                    AppClickTarget(
+                                        packageName = app.packageName,
+                                        appName = app.appName,
+                                        sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS,
+                                        streak = streaksByPackage[app.packageName] ?: 0
+                                    )
+                                )
+                            },
+                            sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS
+                        )
+                        if (index < lowUsageApps.size - 1) {
+                            Spacer(modifier = Modifier.height(1.dp))
+                        }
+                    }
+                }
+            }
+        }
+
         item(key = "usage_trends_group_item") {
             Column(modifier = Modifier.animateItem()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+                com.etrisad.zenith.ui.theme.SectionTitle(AppStringsHolder.current.t(StringKey.Home.thisWeek))
                 UsageHistoryCard(
                     history = uiState.dailyUsageHistory,
                     targetMillis = uiState.targetMillis,
@@ -673,27 +845,15 @@ fun UsageStatsScreen(
                     olderWeekLoader = viewModel::getGlobalWeekHistory,
                     loaderKey = "global",
                     title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usageTrends),
-                    showDatabaseIndicator = showDatabaseIndicator,
-                    shape = getGroupShape(hourlyGroupTotal - 1, hourlyGroupTotal),
+                    shape = getGroupShape(0, 4),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
-            }
-        }
-
-        item(key = "highlight_header") {
-            Column(modifier = Modifier.animateItem()) {
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.highlight),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                 )
             }
         }
 
         item(key = "snapshot_stamps") {
             Column(modifier = Modifier.animateItem()) {
+                Spacer(modifier = Modifier.height(1.dp))
                 SnapshotSection(
                     stamps = uiState.snapshotStamps,
                     selectedDateMillis = uiState.selectedDateMillis,
@@ -703,9 +863,8 @@ fun UsageStatsScreen(
                     },
                     onDaySelected = { viewModel.selectDate(it) },
                     formatDuration = viewModel::formatDuration,
-                    showDatabaseIndicator = showDatabaseIndicator,
-                    startIndex = 0,
-                    totalCount = 5,
+                    startIndex = 1,
+                    totalCount = 4,
                     olderStampLoader = viewModel::getSnapshotWeekStamps,
                     loaderKey = "global",
                     onAddShield = { packageName, appName ->
@@ -717,7 +876,7 @@ fun UsageStatsScreen(
                         }
                     }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -727,10 +886,10 @@ fun UsageStatsScreen(
                     avgTime = uiState.weeklyAvgTime,
                     topApps = uiState.weeklyTopApps,
                     formatDuration = viewModel::formatDuration,
-                    index = 1,
-                    total = 5
+                    index = 2,
+                    total = 4
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -755,52 +914,10 @@ fun UsageStatsScreen(
             )
         }
 
-        item(key = "insight_efficiency") {
-            val efficiency = remember(shieldUsage, goalUsage) {
-                val total = (shieldUsage + goalUsage).toFloat()
-                if (total > 0) (goalUsage.toFloat() / total) * 100 else 0f
-            }
-            Column(modifier = Modifier.animateItem()) {
-                EfficiencyScoreItem(
-                    efficiency = efficiency,
-                    goalUsage = goalUsage,
-                    shieldUsage = shieldUsage,
-                    formatDuration = viewModel::formatDuration,
-                    index = 3,
-                    total = 5,
-                    onClick = {
-                        highlightedCategory = if (highlightedCategory == "GOAL") "SHIELD" else "GOAL"
-                    }
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-        }
-
-        item(key = "insight_heatmap") {
-            Column(
-                modifier = Modifier
-                    .animateItem()
-            ) {
-                GoalHeatmapItem(
-                    history = uiState.dailyUsageHistory,
-                    targetMillis = uiState.targetMillis,
-                    index = 4,
-                    total = 5,
-                    selectedDateMillis = uiState.selectedDateMillis,
-                    onDayClick = { viewModel.selectDate(it) }
-                )
-            }
-        }
-
         item(key = "about_you_header") {
             Column(modifier = Modifier.animateItem()) {
                 Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.aboutYou),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
+                com.etrisad.zenith.ui.theme.SectionTitle(AppStringsHolder.current.t(StringKey.Home.aboutYou))
             }
         }
 
@@ -838,7 +955,7 @@ fun UsageStatsScreen(
                         if (peakHour != null) selectedHour = peakHour
                     }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -851,7 +968,7 @@ fun UsageStatsScreen(
                     total = aboutYouTotal,
                     onCategoryClick = onCategoryClick
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -864,7 +981,7 @@ fun UsageStatsScreen(
                     total = aboutYouTotal,
                     onHourClick = { hour -> selectedHour = hour }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -877,7 +994,7 @@ fun UsageStatsScreen(
                     total = aboutYouTotal,
                     onClick = { isOtherAppsExpanded = !isOtherAppsExpanded }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -898,7 +1015,7 @@ fun UsageStatsScreen(
                         isOtherAppsExpanded = !isOtherAppsExpanded
                     }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -910,7 +1027,7 @@ fun UsageStatsScreen(
                     index = 5,
                     total = aboutYouTotal
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -938,7 +1055,7 @@ fun UsageStatsScreen(
                 Column(modifier = Modifier.animateItem()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
                         AnalyticsMiniCard(
                             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.weeklyTrendProgress),
@@ -953,7 +1070,7 @@ fun UsageStatsScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
 
@@ -980,12 +1097,12 @@ fun UsageStatsScreen(
                         "—"
                     }
                 }
-                val leftBottomCardShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 8.dp)
-                val rightBottomCardShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 24.dp)
+                val leftBottomCardShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 0.dp)
+                val rightBottomCardShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 0.dp, bottomEnd = 28.dp)
                 Column(modifier = Modifier.animateItem()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
                         AnalyticsMiniCard(
                             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appVsWebRatio),
@@ -1002,246 +1119,11 @@ fun UsageStatsScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
         }
 
-        item(key = "app_usage_header") {
-            Column(modifier = Modifier.animateItem()) {
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appUsage),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
-            }
-        }
-
-        itemsIndexed(
-            items = regularApps,
-            key = { _, app -> "regular-${app.packageName}" }
-        ) { index, app ->
-            Column(modifier = Modifier.animateItem()) {
-                UsageItem(
-                    app = app,
-                    type = appTypes[app.packageName] ?: "OTHER",
-                    category = categoryCatalog.resolve(app.packageName, app.appName),
-                    formatDuration = viewModel::formatDuration,
-                    index = index,
-                    total = totalAppsCount,
-                    onClick = {
-                        onAppClick(
-                            AppClickTarget(
-                                packageName = app.packageName,
-                                appName = app.appName,
-                                sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS,
-                                streak = streaksByPackage[app.packageName] ?: 0
-                            )
-                        )
-                    },
-                    sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-        }
-        if (lowWebsiteUsage.isNotEmpty()) {
-            val otherWebIndex = regularApps.size
-            val otherWebItemCount = if (isWebsiteExpanded) lowWebsiteUsage.size else 0
-
-            item(key = "other_web_header") {
-                Column(modifier = Modifier.animateItem()) {
-                    GroupedCard(
-                        index = otherWebIndex,
-                        total = totalAppsCount,
-                        onClick = { isWebsiteExpanded = !isWebsiteExpanded }
-                    ) {
-                        ListItem(
-                            headlineContent = {
-                                Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherWebsites),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            },
-                            supportingContent = {
-                                Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.domainsVisited, lowWebsiteUsage.size),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            trailingContent = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = viewModel.formatDuration(lowWebsiteUsage.sumOf { it.totalTimeVisible }),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
-                                    Icon(
-                                        imageVector = if (isWebsiteExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp).padding(start = 4.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            },
-                            leadingContent = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Language,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent
-                            )
-                        )
-                    }
-                    if (isWebsiteExpanded) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
-                }
-            }
-
-            if (isWebsiteExpanded) {
-                itemsIndexed(
-                    items = lowWebsiteUsage,
-                    key = { _, site -> "other-web-${site.packageName}" }
-                ) { index, site ->
-                    Column(modifier = Modifier.animateItem()) {
-                        UsageItem(
-                            app = site,
-                            type = "WEBSITE",
-                            formatDuration = viewModel::formatDuration,
-                            index = otherWebIndex + 1 + index,
-                            total = totalAppsCount,
-                            onClick = {
-                                onAppClick(AppClickTarget(packageName = site.packageName, appName = site.appName, sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS))
-                            }
-                        )
-                        if (index < lowWebsiteUsage.size - 1) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                        }
-                    }
-                }
-            }
-        }
-        if (totalLowUsageTime > 0) {
-            val otherAppSectionSize = if (lowWebsiteUsage.isNotEmpty()) 1 + (if (isWebsiteExpanded) lowWebsiteUsage.size else 0) else 0
-            val otherAppIndex = regularApps.size + otherAppSectionSize
-
-            item(key = "other_apps_header") {
-                Column(modifier = Modifier.animateItem()) {
-                    if (lowWebsiteUsage.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
-                    GroupedCard(
-                        index = otherAppIndex,
-                        total = totalAppsCount,
-                        onClick = { isOtherAppsExpanded = !isOtherAppsExpanded }
-                    ) {
-                        ListItem(
-                            headlineContent = {
-                                Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherApps),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            },
-                            supportingContent = {
-                                Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsMinimalUsage, lowUsageApps.size),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            trailingContent = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = viewModel.formatDuration(totalLowUsageTime),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
-                                    Icon(
-                                        imageVector = if (isOtherAppsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp).padding(start = 4.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            },
-                            leadingContent = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Android,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent
-                            )
-                        )
-                    }
-                    if (isOtherAppsExpanded) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
-                }
-            }
-
-            if (isOtherAppsExpanded) {
-                itemsIndexed(
-                    items = lowUsageApps,
-                    key = { _, app -> "low-${app.packageName}" }
-                ) { index, app ->
-                    Column(modifier = Modifier.animateItem()) {
-                        UsageItem(
-                            app = app,
-                            type = appTypes[app.packageName] ?: "OTHER",
-                        category = categoryCatalog.resolve(app.packageName, app.appName),
-                            formatDuration = viewModel::formatDuration,
-                            index = otherAppIndex + 1 + index,
-                            total = totalAppsCount,
-                            onClick = {
-                                onAppClick(
-                                    AppClickTarget(
-                                        packageName = app.packageName,
-                                        appName = app.appName,
-                                        sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS,
-                                        streak = streaksByPackage[app.packageName] ?: 0
-                                    )
-                                )
-                            },
-                            sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS
-                        )
-                        if (index < lowUsageApps.size - 1) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                        }
-                    }
-                }
-            }
-        }
     }
 
     SnapshotShieldSheets(focusViewModel = focusViewModel)
@@ -1262,7 +1144,7 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
                 usageToday = focusUiState.selectedAppUsageToday,
                 existingShield = existingShield,
                 onDismiss = { focusViewModel.closeSettingsSheet() },
-                onSave = { limit, reminders, goalReminder, isCaller, isSound, soundUri, period, isHudEnabled, isGoalOverlayEnabled ->
+                onSave = { limit, reminders, goalReminder, period, isHudEnabled, isGoalOverlayEnabled ->
                     focusViewModel.saveFocus(
                         packageName = appInfo.packageName,
                         appName = appInfo.appName,
@@ -1275,9 +1157,6 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
                         refreshPeriodMinutes = 60,
                         goalReminderPeriodMinutes = goalReminder,
                         isDelayAppEnabled = false,
-                        isGoalCallerEnabled = isCaller,
-                        isGoalCallerSoundEnabled = isSound,
-                        goalCallerSoundUri = soundUri,
                         limitPeriod = period,
                         isHUDEnabled = isHudEnabled,
                         isGoalOverlayEnabled = isGoalOverlayEnabled
@@ -1290,7 +1169,7 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
                 usageToday = focusUiState.selectedAppUsageToday,
                 existingShield = existingShield,
                 onDismiss = { focusViewModel.closeSettingsSheet() },
-                onSave = { limit, emergency, reminders, strict, pausePoint, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
+                onSave = { limit, emergency, reminders, strict, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
                     focusViewModel.saveFocus(
                         packageName = appInfo.packageName,
                         appName = appInfo.appName,
@@ -1298,7 +1177,6 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
                         maxEmergencyUses = emergency,
                         isRemindersEnabled = reminders,
                         isStrictModeEnabled = strict,
-                        isPausePointEnabled = pausePoint,
                         isAutoQuitEnabled = autoQuit,
                         isEndOverlayEnabled = endOverlay,
                         maxUsesPerPeriod = maxUses,
@@ -1408,7 +1286,7 @@ private fun UsageBreakdownDashboard(
                         Text(
                             text = if (showAllCategories) AppStringsHolder.current.t(StringKey.Text.showLess) else AppStringsHolder.current.t(StringKey.Text.showMore),
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -1549,7 +1427,6 @@ private fun CategoryZenithDashboard(
                     Text(
                         text = formatDuration(visibleSlices.sumOf { it.second }),
                         style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
-                        fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -1594,13 +1471,9 @@ private fun CategoryZenithDashboard(
                             topSlices.forEach { (category, millis) ->
                                 val color = appCategoryColor(category)
                                 DashboardSmallCard(
-                                    icon = appCategoryIcon(category),
                                     label = category.label,
                                     value = formatDuration(millis),
-                                    containerColor = color.copy(alpha = 0.16f),
-                                    iconSectionColor = color,
-                                    iconColor = Color.White,
-                                    textColor = MaterialTheme.colorScheme.onSurface,
+                                    dotColor = color,
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(20.dp))
@@ -1686,7 +1559,7 @@ private fun CategoryLegendRow(
             Text(
                 text = category.label,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1699,7 +1572,7 @@ private fun CategoryLegendRow(
         Text(
             text = formatDuration(millis),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = color
         )
     }
@@ -1855,21 +1728,15 @@ fun ZenithDashboard(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AnimatedContent(
-                    targetState = totalTime,
-                    transitionSpec = {
-                        (slideInVertically { height -> height / 2 } + fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)))
-                            .togetherWith(slideOutVertically { height -> -height / 2 } + fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)))
-                    },
-                    label = "TotalTimeAnimation"
-                ) { targetTimeValue ->
-                    Text(
-                        text = formatDuration(targetTimeValue),
-                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                // The total already stands in the sky; here it is about the shares.
+                val slices = listOf("SHIELD" to shieldUsage, "GOAL" to goalUsage, "OTHER" to otherUsage)
+                val (kind, millis) = slices.firstOrNull { it.first == highlightedCategory } ?: slices.maxBy { it.second }
+                Text("${(millis / rawTotal * 100).roundToInt()}%", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    AppStringsHolder.current.t(when (kind) { "SHIELD" -> StringKey.Home.shieldApps; "GOAL" -> StringKey.Home.goalApps; else -> StringKey.Home.otherApps }),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(84.dp),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
@@ -1879,13 +1746,9 @@ fun ZenithDashboard(
         ) {
             val anyHighlighted = highlightedCategory != null
             DashboardSmallCard(
-                icon = Icons.Outlined.Android,
                 label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherApps),
                 value = formatDuration(otherUsage),
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                iconSectionColor = MaterialTheme.colorScheme.secondary,
-                iconColor = MaterialTheme.colorScheme.onSecondary,
-                textColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                dotColor = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(20.dp))
@@ -1894,13 +1757,9 @@ fun ZenithDashboard(
                 anyHighlighted = anyHighlighted
             )
             DashboardSmallCard(
-                icon = Icons.Outlined.TrackChanges,
                 label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.goalApps),
                 value = formatDuration(goalUsage),
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                iconSectionColor = MaterialTheme.colorScheme.tertiary,
-                iconColor = MaterialTheme.colorScheme.onTertiary,
-                textColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                dotColor = MaterialTheme.colorScheme.tertiary,
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(20.dp))
@@ -1909,13 +1768,9 @@ fun ZenithDashboard(
                 anyHighlighted = anyHighlighted
             )
             DashboardSmallCard(
-                icon = Icons.Outlined.Shield,
                 label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldApps),
                 value = formatDuration(shieldUsage),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                iconSectionColor = MaterialTheme.colorScheme.primary,
-                iconColor = MaterialTheme.colorScheme.onPrimary,
-                textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                dotColor = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(20.dp))
@@ -1929,13 +1784,9 @@ fun ZenithDashboard(
 
 @Composable
 fun DashboardSmallCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     value: String,
-    containerColor: Color,
-    iconSectionColor: Color,
-    iconColor: Color,
-    textColor: Color,
+    dotColor: Color,
     modifier: Modifier = Modifier,
     isHighlighted: Boolean = false,
     anyHighlighted: Boolean = false,
@@ -1962,38 +1813,22 @@ fun DashboardSmallCard(
                 scaleY = animScale
             },
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor)
     ) {
-        Row(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .width(42.dp)
-                    .padding(4.dp)
-                    .clip(RoundedCornerShape(48.dp))
-                    .background(iconSectionColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = iconColor
-                )
-            }
-            
+        Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.padding(start = 16.dp, end = 12.dp).size(12.dp).background(dotColor, CircleShape))
             Box(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .padding(start = 4.dp, end = 12.dp),
+                        .padding(start = 0.dp, end = 12.dp),
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = textColor.copy(alpha = 0.7f),
-                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -2008,8 +1843,7 @@ fun DashboardSmallCard(
                         Text(
                             text = targetValue,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Black,
-                            color = textColor
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -2029,10 +1863,10 @@ fun GroupedCard(
     content: @Composable () -> Unit
 ) {
     val shape = when {
-        total == 1 -> RoundedCornerShape(24.dp)
-        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        index == total - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        else -> RoundedCornerShape(8.dp)
+        total == 1 -> RoundedCornerShape(28.dp)
+        index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+        index == total - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+        else -> RoundedCornerShape(0.dp)
     }
     Card(
         modifier = modifier
@@ -2065,7 +1899,6 @@ fun HourlyStatsContent(
     bedtimeDays: Set<Int>,
     dateMillis: Long,
     accentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
-    showDatabaseIndicator: Boolean = false
 ) {
     val maxUsage = remember(hourlyUsage) { hourlyUsage.maxOfOrNull { it.usageTimeMillis }?.coerceAtLeast(1L) ?: 1L }
     
@@ -2107,7 +1940,7 @@ fun HourlyStatsContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Outlined.Schedule,
                     contentDescription = null,
@@ -2117,8 +1950,7 @@ fun HourlyStatsContent(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hourlyUsage),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleSmall
                 )
             }
 
@@ -2138,13 +1970,11 @@ fun HourlyStatsContent(
                         Text(
                             text = String.format(java.util.Locale.US, "%02d:00 - %02d:00", hour, (hour + 1) % 24),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = formatDuration(usage),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
                             color = accentColor
                         )
                     }
@@ -2180,7 +2010,7 @@ fun HourlyStatsContent(
                 )
                 
                 val isBedtime = isBedtimeHour(hourInfo.hour)
-                val baseColor = if (isBedtime) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                val baseColor = if (isBedtime) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
 
                 val barColor = when {
                     isSelected -> baseColor
@@ -2210,121 +2040,12 @@ fun HourlyStatsContent(
             }
         }
         
-        if (showDatabaseIndicator) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                hourlyUsage.forEach { hourInfo ->
-                    val indicatorColor = when {
-                        hourInfo.usageTimeMillis == 0L && !hourInfo.isLive -> MaterialTheme.colorScheme.error
-                        hourInfo.isLive -> MaterialTheme.colorScheme.tertiary
-                        hourInfo.hasDatabaseRecord -> MaterialTheme.colorScheme.primary
-                        hourInfo.hasSystemData -> MaterialTheme.colorScheme.secondary
-                        else -> MaterialTheme.colorScheme.error
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 1.5.dp)
-                            .height(2.dp)
-                            .clip(CircleShape)
-                            .background(indicatorColor)
-                    )
-                }
-            }
-        }
 
         Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("00:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("12:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("23:59", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun EfficiencyScoreItem(
-    efficiency: Float,
-    goalUsage: Long,
-    shieldUsage: Long,
-    formatDuration: (Long) -> String,
-    index: Int,
-    total: Int,
-    onClick: () -> Unit
-) {
-    val animatedProgress by animateFloatAsState(
-        targetValue = efficiency / 100f,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "EfficiencyProgress"
-    )
-    GroupedCard(index = index, total = total, onClick = onClick) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Stars,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.focusEfficiency),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (goalUsage + shieldUsage <= 0L) AppStringsHolder.current.t(StringKey.General.heatmapEmpty)
-                        else if (efficiency >= 50) AppStringsHolder.current.t(StringKey.Text.productiveDay) else AppStringsHolder.current.t(StringKey.Text.distractionHeavy),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.efficiencyPercent, efficiency.roundToInt()),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            LinearWavyProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                stroke = Stroke(width = with(androidx.compose.ui.platform.LocalDensity.current) { 4.dp.toPx() }, cap = StrokeCap.Round)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.goalUsage, formatDuration(goalUsage)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldUsage, formatDuration(shieldUsage)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
-                )
-            }
         }
     }
 }
@@ -2354,8 +2075,7 @@ fun TimeProfileItem(
                 headlineContent = {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.dailyChronotype),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                 },
                 supportingContent = {
@@ -2366,31 +2086,10 @@ fun TimeProfileItem(
                     )
                 },
                 leadingContent = {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Schedule,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary
-                        )
-                    }
+                    com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Schedule)
                 },
                 trailingContent = {
-                    SuggestionChip(
-                        onClick = { },
-                        label = { Text(AppStringsHolder.current.t(profile)) },
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            labelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ),
-                        border = null,
-                        shape = CircleShape
-                    )
+                    Text(AppStringsHolder.current.t(profile), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
             )
@@ -2428,25 +2127,12 @@ fun UsagePatternItem(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.MonitorWeight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary
-                )
-            }
+            com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.MonitorWeight)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usagePattern),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.totalUnlocks, totalSessions),
@@ -2458,91 +2144,14 @@ fun UsagePatternItem(
                 Text(
                     text = formatDuration(avgSessionMillis),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.tertiary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.avgPerSession),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
-            }
-        }
-    }
-}
-
-@Composable
-fun GoalHeatmapItem(
-    history: List<DailyUsage>,
-    targetMillis: Long,
-    index: Int,
-    total: Int,
-    selectedDateMillis: Long,
-    onDayClick: (Long) -> Unit
-) {
-    val last14Days = remember(history) { history.takeLast(14) }
-    GroupedCard(index = index, total = total) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.goalConsistency),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                last14Days.forEach { day ->
-                    val isMet = day.totalTime > 0 && day.totalTime <= targetMillis
-                    val isSelected = day.date == selectedDateMillis
-                    
-                    val targetMetAlpha = remember(day.totalTime, targetMillis) {
-                        val proximity = if (targetMillis > 0) (day.totalTime.toFloat() / targetMillis).coerceIn(0f, 1f) else 0f
-                        (1f - (proximity * 0.6f)).coerceAtLeast(0.4f)
-                    }
-
-                    val finalTargetColor = when {
-                        day.totalTime == 0L -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                        isMet -> MaterialTheme.colorScheme.tertiary.copy(alpha = targetMetAlpha)
-                        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                    }
-                    
-                    val animatedColor by animateColorAsState(
-                        targetValue = finalTargetColor,
-                        animationSpec = spring(stiffness = Spring.StiffnessLow),
-                        label = "HeatmapColor"
-                    )
-                    
-                    val animatedScale by animateFloatAsState(
-                        targetValue = if (isSelected) 1.2f else 1f,
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
-                        label = "HeatmapScale"
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(24.dp)
-                            .graphicsLayer {
-                                scaleX = animatedScale
-                                scaleY = animatedScale
-                            }
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(animatedColor)
-                            .clickable { onDayClick(day.date) }
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.last14Days), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.targetMet), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
             }
         }
     }
@@ -2557,17 +2166,17 @@ fun WeeklyStatsDoubleCard(
     total: Int
 ) {
     val shape = when {
-        total == 1 -> RoundedCornerShape(24.dp)
-        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        index == total - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        else -> RoundedCornerShape(8.dp)
+        total == 1 -> RoundedCornerShape(28.dp)
+        index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+        index == total - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+        else -> RoundedCornerShape(0.dp)
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(110.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Card(
             modifier = Modifier
@@ -2582,7 +2191,7 @@ fun WeeklyStatsDoubleCard(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.weeklyAvg),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 AnimatedContent(
@@ -2596,7 +2205,6 @@ fun WeeklyStatsDoubleCard(
                     Text(
                         text = formatDuration(targetAvg),
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -2616,7 +2224,7 @@ fun WeeklyStatsDoubleCard(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.topActivities),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 AnimatedContent(
@@ -2694,7 +2302,7 @@ fun LongTermStatsSection(
     val dailyHistory by longTermHistoryFlow.collectAsState(initial = emptyList())
 
     Column {
-        GroupedCard(index = 2, total = 5, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        GroupedCard(index = 3, total = 4, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
             LongTermSection(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.heatmap),
                 accentColor = MaterialTheme.colorScheme.primary,
@@ -2717,7 +2325,7 @@ fun LongTermStatsSection(
                 dataNote = dataNote
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
     }
 }
 @Composable
@@ -2754,20 +2362,21 @@ fun UsageItem(
     ) {
         ListItem(
             headlineContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = app.appName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .appSharedBounds(
-                                key = titleSharedKey,
-                                scaleToBounds = true,
-                                zIndexInOverlay = AppSharedTransition.Z_TITLE
-                            )
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = app.appName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .appSharedBounds(
+                            key = titleSharedKey,
+                            scaleToBounds = true,
+                            zIndexInOverlay = AppSharedTransition.Z_TITLE
+                        )
+                )
+            },
+            supportingContent = {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                     val badgeColor = when (type) {
                         "GOAL" -> MaterialTheme.colorScheme.tertiary
                         "SHIELD" -> MaterialTheme.colorScheme.primary
@@ -2808,7 +2417,7 @@ fun UsageItem(
                         Text(
                             text = badgeText,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -2839,7 +2448,7 @@ fun UsageItem(
                 Text(
                     text = formatDuration(app.totalTimeVisible),
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = accentColor
                 )
             },
@@ -2926,8 +2535,7 @@ fun CategoryInsightItem(
                 headlineContent = {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.topCategory),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                 },
                 supportingContent = {
@@ -2956,16 +2564,7 @@ fun CategoryInsightItem(
                 },
                 trailingContent = {
                     if (topCategory != null) {
-                        SuggestionChip(
-                            onClick = { },
-                            label = { Text("${share.roundToInt()}%") },
-                            colors = SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = appCategoryColor(topCategory).copy(alpha = 0.15f),
-                                labelColor = appCategoryColor(topCategory)
-                            ),
-                            border = null,
-                            shape = CircleShape
-                        )
+                        Text("${share.roundToInt()}%", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     }
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -3031,45 +2630,22 @@ fun PeakHourInsightItem(
                 headlineContent = {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.peakActivityHour),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                 },
                 supportingContent = {
                     Text(
-                        text = peakHour?.let { String.format(locale, "%02d:00 · %s", it, formatDuration(peakTime)) } ?: com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.noHourlyData),
+                        text = peakHour?.let { formatDuration(peakTime) } ?: com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.noHourlyData),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 leadingContent = {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Schedule,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                    com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Schedule)
                 },
                 trailingContent = {
                     if (peakHour != null) {
-                        SuggestionChip(
-                            onClick = { },
-                            label = { Text(String.format(locale, "%02d:00", peakHour)) },
-                            colors = SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                labelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            border = null,
-                            shape = CircleShape
-                        )
+                        Text(String.format(locale, "%02d:00", peakHour), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     }
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -3120,8 +2696,7 @@ fun AppDiversityInsightItem(
                 headlineContent = {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appActivityDiversity),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                 },
                 supportingContent = {
@@ -3132,32 +2707,10 @@ fun AppDiversityInsightItem(
                     )
                 },
                 leadingContent = {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Apps,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                    com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Apps)
                 },
                 trailingContent = {
-                    SuggestionChip(
-                        onClick = { },
-                        label = { Text(AppStringsHolder.current.t(StringKey.Text.timeTotal, totalAppsCount + totalWebsitesCount)) },
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            labelColor = MaterialTheme.colorScheme.onTertiaryContainer
-                        ),
-                        border = null,
-                        shape = CircleShape
-                    )
+                    Text(AppStringsHolder.current.t(StringKey.Text.timeTotal, totalAppsCount + totalWebsitesCount), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
             )
@@ -3191,8 +2744,7 @@ fun MoreInsightsHeaderCard(
             headlineContent = {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.otherAnalytics),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
             },
             supportingContent = {
@@ -3203,20 +2755,7 @@ fun MoreInsightsHeaderCard(
                 )
             },
             leadingContent = {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.BarChart,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.BarChart)
             },
             trailingContent = {
                 Icon(
@@ -3246,25 +2785,11 @@ private fun AnalyticsMiniCard(
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(color.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = color
-                )
-            }
+            com.etrisad.zenith.ui.theme.RowIcon(icon)
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

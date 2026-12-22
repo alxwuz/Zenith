@@ -21,8 +21,6 @@ import androidx.compose.material.icons.outlined.Camera
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,7 +108,6 @@ fun SnapshotSection(
     getAppType: (String) -> FocusType?,
     onDaySelected: (Long) -> Unit,
     formatDuration: (Long) -> String,
-    showDatabaseIndicator: Boolean = false,
     startIndex: Int = 0,
     totalCount: Int = 2,
     olderStampLoader: (suspend (chunkOffset: Int) -> List<AppUsageInfo>)? = null,
@@ -171,10 +168,10 @@ fun SnapshotSection(
 
     fun getLocalGroupShape(index: Int): RoundedCornerShape {
         return when {
-            totalCount == 1 -> RoundedCornerShape(24.dp)
-            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-            index == totalCount - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-            else -> RoundedCornerShape(8.dp)
+            totalCount == 1 -> RoundedCornerShape(28.dp)
+            index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+            index == totalCount - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+            else -> RoundedCornerShape(0.dp)
         }
     }
 
@@ -185,12 +182,11 @@ fun SnapshotSection(
             getAppType = getAppType,
             onDaySelected = onDaySelected,
             formatDuration = formatDuration,
-            showDatabaseIndicator = showDatabaseIndicator,
             pagerState = pagerState,
             isLoadingOlder = loadingOlder,
             shape = getLocalGroupShape(startIndex)
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         SnapshotInsightCard(
             stamps = allStamps,
             currentPage = pagerState.currentPage,
@@ -274,20 +270,7 @@ fun SnapshotInsightCard(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(animatedAccentColor.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = animatedAccentColor,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            com.etrisad.zenith.ui.theme.RowIcon(icon)
             Spacer(modifier = Modifier.width(16.dp))
             AnimatedContent(
                 targetState = message,
@@ -342,12 +325,11 @@ fun SnapshotCard(
     getAppType: (String) -> FocusType?,
     onDaySelected: (Long) -> Unit,
     formatDuration: (Long) -> String,
-    showDatabaseIndicator: Boolean = false,
     pagerState: PagerState,
     isBackupPreview: Boolean = false,
     referenceDateMillis: Long? = null,
     isLoadingOlder: Boolean = false,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp),
     containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerLow
 ) {
     val pages = remember(stamps) { stamps.chunked(7) }
@@ -419,8 +401,7 @@ fun SnapshotCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.snapshot),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleSmall
                     )
                 }
 
@@ -450,14 +431,14 @@ fun SnapshotCard(
                         Text(
                             text = formatDuration(app.totalTimeVisible),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.SemiBold,
                             color = textColor
                         )
                     } else if (isPendingTodaySelected) {
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.pending9Pm),
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
                         )
                     }
@@ -478,15 +459,7 @@ fun SnapshotCard(
                         val isSelected = selectedAppIndex == appIndex && selectedPageIndex == pageIndex
                         val streak = streaks.getOrElse(indexInStamps) { 0 }
                         
-                        val hasPrevConnection = remember(stamps, indexInStamps) {
-                            app.packageName.isNotEmpty() && indexInStamps > 0 && 
-                            stamps.getOrNull(indexInStamps - 1)?.packageName == app.packageName
-                        }
                         
-                        val hasNextConnection = remember(stamps, indexInStamps) {
-                            app.packageName.isNotEmpty() && indexInStamps < stamps.size - 1 && 
-                            stamps.getOrNull(indexInStamps + 1)?.packageName == app.packageName
-                        }
 
                         val isToday = indexInStamps == stamps.size - 1
                         val isPendingToday = isToday && currentHour < 21
@@ -502,16 +475,6 @@ fun SnapshotCard(
                             animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
                             label = "snapshotindicatorsize"
                         )
-
-                        val dayShape = when (streak) {
-                            0 -> MaterialShapes.Square.toShape()
-                            1 -> MaterialShapes.Circle.toShape()
-                            2 -> MaterialShapes.Pill.toShape()
-                            3 -> MaterialShapes.Pentagon.toShape()
-                            4 -> MaterialShapes.Gem.toShape()
-                            5 -> MaterialShapes.Cookie7Sided.toShape()
-                            else -> MaterialShapes.Sunny.toShape()
-                        }
 
                         val appType = remember(app.packageName) { getAppType(app.packageName) }
                         val streakColor = when (appType) {
@@ -552,7 +515,7 @@ fun SnapshotCard(
                                     Box(
                                         modifier = Modifier
                                             .size(indicatorSize)
-                                            .clip(dayShape)
+                                            .clip(CircleShape)
                                             .background(
                                                 if (isSelected) streakColor.copy(alpha = 0.3f + accentAlpha)
                                                 else baseColor
@@ -561,32 +524,6 @@ fun SnapshotCard(
                                 }
                             }
 
-                            if (hasPrevConnection || hasNextConnection) {
-                                val lineColor = streakColor
-                                androidx.compose.foundation.Canvas(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(40.dp)
-                                ) {
-                                    val centerY = size.height / 2
-                                    if (hasPrevConnection) {
-                                        drawLine(
-                                            color = lineColor,
-                                            start = androidx.compose.ui.geometry.Offset(0f, centerY),
-                                            end = androidx.compose.ui.geometry.Offset(size.width / 2, centerY),
-                                            strokeWidth = 2.dp.toPx()
-                                        )
-                                    }
-                                    if (hasNextConnection) {
-                                        drawLine(
-                                            color = lineColor,
-                                            start = androidx.compose.ui.geometry.Offset(size.width / 2, centerY),
-                                            end = androidx.compose.ui.geometry.Offset(size.width, centerY),
-                                            strokeWidth = 2.dp.toPx()
-                                        )
-                                    }
-                                }
-                            }
 
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -649,23 +586,6 @@ fun SnapshotCard(
                                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                if (showDatabaseIndicator) {
-                                    val indicatorColor = when {
-                                        (app.totalTimeVisible == 0L || app.packageName.isEmpty()) && !app.isLive -> MaterialTheme.colorScheme.error
-                                        app.isLive -> MaterialTheme.colorScheme.tertiary
-                                        app.hasDatabaseRecord -> MaterialTheme.colorScheme.primary
-                                        app.hasSystemData -> MaterialTheme.colorScheme.secondary
-                                        else -> MaterialTheme.colorScheme.error
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(top = 2.dp)
-                                            .width(12.dp)
-                                            .height(2.dp)
-                                            .clip(CircleShape)
-                                            .background(indicatorColor)
-                                    )
-                                }
                             }
                         }
                     }

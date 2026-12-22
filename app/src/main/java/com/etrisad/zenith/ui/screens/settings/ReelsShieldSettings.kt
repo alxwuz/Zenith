@@ -4,10 +4,8 @@ import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -106,8 +104,8 @@ fun ReelsShieldPoolCard(
             shape = RoundedCornerShape(
                 topStart = 28.dp,
                 topEnd = 28.dp,
-                bottomStart = 8.dp,
-                bottomEnd = 8.dp
+                bottomStart = 0.dp,
+                bottomEnd = 0.dp
             ),
             color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
@@ -119,7 +117,7 @@ fun ReelsShieldPoolCard(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsPerDay),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 BasicTextField(
@@ -131,7 +129,6 @@ fun ReelsShieldPoolCard(
                     },
                     textStyle = MaterialTheme.typography.displayLarge.copy(
                         fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurface
                     ),
@@ -155,7 +152,7 @@ fun ReelsShieldPoolCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         ZenithGroupedButton(size = ZenithButtonSize.Small) {
             val presets = listOf(10, 20, 30, 50)
@@ -164,17 +161,17 @@ fun ReelsShieldPoolCard(
                 val pShape = when (index) {
                     0 -> RoundedCornerShape(
                         bottomStart = 28.dp,
-                        topStart = 8.dp,
-                        topEnd = 8.dp,
-                        bottomEnd = 8.dp
+                        topStart = 0.dp,
+                        topEnd = 0.dp,
+                        bottomEnd = 0.dp
                     )
                     presets.lastIndex -> RoundedCornerShape(
                         bottomEnd = 28.dp,
-                        topEnd = 8.dp,
-                        topStart = 8.dp,
-                        bottomStart = 8.dp
+                        topEnd = 0.dp,
+                        topStart = 0.dp,
+                        bottomStart = 0.dp
                     )
-                    else -> RoundedCornerShape(8.dp)
+                    else -> RoundedCornerShape(0.dp)
                 }
                 ZenithButtonWeighted(
                     onClick = {
@@ -227,7 +224,7 @@ fun ReelsShieldAppsCard(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         ReelsGroupedCard(index = 0, total = totalCards) {
             Column {
@@ -237,26 +234,12 @@ fun ReelsShieldAppsCard(
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Tune,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Tune)
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.perAppLimits),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
@@ -272,7 +255,7 @@ fun ReelsShieldAppsCard(
                         Text(
                             text = if (customCaps == 0) AppStringsHolder.current.t(StringKey.Text.limitOnly) else AppStringsHolder.current.t(StringKey.Text.customCount, customCaps),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
@@ -306,7 +289,6 @@ fun ReelsShieldAppsCard(
                         Text(
                             text = label,
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -338,7 +320,7 @@ fun ReelsShieldAppsCard(
                                     Text(
                                         text = if (capped) AppStringsHolder.current.t(StringKey.Text.capPerDay, cap) else AppStringsHolder.current.t(StringKey.Text.limitOnly),
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = if (capped) MaterialTheme.colorScheme.onPrimaryContainer
                                         else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
@@ -388,20 +370,20 @@ fun ReelsShieldAppsCard(
 }
 
 internal fun reelsGroupShape(index: Int, total: Int): Shape = when {
-    total <= 1 -> RoundedCornerShape(24.dp)
+    total <= 1 -> RoundedCornerShape(28.dp)
     index == 0 -> RoundedCornerShape(
-        topStart = 24.dp,
-        topEnd = 24.dp,
-        bottomStart = 8.dp,
-        bottomEnd = 8.dp
+        topStart = 28.dp,
+        topEnd = 28.dp,
+        bottomStart = 0.dp,
+        bottomEnd = 0.dp
     )
     index == total - 1 -> RoundedCornerShape(
-        topStart = 8.dp,
-        topEnd = 8.dp,
-        bottomStart = 24.dp,
-        bottomEnd = 24.dp
+        topStart = 0.dp,
+        topEnd = 0.dp,
+        bottomStart = 28.dp,
+        bottomEnd = 28.dp
     )
-    else -> RoundedCornerShape(8.dp)
+    else -> RoundedCornerShape(0.dp)
 }
 
 @Composable
@@ -475,7 +457,6 @@ fun ReelsShieldAppLimitSheet(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
@@ -499,8 +480,8 @@ fun ReelsShieldAppLimitSheet(
                 shape = RoundedCornerShape(
                     topStart = 28.dp,
                     topEnd = 28.dp,
-                    bottomStart = 8.dp,
-                    bottomEnd = 8.dp
+                    bottomStart = 0.dp,
+                    bottomEnd = 0.dp
                 ),
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
@@ -512,7 +493,7 @@ fun ReelsShieldAppLimitSheet(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsPerDay),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     BasicTextField(
@@ -524,7 +505,6 @@ fun ReelsShieldAppLimitSheet(
                         },
                         textStyle = MaterialTheme.typography.displayLarge.copy(
                             fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurface
                         ),
@@ -548,7 +528,7 @@ fun ReelsShieldAppLimitSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
             ZenithGroupedButton(size = ZenithButtonSize.Small) {
                 val presets = listOf(5, 10, 15, pool).distinct().sorted()
                 presets.forEachIndexed { index, preset ->
@@ -556,17 +536,17 @@ fun ReelsShieldAppLimitSheet(
                     val pShape = when (index) {
                         0 -> RoundedCornerShape(
                             bottomStart = 28.dp,
-                            topStart = 8.dp,
-                            topEnd = 8.dp,
-                            bottomEnd = 8.dp
+                            topStart = 0.dp,
+                            topEnd = 0.dp,
+                            bottomEnd = 0.dp
                         )
                         presets.lastIndex -> RoundedCornerShape(
                             bottomEnd = 28.dp,
-                            topEnd = 8.dp,
-                            topStart = 8.dp,
-                            bottomStart = 8.dp
+                            topEnd = 0.dp,
+                            topStart = 0.dp,
+                            bottomStart = 0.dp
                         )
-                        else -> RoundedCornerShape(8.dp)
+                        else -> RoundedCornerShape(0.dp)
                     }
                     ZenithButtonWeighted(
                         onClick = {
@@ -747,7 +727,7 @@ fun ReelsShieldHistoryDetailHeader(
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.appsScrolledDate, dateLabel),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = accentColor,
                 modifier = Modifier.weight(1f)
             )
@@ -808,7 +788,6 @@ fun ReelsShieldHistoryAppRow(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -818,7 +797,7 @@ fun ReelsShieldHistoryAppRow(
                     Text(
                         text = AppStringsHolder.current.count(count, StringKey.Text.oneReel, StringKey.Text.manyReels),
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = accentColor
                     )
                     if (ReelsShieldDefaults.isUntested(packageName)) {
@@ -831,7 +810,7 @@ fun ReelsShieldHistoryAppRow(
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.untested),
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
@@ -845,7 +824,7 @@ fun ReelsShieldHistoryAppRow(
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.partial),
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }

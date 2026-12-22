@@ -2,6 +2,10 @@
 
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.SkySize
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
@@ -18,11 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.SortByAlpha
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
@@ -31,7 +31,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,13 +46,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
@@ -61,7 +57,6 @@ import coil.request.ImageRequest
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
-import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.AppCategoryPickerSheet
@@ -73,15 +68,12 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.customCategoryColors
 import com.etrisad.zenith.ui.components.customCategoryIcons
-import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
-import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.appCategoryColor
 import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 private data class CategorisedApp(
     val packageName: String,
@@ -98,7 +90,7 @@ fun AppCategoriesScreen(
     val context = LocalContext.current
     val application = context.applicationContext as ZenithApplication
     val shieldRepository = remember(application) { application.shieldRepository }
-    val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
+    val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = preferencesRepository.lastKnown)
     val categoryCatalog = remember(preferences) { CategoryCatalog(preferences) }
     val defaultCategories = remember(preferences.defaultCategoryOverrides) {
         AppCategory.assignable.map { preferences.defaultCategoryOverrides[it.id] ?: it }
@@ -251,11 +243,11 @@ fun AppCategoriesScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 16.dp,
                 bottom = innerPadding.calculateBottomPadding() + 100.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
+            item(key = "sky") { SkyHero(hourOf(System.currentTimeMillis()), innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll, SkySize.STRIP) }
             item(key = "category_status_progress") {
                 Box(modifier = Modifier.animateItem()) {
                     CategoryStatusProgress(
@@ -289,7 +281,7 @@ fun AppCategoriesScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(24.dp)
+                        shape = RoundedCornerShape(28.dp)
                     )
                 }
             }
@@ -328,7 +320,7 @@ fun AppCategoriesScreen(
                     items = defaultCategories,
                     key = { _, category -> category.id }
                 ) { index, category ->
-                    val appCount = allItems.count { preferences.appCategories[it.packageName] == category.id }
+                    val appCount = allItems.count { categoryCatalog.resolve(it.packageName, it.appName).id == category.id }
                     Box(modifier = Modifier.animateItem()) {
                         CategoryListRow(
                             category = category,
@@ -352,7 +344,7 @@ fun AppCategoriesScreen(
                         items = preferences.customCategories,
                         key = { _, category -> category.id }
                     ) { index, category ->
-                        val appCount = allItems.count { preferences.appCategories[it.packageName] == category.id }
+                        val appCount = allItems.count { categoryCatalog.resolve(it.packageName, it.appName).id == category.id }
                         Box(modifier = Modifier.animateItem()) {
                             CategoryListRow(
                                 category = category,
@@ -605,61 +597,18 @@ private fun CategoryStatusProgress(
         label = "categoryprogress"
     )
 
-    val density = LocalDensity.current
-    val strokeWidthPx = remember(density) { with(density) { 4.dp.toPx() } }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "wavy")
-    val waveAmplitude by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3000, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "amplitude"
-    )
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(240.dp)
-                .padding(16.dp)
-        ) {
-            CircularWavyProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                stroke = Stroke(width = strokeWidthPx),
-                trackStroke = Stroke(width = strokeWidthPx),
-                amplitude = { waveAmplitude },
-                wavelength = 48.dp
-            )
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.progressPercent, (progressFraction * 100).roundToInt()),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = if (isLoading) AppStringsHolder.current.t(StringKey.Text.loading) else AppStringsHolder.current.t(StringKey.Text.categorized, taggedCount, totalCount),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+        Text(
+            text = if (isLoading) AppStringsHolder.current.t(StringKey.Text.loading) else AppStringsHolder.current.t(StringKey.Text.categorized, taggedCount, totalCount),
+            style = MaterialTheme.typography.titleLarge
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        com.etrisad.zenith.ui.theme.ThinBar(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth(0.7f))
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -694,7 +643,7 @@ private fun CategoryMiniPill(icon: ImageVector, label: String) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -762,7 +711,6 @@ private fun AppCategoryRow(
                 Text(
                     text = app.appName,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -787,12 +735,12 @@ private fun AppCategoryRow(
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.suggested),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
                 CategoryChip(category = category)
             }
@@ -825,37 +773,11 @@ private fun CategorySortHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        ZenithToggleButtonGroup(
-            modifier = Modifier.width(140.dp),
-            size = ZenithButtonSize.Medium,
-            options = listOf(
-                ZenithToggleOption(
-                    icon = if (sortMode == CategoryBrowseSort.APP_NAME) {
-                        Icons.Filled.SortByAlpha
-                    } else {
-                        Icons.Outlined.SortByAlpha
-                    }
-                ),
-                ZenithToggleOption(
-                    icon = if (sortMode == CategoryBrowseSort.CATEGORY_NAME) {
-                        Icons.Filled.Category
-                    } else {
-                        Icons.Outlined.Category
-                    }
-                )
-            ),
-            selectedIndices = setOf(if (sortMode == CategoryBrowseSort.APP_NAME) 0 else 1),
-            onToggle = { index ->
-                onSortModeChange(
-                    if (index == 0) CategoryBrowseSort.APP_NAME else CategoryBrowseSort.CATEGORY_NAME
-                )
-            }
-        )
+        com.etrisad.zenith.ui.theme.SectionTitle(title, Modifier.padding(top = 8.dp))
+        val byName = sortMode == CategoryBrowseSort.APP_NAME
+        com.etrisad.zenith.ui.components.SortButton(AppStringsHolder.current.t(if (byName) StringKey.Home.sortName else StringKey.General.category)) {
+            onSortModeChange(if (byName) CategoryBrowseSort.CATEGORY_NAME else CategoryBrowseSort.APP_NAME)
+        }
     }
 }
 
@@ -870,7 +792,6 @@ private fun CategorySectionHeader(title: String, count: Int) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
@@ -881,7 +802,7 @@ private fun CategorySectionHeader(title: String, count: Int) {
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
             )
@@ -890,10 +811,10 @@ private fun CategorySectionHeader(title: String, count: Int) {
 }
 
 private fun categoryRowShape(index: Int, size: Int): RoundedCornerShape = when {
-    size == 1 -> RoundedCornerShape(24.dp)
-    index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-    index == size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-    else -> RoundedCornerShape(8.dp)
+    size == 1 -> RoundedCornerShape(28.dp)
+    index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+    index == size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    else -> RoundedCornerShape(0.dp)
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -932,7 +853,6 @@ private fun CategoryListRow(
                 Text(
                     text = category.label,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

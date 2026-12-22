@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.foundation.rememberScrollState
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -64,18 +66,27 @@ fun LockdownSettings(
         label = "containerColor"
     )
 
+    val scrollState = rememberScrollState()
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScrollWithIndicator(rememberScrollState())
+                .verticalScrollWithIndicator(scrollState)
                 .padding(horizontal = 16.dp)
                 .padding(
-                    top = innerPadding.calculateTopPadding() + 16.dp,
                     bottom = innerPadding.calculateBottomPadding() + 24.dp
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            SkyHero(18.1f, innerPadding.calculateTopPadding(), { scrollState.value }) {
+                if (preferences.lockdownEnabled) {
+                    val countdown = com.etrisad.zenith.ui.components.windowCountdown(
+                        com.etrisad.zenith.util.TimeWindow.of(preferences.lockdownStartTime, preferences.lockdownEndTime, preferences.lockdownDays, 22 * 60, 7 * 60),
+                        currentTime, AppStringsHolder.current.t(StringKey.Text.lockdownEndsIn), AppStringsHolder.current.t(StringKey.Text.lockdownStartsIn),
+                    )
+                    SkyText(countdown.label, countdown.time)
+                } else SkyText(AppStringsHolder.current.t(StringKey.Lockdown.lockdown), AppStringsHolder.current.t(StringKey.Home.isOff))
+            }
             AnimatedVisibility(
                 visible = !preferences.lockdownEnabled,
                 enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) +
@@ -95,7 +106,12 @@ fun LockdownSettings(
                             }
                         }
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = AppStringsHolder.current.t(StringKey.Lockdown.duringLockdownHours),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
                 }
             }
 
@@ -104,17 +120,6 @@ fun LockdownSettings(
                 val inLockdownNow = remember(preferences, currentTime) {
                     preferences.isInLockdown()
                 }
-                com.etrisad.zenith.ui.components.ScheduleRing(
-                    window = com.etrisad.zenith.util.TimeWindow.of(preferences.lockdownStartTime, preferences.lockdownEndTime, preferences.lockdownDays, 22 * 60, 7 * 60),
-                    currentTime = currentTime,
-                    activeIcon = Icons.Outlined.Lock,
-                    endsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownEndsIn),
-                    startsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownStartsIn),
-                    activeColor = MaterialTheme.colorScheme.error
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
                 TimeSelectionRow(
                     startTime = preferences.lockdownStartTime,
                     endTime = preferences.lockdownEndTime,
@@ -142,7 +147,7 @@ fun LockdownSettings(
                     }
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 DaysSelectionCard(
                     selectedDays = preferences.lockdownDays,
@@ -160,13 +165,13 @@ fun LockdownSettings(
                         }
                     },
                     containerColor = containerColor,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(0.dp)
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                    shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp),
                     colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
                 ) {

@@ -6,7 +6,7 @@ plugins {
 
 // The version name is the only number to manage. The release workflow passes -PappVersionName
 // (auto-bumped), and versionCode is derived from it so newer names always install over older ones.
-val appVersionName = (findProperty("appVersionName") as String?) ?: "1.9.8"
+val appVersionName = (findProperty("appVersionName") as String?) ?: "1.9.9"
 val appVersionCode = appVersionName.split(".").map(String::toInt)
     .let { (major, minor, patch) -> major * 10000 + minor * 100 + patch } // shortcut: minor and patch must stay below 100
 
@@ -125,17 +125,12 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.accompanist.permissions)
     implementation(libs.accompanist.drawablepainter)
-    implementation(libs.androidx.camera.camera2)
-    implementation(libs.androidx.camera.lifecycle)
-    implementation(libs.androidx.camera.view)
-    implementation(libs.androidx.camera.core)
     implementation(libs.okhttp)
     implementation(libs.moshi.kotlin)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.documentfile)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.material)
-    implementation(libs.zxing.core)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.core)
@@ -162,5 +157,7 @@ tasks.withType<Test>().configureEach {
     if (!project.hasProperty("screenshots")) exclude("**/*ScreenshotTest*")
     systemProperty("screenshot.dir", rootProject.layout.buildDirectory.dir("screenshots").get().asFile.path)
     systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+    // A crash in background work ends the whole test process; only the live log still shows why.
+    testLogging { events(org.gradle.api.tasks.testing.logging.TestLogEvent.STANDARD_ERROR) }
     (project.findProperty("robolectricRepo") as String?)?.let { systemProperty("robolectric.dependency.repo.url", it) }
 }

@@ -90,7 +90,7 @@ fun StreakCard(
                         text = title,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     AnimatedContent(
@@ -104,7 +104,6 @@ fun StreakCard(
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.value, value),
                             style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -128,7 +127,7 @@ fun StreakCard(
                     }
 
                     Surface(
-                        color = MaterialTheme.colorScheme.tertiary,
+                        color = if (currentStreak > 0) com.etrisad.zenith.ui.theme.sunColor else MaterialTheme.colorScheme.surfaceContainerHighest,
                         shape = sunnyShape,
                         modifier = Modifier.size(64.dp)
                     ) {
@@ -145,8 +144,7 @@ fun StreakCard(
                                 Text(
                                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.value, value),
                                     style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.Black,
-                                    color = MaterialTheme.colorScheme.onTertiary
+                                    color = if (currentStreak > 0) com.etrisad.zenith.ui.theme.onSunColor else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -155,7 +153,7 @@ fun StreakCard(
                     Text(
                         text = currentLabel,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.secondary
                     )
                 }

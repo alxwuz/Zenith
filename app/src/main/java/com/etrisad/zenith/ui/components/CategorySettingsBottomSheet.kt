@@ -114,9 +114,9 @@ fun CategorySettingsBottomSheet(
         isCustom = existingCategory?.isCustom ?: true
     )
 
-    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
     val middleShape = RoundedCornerShape(8.dp)
-    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     val iconGridState = rememberLazyGridState(
         initialFirstVisibleItemIndex = customCategoryIcons.indexOfFirst { it.first == iconKey }.coerceAtLeast(0)
@@ -162,7 +162,6 @@ fun CategorySettingsBottomSheet(
                         onValueChange = { name = it.take(24) },
                         textStyle = MaterialTheme.typography.displayLarge.copy(
                             fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         ),
@@ -177,8 +176,7 @@ fun CategorySettingsBottomSheet(
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.nameYourCategory),
                                         style = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold
+                                            fontSize = 24.sp
                                         ),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                         textAlign = TextAlign.Center,
@@ -223,25 +221,12 @@ fun CategorySettingsBottomSheet(
                                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Description,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                }
+                                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Description)
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.description),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.describeWhatThisCategory),
@@ -261,7 +246,7 @@ fun CategorySettingsBottomSheet(
                         }
 
                         if (onAppsChange != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
 
                             Card(
                                 shape = middleShape,
@@ -274,25 +259,12 @@ fun CategorySettingsBottomSheet(
                                         .padding(16.dp)
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(40.dp)
-                                                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Apps,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
+                                        com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Apps)
                                         Spacer(modifier = Modifier.width(16.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectApps),
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold
+                                                style = MaterialTheme.typography.titleMedium
                                             )
                                             Text(
                                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appsThatBelongTo),
@@ -371,8 +343,7 @@ fun CategorySettingsBottomSheet(
                                                     Column(modifier = Modifier.weight(1f)) {
                                                         Text(
                                                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectedcountSelected, selectedCount),
-                                                            style = MaterialTheme.typography.titleMedium,
-                                                            fontWeight = FontWeight.Bold
+                                                            style = MaterialTheme.typography.titleMedium
                                                         )
                                                         Text(
                                                             text = buildString {
@@ -405,7 +376,7 @@ fun CategorySettingsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         Card(
                             shape = middleShape,
@@ -417,7 +388,7 @@ fun CategorySettingsBottomSheet(
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.icon),
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
@@ -464,7 +435,7 @@ fun CategorySettingsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         Card(
                             shape = bottomShape,
@@ -476,7 +447,7 @@ fun CategorySettingsBottomSheet(
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.color),
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
@@ -554,7 +525,6 @@ fun CategorySettingsBottomSheet(
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.customColor),
                                         style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Icon(
@@ -585,7 +555,7 @@ fun CategorySettingsBottomSheet(
                                         Text(
                                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hue),
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                         CategoryHueSlider(
                                             hue = hue,
@@ -598,7 +568,7 @@ fun CategorySettingsBottomSheet(
                                         Text(
                                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.saturation),
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                         Slider(
                                             value = saturation,
@@ -611,7 +581,7 @@ fun CategorySettingsBottomSheet(
                                         Text(
                                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.brightness),
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                         Slider(
                                             value = brightness,

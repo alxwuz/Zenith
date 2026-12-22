@@ -23,11 +23,9 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.etrisad.zenith.ui.components.overlay.BedtimeOverlayContent
 import com.etrisad.zenith.ui.components.overlay.PomodoroAfterType
 import com.etrisad.zenith.ui.components.overlay.PomodoroPuzzleContent
-import com.etrisad.zenith.ui.components.overlay.EyeCareOverlayContent
 import com.etrisad.zenith.ui.components.overlay.InterceptOverlayContent
 import com.etrisad.zenith.ui.components.overlay.ScheduleOverlayContent
 import com.etrisad.zenith.ui.components.overlay.WindDownOverlayContent
-import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.theme.ZenithTheme
 import kotlinx.coroutines.CoroutineScope
@@ -60,9 +58,6 @@ class InterceptOverlayManager(
 
     companion object {
         private const val TAG = "InterceptOverlayManager"
-        /** currentPackage of the eye-care rest screen; it is not tied to any app. */
-        const val EYE_CARE_TAG = "zenith:eye-care"
-        private var onEyeCareHidden: (() -> Unit)? = null
         @Volatile
         var isShowing = false
         private var overlayView: ComposeView? = null
@@ -130,21 +125,6 @@ class InterceptOverlayManager(
         @Volatile
         var activeInstance: InterceptOverlayManager? = null
             private set
-        @Volatile
-        var retainedPauseTask: com.etrisad.zenith.ui.components.pausepoint.PausePointTask? = null
-        @Volatile
-        var retainedPauseTaskForPackage: String? = null
-        fun hideActiveOverlayForNfcScan(): Boolean {
-            val manager = activeInstance ?: return false
-            if (!isShowing) return false
-            manager.hideOverlay(animated = false)
-            return true
-        }
-
-        fun clearRetainedPauseTask() {
-            retainedPauseTask = null
-            retainedPauseTaskForPackage = null
-        }
     }
 
     fun showOverlay(
@@ -154,7 +134,6 @@ class InterceptOverlayManager(
         totalUsageToday: Long,
         totalGlobalUsageToday: Long,
         delayDurationSeconds: Int = 0,
-        forcedTaskType: PausePointTaskType? = null,
         onAllowUse: (Int, Boolean) -> Unit,
         onCloseApp: () -> Unit,
         onGoalDismiss: () -> Unit
@@ -162,17 +141,16 @@ class InterceptOverlayManager(
         synchronized(this) {
             cancelPendingLauncherHide()
             if (isShowing && currentPackage == packageName) return
-            // An app opened during a rest break is checked again once the break is over.
-            if (isShowing && (isScheduleOverlayShowing || currentPackage == EYE_CARE_TAG)) return
+            if (isShowing && isScheduleOverlayShowing) return
 
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
-                    showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
+                    showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp, onGoalDismiss)
                 }
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false, force = true)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
             isShowing = true
             isScheduleOverlayShowing = false
@@ -182,7 +160,7 @@ class InterceptOverlayManager(
         OverlayLogBuffer.d("OverlayMgr", "showOverlay: $packageName (shield=$shield)")
 
         recreateOverlay = {
-            showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
+            showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp, onGoalDismiss)
         }
 
         val vStore = ViewModelStore()
@@ -223,8 +201,6 @@ class InterceptOverlayManager(
                                 onGoalDismiss()
                                 hideOverlay()
                             },
-                            onKeyboardFocusChange = { setOverlayFocusable(it) },
-                            forcedTaskType = forcedTaskType
                         )
                     }
                 }
@@ -253,7 +229,7 @@ class InterceptOverlayManager(
                 return
             }
             
-            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false, force = true)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
             
             isShowing = true
             isScheduleOverlayShowing = true
@@ -296,7 +272,6 @@ class InterceptOverlayManager(
                                 hideOverlay(animated = false)
                                 onCloseApp()
                             },
-                            onKeyboardFocusChange = { setOverlayFocusable(it) }
                         )
                     }
                 }
@@ -320,7 +295,7 @@ class InterceptOverlayManager(
                 return
             }
             
-            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false, force = true)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
             
             isShowing = true
             currentPackage = packageName
@@ -362,62 +337,6 @@ class InterceptOverlayManager(
         setupAndAddView(composeView, lOwner)
     }
 
-    fun showEyeCareRestOverlay(
-        durationSeconds: Int,
-        onRestComplete: () -> Unit
-    ) {
-        synchronized(this) {
-            if (isShowing) return
-
-            if (Looper.myLooper() != Looper.getMainLooper()) {
-                mainHandler.post {
-                    showEyeCareRestOverlay(durationSeconds, onRestComplete)
-                }
-                return
-            }
-
-            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false, force = true)
-
-            isShowing = true
-            currentPackage = EYE_CARE_TAG
-            onEyeCareHidden = onRestComplete
-        }
-
-        recreateOverlay = {
-            showEyeCareRestOverlay(durationSeconds, onRestComplete)
-        }
-
-        val vStore = ViewModelStore()
-        viewModelStore = vStore
-
-        val lOwner = OverlayLifecycleOwner()
-        lOwner.performRestore(null)
-        lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-        lifecycleOwner = lOwner
-
-        val composeView = ComposeView(context).apply {
-            setContent {
-                val userPrefs by sharedPrefs.collectAsState(initial = null)
-                val prefs = userPrefs
-
-                val isLandscape = context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-
-                if (prefs != null) {
-                    ZenithTheme(prefs) {
-                        EyeCareOverlayContent(
-                            restSeconds = durationSeconds,
-                            onRestComplete = { hideOverlay(force = true) },
-                            userPrefs = prefs,
-                            isLandscape = isLandscape
-                        )
-                    }
-                }
-            }
-        }
-
-        setupAndAddView(composeView, lOwner)
-    }
-
     fun showWindDownOverlay(
         packageName: String,
         appName: String,
@@ -435,7 +354,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false, force = true)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
             isShowing = true
             currentPackage = packageName
@@ -584,26 +503,6 @@ class InterceptOverlayManager(
         }
     }
 
-    fun setOverlayFocusable(focusable: Boolean) {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { setOverlayFocusable(focusable) }
-            return
-        }
-        val view = overlayView ?: return
-        val p = overlayWindowParams ?: return
-        try {
-            if (focusable) {
-                p.flags = p.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
-                p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-            } else {
-                p.flags = p.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED
-            }
-            windowManager.updateViewLayout(view, p)
-            if (focusable) view.requestFocus()
-        } catch (_: Exception) {}
-    }
-
     private fun isKeyboardApp(packageName: String): Boolean {
         val currentTime = System.currentTimeMillis()
         if (keyboardPackages.isEmpty() || currentTime - lastKeyboardRefreshTime > 600000) {
@@ -704,11 +603,7 @@ class InterceptOverlayManager(
         hideOverlay(recordCooldown = false)
     }
 
-    /**
-     * [force] is needed to remove the eye-care rest screen: leaving the app, pulling the shade or
-     * pressing back must not end a rest break early (#119).
-     */
-    fun hideOverlay(animated: Boolean = true, recordCooldown: Boolean = true, force: Boolean = false) {
+    fun hideOverlay(animated: Boolean = true, recordCooldown: Boolean = true) {
         val viewToRemove: ComposeView?
         val lOwnerToDestroy: OverlayLifecycleOwner?
         val vStoreToClear: ViewModelStore?
@@ -718,11 +613,6 @@ class InterceptOverlayManager(
             if (!isShowing && overlayView == null) {
                 OverlayLogBuffer.d("OverlayMgr", "hideOverlay SKIP (already hidden)")
                 return
-            }
-            if (currentPackage == EYE_CARE_TAG) {
-                if (!force) return
-                onEyeCareHidden?.invoke()
-                onEyeCareHidden = null
             }
 
             val hiddenPkg = currentPackage
@@ -920,7 +810,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false, force = true)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
             isShowing = true
             currentPackage = packageName
@@ -973,7 +863,7 @@ class InterceptOverlayManager(
     }
 
     fun destroy() {
-        hideOverlay(animated = false, force = true)
+        hideOverlay(animated = false)
         managerScope.cancel()
         synchronized(this) {
             if (activeInstance === this) activeInstance = null

@@ -39,9 +39,10 @@ fun Modifier.scrollIndicator(state: ScrollState): Modifier = scrollIndicator(
 
 /** The same thumb for a LazyColumn; item sizes it hasn't laid out are estimated from the visible ones. */
 fun Modifier.scrollIndicator(state: LazyListState): Modifier = scrollIndicator(
+    // Not over the picture at the top of a page.
     isScrolling = { state.isScrollInProgress },
     canScroll = { state.canScrollForward || state.canScrollBackward },
-    thumb = { _ -> lazyThumb(state) },
+    thumb = { _ -> if (state.layoutInfo.visibleItemsInfo.firstOrNull()?.key == "sky") null else lazyThumb(state) },
 )
 
 /** (start, end) of the thumb as fractions of the content, or null when nothing scrolls. */

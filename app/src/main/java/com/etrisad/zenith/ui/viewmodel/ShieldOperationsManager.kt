@@ -10,7 +10,6 @@ import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.local.database.DbLogBuffer
-import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,10 +40,8 @@ class ShieldOperationsManager(
         packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int,
         isRemindersEnabled: Boolean, isStrictModeEnabled: Boolean, isAutoQuitEnabled: Boolean,
         isEndOverlayEnabled: Boolean = true,
-        isPausePointEnabled: Boolean = true,
         maxUsesPerPeriod: Int, refreshPeriodMinutes: Int, goalReminderPeriodMinutes: Int,
-        isDelayAppEnabled: Boolean, isGoalCallerEnabled: Boolean = false,
-        isGoalCallerSoundEnabled: Boolean = true, goalCallerSoundUri: String? = null,
+        isDelayAppEnabled: Boolean,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         type: FocusType = FocusType.SHIELD,
         scope: CoroutineScope,
@@ -86,14 +83,10 @@ class ShieldOperationsManager(
                     isStrictModeEnabled = isShield && isStrictModeEnabled,
                     isAutoQuitEnabled = isShield && (isAutoQuitEnabled || !isEndOverlayEnabled),
                     isEndOverlayEnabled = !isShield || isEndOverlayEnabled,
-                    isPausePointEnabled = !isShield || isPausePointEnabled,
                     maxUsesPerPeriod = if (isShield) maxUsesPerPeriod else 0,
                     refreshPeriodMinutes = if (isShield) refreshPeriodMinutes else 0,
                     goalReminderPeriodMinutes = goalReminderPeriodMinutes,
                     isDelayAppEnabled = isShield && isDelayAppEnabled,
-                    isGoalCallerEnabled = isGoalCallerEnabled,
-                    isGoalCallerSoundEnabled = isGoalCallerSoundEnabled,
-                    goalCallerSoundUri = goalCallerSoundUri,
                     isHUDEnabled = isHUDEnabled,
                     isGoalOverlayEnabled = isGoalOverlayEnabled,
                     currentStreak = if (keepsStreak) existing.currentStreak else 0,
@@ -134,18 +127,6 @@ class ShieldOperationsManager(
         val deleted = trySave(context) { shieldRepository.deleteShield(shield) }
         triggerServiceRefresh()
         return deleted
-    }
-
-    fun resetAppUsage(packageName: String, userPreferencesRepository: UserPreferencesRepository, scope: CoroutineScope) {
-        scope.launch {
-            userPreferencesRepository.resetAppStats(packageName)
-        }
-    }
-
-    fun setBatteryStatsResetEnabled(enabled: Boolean, userPreferencesRepository: UserPreferencesRepository, scope: CoroutineScope) {
-        scope.launch {
-            userPreferencesRepository.setBatteryStatsResetEnabled(enabled)
-        }
     }
 
     fun triggerServiceRefresh() {

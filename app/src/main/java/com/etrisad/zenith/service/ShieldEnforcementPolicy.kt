@@ -54,28 +54,6 @@ object ShieldEnforcementPolicy {
     }
 
     /**
-     * True when [shield] should be blocking the foreground app right now but nothing is covering
-     * it: no overlay is showing for the app and there is no live session allowance.
-     *
-     * Every path that lets the user into a SHIELD-type app (session, emergency use, delay finished,
-     * mindful continue) records an allowance, so a shielded foreground app without one has
-     * bypassed its overlay. Goals are excluded because they never block.
-     */
-    fun isShieldBypassed(
-        shield: ShieldEntity?,
-        now: Long,
-        dayOfWeek: Int,
-        allowedUntil: Long?,
-        isOverlayShowingForApp: Boolean,
-        isPaused: Boolean,
-    ): Boolean {
-        if (shield == null || shield.type != FocusType.SHIELD) return false
-        if (isOverlayShowingForApp || isPaused) return false
-        if (dayOfWeek !in shield.activeDays) return false
-        return allowedUntil == null || now >= allowedUntil
-    }
-
-    /**
      * True when a guarded app is in front but the monitor's session state for it was dropped.
      *
      * Holding the gesture bar (or swiping toward recents and cancelling) makes the launcher look

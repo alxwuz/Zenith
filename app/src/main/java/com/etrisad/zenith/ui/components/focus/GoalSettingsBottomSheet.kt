@@ -7,11 +7,8 @@ import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeOff
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,26 +17,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.graphics.Color
 import coil.compose.SubcomposeAsyncImage
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.ZenithButton
-import com.etrisad.zenith.ui.components.ZenithButtonSize
-import com.etrisad.zenith.ui.components.ZenithButtonType
-import com.etrisad.zenith.ui.components.ZenithButtonWeighted
-import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.viewmodel.AppInfo
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import kotlinx.coroutines.launch
-import androidx.core.net.toUri
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 
@@ -52,7 +39,7 @@ fun GoalSettingsBottomSheet(
     usageToday: Long,
     existingShield: ShieldEntity?,
     onDismiss: () -> Unit,
-    onSave: (Int, Boolean, Int, Boolean, Boolean, String?, LimitPeriod, Boolean, Boolean) -> Unit
+    onSave: (Int, Boolean, Int, LimitPeriod, Boolean, Boolean) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -73,39 +60,8 @@ fun GoalSettingsBottomSheet(
     var goalReminderPeriodMinutes by remember { mutableIntStateOf(existingShield?.goalReminderPeriodMinutes ?: 120) }
 
     var selectedPeriod by remember { mutableStateOf(existingShield?.limitPeriod ?: LimitPeriod.DAILY) }
-    var isGoalCallerEnabled by remember { mutableStateOf(existingShield?.isGoalCallerEnabled ?: false) }
-    var isGoalCallerSoundEnabled by remember { mutableStateOf(existingShield?.isGoalCallerSoundEnabled ?: true) }
-    var goalCallerSoundUri by remember { mutableStateOf(existingShield?.goalCallerSoundUri) }
     var isHUDEnabled by remember { mutableStateOf(existingShield?.isHUDEnabled ?: true) }
     var isGoalOverlayEnabled by remember { mutableStateOf(existingShield?.isGoalOverlayEnabled ?: true) }
-
-    val ringtonePickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            val uri = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                result.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI, android.net.Uri::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                result.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            }
-            uri?.let {
-                goalCallerSoundUri = it.toString()
-            }
-        }
-    }
-
-    val filePickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            context.contentResolver.takePersistableUriPermission(
-                it,
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-            )
-            goalCallerSoundUri = it.toString()
-        }
-    }
 
     val goalReminderOptions = listOf(
         AppStringsHolder.current.t(StringKey.Text.everyHour) to 60,
@@ -171,8 +127,7 @@ fun GoalSettingsBottomSheet(
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = appInfo.appName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -196,151 +151,20 @@ fun GoalSettingsBottomSheet(
                             .verticalScrollWithIndicator(rememberScrollState())
                             .padding(horizontal = 16.dp)
                     ) {
-                        val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                        val middleShape = RoundedCornerShape(8.dp)
-                        val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                        val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                        val middleShape = RoundedCornerShape(0.dp)
+                        val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        ZenithGroupedButton(size = ZenithButtonSize.Medium) {
-                            val isDaily = selectedPeriod == LimitPeriod.DAILY
-                            ZenithButtonWeighted(
-                                onClick = { selectedPeriod = LimitPeriod.DAILY },
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.daily),
-                                type = if (isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                                selected = isDaily,
-                                size = ZenithButtonSize.Medium,
-                                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
-                                isLast = false,
-                                isDisableWeight = true,
-                                containerColor = if (isDaily) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                                contentColor = if (isDaily) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                            ZenithButtonWeighted(
-                                onClick = { selectedPeriod = LimitPeriod.WEEKLY },
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.weekly),
-                                type = if (!isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                                selected = !isDaily,
-                                size = ZenithButtonSize.Medium,
-                                shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp),
-                                isFirst = false,
-                                isDisableWeight = true,
-                                containerColor = if (!isDaily) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                                contentColor = if (!isDaily) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = middleShape,
-                                color = containerColor
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.hours),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    BasicTextField(
-                                        value = hourText,
-                                        onValueChange = { newValue ->
-                                            if (newValue.all { it.isDigit() } && newValue.length <= 2) {
-                                                hourText = newValue
-                                            }
-                                        },
-                                        textStyle = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        ),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = middleShape,
-                                color = containerColor
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.minutes),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    BasicTextField(
-                                        value = minuteText,
-                                        onValueChange = { newValue ->
-                                            if (newValue.all { it.isDigit() } && newValue.length <= 2) {
-                                                if (newValue.isEmpty() || (newValue.toIntOrNull() ?: 0) < 60) {
-                                                    minuteText = newValue
-                                                }
-                                            }
-                                        },
-                                        textStyle = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        ),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        ZenithGroupedButton(size = ZenithButtonSize.Small) {
-                            val presets = when (selectedPeriod) {
-                                LimitPeriod.DAILY -> listOf(30, 60, 120, 240)
-                                LimitPeriod.WEEKLY -> listOf(120, 300, 600, 1200)
-                            }
-                            presets.forEachIndexed { index, preset ->
-                                val isPresetSelected = ((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0)) == preset
-                                val pShape = when(index) {
-                                    0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
-                                    presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)
-                                    else -> RoundedCornerShape(8.dp)
-                                }
-                                ZenithButtonWeighted(
-                                    onClick = {
-                                        hourText = (preset / 60).toString()
-                                        minuteText = (preset % 60).toString()
-                                    },
-                                    text = if (preset >= 60) "${preset / 60}h" else "${preset}m",
-                                    type = if (isPresetSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                                    size = ZenithButtonSize.Small,
-                                    selected = isPresetSelected,
-                                    shape = pShape,
-                                    isFirst = index == 0,
-                                    isLast = index == presets.lastIndex,
-                                    contentScaleEnabled = false
-                                )
-                            }
-                        }
+                        TimeLimitEditor(
+                            period = selectedPeriod,
+                            onPeriodChange = { selectedPeriod = it },
+                            hourText = hourText,
+                            minuteText = minuteText,
+                            onTimeChange = { hours, minutes -> hourText = hours; minuteText = minutes },
+                            presets = if (selectedPeriod == LimitPeriod.DAILY) listOf(30, 60, 120, 240) else listOf(120, 300, 600, 1200),
+                        )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -353,25 +177,12 @@ fun GoalSettingsBottomSheet(
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Alarm,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Alarm)
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.remindOfGoal),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.dailyTargetNudges),
@@ -403,7 +214,7 @@ fun GoalSettingsBottomSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     SettingsToggle(
@@ -416,158 +227,17 @@ fun GoalSettingsBottomSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
-                CardGroup(shape = middleShape, containerColor = containerColor) {
+                CardGroup(shape = bottomShape, containerColor = containerColor) {
                     SettingsToggle(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.goalOverlay),
                         description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.showAnInApp),
                         checked = isGoalOverlayEnabled,
                         onCheckedChange = { isGoalOverlayEnabled = it },
                         icon = Icons.Outlined.Flag,
-                        shape = middleShape
+                        shape = bottomShape
                     )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                CardGroup(
-                    shape = if (isGoalCallerEnabled) middleShape else bottomShape,
-                    containerColor = containerColor
-                ) {
-                    SettingsToggle(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.goalCallerOverlay),
-                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.wakeDeviceWithA),
-                        checked = isGoalCallerEnabled,
-                        onCheckedChange = { isGoalCallerEnabled = it },
-                        icon = Icons.Outlined.PhoneInTalk,
-                        shape = if (isGoalCallerEnabled) middleShape else bottomShape
-                    )
-                }
-
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = isGoalCallerEnabled,
-                    enter = androidx.compose.animation.expandVertically(
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
-                    ) + androidx.compose.animation.fadeIn(),
-                    exit = androidx.compose.animation.shrinkVertically(
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
-                    ) + androidx.compose.animation.fadeOut()
-                ) {
-                    Column {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        CardGroup(shape = bottomShape, containerColor = containerColor) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp)
-                            ) {
-                                Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.callerConfiguration),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = if (isGoalCallerSoundEnabled) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.enableSound),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Switch(
-                                        checked = isGoalCallerSoundEnabled,
-                                        onCheckedChange = { isGoalCallerSoundEnabled = it },
-                                        thumbContent = { com.etrisad.zenith.ui.screens.settings.SwitchThumb(isGoalCallerSoundEnabled) }
-                                    )
-                                }
-                                
-                                AnimatedVisibility(
-                                    visible = isGoalCallerSoundEnabled,
-                                    enter = expandVertically(
-                                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
-                                    ) + fadeIn(),
-                                    exit = shrinkVertically(
-                                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
-                                    ) + fadeOut()
-                                ) {
-                                    Column {
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        
-                                        Text(
-                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.soundSource),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                        
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            val isDefault = goalCallerSoundUri == null
-                                            // "content://settings" is the phone's own default ringtone.
-                                            val isSystem = goalCallerSoundUri?.let { it.startsWith("content://media") || it.startsWith("content://settings") } == true
-                                            val isFile = !isDefault && !isSystem
-
-                                            GroupedOptionButton(
-                                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.default),
-                                                selected = isDefault,
-                                                onClick = { goalCallerSoundUri = null },
-                                                isFirst = true,
-                                                isLast = false
-                                            )
-                                            GroupedOptionButton(
-                                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.system),
-                                                selected = isSystem,
-                                                onClick = {
-                                                    val intent = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_ALL)
-                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, AppStringsHolder.current.t(StringKey.Text.selectSystemSound))
-                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, goalCallerSoundUri?.toUri())
-                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                                                    }
-                                                    ringtonePickerLauncher.launch(intent)
-                                                },
-                                                isFirst = false,
-                                                isLast = false
-                                            )
-                                            GroupedOptionButton(
-                                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.file),
-                                                selected = isFile,
-                                                onClick = { filePickerLauncher.launch(arrayOf("audio/*")) },
-                                                isFirst = false,
-                                                isLast = true
-                                            )
-                                        }
-                                        
-                                        if (goalCallerSoundUri != null) {
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            Text(
-                                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.customSoundSelected),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
 
                 Spacer(modifier = Modifier.height(120.dp))
@@ -610,9 +280,6 @@ fun GoalSettingsBottomSheet(
                                 goalMinutes,
                                 remindersEnabled,
                                 goalReminderPeriodMinutes,
-                                isGoalCallerEnabled,
-                                isGoalCallerSoundEnabled,
-                                goalCallerSoundUri,
                                 selectedPeriod,
                                 isHUDEnabled,
                                 isGoalOverlayEnabled

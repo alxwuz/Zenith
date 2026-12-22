@@ -59,8 +59,7 @@ fun OnboardingUpdateBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.stayUpToDate),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.keepZenithUpdatedWith),
@@ -116,8 +115,8 @@ private fun ToggleItemRow(
         onClick = { onCheckedChange(!checked) },
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
+            .clip(RoundedCornerShape(28.dp)),
+        shape = RoundedCornerShape(28.dp),
         color = backgroundColor
     ) {
         Row(

@@ -37,14 +37,6 @@ class BaseStringsCoverageTest {
     }
 
     @Test
-    fun everyKeyBelongsToAModule() {
-        // A key without a module can't be found in the translation editor, but 100% needs it.
-        val modules = TranslationModules.all.map { it.id }.toSet()
-        val lost = BaseStrings.keys.map(TranslationModules::moduleOf).toSet() - modules
-        assertTrue("modules missing from the editor: $lost", lost.isEmpty())
-    }
-
-    @Test
     fun noKeyIsListedTwice() {
         // In a map the last copy silently wins, so a fix in the first one would do nothing.
         val source = java.io.File("src/main/java/com/etrisad/zenith/i18n/BaseStrings.kt").readText()

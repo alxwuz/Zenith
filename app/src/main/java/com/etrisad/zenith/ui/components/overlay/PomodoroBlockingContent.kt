@@ -12,7 +12,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Check
@@ -294,9 +293,7 @@ private fun ShieldAfterContent(
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .size(64.dp),
             contentAlignment = Alignment.Center
         ) {
             SubcomposeAsyncImage(
@@ -326,13 +323,12 @@ private fun ShieldAfterContent(
             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.mindfulPause),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.SemiBold
         )
 
         Text(
             text = appName,
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
 
@@ -350,7 +346,7 @@ private fun ShieldAfterContent(
         Spacer(modifier = Modifier.height(24.dp))
 
         // Solving the Pomodoro puzzle does not give back a limit that is already used up.
-        if (hasSpentShieldBudget(shield, totalUsageToday, isIncentiveActive = false, incentiveTier = null, bonusUsesLeft = 0)) {
+        if (hasSpentShieldBudget(shield, totalUsageToday)) {
             val isTimeUp = remainingMinutes != null && remainingMinutes <= 0
             LimitReachedContent(
                 isUsesExceeded = !isTimeUp,
@@ -364,7 +360,6 @@ private fun ShieldAfterContent(
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.howLongDoYou),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
             )
 
@@ -375,7 +370,7 @@ private fun ShieldAfterContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        CloseAppTextButton(onCloseApp, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
+        CloseAppButton(onCloseApp, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
     }
 }
 
@@ -401,9 +396,7 @@ private fun GoalAfterContent(
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .size(64.dp),
             contentAlignment = Alignment.Center
         ) {
             SubcomposeAsyncImage(
@@ -433,13 +426,12 @@ private fun GoalAfterContent(
             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.goalPursuit),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.SemiBold
         )
 
         Text(
             text = appName,
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
 
@@ -465,7 +457,7 @@ private fun GoalAfterContent(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        CloseAppTextButton(onCloseApp, size = ZenithButtonSize.Large, isWebsite = isWebsite)
+        CloseAppButton(onCloseApp, size = ZenithButtonSize.Large, isWebsite = isWebsite)
     }
 }
 
@@ -483,8 +475,7 @@ private fun BreakStartedContent(onComplete: () -> Unit) {
     ) {
         Text(
             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.breakStarted),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleLarge
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -537,8 +528,7 @@ private fun BlockedAfterContent(appName: String, onCloseApp: () -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.stayFocused),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleLarge
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -548,7 +538,7 @@ private fun BlockedAfterContent(appName: String, onCloseApp: () -> Unit) {
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         Spacer(modifier = Modifier.height(24.dp))
-        CloseAppTextButton(
+        CloseAppButton(
             onCloseApp = onCloseApp,
             autoKickProgress = { autoKickProgress.value },
             size = ZenithButtonSize.ExtraLarge

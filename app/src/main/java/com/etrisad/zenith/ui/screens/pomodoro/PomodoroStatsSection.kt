@@ -29,7 +29,7 @@ import java.util.Locale
 @Composable
 fun PomodoroStatsSection(
     viewModel: PomodoroViewModel,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp)
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp)
 ) {
     val selectedRange by viewModel.pomodoroStatsRange.collectAsState()
     val offset by viewModel.pomodoroPeriodOffset.collectAsState()
@@ -86,7 +86,7 @@ fun PomodoroStatsSection(
         ) {
             LongTermSection(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.sessionHistory),
-                accentColor = MaterialTheme.colorScheme.tertiary,
+                accentColor = MaterialTheme.colorScheme.primary,
                 highlightColor = MaterialTheme.colorScheme.primary,
                 selectedRange = selectedRange,
                 onRangeSelected = viewModel::selectPomodoroStatsRange,
@@ -106,8 +106,8 @@ fun PomodoroStatsSection(
                     Text(
                         text = AppStringsHolder.current.count(count, StringKey.Text.oneSession, StringKey.Text.manySessions),
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.tertiary
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             )
@@ -119,7 +119,7 @@ fun PomodoroStatsSection(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
     }
 }
 

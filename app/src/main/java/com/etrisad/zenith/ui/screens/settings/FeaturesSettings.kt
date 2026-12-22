@@ -6,7 +6,6 @@ import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
-import android.widget.Toast
 import android.app.WallpaperManager
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -22,7 +21,6 @@ import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.ForegroundNotificationStatusMode
 import com.etrisad.zenith.data.preferences.MindfulGatewayDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.util.hasCalendarPermission
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
@@ -54,25 +51,13 @@ import com.google.accompanist.drawablepainter.rememberDrawablePainter
 @Composable
 fun FeaturesSettings(
     preferences: UserPreferences,
-    onTotalUsagePillEnabledChange: (Boolean) -> Unit,
     onForegroundNotificationStatusModeChange: (ForegroundNotificationStatusMode) -> Unit,
     onSessionUsageOverlayEnabledChange: (Boolean) -> Unit,
     onSessionUsageOverlaySizeChange: (Int) -> Unit,
     onSessionUsageOverlayOpacityChange: (Int) -> Unit,
-    onUsageGlimpseEnabledChange: (Boolean) -> Unit,
-    onNavigateToEyeCare: () -> Unit,
     onMindfulGatewayEnabledChange: (Boolean) -> Unit,
     onEarlyKickEnabledChange: (Boolean) -> Unit,
     onInterceptAudioFocusEnabledChange: (Boolean) -> Unit,
-    onBatteryStatsResetEnabledChange: (Boolean) -> Unit,
-    onShowCurrentEventEnabledChange: (Boolean) -> Unit,
-    onDailyRecapEnabledChange: (Boolean) -> Unit,
-    onWeeklyInsightEnabledChange: (Boolean) -> Unit,
-    onTrendMilestoneEnabledChange: (Boolean) -> Unit,
-    onRecapNotificationEnabledChange: (Boolean) -> Unit,
-    onIncentiveLockEnabledChange: (Boolean) -> Unit,
-    onIncentiveLockDisableRequest: () -> Unit,
-    onIncentiveLockCancelDisableRequest: () -> Unit,
     onNavigateToGracePeriod: () -> Unit,
     onWebsiteAutoTrackingEnabledChange: (Boolean) -> Unit,
     onWebsiteBlockerBlockAdultChange: (Boolean) -> Unit,
@@ -80,31 +65,21 @@ fun FeaturesSettings(
     onNavigateToLockdown: () -> Unit,
     onNavigateToTamperProtection: () -> Unit,
     onNavigateToPomodoro: () -> Unit,
-    onNavigateToPausePoint: () -> Unit = {},
     onMindfulGatewayDefaultsSave: (
         maxUses: Int,
         refreshMinutes: Int,
         maxEmergencyUses: Int,
         remindersEnabled: Boolean,
         strictModeEnabled: Boolean,
-        pausePointEnabled: Boolean,
         endOverlayEnabled: Boolean,
         autoQuitEnabled: Boolean,
     ) -> Unit,
     onNavigateToReelsShield: () -> Unit = {},
-    onNavigateToRedirectShield: () -> Unit = {},
-    onNavigateToAppCategories: () -> Unit = {},
-    goalCount: Int
+    onNavigateToAppCategories: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val F = com.etrisad.zenith.i18n.StringKey.Features
-    var calendarPermissionGranted by remember { mutableStateOf(hasCalendarPermission(context)) }
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        calendarPermissionGranted = hasCalendarPermission(context) // it may have been given in the phone's settings
-        onPauseOrDispose { }
-    }
-    var showConfirmSheet by remember { mutableStateOf(false) }
     var showGatewayDefaultsSheet by remember { mutableStateOf(false) }
     var showKeywordsSheet by remember { mutableStateOf(false) }
 
@@ -125,7 +100,6 @@ fun FeaturesSettings(
             initialMaxEmergencyUses = preferences.mindfulGatewayMaxEmergencyUses,
             initialRemindersEnabled = preferences.mindfulGatewayRemindersEnabled,
             initialStrictModeEnabled = preferences.mindfulGatewayStrictModeEnabled,
-            initialPausePointEnabled = preferences.mindfulGatewayPausePointEnabled,
             initialEndOverlayEnabled = preferences.mindfulGatewayEndOverlayEnabled,
             initialAutoQuitEnabled = preferences.mindfulGatewayAutoQuitEnabled,
             onDismiss = { showGatewayDefaultsSheet = false },
@@ -133,38 +107,18 @@ fun FeaturesSettings(
         )
     }
 
-    if (showConfirmSheet) {
-        com.etrisad.zenith.ui.components.ConfirmBottomSheet(
-            onDismiss = { showConfirmSheet = false },
-            onConfirm = {
-                onIncentiveLockDisableRequest()
-                showConfirmSheet = false
-            },
-            leverCount = 5,
-            showTimeSelection = false
-        )
-    }
-
     Column {
         PreferenceCategory(title = strings.t(F.overlays))
 
-        SettingsToggle(
-            title = strings.t(F.totalUsagePill),
-            description = strings.t(F.totalUsagePillDesc),
-            checked = preferences.totalUsagePillEnabled,
-            onCheckedChange = onTotalUsagePillEnabledChange,
-            icon = Icons.Outlined.Public,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         SettingsToggle(
             title = strings.t(F.sessionOverlay),
             description = strings.t(F.sessionOverlayDesc),
             checked = preferences.sessionUsageOverlayEnabled,
             onCheckedChange = onSessionUsageOverlayEnabledChange,
             icon = Icons.Outlined.Timer,
-            shape = RoundedCornerShape(8.dp)
+            shape = if (preferences.sessionUsageOverlayEnabled) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(28.dp)
         )
 
         AnimatedVisibility(
@@ -173,41 +127,18 @@ fun FeaturesSettings(
             exit = shrinkVertically() + fadeOut()
         ) {
             Column {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 HUDAppearanceSettings(
                     size = preferences.sessionUsageOverlaySize,
                     opacity = preferences.sessionUsageOverlayOpacity,
                     onSizeChange = onSessionUsageOverlaySizeChange,
                     onOpacityChange = onSessionUsageOverlayOpacityChange,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.usageGlimpse),
-            description = strings.t(F.usageGlimpseDesc),
-            checked = preferences.usageGlimpseEnabled,
-            onCheckedChange = onUsageGlimpseEnabledChange,
-            icon = Icons.Outlined.Visibility,
-            shape = RoundedCornerShape(8.dp)
-        )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.showCurrentEvent),
-            description = if (calendarPermissionGranted) strings.t(F.showCurrentEventDesc)
-            else strings.t(F.showCurrentEventNoPermission),
-            checked = preferences.showCurrentEvent,
-            onCheckedChange = onShowCurrentEventEnabledChange,
-            onDisabledClick = {
-                Toast.makeText(context, strings.t(F.showCurrentEventPermissionToast), Toast.LENGTH_SHORT).show()
-            },
-            icon = Icons.Outlined.CalendarMonth,
-            enabled = calendarPermissionGranted,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
 
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.notifications))
@@ -215,50 +146,14 @@ fun FeaturesSettings(
         ForegroundNotificationStatusSelector(
             selectedMode = preferences.foregroundNotificationStatusMode,
             onModeChange = onForegroundNotificationStatusModeChange,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(28.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.dailyFocusRecap),
-            description = strings.t(F.dailyFocusRecapDesc),
-            checked = preferences.dailyRecapEnabled,
-            onCheckedChange = onDailyRecapEnabledChange,
-            icon = Icons.Outlined.Today,
-            shape = RoundedCornerShape(8.dp)
-        )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.weeklyInsight),
-            description = strings.t(F.weeklyInsightDesc),
-            checked = preferences.weeklyInsightEnabled,
-            onCheckedChange = onWeeklyInsightEnabledChange,
-            icon = Icons.Outlined.Assessment,
-            shape = RoundedCornerShape(8.dp)
-        )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.trendMilestones),
-            description = strings.t(F.trendMilestonesDesc),
-            checked = preferences.trendMilestoneEnabled,
-            onCheckedChange = onTrendMilestoneEnabledChange,
-            icon = Icons.Outlined.EmojiEvents,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = strings.t(F.recap))
 
-        SettingsToggle(
-            title = strings.t(F.monthlyRecap),
-            description = strings.t(F.monthlyRecapDesc),
-            checked = preferences.recapNotificationEnabled,
-            onCheckedChange = onRecapNotificationEnabledChange,
-            icon = Icons.Outlined.AutoAwesome,
-            shape = RoundedCornerShape(24.dp)
-        )
 
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.entryControl))
@@ -270,7 +165,7 @@ fun FeaturesSettings(
                 checked = preferences.mindfulGatewayEnabled,
                 onCheckedChange = { preferences.unlessLockdown(context, loosens = !it) { onMindfulGatewayEnabledChange(it) } },
                 icon = Icons.Outlined.AutoFixHigh,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
             )
         }
 
@@ -280,135 +175,41 @@ fun FeaturesSettings(
             exit = shrinkVertically() + fadeOut()
         ) {
             Column {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 SettingsActionItem(
                     title = strings.t(F.mindfulGatewayDefaults),
                     summary = strings.t(F.mindfulGatewayDefaultsDesc),
                     onClick = { preferences.unlessLockdown(context) { showGatewayDefaultsSheet = true } },
                     icon = Icons.Outlined.Tune,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(0.dp)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-        val isDisablingIncentiveLock = preferences.incentiveLockDisableRequestTimestamp > 0
-
-        SettingsToggle(
-            title = strings.t(F.incentiveLock),
-            description = strings.t(F.incentiveLockDesc),
-            checked = preferences.incentiveLockEnabled,
-            onCheckedChange = { enabled ->
-                if (enabled) onIncentiveLockEnabledChange(true) else showConfirmSheet = true
-            },
-            onDisabledClick = {
-                if (goalCount == 0) Toast.makeText(context, strings.t(F.incentiveLockAddGoal), Toast.LENGTH_SHORT).show()
-            },
-            icon = Icons.Outlined.Lock,
-            enabled = (preferences.incentiveLockEnabled || goalCount > 0) && !isDisablingIncentiveLock,
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        AnimatedVisibility(
-            visible = isDisablingIncentiveLock,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
-        ) {
-            val deactivationTime = preferences.incentiveLockDisableRequestTimestamp + 3600000L
-            var timeLeftMillis by remember(preferences.incentiveLockDisableRequestTimestamp) { 
-                mutableLongStateOf(deactivationTime - System.currentTimeMillis()) 
-            }
-            
-            LaunchedEffect(preferences.incentiveLockDisableRequestTimestamp) {
-                if (preferences.incentiveLockDisableRequestTimestamp > 0) {
-                    while (timeLeftMillis > 0) {
-                        timeLeftMillis = deactivationTime - System.currentTimeMillis()
-                        delay(1000)
-                    }
-                }
-            }
-
-            Column {
-                Spacer(modifier = Modifier.height(4.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Outlined.Timer,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                strings.t(F.incentiveLockDisabling),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            val minutesLeft = (timeLeftMillis / 60000).coerceAtLeast(0)
-                            val secondsLeft = ((timeLeftMillis % 60000) / 1000).coerceAtLeast(0)
-                            val timeStr = String.format(java.util.Locale.US, "%02d:%02d", minutesLeft, secondsLeft)
-                            val targetTimeStr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(deactivationTime))
-                            Text(
-                                strings.t(F.incentiveLockDisablingIn, timeStr, targetTimeStr),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f)
-                            )
-                        }
-                        IconButton(onClick = onIncentiveLockCancelDisableRequest) {
-                            Icon(
-                                Icons.Outlined.Close,
-                                contentDescription = strings.t(com.etrisad.zenith.i18n.StringKey.Language.cancel),
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.gracePeriod),
                 summary = strings.t(F.gracePeriodDesc),
                 onClick = onNavigateToGracePeriod,
                 icon = Icons.Outlined.FreeBreakfast,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(0.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier) {
-            SettingsActionItem(
-                title = strings.t(F.eyeCare),
-                summary = strings.t(F.eyeCareDesc, preferences.eyeCareWorkMinutes),
-                onClick = onNavigateToEyeCare,
-                icon = Icons.Outlined.RemoveRedEye,
-                shape = RoundedCornerShape(8.dp)
-            )
-        }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.pomodoro),
                 summary = strings.t(F.pomodoroDesc),
                 onClick = onNavigateToPomodoro,
                 icon = Icons.Outlined.Visibility,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(0.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.lockdown),
@@ -416,7 +217,7 @@ fun FeaturesSettings(
                 else strings.t(F.lockdownDesc),
                 onClick = onNavigateToLockdown,
                 icon = Icons.Outlined.Lock,
-                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
             )
         }
 
@@ -433,26 +234,15 @@ fun FeaturesSettings(
                 },
                 onClick = onNavigateToReelsShield,
                 icon = Icons.Outlined.SwapVert,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.protection))
 
-        SettingsActionItem(
-            title = strings.t(F.redirectShield),
-            summary = if (preferences.redirectShieldEnabled) {
-                strings.t(F.redirectShieldOn, preferences.redirectShieldApps.size, preferences.redirectShieldTriggerApps.size)
-            } else {
-                strings.t(F.redirectShieldOff)
-            },
-            onClick = onNavigateToRedirectShield,
-            icon = Icons.Outlined.Security,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         SettingsActionItem(
             title = strings.t(F.tamperProtection),
@@ -460,25 +250,8 @@ fun FeaturesSettings(
             else strings.t(F.tamperProtectionOff),
             onClick = onNavigateToTamperProtection,
             icon = Icons.Outlined.AdminPanelSettings,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(28.dp)
         )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = strings.t(F.pausePointSection))
-
-        Box(modifier = Modifier) {
-            SettingsActionItem(
-                title = strings.t(F.pausePoint),
-                summary = if (preferences.pausePointEnabled) {
-                    val count = preferences.pausePointTaskTypes.size
-                    if (count == 0) strings.t(F.pausePointEnabledNone)
-                    else strings.t(F.pausePointEnabledTypes, count)
-                } else strings.t(F.pausePointDisabled),
-                onClick = onNavigateToPausePoint,
-                icon = Icons.Outlined.PauseCircle,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-            )
-        }
 
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.triggers))
@@ -489,10 +262,10 @@ fun FeaturesSettings(
             checked = preferences.interceptAudioFocusEnabled,
             onCheckedChange = onInterceptAudioFocusEnabledChange,
             icon = Icons.Outlined.MusicNote,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         Box(modifier = Modifier) {
             SettingsToggle(
                 title = strings.t(F.earlyKick),
@@ -500,19 +273,10 @@ fun FeaturesSettings(
                 checked = preferences.earlyKickEnabled,
                 onCheckedChange = onEarlyKickEnabledChange,
                 icon = Icons.AutoMirrored.Outlined.ExitToApp,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.batteryReset),
-            description = strings.t(F.batteryResetDesc),
-            checked = preferences.batteryStatsResetEnabled,
-            onCheckedChange = onBatteryStatsResetEnabledChange,
-            icon = Icons.Outlined.BatteryChargingFull,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
 
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.website))
@@ -524,11 +288,11 @@ fun FeaturesSettings(
                 checked = preferences.websiteAutoTrackingEnabled,
                 onCheckedChange = onWebsiteAutoTrackingEnabledChange,
                 icon = Icons.Outlined.Language,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         SettingsToggle(
             title = strings.t(F.blockAdultWebsites),
@@ -536,17 +300,17 @@ fun FeaturesSettings(
             checked = preferences.websiteBlockerBlockAdult,
             onCheckedChange = { preferences.unlessLockdown(context, loosens = !it) { onWebsiteBlockerBlockAdultChange(it) } },
             icon = Icons.Outlined.Security,
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         SettingsActionItem(
             title = strings.t(F.blockedKeywords),
             summary = strings.t(F.blockedKeywordsSummary, preferences.websiteBlockerKeywords.size),
             onClick = { showKeywordsSheet = true },
             icon = Icons.Outlined.Description,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -561,7 +325,7 @@ fun FeaturesSettings(
             },
             onClick = onNavigateToAppCategories,
             icon = Icons.AutoMirrored.Outlined.Label,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         )
     }
 }
@@ -583,30 +347,14 @@ fun ForegroundNotificationStatusSelector(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.NotificationsActive,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.NotificationsActive)
 
                 Spacer(modifier = Modifier.width(16.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.statusNotification),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.chooseWhatZenithShows),
@@ -667,7 +415,6 @@ fun HUDAppearanceSettings(
             Text(
                 text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.hudAppearance),
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             
@@ -773,7 +520,6 @@ fun HUDAppearanceSettings(
                     Text(
                         text = "15m",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -790,11 +536,10 @@ fun MindfulGatewayDefaultsBottomSheet(
     initialMaxEmergencyUses: Int,
     initialRemindersEnabled: Boolean,
     initialStrictModeEnabled: Boolean,
-    initialPausePointEnabled: Boolean,
     initialEndOverlayEnabled: Boolean,
     initialAutoQuitEnabled: Boolean,
     onDismiss: () -> Unit,
-    onSave: (Int, Int, Int, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit
+    onSave: (Int, Int, Int, Boolean, Boolean, Boolean, Boolean) -> Unit
 ) {
     val screenHeight = windowHeight()
     val scope = rememberCoroutineScope()
@@ -812,7 +557,6 @@ fun MindfulGatewayDefaultsBottomSheet(
     var maxEmergencyText by remember { mutableStateOf(initialMaxEmergencyUses.toString()) }
     var remindersEnabled by remember { mutableStateOf(initialRemindersEnabled) }
     var strictModeEnabled by remember { mutableStateOf(initialStrictModeEnabled) }
-    var pausePointEnabled by remember { mutableStateOf(initialPausePointEnabled) }
     var endOverlayEnabled by remember { mutableStateOf(initialEndOverlayEnabled) }
     var autoQuitEnabled by remember { mutableStateOf(initialAutoQuitEnabled) }
 
@@ -833,13 +577,12 @@ fun MindfulGatewayDefaultsBottomSheet(
         currentMaxEmergency != initialMaxEmergencyUses ||
         remindersEnabled != initialRemindersEnabled ||
         strictModeEnabled != initialStrictModeEnabled ||
-        pausePointEnabled != initialPausePointEnabled ||
         endOverlayEnabled != initialEndOverlayEnabled ||
         autoQuitEnabled != initialAutoQuitEnabled
 
-    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-    val middleShape = RoundedCornerShape(8.dp)
-    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+    val middleShape = RoundedCornerShape(0.dp)
+    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -879,7 +622,6 @@ fun MindfulGatewayDefaultsBottomSheet(
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.mindfulGatewayDefaults),
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(4.dp))
@@ -917,25 +659,12 @@ fun MindfulGatewayDefaultsBottomSheet(
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Timer,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Timer)
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.timesOfUses),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.skipAllowancePerRefresh),
@@ -967,7 +696,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         CardGroup(shape = middleShape, containerColor = containerColor) {
                             Row(
@@ -976,25 +705,12 @@ fun MindfulGatewayDefaultsBottomSheet(
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Refresh,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Refresh)
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.refreshPeriod),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.usageResetInterval),
@@ -1011,7 +727,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         CardGroup(shape = bottomShape, containerColor = containerColor) {
                             Row(
@@ -1020,25 +736,12 @@ fun MindfulGatewayDefaultsBottomSheet(
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Bolt,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Bolt)
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.emergencyUses),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.emergencyAccessUses),
@@ -1085,7 +788,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         CardGroup(shape = middleShape, containerColor = containerColor) {
                             SettingsToggle(
@@ -1098,20 +801,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        CardGroup(shape = middleShape, containerColor = containerColor) {
-                            SettingsToggle(
-                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.pausePoint),
-                                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.guardEachAppOpen),
-                                checked = pausePointEnabled,
-                                onCheckedChange = { pausePointEnabled = it },
-                                icon = Icons.Outlined.PauseCircle,
-                                shape = middleShape
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         CardGroup(shape = middleShape, containerColor = containerColor) {
                             SettingsToggle(
@@ -1127,7 +817,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         CardGroup(shape = bottomShape, containerColor = containerColor) {
                             SettingsToggle(
@@ -1181,7 +871,6 @@ fun MindfulGatewayDefaultsBottomSheet(
                             maxEmergencyText = MindfulGatewayDefaults.MAX_EMERGENCY_USES.toString()
                             remindersEnabled = MindfulGatewayDefaults.REMINDERS_ENABLED
                             strictModeEnabled = MindfulGatewayDefaults.STRICT_MODE_ENABLED
-                            pausePointEnabled = MindfulGatewayDefaults.PAUSE_POINT_ENABLED
                             endOverlayEnabled = MindfulGatewayDefaults.END_OVERLAY_ENABLED
                             autoQuitEnabled = MindfulGatewayDefaults.AUTO_QUIT_ENABLED
                             onSave(
@@ -1190,7 +879,6 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 MindfulGatewayDefaults.MAX_EMERGENCY_USES,
                                 MindfulGatewayDefaults.REMINDERS_ENABLED,
                                 MindfulGatewayDefaults.STRICT_MODE_ENABLED,
-                                MindfulGatewayDefaults.PAUSE_POINT_ENABLED,
                                 MindfulGatewayDefaults.END_OVERLAY_ENABLED,
                                 MindfulGatewayDefaults.AUTO_QUIT_ENABLED
                             )
@@ -1213,7 +901,6 @@ fun MindfulGatewayDefaultsBottomSheet(
                                     currentMaxEmergency,
                                     remindersEnabled,
                                     strictModeEnabled,
-                                    pausePointEnabled,
                                     endOverlayEnabled,
                                     autoQuitEnabled
                                 )

@@ -170,8 +170,7 @@ fun PhaseOnePuzzle(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.phase1SecurityPuzzle),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleLarge
         )
         if (timeoutSeconds != null) {
             Spacer(modifier = Modifier.height(4.dp))
@@ -179,7 +178,7 @@ fun PhaseOnePuzzle(
                 AppStringsHolder.current.t(StringKey.Text.timeRemainingS, timeLeft),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (timeLeft < 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Black
+                fontWeight = FontWeight.SemiBold
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -208,7 +207,7 @@ fun PhaseOnePuzzle(
                         Text(
                             com.etrisad.zenith.i18n.AppStringsHolder.current.t(if (isOn) com.etrisad.zenith.i18n.StringKey.Text.leverOn else com.etrisad.zenith.i18n.StringKey.Text.leverOff),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = if (isOn) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -268,7 +267,7 @@ fun Lever(isOn: Boolean, onToggle: (Boolean) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 4.dp)
             .onSizeChanged { totalWidth = it.width.toFloat() }
@@ -425,8 +424,8 @@ fun PhaseFourSelection(onConfirm: (Int?) -> Unit) {
 
         options.forEachIndexed { index, (label, value) ->
             val shape = when (index) {
-                0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-                options.size - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                options.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
                 else -> RoundedCornerShape(4.dp)
             }
 
@@ -443,13 +442,13 @@ fun PhaseFourSelection(onConfirm: (Int?) -> Unit) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
             }
             if (index < options.size - 1) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
     }

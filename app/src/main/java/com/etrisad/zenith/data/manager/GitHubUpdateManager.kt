@@ -28,15 +28,6 @@ class GitHubUpdateManager(private val context: Context) {
         com.squareup.moshi.Types.newParameterizedType(List::class.java, GitHubRelease::class.java)
     )
 
-    suspend fun fetchLatestRelease(): GitHubRelease? {
-        return try {
-            val response = service.getLatestRelease()
-            if (response.isSuccessful) response.body() else null
-        } catch (e: Exception) {
-            null
-        }
-    }
-
     suspend fun fetchAllReleases(): List<GitHubRelease>? {
         val cacheFile = java.io.File(context.cacheDir, "changelog_cache.json")
 

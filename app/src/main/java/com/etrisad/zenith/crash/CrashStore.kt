@@ -132,11 +132,6 @@ object CrashStore {
         }
     }
 
-    fun hasAnyCrash(context: Context): Boolean = try {
-        File(crashDir(context), "last_crash.json").exists()
-    } catch (_: Throwable) {
-        false
-    }
     fun reportEntries(context: Context): List<Pair<String, String>> {
         val entries = mutableListOf<Pair<String, String>>()
         try {

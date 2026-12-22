@@ -5,11 +5,9 @@ import androidx.core.net.toUri
 import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
-import android.widget.Toast
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -30,7 +28,6 @@ import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,60 +37,53 @@ import com.etrisad.zenith.R
 
 @Composable
 fun AboutSettings(
-    developerModeEnabled: Boolean,
-    onDeveloperModeChange: (Boolean) -> Unit,
     checkUpdateOnStart: Boolean,
     onCheckUpdateOnStartChange: (Boolean) -> Unit,
     isCheckingForUpdate: Boolean,
     onCheckForUpdate: () -> Unit,
     onViewChangelog: () -> Unit,
-    onViewMajorChangelog: () -> Unit,
-    onExportDiagnostics: () -> Unit,
-    onHelpTranslate: () -> Unit = {}
+    onExportDiagnostics: () -> Unit
 ) {
     val context = LocalContext.current
     val versionName = BuildConfig.VERSION_NAME
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
 
     Column {
         PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.About.title))
 
         AppInfoCard(
             versionName = versionName,
-            developerModeEnabled = developerModeEnabled,
-            onDeveloperModeChange = onDeveloperModeChange,
-            onViewMajorChangelog = onViewMajorChangelog,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         AboutActionCard(
             title = if (isCheckingForUpdate) strings.t(com.etrisad.zenith.i18n.StringKey.About.checkingForUpdate)
             else strings.t(com.etrisad.zenith.i18n.StringKey.About.checkForUpdate),
             icon = Icons.Outlined.Update,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(0.dp),
             onClick = onCheckForUpdate
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         SettingsToggle(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStart),
             description = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStartDesc),
             checked = checkUpdateOnStart,
             onCheckedChange = onCheckUpdateOnStartChange,
             icon = Icons.Outlined.SystemUpdate,
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewChangelog),
             icon = Icons.Outlined.History,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(0.dp),
             onClick = onViewChangelog
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         DeveloperCard(
             name = strings.t(com.etrisad.zenith.i18n.StringKey.About.createdBy, "1372Slash"),
             role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditOriginalAuthor),
@@ -103,56 +93,48 @@ fun AboutSettings(
                 Icons.Outlined.Language to "https://1372slash.vercel.app",
                 Icons.AutoMirrored.Outlined.Chat to "https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"
             ),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         DeveloperCard(
             name = strings.t(com.etrisad.zenith.i18n.StringKey.About.forkedBy, "alxwuz"),
             role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditMaintainer),
             icon = Icons.Outlined.Person,
             links = listOf(Icons.Outlined.Code to com.etrisad.zenith.util.ForkLinks.MAINTAINER),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         DeveloperCard(
             name = "Claude (Anthropic)",
             role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditAssistant),
             icon = Icons.Outlined.AutoAwesome,
             links = listOf(Icons.Outlined.Language to "https://claude.ai"),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.reportBug),
             icon = Icons.Outlined.BugReport,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(0.dp),
             onClick = onExportDiagnostics
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewRepository),
             icon = Icons.Outlined.Code,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(0.dp),
             onClick = { context.openUrl(com.etrisad.zenith.util.ForkLinks.REPO) }
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        AboutActionCard(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.helpTranslate),
-            icon = Icons.Outlined.Translate,
-            shape = RoundedCornerShape(8.dp),
-            onClick = onHelpTranslate
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.license),
             icon = Icons.Outlined.Description,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp),
             onClick = { context.openUrl(com.etrisad.zenith.util.ForkLinks.LICENSE) }
         )
     }
@@ -162,14 +144,9 @@ fun AboutSettings(
 @Composable
 fun AppInfoCard(
     versionName: String,
-    developerModeEnabled: Boolean,
-    onDeveloperModeChange: (Boolean) -> Unit,
-    onViewMajorChangelog: () -> Unit,
-    shape: Shape = RoundedCornerShape(24.dp)
+    shape: Shape = RoundedCornerShape(28.dp)
 ) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    var clickCount by remember { mutableIntStateOf(0) }
     
     val logoShape = remember {
         GenericShape { size, _ ->
@@ -185,21 +162,7 @@ fun AppInfoCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .clickable {
-                clickCount++
-                if (!developerModeEnabled) {
-                    if (clickCount >= 3) {
-                        onDeveloperModeChange(true)
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                        Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.developerModeEnabled), Toast.LENGTH_SHORT).show()
-                        clickCount = 0
-                    } else {
-                        val remaining = 3 - clickCount
-                        Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.tapMoreTimesForDeveloperMode, remaining), Toast.LENGTH_SHORT).show()
-                    }
-                }
-            },
+            .clip(shape),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
@@ -231,7 +194,6 @@ fun AppInfoCard(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.zenith),
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -239,30 +201,17 @@ fun AppInfoCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = CircleShape,
-                        modifier = Modifier.clickable { onViewMajorChangelog() }
-                    ) {
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.gleam),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
 
                     Surface(
-                        color = MaterialTheme.colorScheme.tertiary,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
                         shape = CircleShape
                     ) {
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.versionLabel, versionName),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onTertiary,
-                            fontWeight = FontWeight.Bold
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -300,8 +249,7 @@ fun DeveloperCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = role,

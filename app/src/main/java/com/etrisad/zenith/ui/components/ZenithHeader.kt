@@ -17,79 +17,52 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.navigation.Screen
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
-private class SmoothedHeaderValues(
-    val alpha: State<Float>,
-    val offset: State<Float>
-)
-
-@Composable
-private fun rememberSmoothedHeaderValues(state: TopAppBarState): SmoothedHeaderValues {
-    val alpha = animateFloatAsState(
-        targetValue = (1f - state.collapsedFraction).coerceIn(0f, 1f),
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "smoothedheaderalpha"
-    )
-    val offset = animateFloatAsState(
-        targetValue = state.heightOffset,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "smoothedheaderoffset"
-    )
-    return SmoothedHeaderValues(alpha, offset)
-}
+/** Colour of the icons in the page header: white over a sky, quiet over a plain page. */
+val LocalHeaderInk = androidx.compose.runtime.compositionLocalOf { Color.Unspecified }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ZenithHeader(
     currentRoute: String?,
     scrollBehavior: TopAppBarScrollBehavior,
-    userName: String = AppStringsHolder.current.t(StringKey.Text.user),
     categoryName: String? = null,
-    pausePointTypeName: String? = null,
     onBack: () -> Unit,
     navigationIcon: @Composable (() -> Unit)? = null,
     info: FeatureInfo? = null,
-    overMedia: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    val isHome = currentRoute == Screen.Home.route
     val isDeepScreen = com.etrisad.zenith.ui.navigation.isDeepRoute(currentRoute)
 
     val sideSlotWidth = 68.dp
 
-    val smoothed = rememberSmoothedHeaderValues(scrollBehavior.state)
-    val smoothedAlpha = smoothed.alpha
-    val smoothedOffset = smoothed.offset
+    val skyBar = com.etrisad.zenith.ui.sky.LocalSkyBar.current
+    val overSky = skyBar.share
+    val page = MaterialTheme.colorScheme
+    val view = androidx.compose.ui.platform.LocalView.current
+    val lightPage = !com.etrisad.zenith.ui.theme.isDarkTheme
+    LaunchedEffect(overSky > 0.5f, lightPage) {
+        (view.context as? android.app.Activity)?.window?.let {
+            androidx.core.view.WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = lightPage && overSky <= 0.5f
+        }
+    }
 
+    val ink = androidx.compose.ui.graphics.lerp(page.onSurfaceVariant, Color.White, overSky)
+    CompositionLocalProvider(LocalHeaderInk provides ink) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer { alpha = smoothedAlpha.value }
             .background(
-                if (overMedia) {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
-                            Color.Transparent
-                        )
-                    )
-                } else {
-                    // Solid behind the title so scrolled rows don't show through it.
-                    androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.surface)
-                }
+                // Solid behind the title so scrolled rows don't show through it.
+                androidx.compose.ui.graphics.SolidColor(page.surface.copy(alpha = 1f - overSky))
             )
     ) {
         CenterAlignedTopAppBar(
@@ -106,7 +79,7 @@ fun ZenithHeader(
 
         val titleBias by animateFloatAsState(
             targetValue = if (isDeepScreen) -1f else 0f,
-            animationSpec = spring(stiffness = Spring.StiffnessLow),
+            animationSpec = snap(delayMillis = 60),
             label = "titlealignment"
         )
 
@@ -115,63 +88,36 @@ fun ZenithHeader(
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .height(64.dp)
-                .offset { IntOffset(0, smoothedOffset.value.roundToInt()) }
-                .graphicsLayer {
-                    val alpha = smoothedAlpha.value
-                    this.alpha = alpha
-                    val scale = 1f - ((1f - alpha) * 0.08f)
-                    scaleX = scale
-                    scaleY = scale
-                }
                 .zIndex(1f),
             contentAlignment = BiasAlignment(horizontalBias = titleBias, verticalBias = 0f)
         ) {
             val titleXOffset by animateDpAsState(
                 targetValue = if (isDeepScreen) 80.dp else 0.dp,
-                animationSpec = spring(stiffness = Spring.StiffnessLow),
+                animationSpec = snap(delayMillis = 60),
                 label = "titleoffset"
             )
 
             val title = when {
-                isHome -> "home_header"
                 currentRoute == Screen.Focus.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleFocus)
                 currentRoute == Screen.Settings.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.settings)
                 currentRoute == Screen.UsageStats.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.usageStats)
                 currentRoute == Screen.Bedtime.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleBedtime)
                 currentRoute == Screen.GracePeriod.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.gracePeriod)
-                currentRoute == Screen.EyeCare.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.eyeCare)
                 currentRoute == Screen.ReelsShield.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.reelsShield)
-                currentRoute == Screen.RedirectShield.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.redirectShield)
                 currentRoute == Screen.AppCategories.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.appCategories)
                 currentRoute == Screen.Lockdown.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.lockdown)
                 currentRoute == Screen.TamperProtection.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.tamperProtection)
-                currentRoute == Screen.DatabaseDebug.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataRepairment.database)
-                currentRoute == Screen.DataRepairment.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleDataRepairment)
-                currentRoute == Screen.FontTest.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.m3ExpressiveEditor)
-                currentRoute == Screen.GSFlexCustomizer.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.gsFlexDesigner)
-                currentRoute == Screen.SystemUsageDebug.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.systemUsageFetch)
-                currentRoute == Screen.OverlayAppearance.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearance)
                 currentRoute == Screen.Pomodoro.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.pomodoro)
-                currentRoute == Screen.PausePoint.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pausePoint)
-        currentRoute == Screen.Profile.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleProfile)
-                currentRoute == Screen.Recap.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.recap)
-                currentRoute?.startsWith("pause_point_type") == true ->
-                    pausePointTypeName?.ifEmpty { null } ?: com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pausePoint)
                 currentRoute?.startsWith("settings_category") == true -> {
                     val raw = categoryName ?: ""
                     when (raw.lowercase()) {
-                        "developer" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.developer)
                         "features" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.features)
                         "appearance" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.appearance)
-                        "performance" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.performance)
                         "privacy" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.privacy)
                         "data management" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.data)
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { AppStringsHolder.current.t(StringKey.Features.settings) }
                 }
-                currentRoute == Screen.LanguageSettings.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Appearance.languageCard)
-                currentRoute == Screen.TranslationLanguages.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.translations)
-                currentRoute?.startsWith("translation_strings") == true -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.strings)
                 currentRoute?.startsWith("app_detail") == true -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appDetail)
                 currentRoute?.startsWith("category_detail") == true -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.titleCategoryDetail)
                 else -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.zenith)
@@ -180,96 +126,50 @@ fun ZenithHeader(
             AnimatedContent(
                 targetState = title,
                 transitionSpec = {
-                    (fadeIn() + scaleIn(initialScale = 0.92f)).togetherWith(fadeOut() + scaleOut(targetScale = 0.92f))
+                    fadeIn(tween(160, delayMillis = 60)).togetherWith(fadeOut(tween(60))).using(SizeTransform(clip = false) { _, _ -> snap() })
                 },
                 label = "headertitleanimation",
                 modifier = Modifier.offset { IntOffset(titleXOffset.roundToPx(), 0) }
             ) { state ->
-                if (state == "home_header") {
-                    val greeting = remember {
-                        listOf(
-                            AppStringsHolder.current.t(StringKey.Text.welcomeBack),
-                            AppStringsHolder.current.t(StringKey.Ui.stayFocused),
-                            AppStringsHolder.current.t(StringKey.Text.keepGoing),
-                            AppStringsHolder.current.t(StringKey.Text.stayStrong),
-                            AppStringsHolder.current.t(StringKey.Text.youGotThis)
-                        ).random()
-                    }
-                    var stage by remember { mutableIntStateOf(0) }
-                    LaunchedEffect(Unit) {
-                        delay(1700)
-                        stage = 1
-                        delay(1700)
-                        stage = 2
-                    }
-
-                    AnimatedContent(
-                        targetState = stage,
-                        transitionSpec = {
-                            (fadeIn() + slideInVertically { it / 2 })
-                                .togetherWith(fadeOut() + slideOutVertically { -it / 2 })
-                        },
-                        label = "homeappnameanimation",
-                        // Clear of the icons on both sides (equal, so the title stays centred).
-                        modifier = Modifier.padding(horizontal = 104.dp)
-                    ) { currentStage ->
-                        // Long greetings or names shrink to fit instead of running into the icons.
-                        var fontScale by remember(currentStage) { mutableFloatStateOf(1f) }
-                        val base = MaterialTheme.typography.headlineSmall
-                        Text(
-                            text = when (currentStage) {
-                                0 -> greeting
-                                1 -> userName
-                                else -> "Zenith"
-                            },
-                            style = base.copy(fontSize = base.fontSize * fontScale),
-                            fontWeight = if (currentStage == 2) FontWeight.Medium else FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            softWrap = false,
-                            onTextLayout = { if (it.hasVisualOverflow && fontScale > 0.6f) fontScale *= 0.9f }
-                        )
-                    }
-                } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = state,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
-                            maxLines = 1
-                        )
-                        if (currentRoute == Screen.ReelsShield.route) {
-                            val coroutineScope = rememberCoroutineScope()
-                            val tooltipState = rememberTooltipState(isPersistent = true)
-                            ZenithTooltipBox(
-                                tooltipText = AppStringsHolder.current.t(StringKey.Text.beta),
-                                state = tooltipState,
-                                arrowPosition = TooltipArrowPosition.TopCenter
+                val saysItself = remember { !isDeepScreen } // kept while this title fades out
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = state,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Normal,
+                        // The main pages say it in their sky.
+                        color = androidx.compose.ui.graphics.lerp(page.onSurface, Color.White, overSky).copy(alpha = if (saysItself) 1f - overSky else 1f),
+                        textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
+                        maxLines = 1
+                    )
+                    if (currentRoute == Screen.ReelsShield.route) {
+                        val coroutineScope = rememberCoroutineScope()
+                        val tooltipState = rememberTooltipState(isPersistent = true)
+                        ZenithTooltipBox(
+                            tooltipText = AppStringsHolder.current.t(StringKey.Text.beta),
+                            state = tooltipState,
+                            arrowPosition = TooltipArrowPosition.TopCenter
+                        ) {
+                            Surface(
+                                onClick = {
+                                    coroutineScope.launch {
+                                        if (tooltipState.isVisible) tooltipState.dismiss() else tooltipState.show()
+                                    }
+                                },
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                shape = RoundedCornerShape(8.dp)
                             ) {
-                                Surface(
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            if (tooltipState.isVisible) tooltipState.dismiss() else tooltipState.show()
-                                        }
-                                    },
-                                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = "β",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        maxLines = 1
-                                    )
-                                }
+                                Text(
+                                    text = "β",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    maxLines = 1
+                                )
                             }
                         }
                     }
@@ -280,17 +180,9 @@ fun ZenithHeader(
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .offset { IntOffset(0, smoothedOffset.value.roundToInt()) }
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .height(64.dp)
                 .widthIn(min = sideSlotWidth)
-                .graphicsLayer {
-                    val alpha = smoothedAlpha.value
-                    this.alpha = alpha
-                    val scale = 1f - ((1f - alpha) * 0.12f)
-                    scaleX = scale
-                    scaleY = scale
-                }
                 .zIndex(2f),
             contentAlignment = Alignment.CenterStart
         ) {
@@ -310,14 +202,14 @@ fun ZenithHeader(
                         .padding(start = 16.dp)
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .background(ink.copy(alpha = 0.14f))
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = AppStringsHolder.current.t(StringKey.Text.back),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = ink,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -327,17 +219,9 @@ fun ZenithHeader(
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .offset { IntOffset(0, smoothedOffset.value.roundToInt()) }
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .height(64.dp)
                 .widthIn(min = sideSlotWidth)
-                .graphicsLayer {
-                    val alpha = smoothedAlpha.value
-                    this.alpha = alpha
-                    val scale = 1f - ((1f - alpha) * 0.12f)
-                    scaleX = scale
-                    scaleY = scale
-                }
                 .zIndex(3f),
             contentAlignment = Alignment.CenterEnd
         ) {
@@ -390,5 +274,6 @@ fun ZenithHeader(
                 actions()
             }
         }
+    }
     }
 }

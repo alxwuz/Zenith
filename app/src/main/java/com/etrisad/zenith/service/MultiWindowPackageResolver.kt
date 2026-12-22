@@ -1,8 +1,5 @@
 package com.etrisad.zenith.service
 
-import com.etrisad.zenith.data.local.entity.ScheduleMode
-import java.util.Calendar
-
 /**
  * Resolves which visible application package should be evaluated for blocking
  * when multiple app windows are simultaneously visible on screen (split screen
@@ -51,33 +48,5 @@ object MultiWindowPackageResolver {
             return lastBrowserPackage in visiblePackages
         }
         return false
-    }
-
-    /**
-     * Returns true if any active [ParsedSchedule] covers [packageName] at the given
-     * [dayOfWeek] (`Calendar.DAY_OF_WEEK`, 1 = Sunday .. 7 = Saturday) and [minuteOfDay] (0..1439).
-     */
-    fun isAnyParsedScheduleActiveFor(
-        packageName: String,
-        schedules: List<ParsedSchedule>,
-        dayOfWeek: Int,
-        minuteOfDay: Int
-    ): Boolean {
-        if (schedules.isEmpty()) return false
-        val yesterday = if (dayOfWeek == Calendar.SUNDAY) Calendar.SATURDAY else dayOfWeek - 1
-        return schedules.any { s ->
-            val inWindow = if (s.startMinutes <= s.endMinutes) {
-                dayOfWeek in s.activeDays && minuteOfDay in s.startMinutes until s.endMinutes
-            } else {
-                (dayOfWeek in s.activeDays && minuteOfDay >= s.startMinutes) ||
-                    (yesterday in s.activeDays && minuteOfDay < s.endMinutes)
-            }
-            inWindow && when (s.mode) {
-                ScheduleMode.BLOCK ->
-                    com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, s.packageNames) != null
-                ScheduleMode.ALLOW ->
-                    com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, s.packageNames) == null
-            }
-        }
     }
 }

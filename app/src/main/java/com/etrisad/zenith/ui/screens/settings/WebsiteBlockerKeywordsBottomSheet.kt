@@ -70,10 +70,10 @@ fun WebsiteBlockerKeywordsBottomSheet(
         label = "containerColor"
     )
 
-    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
     val middleShape = RoundedCornerShape(8.dp)
-    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-    val singleShape = RoundedCornerShape(24.dp)
+    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    val singleShape = RoundedCornerShape(28.dp)
 
     // A plain word only matches a whole part of the domain, so well-known sites and "/path" rules are listed too.
     val presetCategories = remember {
@@ -179,8 +179,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.websiteBlocker),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.headlineSmall
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -318,7 +317,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.WebsiteBlocker.activeKeywords, keywords.size),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
 

@@ -1,14 +1,14 @@
 package com.etrisad.zenith.ui.screens.graceperiod
 
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.foundation.rememberScrollState
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FreeBreakfast
@@ -20,7 +20,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.screens.bedtime.DaysSelectionCard
@@ -68,18 +67,27 @@ fun GracePeriodScreen(
         label = "containerColor"
     )
 
+    val scrollState = rememberScrollState()
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScrollWithIndicator(rememberScrollState())
+                .verticalScrollWithIndicator(scrollState)
                 .padding(horizontal = 16.dp)
                 .padding(
-                    top = innerPadding.calculateTopPadding() + 16.dp,
                     bottom = innerPadding.calculateBottomPadding() + 24.dp
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            SkyHero(8.6f, innerPadding.calculateTopPadding(), { scrollState.value }) {
+                if (preferences.gracePeriodEnabled) {
+                    val countdown = com.etrisad.zenith.ui.components.windowCountdown(
+                        com.etrisad.zenith.util.TimeWindow.of(preferences.gracePeriodStartTime, preferences.gracePeriodEndTime, preferences.gracePeriodDays, 12 * 60, 13 * 60),
+                        currentTime, AppStringsHolder.current.t(StringKey.Text.gracePeriodEndsIn),
+                    )
+                    SkyText(countdown.label, countdown.time)
+                } else SkyText(AppStringsHolder.current.t(StringKey.GracePeriod.gracePeriod), AppStringsHolder.current.t(StringKey.Home.isOff))
+            }
             AnimatedVisibility(
                 visible = !preferences.gracePeriodEnabled,
                 enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) +
@@ -100,15 +108,6 @@ fun GracePeriodScreen(
             }
 
             if (preferences.gracePeriodEnabled) {
-                com.etrisad.zenith.ui.components.ScheduleRing(
-                    window = com.etrisad.zenith.util.TimeWindow.of(preferences.gracePeriodStartTime, preferences.gracePeriodEndTime, preferences.gracePeriodDays, 12 * 60, 13 * 60),
-                    currentTime = currentTime,
-                    activeIcon = Icons.Filled.FreeBreakfast,
-                    endsInLabel = AppStringsHolder.current.t(StringKey.Text.gracePeriodEndsIn)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
                 TimeSelectionRow(
                     startTime = preferences.gracePeriodStartTime,
                     endTime = preferences.gracePeriodEndTime,
@@ -116,7 +115,7 @@ fun GracePeriodScreen(
                     onEndTimeClick = { showEndTimePicker = true }
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 DaysSelectionCard(
                     selectedDays = preferences.gracePeriodDays,
@@ -128,10 +127,10 @@ fun GracePeriodScreen(
                         }
                     },
                     containerColor = containerColor,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(0.dp)
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 EditLockCard(
                     lockEnabled = preferences.gracePeriodEditLockEnabled,
@@ -144,7 +143,7 @@ fun GracePeriodScreen(
                     }
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 val cooldownText = viewModel.getCooldownText(preferences)
                 if (cooldownText != null) {
                     Card(
@@ -169,7 +168,6 @@ fun GracePeriodScreen(
                                 Text(
                                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.GracePeriod.settingsLocked),
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                                 Text(
@@ -180,11 +178,11 @@ fun GracePeriodScreen(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                    shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
@@ -313,7 +311,7 @@ fun EditLockCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(0.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Row(
@@ -322,29 +320,12 @@ fun EditLockCard(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        if (lockEnabled) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f)
-                        else MaterialTheme.colorScheme.primaryContainer,
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Lock,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Lock)
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.GracePeriod.weeklyEditLock),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = if (lockEnabled) {

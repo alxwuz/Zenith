@@ -35,7 +35,6 @@ import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import java.text.SimpleDateFormat
 import java.util.Locale
-import kotlin.math.ceil
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
@@ -46,7 +45,6 @@ fun UsageHistoryCard(
     targetMillis: Long,
     modifier: Modifier = Modifier,
     focusType: FocusType? = null,
-    showDatabaseIndicator: Boolean = false,
     selectedDateMillis: Long? = null,
     formatDuration: (Long) -> String,
     onDaySelected: (DailyUsage?) -> Unit = {},
@@ -55,7 +53,7 @@ fun UsageHistoryCard(
     loaderKey: Any? = null,
     axisLabelFormatter: ((Long) -> String)? = null,
     showGoalMarkers: Boolean = true,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedCornerShape(28.dp),
     containerColor: Color = com.etrisad.zenith.ui.theme.flatTileColor,
     title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.historyTitle)
 ) {
@@ -93,7 +91,6 @@ fun UsageHistoryCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
@@ -112,7 +109,7 @@ fun UsageHistoryCard(
                         Text(
                             text = formatDuration(usage.totalTime),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.wrapContentHeight()
                         )
@@ -127,7 +124,6 @@ fun UsageHistoryCard(
                 history = history,
                 targetMillis = targetMillis,
                 focusType = focusType,
-                showDatabaseIndicator = showDatabaseIndicator,
                 selectedDateMillis = effectiveSelectedDate,
                 onDaySelected = { 
                     if (selectedDateMillis == null) {
@@ -157,12 +153,12 @@ fun WeekStepperIndicator(
     modifier: Modifier = Modifier
 ) {
     val prevAlpha by animateFloatAsState(
-        targetValue = if (showPrevious) 1f else 0f,
+        targetValue = if (showPrevious) 1f else 0.35f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = "weekprevalpha"
     )
     val nextAlpha by animateFloatAsState(
-        targetValue = if (showNext) 1f else 0f,
+        targetValue = if (showNext) 1f else 0.35f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = "weeknextalpha"
     )
@@ -207,8 +203,8 @@ fun WeekStepperIndicator(
             }
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 AnimatedContent(
                     targetState = rangeLabel,
@@ -225,7 +221,7 @@ fun WeekStepperIndicator(
                     Text(
                         text = label.ifEmpty { " " },
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -272,7 +268,6 @@ fun UsageGraph(
     history: List<DailyUsage>,
     targetMillis: Long,
     focusType: FocusType? = null,
-    showDatabaseIndicator: Boolean = false,
     selectedDateMillis: Long? = null,
     onDaySelected: (DailyUsage?) -> Unit,
     onChunkSelected: (Int) -> Unit,
@@ -444,27 +439,7 @@ fun UsageGraph(
                         .coerceAtLeast(targetMillis)
                         .coerceAtLeast(60 * 1000L)
                     
-                    if (raw >= 3600000L) {
-                        val hours = raw.toFloat() / 3600000f
-                        val rawStep = (hours * 1.05f) / 3f
-                        val step = when {
-                            rawStep <= 0.2f -> 0.2f
-                            rawStep <= 0.5f -> 0.5f
-                            rawStep <= 1.0f -> ceil(rawStep * 5f) / 5f
-                            else -> ceil(rawStep)
-                        }
-                        (step * 3 * 3600000L).toLong()
-                    } else {
-                        val minutes = raw.toFloat() / 60000f
-                        val rawStep = (minutes * 1.05f) / 3f
-                        val step = when {
-                            rawStep <= 5f -> 5f
-                            rawStep <= 10f -> 10f
-                            rawStep <= 15f -> 15f
-                            else -> ceil(rawStep / 5f) * 5f
-                        }
-                        (step * 3 * 60000L).toLong()
-                    }
+                    chartStep(raw) * 3
                 }
 
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -491,7 +466,7 @@ fun UsageGraph(
                                 contentAlignment = Alignment.CenterStart
                             ) {
                                 HorizontalDivider(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().padding(start = 32.dp),
                                     thickness = 0.5.dp,
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                                 )
@@ -512,7 +487,7 @@ fun UsageGraph(
                         animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessLow)
                     )
 
-                    val goalLineColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f)
+                    val goalLineColor = com.etrisad.zenith.ui.theme.sunColor.copy(alpha = 0.6f)
                     if (targetMillis > 0) {
                         androidx.compose.foundation.Canvas(
                             modifier = Modifier
@@ -553,7 +528,7 @@ fun UsageGraph(
                             }
 
                             val isToday = usage.isLive
-                            val baseColor = if (isGoalAchieved) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                            val baseColor = if (isGoalAchieved) com.etrisad.zenith.ui.theme.sunColor else MaterialTheme.colorScheme.primary
                             val currentAlpha = when {
                                 isSelected -> 1f
                                 isToday -> 0.8f
@@ -579,7 +554,7 @@ fun UsageGraph(
                                             .fillMaxWidth(0.62f)
                                             .aspectRatio(1f)
                                             .clip(sunnyShape)
-                                            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = currentAlpha)),
+                                            .background(com.etrisad.zenith.ui.theme.sunColor.copy(alpha = currentAlpha)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -589,14 +564,14 @@ fun UsageGraph(
                                             modifier = Modifier.fillMaxSize(0.6f)
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(1.dp))
                                 }
 
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(0.9f)
                                         .fillMaxHeight(animatedHeight)
-                                        .clip(CircleShape)
+                                        .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                                         .background(barColor),
                                     contentAlignment = Alignment.TopCenter
                                 ) {
@@ -613,7 +588,7 @@ fun UsageGraph(
                                             Icon(
                                                 imageVector = Icons.Filled.Check,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.tertiary,
+                                                tint = com.etrisad.zenith.ui.theme.sunColor,
                                                 modifier = Modifier.fillMaxSize(0.6f)
                                             )
                                         }
@@ -635,7 +610,7 @@ fun UsageGraph(
                             val isSelected = selectedDateMillis == usage.date
                             val indicatorColor = when {
                                 usage.totalTime == 0L && !usage.isLive -> MaterialTheme.colorScheme.error
-                                usage.isLive -> MaterialTheme.colorScheme.tertiary
+                                usage.isLive -> com.etrisad.zenith.ui.theme.sunColor
                                 usage.hasDatabaseRecord -> MaterialTheme.colorScheme.primary
                                 usage.hasSystemData -> MaterialTheme.colorScheme.secondary
                                 else -> MaterialTheme.colorScheme.error
@@ -664,14 +639,6 @@ fun UsageGraph(
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                         textAlign = TextAlign.Center
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(top = 2.dp)
-                                            .width(animatedWidth.coerceAtMost(8.dp))
-                                            .height(if (showDatabaseIndicator) 2.dp else 0.dp)
-                                            .clip(CircleShape)
-                                            .background(if (showDatabaseIndicator) animatedIndicatorColor else Color.Transparent)
                                     )
                                 }
                             }
@@ -773,4 +740,11 @@ fun UsageGraph(
             )
         }
     }
+}
+
+/** A third of the chart's height: always a round number, with room for the tallest bar. */
+internal fun chartStep(longestMillis: Long): Long {
+    val minutes = longestMillis * 1.05f / 60_000f / 3f
+    val nice = listOf(5, 10, 15, 20, 30, 60, 120, 180, 240, 300, 360, 480)
+    return (nice.firstOrNull { it >= minutes } ?: 480) * 60_000L
 }

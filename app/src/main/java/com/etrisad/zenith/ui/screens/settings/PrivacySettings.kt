@@ -8,7 +8,6 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.focus.CardGroup
@@ -19,6 +18,8 @@ fun PrivacySettings(
     preferences: UserPreferences,
     onAppExclusionsChange: (Set<String>, Set<String>) -> Unit,
     onAccessibilityLimitedModeChange: (Boolean) -> Unit,
+    onAccessibilityRequiredChange: (Boolean) -> Unit,
+    onAccessibilityActiveNotificationChange: (Boolean) -> Unit,
     onNotificationInterceptionEnabledChange: (Boolean) -> Unit,
     onNotificationExcludedPackagesChange: (Set<String>) -> Unit,
     onStoreInterceptedNotificationContentChange: (Boolean) -> Unit,
@@ -28,41 +29,40 @@ fun PrivacySettings(
     var showNotifExcludedSheet by remember { mutableStateOf(false) }
     var showPrivacyInfoSheet by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
     val exclusionSummary = appExclusionSummary(
         preferences.privatePackages,
         preferences.excludedFromTrackingPackages
     )
 
     Column {
-        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.title))
-
+        Spacer(modifier = Modifier.height(8.dp))
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.privateHiddenApps),
             summary = exclusionSummary,
             onClick = { preferences.unlessLockdown(context) { showAppExclusionsSheet = true } },
             icon = Icons.Outlined.Security,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.recordedWebsites),
             summary = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.recordedWebsitesDesc),
             onClick = onManageRecordedWebsites,
             icon = Icons.Outlined.Language,
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.guarantees),
             summary = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.guaranteesDesc),
             onClick = { showPrivacyInfoSheet = true },
             icon = Icons.Outlined.Info,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -74,7 +74,25 @@ fun PrivacySettings(
             checked = preferences.accessibilityLimitedMode,
             onCheckedChange = onAccessibilityLimitedModeChange,
             icon = Icons.Outlined.AccessibilityNew,
-            shape = RoundedCornerShape(24.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+        )
+        Spacer(modifier = Modifier.height(1.dp))
+        SettingsToggle(
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Performance.makeAsRequirement),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Performance.requireAccessibility),
+            checked = preferences.accessibilityRequired,
+            onCheckedChange = onAccessibilityRequiredChange,
+            icon = Icons.Outlined.Lock,
+            shape = RoundedCornerShape(0.dp)
+        )
+        Spacer(modifier = Modifier.height(1.dp))
+        SettingsToggle(
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Performance.accessibilityActiveNotification),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Performance.showWarningNotification),
+            checked = preferences.accessibilityActiveNotificationEnabled,
+            onCheckedChange = onAccessibilityActiveNotificationChange,
+            icon = Icons.Outlined.WarningAmber,
+            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -87,12 +105,12 @@ fun PrivacySettings(
             onCheckedChange = onNotificationInterceptionEnabledChange,
             icon = Icons.Outlined.NotificationsActive,
             shape = if (preferences.notificationInterceptionEnabled)
-                RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-            else RoundedCornerShape(24.dp)
+                RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+            else RoundedCornerShape(28.dp)
         )
 
         if (preferences.notificationInterceptionEnabled) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
 
             SettingsActionItem(
                 title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.excludedNotificationApps),
@@ -104,10 +122,10 @@ fun PrivacySettings(
                 ),
                 onClick = { showNotifExcludedSheet = true },
                 icon = Icons.Outlined.NotificationsOff,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(0.dp)
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
 
             SettingsToggle(
                 title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.storeNotificationContents),
@@ -115,7 +133,7 @@ fun PrivacySettings(
                 checked = preferences.storeInterceptedNotificationContent,
                 onCheckedChange = onStoreInterceptedNotificationContentChange,
                 icon = Icons.AutoMirrored.Outlined.Notes,
-                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
             )
         }
 
@@ -123,7 +141,7 @@ fun PrivacySettings(
         PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.storageBackup))
 
         CardGroup(
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         ) {
             BackupInfoRow(
                 title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.cloudBackupTitle),
@@ -131,10 +149,10 @@ fun PrivacySettings(
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         CardGroup(
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         ) {
             BackupInfoRow(
                 title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.localBackupsTitle),
@@ -185,8 +203,7 @@ private fun BackupInfoRow(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleMedium
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(

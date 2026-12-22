@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkyText
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
@@ -8,15 +11,9 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -43,15 +40,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -67,14 +61,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.ReelsShieldDefaults
-import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.ZenithTooltipBox
 import com.etrisad.zenith.ui.components.focus.rememberAccessibilityServiceEnabled
@@ -91,7 +81,7 @@ fun ReelsShieldScreen(
     innerPadding: PaddingValues
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(
-        initial = UserPreferences()
+        initial = preferencesRepository.lastKnown
     )
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -189,10 +179,21 @@ fun ReelsShieldScreen(
             .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(
-            top = innerPadding.calculateTopPadding() + 16.dp,
             bottom = innerPadding.calculateBottomPadding() + 24.dp
         )
     ) {
+        item(key = "sky") {
+            val limit = preferences.reelsShieldDailyLimit.coerceAtLeast(1)
+            val used by animateFloatAsState((todayCount.toFloat() / limit).coerceIn(0f, 1f), label = "reelsUsed")
+            // The day ends as the reels run out.
+            SkyHero(12f + 8f * used, innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll) {
+                if (preferences.reelsShieldEnabled) SkyText(
+                    AppStringsHolder.current.t(if (todayCount >= limit) StringKey.Text.limitReached2 else StringKey.Text.reelsLeft),
+                    "${(limit - todayCount).coerceAtLeast(0)}"
+                ) else SkyText(AppStringsHolder.current.t(StringKey.ReelsShield.reelsShield), AppStringsHolder.current.t(StringKey.Home.isOff))
+            }
+        }
+
         item(key = "reels_toggle_card") {
             AnimatedVisibility(
                 visible = !preferences.reelsShieldEnabled,
@@ -266,14 +267,14 @@ fun ReelsShieldScreen(
                                         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                                     },
                                     icon = Icons.Outlined.AccessibilityNew,
-                                    shape = RoundedCornerShape(24.dp)
+                                    shape = RoundedCornerShape(28.dp)
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(1.dp))
                             }
 
                             if (preferences.accessibilityLimitedMode) {
                                 Card(
-                                    shape = RoundedCornerShape(24.dp),
+                                    shape = RoundedCornerShape(28.dp),
                                     colors = CardDefaults.cardColors(
                                         containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
                                     )
@@ -334,7 +335,7 @@ fun ReelsShieldScreen(
                         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.trackedShortVideoApps, preferences.reelsShieldPackages.size),
                         onClick = { showAppsSheet = true },
                         icon = Icons.Outlined.Apps,
-                        shape = RoundedCornerShape(24.dp)
+                        shape = RoundedCornerShape(28.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
@@ -384,7 +385,7 @@ fun ReelsShieldScreen(
                     ) { dayDetail ->
                         if (dayDetail != null) {
                             Column {
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(1.dp))
                                 ReelsShieldHistoryDetailHeader(
                                     detail = dayDetail,
                                     index = 1,
@@ -392,7 +393,7 @@ fun ReelsShieldScreen(
                                 )
 
                                 if (dayDetail.apps.isEmpty()) {
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(1.dp))
                                     ReelsShieldHistoryEmptyDetail(
                                         detail = dayDetail,
                                         index = 2,
@@ -400,7 +401,7 @@ fun ReelsShieldScreen(
                                     )
                                 } else {
                                     dayDetail.apps.forEachIndexed { rowIndex, app ->
-                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Spacer(modifier = Modifier.height(1.dp))
                                         ReelsShieldHistoryAppRow(
                                             packageName = app.packageName,
                                             label = historyLabels[app.packageName]
@@ -426,13 +427,7 @@ private fun ReelsSectionHeader(title: String) {
             .fillMaxWidth()
             .padding(top = 24.dp)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-        )
+        com.etrisad.zenith.ui.theme.SectionTitle(title)
     }
 }
 
@@ -445,89 +440,10 @@ private fun ReelsShieldHero(
     totalCount: Long
 ) {
     val safeLimit = limit.coerceAtLeast(1)
-    val remaining = (safeLimit - todayCount).coerceAtLeast(0)
-    val poolEmpty = todayCount >= safeLimit
-    val progress = (remaining.toFloat() / safeLimit).coerceIn(0f, 1f)
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "reelsheroprogress"
-    )
-
-    val density = LocalDensity.current
-    val strokeWidth = remember(density) { with(density) { 4.dp.toPx() } }
-    val infiniteTransition = rememberInfiniteTransition(label = "reelsWavy")
-    val waveAmplitude by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3000, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "reelsWaveAmplitude"
-    )
-    val iconScale by infiniteTransition.animateFloat(
-        initialValue = 0.9f,
-        targetValue = 1.1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3000, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "reelsIconScale"
-    )
-
-    val ringColor = if (poolEmpty) MaterialTheme.colorScheme.error
-    else MaterialTheme.colorScheme.primary
-
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(240.dp)
-                .padding(16.dp)
-        ) {
-            CircularWavyProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxSize(),
-                color = ringColor,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                stroke = Stroke(width = strokeWidth),
-                trackStroke = Stroke(width = strokeWidth),
-                amplitude = { waveAmplitude },
-                wavelength = 48.dp
-            )
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Outlined.SwapVert,
-                    contentDescription = null,
-                    tint = ringColor,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                        }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.remaining, remaining),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = if (poolEmpty) AppStringsHolder.current.t(StringKey.Text.limitReached2) else AppStringsHolder.current.t(StringKey.Text.reelsLeft),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
         ReelsShieldStatsGrid(
             todayCount = todayCount,
             limit = safeLimit,
@@ -549,18 +465,18 @@ private fun ReelsShieldStatsGrid(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             ReelsHeroStatCard(
                 label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.usedToday),
                 value = "$todayCount / $limit",
                 subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsWatched),
                 icon = Icons.Outlined.SwapVert,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 0.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                 modifier = Modifier.weight(1f)
             )
             ReelsHeroStatCard(
@@ -568,29 +484,20 @@ private fun ReelsShieldStatsGrid(
                 value = "$todayByAppCount",
                 subtitle = if (todayByAppCount == 1) AppStringsHolder.current.t(StringKey.Text.activeApp) else AppStringsHolder.current.t(StringKey.Text.activeApps),
                 icon = Icons.Outlined.Apps,
-                shape = RoundedCornerShape(topEnd = 24.dp, topStart = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                shape = RoundedCornerShape(topEnd = 28.dp, topStart = 0.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                 modifier = Modifier.weight(1f)
             )
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(1.dp)
         ) {
-            ReelsHeroStatCard(
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsLeft),
-                value = "$remaining",
-                subtitle = if (poolEmpty) AppStringsHolder.current.t(StringKey.Text.limitReached) else AppStringsHolder.current.t(StringKey.Text.remainingLimit),
-                icon = if (poolEmpty) Icons.Outlined.HourglassEmpty else Icons.Outlined.Shield,
-                shape = RoundedCornerShape(bottomStart = 24.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
-                modifier = Modifier.weight(1f),
-                iconTint = if (poolEmpty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-            )
             ReelsHeroStatCard(
                 label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.lifetime),
                 value = formatCompactCount(totalCount),
                 subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.totalReels),
                 icon = Icons.Outlined.History,
-                shape = RoundedCornerShape(bottomEnd = 24.dp, topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp),
+                shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
                 modifier = Modifier.weight(1f),
                 tooltipText = NumberFormat.getIntegerInstance().format(totalCount)
             )
@@ -655,7 +562,7 @@ private fun ReelsHeroStatCard(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = iconTint,
                         maxLines = 1
                     )
@@ -664,7 +571,6 @@ private fun ReelsHeroStatCard(
                 Text(
                     text = value,
                     style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     softWrap = false

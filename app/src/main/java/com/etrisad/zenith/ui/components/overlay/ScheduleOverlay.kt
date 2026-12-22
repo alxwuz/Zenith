@@ -263,23 +263,20 @@ fun PortraitScheduleLayout(
         modifier = Modifier
             .padding(bottom = 24.dp, start = 24.dp, end = 24.dp)
             .then(
-                if (userPrefs.overlayFullScreen) Modifier.fillMaxSize()
-                else Modifier.fillMaxWidth().wrapContentHeight()
+                Modifier.fillMaxWidth().wrapContentHeight()
             )
             .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(32.dp)
     ) {
         Column(
-            modifier = if (userPrefs.overlayFullScreen) Modifier.weight(1f) else Modifier.wrapContentHeight(),
+            modifier = Modifier.wrapContentHeight(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
         ) {
             Box(
                 modifier = Modifier
-                    .size(80.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    .size(80.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (isWebsite) {
@@ -315,13 +312,12 @@ fun PortraitScheduleLayout(
                     text = if (isGoalLockExtended) AppStringsHolder.current.t(StringKey.Text.goalLockActive, schedule.name) else AppStringsHolder.current.t(StringKey.Text.scheduleActive, schedule.name),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Text(
                     text = appName,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.headlineSmall
                 )
 
                 if (isGoalLocked) {
@@ -340,7 +336,7 @@ fun PortraitScheduleLayout(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalLockedBy, linkedGoal?.appName ?: AppStringsHolder.current.t(StringKey.Text.unknownGoal)),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.tertiary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -353,15 +349,13 @@ fun PortraitScheduleLayout(
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalProgress, (goalProgress * 100).toInt()),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        LinearWavyProgressIndicator(
+                        com.etrisad.zenith.ui.theme.ThinBar(
                             progress = { animatedGoalProgress },
                             modifier = Modifier
-                                .fillMaxWidth(0.7f)
-                                .height(8.dp),
+                                .fillMaxWidth(0.7f),
                             color = MaterialTheme.colorScheme.tertiary,
                             trackColor = MaterialTheme.colorScheme.outlineVariant
                         )
@@ -397,30 +391,21 @@ fun PortraitScheduleLayout(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeRange, schedule.startTime, schedule.endTime),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
             if (schedule.mode == ScheduleMode.ALLOW) {
-                if (userPrefs.overlayFullScreen) {
-                    ScheduleFullScreenProgress(
-                        progress = progress,
-                        totalGlobalUsageToday = totalGlobalUsageToday,
-                        schedule = schedule
-                    )
-                } else {
-                    TotalUsagePill(totalGlobalUsageToday, userPrefs)
-                    CircularWavyProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .padding(top = 8.dp)
-                            .size(120.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        amplitude = { 1f },
-                        wavelength = 36.dp,
-                        trackColor = MaterialTheme.colorScheme.outlineVariant,
-                    )
-                }
+                CircularWavyProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .size(120.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    amplitude = { 1f },
+                    wavelength = 36.dp,
+                    trackColor = MaterialTheme.colorScheme.outlineVariant,
+                )
             }
         }
         Column(
@@ -435,15 +420,14 @@ fun PortraitScheduleLayout(
             } else {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.emergencyUseSelectDuration),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 DurationButtonsGrid(null, onAllowUse)
                 Spacer(modifier = Modifier.height(20.dp))
             }
 
-            CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
+            CloseAppButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
         }
     }
 }
@@ -473,11 +457,10 @@ fun LandscapeScheduleLayout(
 ) {
     Column(
         modifier = modifier.then(
-            if (userPrefs.overlayFullScreen) Modifier.fillMaxSize()
-            else Modifier.fillMaxWidth().wrapContentHeight()
+            Modifier.fillMaxWidth().wrapContentHeight()
         ),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = if (userPrefs.overlayFullScreen) Arrangement.Center else Arrangement.Top
+        verticalArrangement = Arrangement.Top
     ) {
         Row(
             modifier = Modifier
@@ -549,7 +532,6 @@ fun LandscapeScheduleLayout(
                 Text(
                     text = appName,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
@@ -557,7 +539,7 @@ fun LandscapeScheduleLayout(
                     text = if (isGoalLockExtended) AppStringsHolder.current.t(StringKey.Text.goalLocked, schedule.name) else AppStringsHolder.current.t(StringKey.Text.activeName, schedule.name),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -570,14 +552,14 @@ fun LandscapeScheduleLayout(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalLocked, linkedGoal?.appName ?: AppStringsHolder.current.t(StringKey.Text.unknown)),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.tertiary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.progress, (goalProgress * 100).toInt()),
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 } else {
@@ -601,30 +583,21 @@ fun LandscapeScheduleLayout(
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeRange, schedule.startTime, schedule.endTime),
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
                 if (schedule.mode == ScheduleMode.ALLOW) {
-                    if (userPrefs.overlayFullScreen) {
-                        ScheduleFullScreenProgressMini(
-                            progress = progress,
-                            totalGlobalUsageToday = totalGlobalUsageToday,
-                            schedule = schedule
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        TotalUsagePill(totalGlobalUsageToday, userPrefs)
-                        CircularWavyProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier
-                                .padding(top = 8.dp)
-                                .size(80.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            wavelength = 24.dp,
-                            trackColor = MaterialTheme.colorScheme.outlineVariant,
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    CircularWavyProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .size(80.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        wavelength = 24.dp,
+                        trackColor = MaterialTheme.colorScheme.outlineVariant,
+                    )
                 }
             }
 
@@ -640,7 +613,6 @@ fun LandscapeScheduleLayout(
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.goalNotCompleted),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.tertiary
                     )
@@ -650,11 +622,10 @@ fun LandscapeScheduleLayout(
                         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
                         label = "landscapeGoalProgress"
                     )
-                    LinearWavyProgressIndicator(
+                    com.etrisad.zenith.ui.theme.ThinBar(
                         progress = { animatedGP },
                         modifier = Modifier
-                            .fillMaxWidth(0.6f)
-                            .height(6.dp),
+                            .fillMaxWidth(0.6f),
                         color = MaterialTheme.colorScheme.tertiary,
                         trackColor = MaterialTheme.colorScheme.outlineVariant
                     )
@@ -673,7 +644,6 @@ fun LandscapeScheduleLayout(
                     Text(
                         text = if (schedule.mode == ScheduleMode.BLOCK) AppStringsHolder.current.t(StringKey.Text.blockedBySchedule) else AppStringsHolder.current.t(StringKey.Text.notOnAllowList),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
                     if (schedule.emergencyUseCount > 0) {
@@ -684,7 +654,6 @@ fun LandscapeScheduleLayout(
                     Text(
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.emergencyUseSelectDuration),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -692,110 +661,9 @@ fun LandscapeScheduleLayout(
                 }
                 Spacer(modifier = Modifier.weight(1f))
 
-                CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
+                CloseAppButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ScheduleFullScreenProgress(
-    progress: Float,
-    totalGlobalUsageToday: Long,
-    schedule: ScheduleEntity
-) {
-    val animatedProgress = animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-        label = "scheduleFullScreenProgress"
-    )
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            CircularWavyProgressIndicator(
-                progress = { animatedProgress.value },
-                modifier = Modifier.size(220.dp),
-                color = MaterialTheme.colorScheme.primary,
-                amplitude = { 1f },
-                wavelength = 58.dp,
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
-            )
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usedToday),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = formatMillis(totalGlobalUsageToday),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-
-        Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeRange, schedule.startTime, schedule.endTime),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ScheduleFullScreenProgressMini(
-    progress: Float,
-    totalGlobalUsageToday: Long,
-    schedule: ScheduleEntity
-) {
-    val animatedProgress = animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-        label = "scheduleFullScreenProgressMini"
-    )
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            CircularWavyProgressIndicator(
-                progress = { animatedProgress.value },
-                modifier = Modifier.size(140.dp),
-                color = MaterialTheme.colorScheme.primary,
-                amplitude = { 1f },
-                wavelength = 36.dp,
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
-            )
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.usedToday),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = formatMillis(totalGlobalUsageToday),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-
-        Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.timeRange, schedule.startTime, schedule.endTime),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}

@@ -39,9 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.palette.graphics.Palette
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.remote.model.GitHubRelease
-import com.etrisad.zenith.ui.theme.ZenithTheme
 import com.etrisad.zenith.ui.components.overlay.createM3ColorSchemeFromSeed
-import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -193,7 +191,6 @@ fun ChangelogBottomSheet(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -333,7 +330,7 @@ fun ChangelogVersionCard(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onTertiary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
 
@@ -351,7 +348,7 @@ fun ChangelogVersionCard(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = getBadgeTextColor(badgeType),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -531,7 +528,6 @@ private fun UpdateHeaderSection(
         Text(
             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.newVersionAvailable),
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center
         )
 
@@ -549,7 +545,7 @@ private fun UpdateHeaderSection(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onTertiary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
@@ -564,7 +560,7 @@ private fun UpdateHeaderSection(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = getBadgeTextColor(badgeType),
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -580,7 +576,7 @@ private fun UpdateHeaderSection(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -623,7 +619,6 @@ fun MarkdownBody(
                     Text(
                         text = parseInlineMarkdown(section.text),
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Black,
                             fontSize = 28.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
@@ -720,10 +715,10 @@ fun MarkdownGroupedCard(
                     val isFirst = itemIndex == 0
                     val isLast = itemIndex == totalItems - 1
                     val shape = when {
-                        isFirst && isLast -> RoundedCornerShape(24.dp)
-                        isFirst -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                        isLast -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                        else -> RoundedCornerShape(8.dp)
+                        isFirst && isLast -> RoundedCornerShape(28.dp)
+                        isFirst -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                        isLast -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                        else -> RoundedCornerShape(0.dp)
                     }
 
                     if (item is List<*>) {
@@ -781,7 +776,6 @@ fun MarkdownGroupedCard(
                                     Text(
                                         text = parseInlineMarkdown(sub.header.text),
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -880,7 +874,7 @@ fun MarkdownHeaderItem(
         Text(
             text = parseInlineMarkdown(text),
             style = style,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
@@ -1017,7 +1011,7 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                             androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
                                 color = colorScheme.primary,
                                 textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             ))
                         ) { context.openUrl(url) }) // no browser must not mean a crash
                         builder.append(linkText)
@@ -1048,7 +1042,7 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                 }
                 builder.pushStyle(androidx.compose.ui.text.SpanStyle(
                     color = colorScheme.secondary,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.SemiBold
                 ))
                 builder.append(text.substring(i, j))
                 builder.pop()
@@ -1191,44 +1185,3 @@ private fun getBadgeTextColor(type: String): Color {
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun UpdateBottomSheetPreview() {
-    ZenithTheme {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            UpdateBottomSheetContent(
-                release = GitHubRelease(
-                    tagName = "v1.6.0",
-                    name = "Zenith v1.6.0",
-                    body = """
-                        # Zenith v1.6.0
-                        This is a major update with many new features and improvements.
-                        
-                        > This update is critical for database safety.
-                        
-                        ## New Features
-                        * ✨ **Material 3 Expressive**: New floating tab bar.
-                        * 🚀 **GitHub Update Checker**: Fast updates.
-                        ![Preview Image](https://raw.githubusercontent.com/1372Slash/Zenith/master/art/preview.png)
-                        
-                        <img src="https://raw.githubusercontent.com/1372Slash/Zenith/master/art/banner.png" alt="Banner" />
-
-                        ## Improvements
-                        ### Performance
-                        * ⚡ Optimized usage history loading.
-                        ### UI/UX
-                        * 📱 Better support for foldable devices.
-                        
-                        This version is the result of many weeks of work.
-                    """.trimIndent(),
-                    htmlUrl = "https://github.com/1372Slash/Zenith",
-                    assets = emptyList()
-                ),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                screenHeight = 800.dp,
-                onDismiss = {},
-                onUpdate = {}
-            )
-        }
-    }
-}

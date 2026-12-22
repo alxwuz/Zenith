@@ -12,7 +12,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -130,7 +129,6 @@ fun PrivacyInfoBottomSheet(
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.privacyDataGuarantees),
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
 
@@ -149,24 +147,24 @@ fun PrivacyInfoBottomSheet(
                             PrivacySectionCard(
                                 section = section,
                                 shape = when {
-                                    sections.size == 1 -> RoundedCornerShape(24.dp)
+                                    sections.size == 1 -> RoundedCornerShape(28.dp)
                                     index == 0 -> RoundedCornerShape(
-                                        topStart = 24.dp,
-                                        topEnd = 24.dp,
-                                        bottomStart = 8.dp,
-                                        bottomEnd = 8.dp
+                                        topStart = 28.dp,
+                                        topEnd = 28.dp,
+                                        bottomStart = 0.dp,
+                                        bottomEnd = 0.dp
                                     )
                                     index == sections.lastIndex -> RoundedCornerShape(
-                                        topStart = 8.dp,
-                                        topEnd = 8.dp,
-                                        bottomStart = 24.dp,
-                                        bottomEnd = 24.dp
+                                        topStart = 0.dp,
+                                        topEnd = 0.dp,
+                                        bottomStart = 28.dp,
+                                        bottomEnd = 28.dp
                                     )
-                                    else -> RoundedCornerShape(8.dp)
+                                    else -> RoundedCornerShape(0.dp)
                                 }
                             )
                             if (index != sections.lastIndex) {
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(1.dp))
                             }
                         }
 
@@ -235,27 +233,13 @@ private fun PrivacySectionCard(
                 .padding(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = section.icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+                com.etrisad.zenith.ui.theme.RowIcon(section.icon)
 
                 Spacer(modifier = Modifier.width(12.dp))
 
                 Text(
                     text = section.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -268,7 +252,7 @@ private fun PrivacySectionCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
 
             ZenithButton(
                 onClick = { expanded = !expanded },
@@ -296,7 +280,7 @@ private fun PrivacySectionCard(
                             Text(
                                 text = "•",
                                 style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.width(14.dp)
                             )

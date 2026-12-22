@@ -1,6 +1,12 @@
 package com.etrisad.zenith.ui.components.overlay
 
-import com.etrisad.zenith.ui.theme.isDark
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.Sky
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -18,8 +24,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.preferences.UserPreferences
 import kotlinx.coroutines.launch
 
@@ -36,32 +40,13 @@ fun InterceptBottomSheet(
     dragHandleCurrentUses: Int? = null,
     dragHandleMaxUses: Int? = null,
     dragHandleEmergencyCount: Int? = null,
-    dragHandleIsIncentiveLocked: Boolean = false,
-    dragHandleIncentiveTier: IncentiveTier? = null,
-    dragHandleBonusUsesLeft: Int = 0,
     sheetContentAlpha: Float = 1f,
     contentKey: Any? = Unit,
-    dismissOnOutsideTap: Boolean = false,
+    skyHour: Float? = null,
     swipeToDismissEnabled: Boolean = true,
     onCloseApp: () -> Unit = {},
     content: @Composable ColumnScope.(key: Any?) -> Unit
 ) {
-    val isDark = userPreferences?.themeConfig.isDark()
-    
-    val context = LocalContext.current
-    val paletteScheme = remember(
-        userPreferences?.overlayPaletteId,
-        userPreferences?.overlayCustomHue,
-        userPreferences?.expressiveColors,
-        isDark,
-        context
-    ) {
-        val paletteId = userPreferences?.overlayPaletteId ?: "dynamic"
-        val customHue = userPreferences?.overlayCustomHue ?: 270f
-        val expressiveColors = userPreferences?.expressiveColors ?: false
-        getOverlayColorScheme(context, paletteId, isDark, customHue, expressiveColors)
-    }
-
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val dragOffset = remember { Animatable(0f) }
@@ -71,26 +56,28 @@ fun InterceptBottomSheet(
     val closeThresholdPx = with(density) { 120.dp.toPx() }
     val currentOnCloseApp by rememberUpdatedState(onCloseApp)
 
-    MaterialTheme(colorScheme = paletteScheme) {
+    run {
         Box(
             modifier = modifier
                 .fillMaxSize()
                 .background(Color.Transparent),
             contentAlignment = Alignment.BottomCenter
         ) {
-            Box(
+            // Nothing of the blocked app stays visible: a quiet landscape stands in its place.
+            var sheetHeight by remember { mutableIntStateOf(0) }
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = backgroundAlpha }
-                    .background(Color.Black)
-                    .pointerInput(dismissOnOutsideTap) {
-                        detectTapGestures(
-                            onTap = {
-                                if (dismissOnOutsideTap) currentOnCloseApp()
-                            }
-                        )
-                    }
-            )
+                    .graphicsLayer { alpha = (backgroundAlpha / 0.6f).coerceIn(0f, 1f) }
+                    .background(MaterialTheme.colorScheme.background)
+                    .pointerInput(Unit) { detectTapGestures { } } // keeps taps from the app underneath
+            ) {
+                val above = with(density) { (constraints.maxHeight - sheetHeight).toDp() }
+                if (sheetHeight > 0) Sky(
+                    skyHour ?: hourOf(System.currentTimeMillis()),
+                    Modifier.fillMaxWidth().height((above + 32.dp).coerceIn(160.dp, maxHeight)),
+                )
+            }
 
             AnimatedVisibility(
                 visible = visible,
@@ -111,9 +98,6 @@ fun InterceptBottomSheet(
                                 maxHeightFraction != null -> Modifier
                                     .fillMaxWidth()
                                     .fillMaxHeight(maxHeightFraction)
-                                userPreferences?.overlayFullScreen == true -> Modifier
-                                    .fillMaxWidth()
-                                    .fillMaxHeight(if (isLandscape) 0.95f else 0.9f)
                                 isLandscape -> Modifier
                                     .widthIn(max = maxWidthLandscape)
                                     .wrapContentHeight()
@@ -136,12 +120,13 @@ fun InterceptBottomSheet(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .onSizeChanged { sheetHeight = it.height }
                             .graphicsLayer {
                                 translationY = if (dragOffset.value > 0f) dragOffset.value else 0f
                                 alpha = sheetContentAlpha
                             }
                             .then(
-                                if (maxHeightFraction != null || userPreferences?.overlayFullScreen == true)
+                                if (maxHeightFraction != null)
                                     Modifier.weight(1f)
                                 else Modifier.wrapContentHeight()
                             )
@@ -153,7 +138,7 @@ fun InterceptBottomSheet(
                         elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
                     ) {
                             Column(
-                                modifier = if (maxHeightFraction != null || userPreferences?.overlayFullScreen == true)
+                                modifier = if (maxHeightFraction != null)
                                     Modifier.fillMaxSize()
                                 else Modifier.fillMaxWidth()
                             ) {
@@ -220,9 +205,6 @@ fun InterceptBottomSheet(
                                             currentUses = if (isLandscape) null else dragHandleCurrentUses,
                                             maxUses = if (isLandscape) null else dragHandleMaxUses,
                                             emergencyCount = if (isLandscape) null else dragHandleEmergencyCount,
-                                            isIncentiveLocked = if (isLandscape) false else dragHandleIsIncentiveLocked,
-                                            incentiveTier = if (isLandscape) null else dragHandleIncentiveTier,
-                                            bonusUsesLeft = if (isLandscape) 0 else dragHandleBonusUsesLeft
                                         )
                                     }
                                 } else {
@@ -230,7 +212,7 @@ fun InterceptBottomSheet(
                                 }
                                 Box(
                                     modifier = Modifier.then(
-                                        if (maxHeightFraction != null || userPreferences?.overlayFullScreen == true)
+                                        if (maxHeightFraction != null)
                                             Modifier.weight(1f)
                                         else Modifier.wrapContentHeight()
                                     )
@@ -249,7 +231,7 @@ fun InterceptBottomSheet(
                                     label = "interceptContent"
                                 ) { key ->
                                     Column(
-                                        modifier = if (maxHeightFraction != null || userPreferences?.overlayFullScreen == true)
+                                        modifier = if (maxHeightFraction != null)
                                             Modifier.fillMaxSize()
                                         else Modifier.fillMaxWidth()
                                     ) {

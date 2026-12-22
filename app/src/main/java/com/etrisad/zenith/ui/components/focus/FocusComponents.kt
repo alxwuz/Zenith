@@ -13,30 +13,23 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.alpha
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.Security
@@ -48,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -203,7 +195,7 @@ fun MultiAppIconGroup(
                                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.moreAppsCount, totalCount - 3),
                                         color = MaterialTheme.colorScheme.onPrimary,
                                         style = androidx.compose.ui.text.TextStyle(fontSize = (size.value * 0.2f).sp),
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 }
                             }
@@ -215,22 +207,21 @@ fun MultiAppIconGroup(
     }
 }
 
+/** Rounded up, so that "49m used" and "11m left" add up to the hour. */
+fun formatTimeLeft(millis: Long): String = formatRemainingTime((millis + 59_999L) / 60_000L * 60_000L)
+
+/** The one rule for red: ten minutes or less to go, or half of a very short limit. */
+fun isNearlyUsedUp(remainingMillis: Long, limitMillis: Long): Boolean = remainingMillis <= minOf(10 * 60_000L, limitMillis / 2)
+
 fun formatRemainingTime(millis: Long): String {
     val totalSeconds = millis / 1000
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60
-    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
+    return if (hours > 0 && minutes == 0L) "${hours}h" else if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
 }
 
 @Composable
-fun PreferenceCategory(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp)
-    )
-}
+fun PreferenceCategory(title: String) = com.etrisad.zenith.ui.theme.SectionTitle(title, Modifier.padding(top = 12.dp))
 
 @Composable
 fun CardGroup(
@@ -265,7 +256,7 @@ fun SettingsToggle(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp),
     enabled: Boolean = true,
     showDivider: Boolean = false
 ) {
@@ -293,7 +284,6 @@ fun SettingsToggle(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 AnimatedContent(
@@ -361,119 +351,7 @@ fun EmptyFocusMessage(message: String) {
 }
 
 @Composable
-fun PickerSectionHeader(title: String, modifier: Modifier = Modifier) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.fillMaxWidth()
-    )
-}
-
-@Composable
-fun RowScope.GroupedOptionButton(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    isFirst: Boolean,
-    isLast: Boolean
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-
-    val widthScale by animateFloatAsState(
-        targetValue = when {
-            isPressed -> 1.5f
-            selected -> 1.25f
-            else -> 1.0f
-        },
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "WidthScale"
-    )
-
-    val backgroundColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer
-                      else MaterialTheme.colorScheme.surface,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "BgColor"
-    )
-    
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                      else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "ContentColor"
-    )
-
-    val innerRadius by animateDpAsState(
-        targetValue = if (selected) 24.dp else 8.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "InnerRadius"
-    )
-    
-    val outerRadius = 24.dp
-    
-    val shape = when {
-        selected -> CircleShape
-        isFirst -> RoundedCornerShape(
-            topStart = outerRadius, 
-            bottomStart = outerRadius, 
-            topEnd = innerRadius, 
-            bottomEnd = innerRadius
-        )
-        isLast -> RoundedCornerShape(
-            topEnd = outerRadius, 
-            bottomEnd = outerRadius, 
-            topStart = innerRadius, 
-            bottomStart = innerRadius
-        )
-        else -> RoundedCornerShape(innerRadius)
-    }
-
-    Box(
-        modifier = Modifier
-            .weight(widthScale)
-            .height(48.dp)
-            .clip(shape)
-            .background(backgroundColor)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        ) {
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Outlined.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = contentColor
-                )
-                Spacer(Modifier.width(4.dp))
-            }
-            Text(
-                text = label,
-                color = contentColor,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                maxLines = 1
-            )
-        }
-    }
-}
+fun PickerSectionHeader(title: String, modifier: Modifier = Modifier) = com.etrisad.zenith.ui.theme.SectionTitle(title, modifier.fillMaxWidth())
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -527,7 +405,7 @@ fun <T> ZenithDropdown(
                     text = selectedText,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1
                 )
                 
@@ -649,8 +527,7 @@ fun AppPickerItem(
             headlineContent = {
                 Text(
                     text = app.appName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
             },
             supportingContent = {
@@ -761,8 +638,8 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
         },
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
+            .clip(RoundedCornerShape(28.dp)),
+        shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -772,22 +649,7 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AccessibilityNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.AccessibilityNew)
 
             Spacer(modifier = Modifier.width(16.dp))
 
@@ -798,7 +660,6 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.accessibilityRequired),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
@@ -818,7 +679,7 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.enable),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.labelMedium
                 )
             }

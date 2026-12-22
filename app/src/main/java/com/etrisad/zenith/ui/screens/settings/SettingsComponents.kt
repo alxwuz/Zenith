@@ -6,21 +6,17 @@ import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.FontDownload
-import androidx.compose.material.icons.outlined.SettingsSuggest
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,25 +27,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.data.preferences.FontOption
 import com.etrisad.zenith.data.preferences.ThemeConfig
-import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
-import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.theme.RowIcon
 import com.etrisad.zenith.ui.theme.flatTileColor
 
 @Composable
-fun PreferenceCategory(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp)
-    )
-}
+fun PreferenceCategory(title: String) = com.etrisad.zenith.ui.theme.SectionTitle(title, Modifier.padding(top = 12.dp))
 
 @Composable
 fun SettingsToggle(
@@ -58,7 +44,7 @@ fun SettingsToggle(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     icon: ImageVector,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedCornerShape(28.dp),
     enabled: Boolean = true,
     onDisabledClick: (() -> Unit)? = null
 ) {
@@ -97,8 +83,7 @@ fun SettingsToggle(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = description,
@@ -150,8 +135,7 @@ fun SettingsActionItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
+                        style = MaterialTheme.typography.titleMedium
                     )
                     if (badge != null) {
                         Spacer(modifier = Modifier.width(8.dp))
@@ -181,7 +165,7 @@ fun SettingsActionItem(
 fun ThemeSelector(
     selectedTheme: ThemeConfig,
     onThemeChange: (ThemeConfig) -> Unit,
-    shape: Shape = RoundedCornerShape(24.dp)
+    shape: Shape = RoundedCornerShape(28.dp)
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -199,7 +183,6 @@ fun ThemeSelector(
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsComponents.themeMode),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -219,65 +202,6 @@ fun ThemeSelector(
                 size = ZenithButtonSize.Medium,
                 isInsideContainer = true
             )
-        }
-    }
-}
-
-@Composable
-fun FontSelector(
-    selectedFont: FontOption,
-    onFontChange: (FontOption) -> Unit,
-    onCustomizeGSFlex: () -> Unit,
-    shape: Shape = RoundedCornerShape(24.dp)
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = flatTileColor),
-        border = com.etrisad.zenith.ui.theme.hairlineBorder
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RowIcon(Icons.Outlined.FontDownload)
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsComponents.fontStyle),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            val fontOptions = listOf(
-                FontOption.SYSTEM to AppStringsHolder.current.t(StringKey.Focus.system),
-                FontOption.GOOGLE_SANS_FLEX to AppStringsHolder.current.t(StringKey.Text.gsFlex),
-                FontOption.NUNITO to "Nunito"
-            )
-
-            ZenithToggleButtonGroup(
-                options = fontOptions.map { ZenithToggleOption(text = it.second) },
-                selectedIndices = setOf(fontOptions.indexOfFirst { it.first == selectedFont }),
-                onToggle = { index -> onFontChange(fontOptions[index].first) },
-                size = ZenithButtonSize.Medium,
-                isInsideContainer = true
-            )
-
-            if (selectedFont == FontOption.GOOGLE_SANS_FLEX) {
-                Spacer(modifier = Modifier.height(12.dp))
-                ZenithButton(
-                    onClick = onCustomizeGSFlex,
-                    modifier = Modifier.fillMaxWidth(),
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsComponents.customizeGsFlexVariations),
-                    icon = Icons.Outlined.SettingsSuggest,
-                    type = ZenithButtonType.Outlined,
-                    size = ZenithButtonSize.Large
-                )
-            }
         }
     }
 }
@@ -334,7 +258,6 @@ fun AboutActionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                 modifier = Modifier.weight(1f)
             )
             
@@ -366,7 +289,7 @@ fun FeatureToggleCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Row(
@@ -375,29 +298,12 @@ fun FeatureToggleCard(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        if (enabled) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f)
-                        else MaterialTheme.colorScheme.primaryContainer,
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            com.etrisad.zenith.ui.theme.RowIcon(icon)
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = if (enabled) enabledText else disabledText,

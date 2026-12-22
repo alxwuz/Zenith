@@ -1,16 +1,19 @@
 package com.etrisad.zenith.ui.screens.focus
 
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.SkySize
+import com.etrisad.zenith.ui.sky.SkyTitle
+import com.etrisad.zenith.ui.sky.SkyHero
 import androidx.compose.ui.unit.IntOffset
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -19,15 +22,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
@@ -36,7 +37,6 @@ import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.ShieldSortHeader
-import com.etrisad.zenith.ui.theme.ZenithTheme
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
@@ -48,7 +48,6 @@ import com.etrisad.zenith.ui.components.focus.*
 fun FocusScreen(
     viewModel: FocusViewModel,
     innerPadding: PaddingValues,
-    scrollBehavior: TopAppBarScrollBehavior,
     onAppClick: (AppClickTarget) -> Unit,
     onDeleteShield: (ShieldEntity) -> Unit,
     onDismissUninstalled: (String) -> Unit
@@ -88,7 +87,6 @@ fun FocusScreen(
         FocusScreenContent(
             uiState = uiState,
             innerPadding = innerPadding,
-            scrollBehavior = scrollBehavior,
             onEditShield = { shield ->
                 if (!isInLockdown) onEditShield(shield)
                 else lockdownShakeTrigger++
@@ -181,7 +179,7 @@ fun FocusScreen(
                         Text(
                             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.lockdownRestricted),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.weight(1f)
                         )
@@ -209,24 +207,24 @@ fun FocusScreen(
                 expanded = isFabMenuExpanded,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = 110.dp),
+                    .navigationBarsPadding().padding(bottom = if (with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < 600.dp) 78.dp else 8.dp), // just above the tab bar
                 button = {
                     ToggleFloatingActionButton(
                         checked = isFabMenuExpanded,
                         onCheckedChange = { isFabMenuExpanded = it },
                         modifier = Modifier
-                            .size(80.dp)
+                            .size(64.dp)
                             .offset(x = fabOffset, y = -fabOffset),
                         containerColor = ToggleFloatingActionButtonDefaults.containerColor(
                             MaterialTheme.colorScheme.primaryContainer,
                             MaterialTheme.colorScheme.primary
                         ),
                         containerCornerRadius = ToggleFloatingActionButtonDefaults.containerCornerRadius(
-                            28.dp,
+                            20.dp,
                             50.dp
                         ),
                         containerSize = ToggleFloatingActionButtonDefaults.containerSize(
-                            80.dp,
+                            64.dp,
                             56.dp
                         )
                     ) {
@@ -338,7 +336,7 @@ fun FocusScreen(
                     usageToday = uiState.selectedAppUsageToday,
                     existingShield = existingShield,
                     onDismiss = { viewModel.closeSettingsSheet() },
-                    onSave = { limit, reminders, goalReminder, isCaller, isSound, soundUri, period, isHudEnabled, isGoalOverlayEnabled ->
+                    onSave = { limit, reminders, goalReminder, period, isHudEnabled, isGoalOverlayEnabled ->
                         viewModel.saveFocus(
                             packageName = appInfo.packageName,
                             appName = appInfo.appName,
@@ -351,9 +349,6 @@ fun FocusScreen(
                             refreshPeriodMinutes = 60,
                             goalReminderPeriodMinutes = goalReminder,
                             isDelayAppEnabled = false,
-                            isGoalCallerEnabled = isCaller,
-                            isGoalCallerSoundEnabled = isSound,
-                            goalCallerSoundUri = soundUri,
                             limitPeriod = period,
                             isHUDEnabled = isHudEnabled,
                             isGoalOverlayEnabled = isGoalOverlayEnabled
@@ -366,7 +361,7 @@ fun FocusScreen(
                     usageToday = uiState.selectedAppUsageToday,
                     existingShield = existingShield,
                     onDismiss = { viewModel.closeSettingsSheet() },
-                    onSave = { limit, emergency, reminders, strict, pausePoint, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
+                    onSave = { limit, emergency, reminders, strict, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
                         viewModel.saveFocus(
                             packageName = appInfo.packageName,
                             appName = appInfo.appName,
@@ -374,7 +369,6 @@ fun FocusScreen(
                             maxEmergencyUses = emergency,
                             isRemindersEnabled = reminders,
                             isStrictModeEnabled = strict,
-                            isPausePointEnabled = pausePoint,
                             isAutoQuitEnabled = autoQuit,
                             isEndOverlayEnabled = endOverlay,
                             maxUsesPerPeriod = maxUses,
@@ -422,7 +416,6 @@ fun FocusScreen(
 fun FocusScreenContent(
     uiState: FocusUiState,
     innerPadding: PaddingValues,
-    scrollBehavior: TopAppBarScrollBehavior,
     onEditShield: (ShieldEntity) -> Unit,
     onDeleteShield: (ShieldEntity) -> Unit,
     onEditSchedule: (ScheduleEntity) -> Unit,
@@ -451,46 +444,23 @@ fun FocusScreenContent(
     var activeTab by remember { mutableStateOf(AppTypeTab.APPS) }
 
     val listState = rememberLazyListState()
-    val canScroll by remember {
-        derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
-    }
-    LaunchedEffect(canScroll) {
-        if (!canScroll) {
-            scrollBehavior.state.heightOffset = 0f
-            scrollBehavior.state.contentOffset = 0f
-        }
-    }
 
+    val tab = activeTab
     // Side padding lives inside the list, not around it, so the scroll bar sits in that margin instead of over the cards.
-    Column(modifier = Modifier.fillMaxSize()) {
-        Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + 16.dp))
-        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-            AppTypeTabRow(
-                selectedTab = activeTab,
-                onTabChange = { activeTab = it }
-            )
-        }
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            AnimatedContent(
-                targetState = activeTab,
-                transitionSpec = {
-                    val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                    (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
-                        .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
-                },
-                label = "tabcontent"
-            ) { tab ->
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.scrollIndicator(listState).fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 24.dp,
-                        bottom = 150.dp
-                    )
-                ) {
-
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.scrollIndicator(listState).fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 190.dp)
+    ) {
+            item(key = "sky") {
+                SkyHero(hourOf(nowMillis), innerPadding.calculateTopPadding(), listState::skyScroll, SkySize.SHORT) {
+                    SkyTitle(AppStringsHolder.current.t(StringKey.Language.moduleFocus))
+                }
+            }
+            item(key = "tabs") {
+                AppTypeTabRow(selectedTab = activeTab, onTabChange = { activeTab = it })
+                Spacer(modifier = Modifier.height(16.dp))
+            }
                 activeShieldSection(
                     key = "goals",
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.activeGoals),
@@ -516,62 +486,13 @@ fun FocusScreenContent(
     
             item(key = "shields_header") {
                 ShieldSortHeader(
-                    title = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.activeShields),
+                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.activeShields),
                     currentSortType = uiState.shieldSortType,
                     onSortTypeChange = onShieldSortTypeChange
                 )
                 Spacer(modifier = Modifier.height(8.dp))
             }
     
-            if (uiState.incentiveLockEnabled && !uiState.incentiveLockGoalsMetToday) {
-                item(key = "incentive_lock_encourage") {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            val tierLabel = when {
-                                uiState.incentiveProgress < 0.25f -> AppStringsHolder.current.t(StringKey.Text.locked)
-                                uiState.incentiveProgress < 0.5f -> AppStringsHolder.current.t(StringKey.Text.limitedAccess)
-                                uiState.incentiveProgress < 0.75f -> AppStringsHolder.current.t(StringKey.Text.moderateAccess)
-                                else -> AppStringsHolder.current.t(StringKey.Text.almostUnlocked)
-                            }
-                            val animatedProgress by animateFloatAsState(
-                                targetValue = uiState.incentiveProgress,
-                                animationSpec = spring(dampingRatio = 0.5f, stiffness = 100f),
-                                label = "incentiveprogress"
-                            )
-                            val percentage = (uiState.incentiveProgress * 100).toInt()
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                                    Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                                        Icon(imageVector = Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(24.dp))
-                                    }
-                                    if (uiState.incentiveTier.bonusUses < Int.MAX_VALUE) {
-                                        val total = uiState.incentiveTier.bonusUses
-                                        Surface(shape = RoundedCornerShape(8.dp), color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant, tonalElevation = 2.dp, shadowElevation = 2.dp, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 3.dp)) {
-                                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)) {
-                                                Icon(imageVector = Icons.Outlined.Timer, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.bonus), modifier = Modifier.size(10.dp), tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                                Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.bonusUsesLeft, uiState.bonusUsesLeft, total), style = MaterialTheme.typography.labelSmall, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
-                                            }
-                                        }
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsTier, tierLabel), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsHint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(text = "$percentage%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LinearWavyProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(10.dp), color = MaterialTheme.colorScheme.tertiary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                        }
-                    }
-                }
-            }
 
             if (tab == AppTypeTab.WEBSITES && !isAccessibilityEnabled) {
                 item(key = "accessibility_warning") {
@@ -622,26 +543,8 @@ fun FocusScreenContent(
                 onToggleSelection = onToggleScheduleSelection,
                 completedGoalPackages = completedGoalPackages
             )
-        }
-            }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(24.dp)
-                .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(MaterialTheme.colorScheme.surface, Color.Transparent)
-                    )
-                )
-        )
     }
 }
-}
-
-
-
-
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -657,26 +560,3 @@ fun FloatingActionButtonMenuScope.ExpressiveFabMenuItem(
     )
 }
 
-@Preview(showBackground = true)
-@Composable
-fun FocusScreenPreview() {
-    ZenithTheme {
-        FocusScreenContent(
-            uiState = FocusUiState(
-                activeShields = listOf(
-                    ShieldEntity("com.instagram", "Instagram", FocusType.SHIELD, 60),
-                    ShieldEntity("com.twitter", "X", FocusType.SHIELD, 30, isStrictModeEnabled = true)
-                )
-            ),
-            innerPadding = PaddingValues(0.dp),
-            scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
-            onEditShield = {},
-            onDeleteShield = {},
-            onEditSchedule = {},
-            onDeleteSchedule = {},
-            onShieldSortTypeChange = {},
-            onGoalSortTypeChange = {},
-            onAppClick = {}
-        )
-    }
-}

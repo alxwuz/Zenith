@@ -4,17 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AppStringsTest {
-
-    private val key = StringKey.Language.importFailed // "Import failed: %1$s"
-
     @Test
-    fun validTranslationIsFormatted() {
-        assertEquals("Fallo: x", AppStrings(mapOf(key to "Fallo: %1\$s")).t(key, "x"))
-    }
-
-    @Test
-    fun brokenPlaceholderFallsBackToEnglish() {
-        // %1$d with a String argument throws; the user should still see a real message.
-        assertEquals("Import failed: x", AppStrings(mapOf(key to "Fallo: %1\$d")).t(key, "x"))
+    fun placeholdersAreFilledIn() {
+        assertEquals("Session 2 of 4", AppStrings().t(StringKey.Pomodoro.aodSession, 2, 4))
+        // A wrong argument shows the text as it is; it must never crash.
+        assertEquals("Session %1\$d of %2\$d", AppStrings().t(StringKey.Pomodoro.aodSession, "x", "y"))
     }
 }

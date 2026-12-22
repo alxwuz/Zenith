@@ -13,7 +13,6 @@ import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
@@ -60,11 +59,6 @@ data class FocusUiState(
     val isSelectionMode: Boolean = false,
     val selectedShields: Set<String> = emptySet(),
     val selectedSchedules: Set<Long> = emptySet(),
-    val incentiveLockEnabled: Boolean = false,
-    val incentiveLockGoalsMetToday: Boolean = false,
-    val incentiveProgress: Float = 0f,
-    val incentiveTier: IncentiveTier = IncentiveTier.UNLOCKED,
-    val bonusUsesLeft: Int = 0,
     val uninstalledShields: Set<String> = emptySet(),
     val pickerTab: PickerTab = PickerTab.APPS,
     val websiteSearchQuery: String = "",
@@ -121,29 +115,12 @@ class FocusViewModel(
                 .collect { prefs ->
                     dismissedUninstalledApps = prefs.dismissedUninstalledApps
                     _uiState.update { it.copy(
-                        incentiveLockEnabled = prefs.incentiveLockEnabled,
-                        incentiveLockGoalsMetToday = prefs.incentiveLockGoalsMetToday
                     ) }
                     val pickerFilter = prefs.blockingMode to prefs.whitelistedPackages
                     if (lastPickerFilter != pickerFilter) {
                         lastPickerFilter = pickerFilter
                         loadInstalledApps()
                     }
-                }
-        }
-        viewModelScope.launch {
-            shieldRepository.getIncentiveGoalProgress()
-                .flowOn(Dispatchers.Default)
-                .collect { progress ->
-                    val tier = IncentiveTier.fromProgress(progress)
-                    val bonusLeft = if (tier.bonusUses < Int.MAX_VALUE) {
-                        shieldRepository.getIncentiveBonusUsesLeft()
-                    } else 0
-                    _uiState.update { it.copy(
-                        incentiveProgress = progress,
-                        incentiveTier = tier,
-                        bonusUsesLeft = bonusLeft
-                    ) }
                 }
         }
         viewModelScope.launch { refreshRecentWebsites() }
@@ -592,14 +569,10 @@ class FocusViewModel(
         isStrictModeEnabled: Boolean = false,
         isAutoQuitEnabled: Boolean = false,
         isEndOverlayEnabled: Boolean = true,
-        isPausePointEnabled: Boolean = true,
         maxUsesPerPeriod: Int = 5,
         refreshPeriodMinutes: Int = 60,
         goalReminderPeriodMinutes: Int = 0,
         isDelayAppEnabled: Boolean = false,
-        isGoalCallerEnabled: Boolean = false,
-        isGoalCallerSoundEnabled: Boolean = true,
-        goalCallerSoundUri: String? = null,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         url: String? = null,
         isHUDEnabled: Boolean = true,
@@ -609,9 +582,8 @@ class FocusViewModel(
         val type = _uiState.value.selectedFocusType
         ShieldOperationsManager(context, shieldRepository).saveFocus(
             packageName, appName, timeLimitMinutes, maxEmergencyUses, isRemindersEnabled,
-            isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, isPausePointEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
-            goalReminderPeriodMinutes, isDelayAppEnabled, isGoalCallerEnabled, isGoalCallerSoundEnabled,
-            goalCallerSoundUri, limitPeriod, type, viewModelScope, ::closeSettingsSheet,
+            isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
+            goalReminderPeriodMinutes, isDelayAppEnabled, limitPeriod, type, viewModelScope, ::closeSettingsSheet,
             isHUDEnabled = isHUDEnabled, isGoalOverlayEnabled = isGoalOverlayEnabled, activeDays = activeDays,
             url = url ?: _uiState.value.selectedWebsiteUrl
         )

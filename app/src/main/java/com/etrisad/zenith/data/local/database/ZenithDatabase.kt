@@ -12,7 +12,6 @@ import java.util.concurrent.Executors
 import com.etrisad.zenith.data.local.dao.ScheduleDao
 import com.etrisad.zenith.data.local.dao.ShieldDao
 import com.etrisad.zenith.data.local.dao.PomodoroSessionDao
-import com.etrisad.zenith.data.local.dao.RecapDao
 import com.etrisad.zenith.data.local.dao.DailyUsageDao
 import com.etrisad.zenith.data.local.dao.HourlyUsageDao
 import com.etrisad.zenith.data.local.dao.InterceptedNotificationDao
@@ -54,7 +53,6 @@ abstract class ZenithDatabase : RoomDatabase() {
     abstract fun websiteUsageDao(): WebsiteUsageDao
     abstract fun pomodoroSessionDao(): PomodoroSessionDao
 
-    abstract fun recapDao(): RecapDao
 
     @Transaction
     open suspend fun deleteUsageForPackageTransaction(date: String, packageName: String) {

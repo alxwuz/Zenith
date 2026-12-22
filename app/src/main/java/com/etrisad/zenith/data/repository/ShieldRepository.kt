@@ -1,5 +1,6 @@
 package com.etrisad.zenith.data.repository
 
+import com.etrisad.zenith.data.local.database.logFailedWork
 import com.etrisad.zenith.data.local.dao.DailyUsageDao
 import com.etrisad.zenith.data.local.dao.HourlyUsageDao
 import com.etrisad.zenith.data.local.dao.ScheduleDao
@@ -12,10 +13,8 @@ import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.data.local.entity.isActiveToday
 import com.etrisad.zenith.data.local.entity.WebsiteUsageEntity
 import com.etrisad.zenith.data.model.AppCategory
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.SharedMonitoringState
@@ -31,6 +30,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
@@ -52,7 +52,6 @@ class ShieldRepository(
         maxEmergencyUses: Int,
         isRemindersEnabled: Boolean,
         isStrictModeEnabled: Boolean,
-        isPausePointEnabled: Boolean,
         isEndOverlayEnabled: Boolean,
         isAutoQuitEnabled: Boolean,
     ) {
@@ -64,21 +63,21 @@ class ShieldRepository(
                 emergencyUseCount = shield.emergencyUseCount.coerceAtMost(maxEmergencyUses),
                 isRemindersEnabled = isRemindersEnabled,
                 isStrictModeEnabled = isStrictModeEnabled,
-                isPausePointEnabled = isPausePointEnabled,
                 isEndOverlayEnabled = isEndOverlayEnabled,
                 isAutoQuitEnabled = isAutoQuitEnabled || !isEndOverlayEnabled
             )
         }
     }
 
-    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + logFailedWork)
 
     private val _allShieldsCache = MutableStateFlow<List<ShieldEntity>>(emptyList())
     val allShields: Flow<List<ShieldEntity>> = _allShieldsCache.asStateFlow()
 
     private val _isShieldsLoaded = MutableStateFlow(false)
     val isShieldsLoaded: Flow<Boolean> = _isShieldsLoaded.asStateFlow()
-    val allSchedules: Flow<List<ScheduleEntity>> get() = scheduleDao.getAllSchedules()
+    // Asks for the dao again on every try: after a backup restore the old one stays closed.
+    val allSchedules: Flow<List<ScheduleEntity>> = flow { emitAll(scheduleDao.getAllSchedules()) }.retryAfterFailure()
 
     private var collectorJob: kotlinx.coroutines.Job? = null
 
@@ -90,10 +89,17 @@ class ShieldRepository(
         }
     }
 
+    /** A read that fails must not take the whole app down, blocking included; it tries again shortly. */
+    private fun <T> Flow<T>.retryAfterFailure() = retryWhen { e, _ ->
+        DbLogBuffer.e("ZenithDB", "Reading the database failed: ${e.message}")
+        kotlinx.coroutines.delay(5_000)
+        true
+    }
+
     private fun startShieldCollectors() {
         collectorJob?.cancel()
         collectorJob = repositoryScope.launch {
-            shieldDao.getAllShields().collect {
+            flow { emitAll(shieldDao.getAllShields()) }.retryAfterFailure().collect {
                 _allShieldsCache.value = it
                 _isShieldsLoaded.value = true
                 DbLogBuffer.d("ZenithGoalShield", "DB_LOADED: ${it.size} shields from DB [${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.SHIELD }.size} shields, ${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL }.size} goals]")
@@ -175,10 +181,6 @@ class ShieldRepository(
 
     suspend fun getDailyUsagesForDateSync(date: String): List<DailyUsageEntity> {
         return dailyUsageDao.getUsagesForDate(date)
-    }
-
-    suspend fun getDailyUsagesSinceSync(sinceDate: String): List<DailyUsageEntity> {
-        return dailyUsageDao.getUsagesSince(sinceDate)
     }
 
     fun getShieldByPackageNameFlow(packageName: String): Flow<ShieldEntity?> {
@@ -399,25 +401,6 @@ class ShieldRepository(
         websiteUsageDao.insertUsage(usage)
     }
 
-    suspend fun consumeIncentiveBonusUse(): Boolean {
-        val progress = getIncentiveGoalProgress().first()
-        val tier = IncentiveTier.fromProgress(progress)
-        if (tier.isUnlocked || tier.bonusUses == Int.MAX_VALUE) return true
-        val prefs = userPreferencesRepository.userPreferencesFlow.first()
-        val used = prefs.incentiveBonusUsesUsed
-        if (used >= tier.bonusUses) return false
-        userPreferencesRepository.setIncentiveBonusUsesUsed(used + 1)
-        return true
-    }
-
-    suspend fun getIncentiveBonusUsesLeft(): Int {
-        val progress = getIncentiveGoalProgress().first()
-        val tier = IncentiveTier.fromProgress(progress)
-        if (tier.isUnlocked || tier.bonusUses == Int.MAX_VALUE) return Int.MAX_VALUE
-        val prefs = userPreferencesRepository.userPreferencesFlow.first()
-        return (tier.bonusUses - prefs.incentiveBonusUsesUsed).coerceAtLeast(0)
-    }
-
     /** How far [goal] is today, or this week for a weekly goal: 0 to 1. */
     suspend fun goalProgress(goal: ShieldEntity, today: List<DailyUsageEntity>): Float {
         val target = goal.timeLimitMinutes * 60000L
@@ -434,17 +417,6 @@ class ShieldRepository(
         ) { shields, usages ->
             val goal = shields.find { it.packageName == packageName && it.type == FocusType.GOAL }
             if (goal == null) 1f else goalProgress(goal, usages)
-        })
-    }
-
-    fun getIncentiveGoalProgress(): Flow<Float> = flow {
-        val today = appToday()
-        emitAll(combine(
-            allShields,
-            dailyUsageDao.getUsagesForDateFlow(today)
-        ) { shields, usages ->
-            val goals = shields.filter { it.type == FocusType.GOAL && it.isActiveToday() }
-            if (goals.isEmpty()) 1f else goals.map { goalProgress(it, usages) }.average().toFloat()
         })
     }
 

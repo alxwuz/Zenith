@@ -196,7 +196,7 @@ fun LongTermSection(
             } else null
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 StatTile(
                     caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dailyAverage),
@@ -294,7 +294,7 @@ fun LongTermSection(
                                     Text(
                                         letter,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -530,15 +530,14 @@ fun LongTermSection(
                                         Text(
                                             com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.apps) + com.etrisad.zenith.util.DateTimeUtils.formatDateRange(animWeek.first(), animWeek.last()),
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                     } else {
                                         val dayMillis = animDay
                                         if (dayMillis != null) {
                                             Text(
                                                 dayDateFmt.format(java.util.Date(dayMillis)),
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold
+                                                style = MaterialTheme.typography.titleMedium
                                             )
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
@@ -547,7 +546,6 @@ fun LongTermSection(
                                                 Text(
                                                     formatDuration(dayMap[dayMillis]?.totalTime ?: 0L),
                                                     style = MaterialTheme.typography.headlineSmall,
-                                                    fontWeight = FontWeight.ExtraBold,
                                                     color = accentColor
                                                 )
                                                 Text(
@@ -605,7 +603,6 @@ fun LongTermSection(
                                                         Text(
                                                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.otherApps),
                                                             style = MaterialTheme.typography.titleMedium,
-                                                            fontWeight = FontWeight.Bold,
                                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                                         )
                                                     },
@@ -621,7 +618,7 @@ fun LongTermSection(
                                                             Text(
                                                                 text = formatDuration(restTotal),
                                                                 style = MaterialTheme.typography.bodyMedium,
-                                                                fontWeight = FontWeight.Bold,
+                                                                fontWeight = FontWeight.SemiBold,
                                                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                                                             )
                                                             Icon(
@@ -723,7 +720,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
     val isFirst = index == 0
     val isLast = index == total - 1
     val topStart by animateDpAsState(
-        targetValue = if (isSingle || isFirst) 24.dp else 8.dp,
+        targetValue = if (isSingle || isFirst) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -731,7 +728,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
         label = "longTermTopStart"
     )
     val topEnd by animateDpAsState(
-        targetValue = if (isSingle || isFirst) 24.dp else 8.dp,
+        targetValue = if (isSingle || isFirst) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -739,7 +736,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
         label = "longTermTopEnd"
     )
     val bottomStart by animateDpAsState(
-        targetValue = if (isSingle || isLast) 24.dp else 8.dp,
+        targetValue = if (isSingle || isLast) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -747,7 +744,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
         label = "longTermBottomStart"
     )
     val bottomEnd by animateDpAsState(
-        targetValue = if (isSingle || isLast) 24.dp else 8.dp,
+        targetValue = if (isSingle || isLast) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -800,7 +797,6 @@ private fun DayAppRow(
                     Text(
                         text = app.appName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier
                             .weight(1f, fill = false)
@@ -845,7 +841,7 @@ private fun DayAppRow(
                         Text(
                             text = badgeText,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -855,7 +851,7 @@ private fun DayAppRow(
                 Text(
                     text = timeLabel,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.secondary
                 )
             },
@@ -909,9 +905,9 @@ private fun StatTile(
 ) {
     val shape = when {
         total == 1 -> RoundedCornerShape(16.dp)
-        index == 0 -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 8.dp, bottomEnd = 8.dp)
-        index == total - 1 -> RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 16.dp, bottomEnd = 16.dp)
-        else -> RoundedCornerShape(8.dp)
+        index == 0 -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+        index == total - 1 -> RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
+        else -> RoundedCornerShape(0.dp)
     }
 
     @Composable
@@ -919,8 +915,10 @@ private fun StatTile(
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(
                 caption,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             AnimatedContent(
                 targetState = value,
@@ -933,8 +931,8 @@ private fun StatTile(
                 Text(
                     animatedValue,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
                 )
             }
@@ -944,19 +942,19 @@ private fun StatTile(
     if (onClick != null) {
         Surface(
             onClick = onClick,
-            modifier = modifier,
+            modifier = modifier.heightIn(min = 52.dp),
             shape = shape,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Content()
         }
     } else {
         Surface(
-            modifier = modifier,
+            modifier = modifier.heightIn(min = 52.dp),
             shape = shape,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Content()
         }

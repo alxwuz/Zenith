@@ -1,5 +1,6 @@
 package com.etrisad.zenith.receiver
 
+import com.etrisad.zenith.data.local.database.logFailedWork
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,7 +16,7 @@ class PomodoroNotificationReceiver : BroadcastReceiver() {
         val appContext = context.applicationContext
         val pendingResult = goAsync()
 
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(Dispatchers.IO + logFailedWork).launch {
             try {
                 when (action) {
                     PomodoroNotificationHelper.ACTION_PAUSE -> PomodoroRunner.pause(appContext)

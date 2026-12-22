@@ -75,7 +75,8 @@ class ShieldRepository(
 
     private val _isShieldsLoaded = MutableStateFlow(false)
     val isShieldsLoaded: Flow<Boolean> = _isShieldsLoaded.asStateFlow()
-    val allSchedules: Flow<List<ScheduleEntity>> get() = scheduleDao.getAllSchedules()
+    // Asks for the dao again on every try: after a backup restore the old one stays closed.
+    val allSchedules: Flow<List<ScheduleEntity>> = flow { emitAll(scheduleDao.getAllSchedules()) }.retryAfterFailure()
 
     private var collectorJob: kotlinx.coroutines.Job? = null
 
@@ -87,15 +88,17 @@ class ShieldRepository(
         }
     }
 
+    /** A read that fails must not take the whole app down, blocking included; it tries again shortly. */
+    private fun <T> Flow<T>.retryAfterFailure() = retryWhen { e, _ ->
+        DbLogBuffer.e("ZenithDB", "Reading the database failed: ${e.message}")
+        kotlinx.coroutines.delay(5_000)
+        true
+    }
+
     private fun startShieldCollectors() {
         collectorJob?.cancel()
         collectorJob = repositoryScope.launch {
-            shieldDao.getAllShields().retryWhen { e, _ ->
-                // A read that fails must not take the whole app down, blocking included; try again shortly.
-                DbLogBuffer.e("ZenithDB", "Reading the limits failed: ${e.message}")
-                kotlinx.coroutines.delay(5_000)
-                true
-            }.collect {
+            shieldDao.getAllShields().retryAfterFailure().collect {
                 _allShieldsCache.value = it
                 _isShieldsLoaded.value = true
                 DbLogBuffer.d("ZenithGoalShield", "DB_LOADED: ${it.size} shields from DB [${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.SHIELD }.size} shields, ${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL }.size} goals]")

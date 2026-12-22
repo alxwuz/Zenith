@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.data.local.database.logFailedWork
 import androidx.core.graphics.createBitmap
 import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -26,7 +27,7 @@ import com.etrisad.zenith.util.TimeWindow
 
 class ZenithNotificationListener : NotificationListenerService() {
 
-    private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + logFailedWork)
     private lateinit var database: ZenithDatabase
     private var cachedActiveSchedules: List<com.etrisad.zenith.data.local.entity.ScheduleEntity>? = null
     private var lastScheduleCacheTime = 0L
@@ -135,7 +136,7 @@ class ZenithNotificationListener : NotificationListenerService() {
             val database = ZenithDatabase.getDatabase(context)
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             
-            CoroutineScope(Dispatchers.IO).launch {
+            CoroutineScope(Dispatchers.IO + logFailedWork).launch {
                 val prefs = UserPreferencesRepository(context).userPreferencesFlow.first()
                 val excluded = prefs.privatePackages + prefs.notificationExcludedPackages
                 if (excluded.isNotEmpty()) {

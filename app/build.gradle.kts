@@ -157,5 +157,7 @@ tasks.withType<Test>().configureEach {
     if (!project.hasProperty("screenshots")) exclude("**/*ScreenshotTest*")
     systemProperty("screenshot.dir", rootProject.layout.buildDirectory.dir("screenshots").get().asFile.path)
     systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+    // A crash in background work ends the whole test process; only the live log still shows why.
+    testLogging { events(org.gradle.api.tasks.testing.logging.TestLogEvent.STANDARD_ERROR) }
     (project.findProperty("robolectricRepo") as String?)?.let { systemProperty("robolectric.dependency.repo.url", it) }
 }

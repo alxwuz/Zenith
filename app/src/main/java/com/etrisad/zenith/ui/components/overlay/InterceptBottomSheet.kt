@@ -1,5 +1,12 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.Sky
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -35,6 +42,7 @@ fun InterceptBottomSheet(
     dragHandleEmergencyCount: Int? = null,
     sheetContentAlpha: Float = 1f,
     contentKey: Any? = Unit,
+    skyHour: Float? = null,
     swipeToDismissEnabled: Boolean = true,
     onCloseApp: () -> Unit = {},
     content: @Composable ColumnScope.(key: Any?) -> Unit
@@ -55,13 +63,21 @@ fun InterceptBottomSheet(
                 .background(Color.Transparent),
             contentAlignment = Alignment.BottomCenter
         ) {
-            Box(
+            // Nothing of the blocked app stays visible: a quiet landscape stands in its place.
+            var sheetHeight by remember { mutableIntStateOf(0) }
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = backgroundAlpha }
-                    .background(Color.Black)
+                    .graphicsLayer { alpha = (backgroundAlpha / 0.6f).coerceIn(0f, 1f) }
+                    .background(MaterialTheme.colorScheme.background)
                     .pointerInput(Unit) { detectTapGestures { } } // keeps taps from the app underneath
-            )
+            ) {
+                val above = with(density) { (constraints.maxHeight - sheetHeight).toDp() }
+                if (sheetHeight > 0) Sky(
+                    skyHour ?: hourOf(System.currentTimeMillis()),
+                    Modifier.fillMaxWidth().height((above + 32.dp).coerceIn(160.dp, maxHeight)),
+                )
+            }
 
             AnimatedVisibility(
                 visible = visible,
@@ -104,6 +120,7 @@ fun InterceptBottomSheet(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .onSizeChanged { sheetHeight = it.height }
                             .graphicsLayer {
                                 translationY = if (dragOffset.value > 0f) dragOffset.value else 0f
                                 alpha = sheetContentAlpha

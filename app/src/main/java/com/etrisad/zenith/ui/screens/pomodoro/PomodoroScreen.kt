@@ -174,7 +174,7 @@ fun PomodoroScreen(
                         PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.statistics))
                         PomodoroStatsSection(
                             viewModel = viewModel,
-                            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                         )
                         PomodoroStreakCard(
                             currentStreak = preferences.pomodoroCurrentStreak,
@@ -183,7 +183,7 @@ fun PomodoroScreen(
                             dayStartHour = preferences.dayStartHour,
                             dayStartMinute = preferences.dayStartMinute,
                             expressiveColors = preferences.expressiveColors,
-                            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
                         )
                     }
                 }
@@ -484,10 +484,10 @@ fun PomodoroScreen(
                         val packages = pair.second
                         
                         val shape = when {
-                            presetList.size == 1 -> RoundedCornerShape(24.dp)
-                            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                            index == presetList.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                            else -> RoundedCornerShape(8.dp)
+                            presetList.size == 1 -> RoundedCornerShape(28.dp)
+                            index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                            index == presetList.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                            else -> RoundedCornerShape(0.dp)
                         }
 
                         Card(
@@ -518,7 +518,7 @@ fun PomodoroScreen(
                             }
                         }
                         if (index < presetList.size - 1) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
                 }
@@ -543,7 +543,7 @@ fun TimeSettingsCard(
     containerColor: androidx.compose.ui.graphics.Color
 ) {
     val middleShape = RoundedCornerShape(8.dp)
-    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     var focusText by remember(sessionDuration) { mutableStateOf(sessionDuration.toString()) }
     var breakText by remember(breakDuration) { mutableStateOf(breakDuration.toString()) }
@@ -554,14 +554,14 @@ fun TimeSettingsCard(
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             TimeAdjustmentCard(
                 modifier = Modifier.weight(1f),
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.focus),
                 value = focusText,
                 onValueChange = { focusText = it; it.toIntOrNull()?.let(onSessionDurationChange) },
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 0.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                 containerColor = timeAdjustmentColor
             )
             TimeAdjustmentCard(
@@ -577,12 +577,12 @@ fun TimeSettingsCard(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.longLabel),
                 value = longBreakText,
                 onValueChange = { longBreakText = it; it.toIntOrNull()?.let(onLongBreakDurationChange) },
-                shape = RoundedCornerShape(topEnd = 24.dp, topStart = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                shape = RoundedCornerShape(topEnd = 28.dp, topStart = 0.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                 containerColor = timeAdjustmentColor
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = middleShape, containerColor = containerColor) {
             ToggleOptionRow(
                 icon = Icons.Outlined.Repeat,
@@ -593,7 +593,7 @@ fun TimeSettingsCard(
                 onSelect = onSessionCountChange
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             ToggleOptionRow(
                 icon = Icons.Outlined.HourglassEmpty,
@@ -710,9 +710,9 @@ fun AppSelectionCard(
     containerColor: androidx.compose.ui.graphics.Color,
     viewModel: PomodoroViewModel
 ) {
-    val topShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
     val middleShape = RoundedCornerShape(8.dp)
-    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     Column {
         PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.appProtection))
@@ -726,7 +726,7 @@ fun AppSelectionCard(
                 shape = topShape
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = middleShape, containerColor = containerColor, enabled = !relaxedMode) {
             SettingsToggle(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.blockAppsBehindPuzzle),
@@ -738,7 +738,7 @@ fun AppSelectionCard(
                 enabled = !relaxedMode
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = middleShape, containerColor = containerColor) {
             SettingsToggle(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pauseableSession),
@@ -749,7 +749,7 @@ fun AppSelectionCard(
                 shape = middleShape
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             SettingsToggle(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.aod),
@@ -842,7 +842,7 @@ fun AppSelectionCard(
                 }
             }
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             Box(modifier = Modifier.padding(16.dp)) {
                 ZenithButton(
@@ -893,10 +893,10 @@ fun AppSelectionCard(
                     val packages = pair.second
                     
                     val shape = when {
-                        presetList.size == 1 -> RoundedCornerShape(24.dp)
-                        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                        index == presetList.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                        else -> RoundedCornerShape(8.dp)
+                        presetList.size == 1 -> RoundedCornerShape(28.dp)
+                        index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                        index == presetList.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                        else -> RoundedCornerShape(0.dp)
                     }
 
                     Card(
@@ -924,7 +924,7 @@ fun AppSelectionCard(
                         }
                     }
                     if (index < presetList.size - 1) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
                     }
                 }
             }
@@ -1000,7 +1000,7 @@ fun PomodoroStreakCard(
     dayStartHour: Int,
     dayStartMinute: Int,
     expressiveColors: Boolean,
-    shape: RoundedCornerShape = RoundedCornerShape(24.dp)
+    shape: RoundedCornerShape = RoundedCornerShape(28.dp)
 ) {
     val todayDate = remember(dayStartHour, dayStartMinute) {
         DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), dayStartHour, dayStartMinute)

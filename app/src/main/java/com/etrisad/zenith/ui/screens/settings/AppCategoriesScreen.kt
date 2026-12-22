@@ -2,6 +2,10 @@
 
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.SkySize
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
@@ -240,11 +244,11 @@ fun AppCategoriesScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 16.dp,
                 bottom = innerPadding.calculateBottomPadding() + 100.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
+            item(key = "sky") { SkyHero(hourOf(System.currentTimeMillis()), innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll, SkySize.STRIP) }
             item(key = "category_status_progress") {
                 Box(modifier = Modifier.animateItem()) {
                     CategoryStatusProgress(
@@ -278,7 +282,7 @@ fun AppCategoriesScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(24.dp)
+                        shape = RoundedCornerShape(28.dp)
                     )
                 }
             }
@@ -737,7 +741,7 @@ private fun AppCategoryRow(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
                 CategoryChip(category = category)
             }
@@ -808,10 +812,10 @@ private fun CategorySectionHeader(title: String, count: Int) {
 }
 
 private fun categoryRowShape(index: Int, size: Int): RoundedCornerShape = when {
-    size == 1 -> RoundedCornerShape(24.dp)
-    index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-    index == size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-    else -> RoundedCornerShape(8.dp)
+    size == 1 -> RoundedCornerShape(28.dp)
+    index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+    index == size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    else -> RoundedCornerShape(0.dp)
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)

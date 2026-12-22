@@ -28,7 +28,6 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.*
 
@@ -133,7 +132,7 @@ fun BedtimeOverlayContent(
         isLandscape = isLandscape,
         maxWidthLandscape = 720.dp,
         userPreferences = userPreferences,
-        maxHeightFraction = if (isLandscape) 0.95f else 0.9f,
+        skyHour = com.etrisad.zenith.ui.sky.hourOf(System.currentTimeMillis()).let { if (it in 5.5f..18.5f) 21.5f else it },
         showBedtimePill = false,
         onCloseApp = {
             scope.launch {
@@ -192,28 +191,22 @@ fun PortraitBedtimeLayout(
     isWebsite: Boolean = false,
     packageName: String = ""
 ) {
-    val isFullScreen = exitProgress > 0f
-
     Column(
         modifier = Modifier
-            .then(
-                if (isFullScreen) Modifier.fillMaxSize() 
-                else Modifier.fillMaxWidth().wrapContentHeight()
-            )
+            .fillMaxWidth()
             .padding(bottom = 24.dp, start = 24.dp, end = 24.dp)
             .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(32.dp)
     ) {
         Column(
-            modifier = if (isFullScreen) Modifier.weight(1f).fillMaxWidth() 
-                      else Modifier.fillMaxWidth().wrapContentHeight(),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
         ) {
             BedtimeHeader(appName = appName, appIcon = appIcon, isWebsite = isWebsite, packageName = packageName)
 
-            BedtimeProgress(bedtimeUiState, isFullScreen = isFullScreen)
+            BedtimeProgress(bedtimeUiState)
 
             BedtimeDescription()
         }
@@ -237,15 +230,12 @@ fun LandscapeBedtimeLayout(
     isWebsite: Boolean = false,
     packageName: String = ""
 ) {
-    val isFullScreen = exitProgress > 0f
-
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(
             modifier = Modifier
-                .weight(1f)
                 .displayCutoutPadding()
                 .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -256,7 +246,7 @@ fun LandscapeBedtimeLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                BedtimeHeader(appName = appName, appIcon = appIcon, isSmall = !isFullScreen, isWebsite = isWebsite, packageName = packageName)
+                BedtimeHeader(appName = appName, appIcon = appIcon, isSmall = true, isWebsite = isWebsite, packageName = packageName)
                 Spacer(modifier = Modifier.height(20.dp))
                 BedtimeDescription()
             }
@@ -266,7 +256,7 @@ fun LandscapeBedtimeLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                BedtimeProgress(bedtimeUiState, isSmall = !isFullScreen, isFullScreen = isFullScreen)
+                BedtimeProgress(bedtimeUiState, isSmall = true)
                 Spacer(modifier = Modifier.height(24.dp))
                 CloseAppButton(
                     onCloseApp = onCloseApp,
@@ -333,22 +323,16 @@ private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun BedtimeProgress(bedtimeUiState: Triple<Float, String, String>, isSmall: Boolean = false, isFullScreen: Boolean = false) {
-    val compact = isSmall && !isFullScreen
-    com.etrisad.zenith.ui.components.SkyArc(
-        progress = bedtimeUiState.first,
-        body = com.etrisad.zenith.ui.components.SkyBody.MOON,
-        maxRadius = if (compact) 110.dp else 150.dp,
-    ) {
-        Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.untilTime, bedtimeUiState.third),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+private fun BedtimeProgress(bedtimeUiState: Triple<Float, String, String>, isSmall: Boolean = false) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = bedtimeUiState.second,
-            style = if (compact) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
-            modifier = Modifier.padding(bottom = 16.dp)
+            style = if (isSmall) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Light)
+        )
+        Text(
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.untilTime, bedtimeUiState.third),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

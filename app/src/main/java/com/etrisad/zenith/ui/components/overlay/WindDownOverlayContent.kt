@@ -455,13 +455,9 @@ fun WindDownDelaySection(
         val secondsLeft by remember(durationSeconds) {
             derivedStateOf { ceil((1f - progressAnimatable.value) * durationSeconds).toInt() }
         }
-        com.etrisad.zenith.ui.components.SkyArc(
-            progress = progressAnimatable.value,
-            maxRadius = if (isFullScreen) 140.dp else 110.dp,
-            bodySize = 26.dp,
-        ) {
-            Text("$secondsLeft", style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"), modifier = Modifier.padding(bottom = 8.dp))
-        }
+        Text("$secondsLeft", style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Light, fontFeatureSettings = "tnum"))
+        Spacer(modifier = Modifier.height(12.dp))
+        com.etrisad.zenith.ui.theme.ThinBar(progress = { progressAnimatable.value }, modifier = Modifier.fillMaxWidth(0.6f))
     }
 }
 

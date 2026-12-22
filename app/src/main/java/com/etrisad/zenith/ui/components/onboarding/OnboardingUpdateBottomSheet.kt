@@ -115,8 +115,8 @@ private fun ToggleItemRow(
         onClick = { onCheckedChange(!checked) },
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
+            .clip(RoundedCornerShape(28.dp)),
+        shape = RoundedCornerShape(28.dp),
         color = backgroundColor
     ) {
         Row(

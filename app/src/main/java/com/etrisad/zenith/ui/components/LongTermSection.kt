@@ -720,7 +720,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
     val isFirst = index == 0
     val isLast = index == total - 1
     val topStart by animateDpAsState(
-        targetValue = if (isSingle || isFirst) 24.dp else 8.dp,
+        targetValue = if (isSingle || isFirst) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -728,7 +728,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
         label = "longTermTopStart"
     )
     val topEnd by animateDpAsState(
-        targetValue = if (isSingle || isFirst) 24.dp else 8.dp,
+        targetValue = if (isSingle || isFirst) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -736,7 +736,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
         label = "longTermTopEnd"
     )
     val bottomStart by animateDpAsState(
-        targetValue = if (isSingle || isLast) 24.dp else 8.dp,
+        targetValue = if (isSingle || isLast) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -744,7 +744,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
         label = "longTermBottomStart"
     )
     val bottomEnd by animateDpAsState(
-        targetValue = if (isSingle || isLast) 24.dp else 8.dp,
+        targetValue = if (isSingle || isLast) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -907,7 +907,7 @@ private fun StatTile(
         total == 1 -> RoundedCornerShape(16.dp)
         index == 0 -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 8.dp, bottomEnd = 8.dp)
         index == total - 1 -> RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 16.dp, bottomEnd = 16.dp)
-        else -> RoundedCornerShape(8.dp)
+        else -> RoundedCornerShape(0.dp)
     }
 
     @Composable

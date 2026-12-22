@@ -370,7 +370,7 @@ fun HomeScreenContent(
                             .fillMaxWidth()
                             .padding(bottom = 4.dp)
                             .clip(RoundedCornerShape(8.dp)),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(0.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = containerColor
                         )
@@ -517,9 +517,9 @@ fun HomeScreenContent(
                     },
                     olderWeekLoader = olderWeekLoader,
                     loaderKey = "global",
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
 
             item(key = "top_apps") {
@@ -528,7 +528,7 @@ fun HomeScreenContent(
                         topApps = uiState.topApps,
                         formatDuration = formatDuration,
                         expressiveColors = preferences.expressiveColors,
-                        shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                        shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp),
                         onSeeFullList = onSeeFullList,
                         onAppClick = { app ->
                             onAppClick(
@@ -680,7 +680,7 @@ fun ScreenTimeTargetBottomSheet(
                 ) {
                     Surface(
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 0.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                         color = containerColor
                     ) {
                         Column(
@@ -715,7 +715,7 @@ fun ScreenTimeTargetBottomSheet(
 
                     Surface(
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                        shape = RoundedCornerShape(topStart = 0.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                         color = containerColor
                     ) {
                         Column(
@@ -751,7 +751,7 @@ fun ScreenTimeTargetBottomSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 ZenithGroupedButton(size = ZenithButtonSize.Small) {
                     val presets = listOf(120, 240, 360, 480)
@@ -760,9 +760,9 @@ fun ScreenTimeTargetBottomSheet(
                         val isSelected = currentMinutes == preset
                         val label = "${preset / 60}h"
                         val pShape = when (index) {
-                            0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
-                            presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)
-                            else -> RoundedCornerShape(8.dp)
+                            0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 0.dp, topEnd = 0.dp, bottomEnd = 0.dp)
+                            presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 0.dp, topStart = 0.dp, bottomStart = 0.dp)
+                            else -> RoundedCornerShape(0.dp)
                         }
                         ZenithButtonWeighted(
                             onClick = {
@@ -914,11 +914,11 @@ fun UsageTrendsRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Card(
             modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(0.dp),
             colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
         ) {
@@ -938,7 +938,7 @@ fun UsageTrendsRow(
 
         Card(
             modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(0.dp),
             colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
         ) {
@@ -1083,8 +1083,8 @@ fun TopAppsSection(
                 ) {
                     topApps.forEachIndexed { index, app ->
                         val itemShape = when {
-                            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                            else -> RoundedCornerShape(8.dp)
+                            index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                            else -> RoundedCornerShape(0.dp)
                         }
                         val containerKey = remember(app.packageName) {
                             appContainerSharedKey(app.packageName, AppSharedTransition.ORIGIN_TOP_APPS)
@@ -1178,13 +1178,13 @@ fun TopAppsSection(
                             )
                         }
                         if (index < topApps.size - 1) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    val seeFullListShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                    val seeFullListShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()

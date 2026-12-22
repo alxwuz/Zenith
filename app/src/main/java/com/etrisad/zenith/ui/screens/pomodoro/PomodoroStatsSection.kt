@@ -29,7 +29,7 @@ import java.util.Locale
 @Composable
 fun PomodoroStatsSection(
     viewModel: PomodoroViewModel,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp)
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp)
 ) {
     val selectedRange by viewModel.pomodoroStatsRange.collectAsState()
     val offset by viewModel.pomodoroPeriodOffset.collectAsState()
@@ -119,7 +119,7 @@ fun PomodoroStatsSection(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
     }
 }
 

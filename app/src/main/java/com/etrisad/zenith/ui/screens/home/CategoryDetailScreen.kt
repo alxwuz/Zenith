@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.sky.skyScroll
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.SkySize
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
@@ -155,10 +159,10 @@ fun CategoryDetailScreen(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = innerPadding.calculateTopPadding() + 16.dp,
             bottom = innerPadding.calculateBottomPadding() + 80.dp
         )
     ) {
+        item(key = "sky") { SkyHero(hourOf(System.currentTimeMillis()), innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll, SkySize.STRIP) }
         item(key = "category_detail_header") {
             CategoryHeader(
                 category = category,
@@ -174,7 +178,7 @@ fun CategoryDetailScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = color.copy(alpha = 0.12f)
                 ),
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -214,13 +218,13 @@ fun CategoryDetailScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
         }
 
         item(key = "category_detail_stats_row1") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 CategoryMiniStat(
                     title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsUsed),
@@ -237,13 +241,13 @@ fun CategoryDetailScreen(
                     modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
         }
 
         item(key = "category_detail_stats_row2") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 CategoryMiniStat(
                     title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.peakHour),
@@ -260,12 +264,12 @@ fun CategoryDetailScreen(
                     modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
         }
 
         item(key = "category_detail_hourly") {
             Card(
-                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp),
                 colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder,
                 modifier = Modifier.fillMaxWidth()
@@ -274,7 +278,7 @@ fun CategoryDetailScreen(
                     CategoryHourlyChart(hourly = hourly, peakHour = peakHour, color = color, formatDuration = viewModel::formatDuration)
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
         }
 
         item(key = "category_detail_apps_header") {
@@ -283,13 +287,13 @@ fun CategoryDetailScreen(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 4.dp)
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
         }
 
         if (categoryApps.isEmpty()) {
             item(key = "category_detail_empty") {
                 Card(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(0.dp),
                     colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder,
                     modifier = Modifier.fillMaxWidth()
@@ -323,7 +327,7 @@ fun CategoryDetailScreen(
                     }
                 )
                 if (index < categoryApps.size - 1) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
         }
@@ -349,7 +353,7 @@ private fun CategoryMiniStat(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(0.dp),
         colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder,
         modifier = modifier
@@ -631,8 +635,8 @@ private fun CategoryAppRow(
 }
 
 private fun categoryAppShape(index: Int, size: Int): RoundedCornerShape = when {
-    size == 1 -> RoundedCornerShape(24.dp)
-    index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-    index == size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-    else -> RoundedCornerShape(8.dp)
+    size == 1 -> RoundedCornerShape(28.dp)
+    index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+    index == size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    else -> RoundedCornerShape(0.dp)
 }

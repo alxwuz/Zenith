@@ -149,7 +149,7 @@ fun ActiveShieldCard(
     isSingle: Boolean = false
 ) {
     val topStartRadius by animateDpAsState(
-        targetValue = if (isSelected) 24.dp else if (isSingle || isFirst) 24.dp else 8.dp,
+        targetValue = if (isSelected) 28.dp else if (isSingle || isFirst) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -157,7 +157,7 @@ fun ActiveShieldCard(
         label = "topStartRadius"
     )
     val topEndRadius by animateDpAsState(
-        targetValue = if (isSelected) 24.dp else if (isSingle || isFirst) 24.dp else 8.dp,
+        targetValue = if (isSelected) 28.dp else if (isSingle || isFirst) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -165,7 +165,7 @@ fun ActiveShieldCard(
         label = "topEndRadius"
     )
     val bottomStartRadius by animateDpAsState(
-        targetValue = if (isSelected) 24.dp else if (isSingle || isLast) 24.dp else 8.dp,
+        targetValue = if (isSelected) 28.dp else if (isSingle || isLast) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -173,7 +173,7 @@ fun ActiveShieldCard(
         label = "bottomStartRadius"
     )
     val bottomEndRadius by animateDpAsState(
-        targetValue = if (isSelected) 24.dp else if (isSingle || isLast) 24.dp else 8.dp,
+        targetValue = if (isSelected) 28.dp else if (isSingle || isLast) 28.dp else 0.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -713,7 +713,7 @@ fun ActiveScheduleCard(
 fun SwipeableItemContainer(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp),
     enabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
@@ -817,7 +817,7 @@ fun LazyListScope.activeShieldSection(
         item(key = "${key}_empty") {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
@@ -833,10 +833,10 @@ fun LazyListScope.activeShieldSection(
             val isFirst = index == 0
             val isLast = index == filteredShields.size - 1
             val shape = when {
-                isSingle -> RoundedCornerShape(24.dp)
-                isFirst -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                isLast -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                else -> RoundedCornerShape(8.dp)
+                isSingle -> RoundedCornerShape(28.dp)
+                isFirst -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                isLast -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                else -> RoundedCornerShape(0.dp)
             }
 
             Column(
@@ -884,7 +884,7 @@ fun LazyListScope.activeShieldSection(
                 }
 
                 if (shield.packageName in uninstalledPackages) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     UninstalledAppCard(
                         appName = shield.appName,
                         onDelete = { onDeleteShield(shield) },
@@ -893,7 +893,7 @@ fun LazyListScope.activeShieldSection(
                 }
 
                 if (index < filteredShields.size - 1) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
         }
@@ -927,7 +927,7 @@ fun LazyListScope.activeScheduleSection(
         item(key = "${key}_empty") {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
             ) {
@@ -940,10 +940,10 @@ fun LazyListScope.activeScheduleSection(
             key = { _, schedule -> "${key}_${schedule.id}" }
         ) { index, schedule ->
             val shape = when {
-                filteredSchedules.size == 1 -> RoundedCornerShape(24.dp)
-                index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                index == filteredSchedules.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                else -> RoundedCornerShape(8.dp)
+                filteredSchedules.size == 1 -> RoundedCornerShape(28.dp)
+                index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                index == filteredSchedules.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                else -> RoundedCornerShape(0.dp)
             }
 
             Column(
@@ -992,7 +992,7 @@ fun LazyListScope.activeScheduleSection(
                 }
 
                 if (index < filteredSchedules.size - 1) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
         }

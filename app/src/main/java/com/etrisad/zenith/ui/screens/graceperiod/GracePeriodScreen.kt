@@ -115,7 +115,7 @@ fun GracePeriodScreen(
                     onEndTimeClick = { showEndTimePicker = true }
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 DaysSelectionCard(
                     selectedDays = preferences.gracePeriodDays,
@@ -127,10 +127,10 @@ fun GracePeriodScreen(
                         }
                     },
                     containerColor = containerColor,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(0.dp)
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 EditLockCard(
                     lockEnabled = preferences.gracePeriodEditLockEnabled,
@@ -178,11 +178,11 @@ fun GracePeriodScreen(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                    shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
@@ -311,7 +311,7 @@ fun EditLockCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(0.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Row(

@@ -97,10 +97,10 @@ fun OnboardingStatsContent(
             icon = Icons.Outlined.AutoAwesome,
             isHighlighted = true,
             onClick = { onSelection(false) },
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         OptionCard(
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.populateWithSystemData),
@@ -110,7 +110,7 @@ fun OnboardingStatsContent(
             icon = Icons.Outlined.History,
             isHighlighted = false,
             onClick = { onSelection(true) },
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         )
 
         Spacer(modifier = Modifier.height(32.dp))

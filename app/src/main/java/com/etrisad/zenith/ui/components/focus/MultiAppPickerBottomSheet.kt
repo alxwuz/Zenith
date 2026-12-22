@@ -103,7 +103,7 @@ fun MultiAppPickerBottomSheet(
                             selectedTabIndex = if (uiState.pickerTab == PickerTab.APPS) 0 else 1,
                             containerColor = Color.Transparent,
                             contentColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(24.dp))
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(28.dp))
                         ) {
                             Tab(
                                 selected = uiState.pickerTab == PickerTab.APPS,
@@ -253,13 +253,13 @@ private fun MultiAppsContent(
             end = 16.dp,
             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 100.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         if (allApps.isEmpty() && uiState.searchQuery.isNotBlank()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
@@ -299,10 +299,10 @@ private fun MultiAppsContent(
             )
 
             val shape = when {
-                allApps.size == 1 -> RoundedCornerShape(24.dp)
-                index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                index == allApps.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                else -> RoundedCornerShape(8.dp)
+                allApps.size == 1 -> RoundedCornerShape(28.dp)
+                index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                index == allApps.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                else -> RoundedCornerShape(0.dp)
             }
 
             Box(
@@ -343,7 +343,7 @@ private fun MultiWebsitesContent(
             end = 16.dp,
             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 100.dp
         ),
-    verticalArrangement = Arrangement.spacedBy(4.dp)
+    verticalArrangement = Arrangement.spacedBy(1.dp)
 ) {
     val recentWebsites = uiState.recentWebsites
     if (uiState.websiteSearchQuery.isBlank() && recentWebsites.isNotEmpty()) {
@@ -362,10 +362,10 @@ private fun MultiWebsitesContent(
             val packageName = WebsiteRepository.createPackageName(domain)
             val isSelected = packageName in uiState.selectedAppsForSchedule
             val shape = when {
-                recentWebsites.size == 1 -> RoundedCornerShape(24.dp)
-                index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                index == recentWebsites.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                else -> RoundedCornerShape(8.dp)
+                recentWebsites.size == 1 -> RoundedCornerShape(28.dp)
+                index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                index == recentWebsites.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                else -> RoundedCornerShape(0.dp)
             }
             Card(
                 onClick = { onWebsiteToggled?.invoke(domain) },
@@ -473,10 +473,10 @@ private fun MultiWebsitesContent(
             )
 
             val shape = when {
-                uiState.websiteSuggestions.size == 1 -> RoundedCornerShape(24.dp)
-                index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                index == uiState.websiteSuggestions.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                else -> RoundedCornerShape(8.dp)
+                uiState.websiteSuggestions.size == 1 -> RoundedCornerShape(28.dp)
+                index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                index == uiState.websiteSuggestions.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                else -> RoundedCornerShape(0.dp)
             }
 
             Card(
@@ -561,7 +561,7 @@ private fun MultiWebsitesContent(
             Card(
                 onClick = { onWebsiteToggled?.invoke(domain) },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 )
@@ -625,7 +625,7 @@ private fun MultiWebsitesContent(
                 Spacer(modifier = Modifier.height(16.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
@@ -647,7 +647,7 @@ private fun MultiWebsitesContent(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
@@ -668,7 +668,7 @@ private fun MultiWebsitesContent(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )

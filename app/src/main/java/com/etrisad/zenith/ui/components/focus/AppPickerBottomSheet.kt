@@ -88,7 +88,7 @@ fun AppPickerBottomSheet(
                             selectedTabIndex = if (uiState.pickerTab == PickerTab.APPS) 0 else 1,
                             containerColor = Color.Transparent,
                             contentColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(24.dp))
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(28.dp))
                         ) {
                             Tab(
                                 selected = uiState.pickerTab == PickerTab.APPS,
@@ -189,10 +189,10 @@ private fun AppsContent(
                     key = { _, app -> "top_${app.packageName}" }
                 ) { index, app ->
                     val shape = when {
-                        uiState.topApps.size == 1 -> RoundedCornerShape(24.dp)
-                        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                        index == uiState.topApps.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                        else -> RoundedCornerShape(8.dp)
+                        uiState.topApps.size == 1 -> RoundedCornerShape(28.dp)
+                        index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                        index == uiState.topApps.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                        else -> RoundedCornerShape(0.dp)
                     }
                     Column(modifier = Modifier.animateItem()) {
                         AppPickerItem(
@@ -207,7 +207,7 @@ private fun AppsContent(
                             isTopApp = true
                         )
                         if (index < uiState.topApps.size - 1) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
                 }
@@ -228,7 +228,7 @@ private fun AppsContent(
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth().animateItem(),
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(28.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                         )
@@ -259,10 +259,10 @@ private fun AppsContent(
                     key = { _, app -> "all_${app.packageName}" }
                 ) { index, app ->
                     val shape = when {
-                        visibleApps.size == 1 -> RoundedCornerShape(24.dp)
-                        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                        index == visibleApps.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                        else -> RoundedCornerShape(8.dp)
+                        visibleApps.size == 1 -> RoundedCornerShape(28.dp)
+                        index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                        index == visibleApps.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                        else -> RoundedCornerShape(0.dp)
                     }
                     Column(modifier = Modifier.animateItem()) {
                         AppPickerItem(
@@ -277,7 +277,7 @@ private fun AppsContent(
                             isTopApp = false
                         )
                         if (index < visibleApps.size - 1) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
                 }
@@ -302,7 +302,7 @@ private fun WebsitesContent(
     LazyColumn(
         state = scrollIndicatorState,
         modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -321,10 +321,10 @@ private fun WebsitesContent(
             ) { index, domain ->
                 val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain)
                 val shape = when {
-                    recentWebsites.size == 1 -> RoundedCornerShape(24.dp)
-                    index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                    index == recentWebsites.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                    else -> RoundedCornerShape(8.dp)
+                    recentWebsites.size == 1 -> RoundedCornerShape(28.dp)
+                    index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                    index == recentWebsites.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                    else -> RoundedCornerShape(0.dp)
                 }
                 Card(
                     onClick = {
@@ -416,10 +416,10 @@ private fun WebsitesContent(
             val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domainOnly)
 
             val shape = when {
-                uiState.websiteSuggestions.size == 1 -> RoundedCornerShape(24.dp)
-                index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                index == uiState.websiteSuggestions.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                else -> RoundedCornerShape(8.dp)
+                uiState.websiteSuggestions.size == 1 -> RoundedCornerShape(28.dp)
+                index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                index == uiState.websiteSuggestions.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                else -> RoundedCornerShape(0.dp)
             }
 
             Card(
@@ -495,7 +495,7 @@ private fun WebsitesContent(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
                     )
@@ -555,7 +555,7 @@ private fun WebsitesContent(
             } else {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
@@ -577,7 +577,7 @@ private fun WebsitesContent(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )

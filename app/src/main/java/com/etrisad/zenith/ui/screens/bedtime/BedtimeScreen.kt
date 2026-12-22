@@ -195,7 +195,7 @@ fun BedtimeScreen(
                         onStartTimeClick = { guarded { showStartTimePicker = true } },
                         onEndTimeClick = { guarded { showEndTimePicker = true } }
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
 
@@ -205,9 +205,9 @@ fun BedtimeScreen(
                         selectedDays = preferences.bedtimeDays,
                         onDaysChange = { days -> guarded { viewModel.setBedtimeDays(days) } },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(0.dp)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
 
@@ -217,7 +217,7 @@ fun BedtimeScreen(
                         currentStreak = preferences.bedtimeCurrentStreak,
                         bestStreak = preferences.bedtimeBestStreak,
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                        shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
@@ -257,7 +257,7 @@ fun BedtimeScreen(
                 item(key = "hourly_apps_label_$currentTargetHour") {
                     Column(modifier = Modifier.animateItem()) {
                         val locale = LocalConfiguration.current.locales[0]
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
                         GroupedCard(
                             index = 1,
                             total = hourlyGroupTotal,
@@ -310,7 +310,7 @@ fun BedtimeScreen(
                 ) { index, app ->
                     val groupIndex = 2 + index
                     Column(modifier = Modifier.animateItem()) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
                         UsageItem(
                             app = app,
                             type = if (app.packageName in preferences.bedtimeWhitelistedPackages) "ALLOWED" else "OTHER",
@@ -383,7 +383,7 @@ fun BedtimeScreen(
                                 )
                             }
                             if (isWebsiteExpanded) {
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(1.dp))
                             }
                         }
                     }
@@ -404,7 +404,7 @@ fun BedtimeScreen(
                                     accentColor = MaterialTheme.colorScheme.primary
                                 )
                                 if (index < hourlyWebsiteUsage.size - 1) {
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(1.dp))
                                 }
                             }
                         }
@@ -416,7 +416,7 @@ fun BedtimeScreen(
                     val otherIndexInGroup = 2 + regularHourApps.size + otherWebSectionSize
                     item(key = "hourly_other_header_$currentTargetHour") {
                         Column(modifier = Modifier.animateItem()) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                             GroupedCard(
                                 index = otherIndexInGroup,
                                 total = hourlyGroupTotal,
@@ -483,7 +483,7 @@ fun BedtimeScreen(
                             val otherWebSectionSize = if (hourlyWebsiteUsage.isNotEmpty()) 1 + (if (isWebsiteExpanded) hourlyWebsiteUsage.size else 0) else 0
                             val groupIndex = 2 + regularHourApps.size + otherWebSectionSize + 1 + index
                             Column(modifier = Modifier.animateItem()) {
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(1.dp))
                                 UsageItem(
                                     app = app,
                                     type = if (app.packageName in preferences.bedtimeWhitelistedPackages) "ALLOWED" else "OTHER",
@@ -501,7 +501,7 @@ fun BedtimeScreen(
 
             item(key = "bedtime_history_card") {
                 Column(modifier = Modifier.animateItem()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     UsageHistoryCard(
                         history = uiState.bedtimeHistory,
                         targetMillis = bedtimeTargetMillis,
@@ -509,7 +509,7 @@ fun BedtimeScreen(
                         formatDuration = { viewModel.formatDuration(it) },
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.history),
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(0.dp)
                     )
                 }
             }
@@ -553,9 +553,9 @@ fun BedtimeScreen(
                         allowedCount = preferences.bedtimeWhitelistedPackages.size,
                         onClick = { guarded { showAppPicker = true } },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
 
@@ -568,9 +568,9 @@ fun BedtimeScreen(
                         enabled = preferences.bedtimeNotificationEnabled,
                         onToggle = { viewModel.setBedtimeNotificationEnabled(it) },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(0.dp)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
 
@@ -593,9 +593,9 @@ fun BedtimeScreen(
                             }
                         },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(0.dp)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
 
@@ -608,7 +608,7 @@ fun BedtimeScreen(
                         enabled = preferences.bedtimeWindDownEnabled,
                         onToggle = { on -> if (on) viewModel.setBedtimeWindDownEnabled(true) else guarded { viewModel.setBedtimeWindDownEnabled(false) } },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                        shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
                     )
                 }
             }
@@ -949,12 +949,12 @@ fun TimeSelectionRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Card(
             onClick = onStartTimeClick,
             modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
+            shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 0.dp, topEnd = 0.dp, bottomEnd = 0.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
             )
@@ -995,7 +995,7 @@ fun TimeSelectionRow(
         Card(
             onClick = onEndTimeClick,
             modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp),
+            shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 0.dp, topStart = 0.dp, bottomStart = 0.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
             )
@@ -1153,7 +1153,7 @@ fun AllowedAppsCard(
     allowedCount: Int, 
     onClick: () -> Unit, 
     containerColor: Color,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp)
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp)
 ) {
     Card(
         onClick = onClick,

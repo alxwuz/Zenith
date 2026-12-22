@@ -47,7 +47,7 @@ fun DataManagementSettings(
             checked = preferences.autoBackupEnabled,
             onCheckedChange = onAutoBackupEnabledChange,
             icon = Icons.Outlined.AutoMode,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         )
 
         AnimatedVisibility(
@@ -56,7 +56,7 @@ fun DataManagementSettings(
             exit = shrinkVertically() + fadeOut()
         ) {
             Column {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 AutoBackupSettings(
                     directoryUri = preferences.backupDirectoryUri,
                     intervalHours = preferences.backupIntervalHours,
@@ -64,12 +64,12 @@ fun DataManagementSettings(
                     onPickDirectory = onPickBackupDirectory,
                     onSetInterval = onSetBackupInterval,
                     onBackupNow = onBackupNow,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(0.dp)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         SettingsActionItem(
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.manualBackup),
             summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.saveFullLocalCopy),
@@ -78,13 +78,13 @@ fun DataManagementSettings(
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         SettingsActionItem(
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.restoreData),
             summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.loadFromBackup),
             onClick = onRestore,
             icon = Icons.Outlined.Restore,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -96,7 +96,7 @@ fun DataManagementSettings(
             checked = preferences.refreshOnOpenUsageStats,
             onCheckedChange = onRefreshOnOpenUsageStatsChange,
             icon = Icons.Outlined.Sync,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         )
     }
 }

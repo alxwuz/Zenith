@@ -324,9 +324,9 @@ fun AppDetailScreen(
                                 focusType = uiState.type,
                                 formatDuration = formatDuration,
                                 isActive = isFocusActive,
-                                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
 
@@ -338,7 +338,7 @@ fun AppDetailScreen(
                                 formatDuration = formatDuration,
                                 moreIsBetter = uiState.type == FocusType.GOAL
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
 
@@ -350,9 +350,9 @@ fun AppDetailScreen(
                                 isSuggested = categoryCatalog.isSuggested(packageName, uiState.appName),
                                 onClick = { showCategorySheet = true },
                                 onDetailsClick = { onOpenCategoryDetails(category) },
-                                shape = RoundedCornerShape(8.dp)
+                                shape = RoundedCornerShape(0.dp)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
 
@@ -368,9 +368,9 @@ fun AppDetailScreen(
                                         appName = uiState.appName.ifEmpty { packageName },
                                         currentStreak = uiState.currentStreak,
                                         bestStreak = uiState.bestStreak,
-                                        shape = RoundedCornerShape(8.dp)
+                                        shape = RoundedCornerShape(0.dp)
                                     )
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(1.dp))
                                 }
                             }
                         }
@@ -387,9 +387,9 @@ fun AppDetailScreen(
                                 olderWeekLoader = { chunkOffset -> viewModel.getPerAppWeekHistory(packageName, chunkOffset) },
                                 loaderKey = packageName,
                                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.history),
-                                shape = RoundedCornerShape(8.dp)
+                                shape = RoundedCornerShape(0.dp)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
 
@@ -413,7 +413,7 @@ fun AppDetailScreen(
                                     bedtimeEndTime = preferences.bedtimeEndTime,
                                     bedtimeDays = preferences.bedtimeDays
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(1.dp))
                             }
                         }
                     }
@@ -423,9 +423,9 @@ fun AppDetailScreen(
                             SecondaryStatsRow(
                                 averageUsage = formatDuration(uiState.averageUsage),
                                 totalSessions = uiState.totalSessions,
-                                shape = RoundedCornerShape(8.dp)
+                                shape = RoundedCornerShape(0.dp)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
 
@@ -436,12 +436,12 @@ fun AppDetailScreen(
                                 shape = RoundedCornerShape(
                                     topStart = 8.dp,
                                     topEnd = 8.dp,
-                                    bottomStart = if (!isFocusActive) 24.dp else 8.dp,
-                                    bottomEnd = if (!isFocusActive) 24.dp else 8.dp
+                                    bottomStart = if (!isFocusActive) 28.dp else 0.dp,
+                                    bottomEnd = if (!isFocusActive) 28.dp else 0.dp
                                 )
                             )
                             if (isFocusActive) {
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(1.dp))
                             }
                         }
                     }
@@ -482,13 +482,13 @@ fun AppDetailScreen(
                                             }
                                         }
 
-                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Spacer(modifier = Modifier.height(1.dp))
 
                                         DeleteShieldCard(
                                             onDelete = {
                                                 if (!isInLockdown) showDeleteSheet = true else blockedByLockdown()
                                             },
-                                            shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                                            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
                                         )
                                     }
 
@@ -1176,7 +1176,7 @@ fun SecondaryStatsRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Card(
             modifier = Modifier.weight(1f),
@@ -1315,7 +1315,7 @@ fun HourlyUsageChart(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(0.dp),
         colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
     ) {
@@ -1520,7 +1520,7 @@ fun PerAppLongTermSection(
 
     Column {
         Card(
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(0.dp),
             colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder,
             modifier = Modifier.fillMaxWidth()
@@ -1545,6 +1545,6 @@ fun PerAppLongTermSection(
                 dataNote = dataNote
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
     }
 }

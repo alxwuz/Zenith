@@ -715,10 +715,10 @@ fun MarkdownGroupedCard(
                     val isFirst = itemIndex == 0
                     val isLast = itemIndex == totalItems - 1
                     val shape = when {
-                        isFirst && isLast -> RoundedCornerShape(24.dp)
-                        isFirst -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                        isLast -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                        else -> RoundedCornerShape(8.dp)
+                        isFirst && isLast -> RoundedCornerShape(28.dp)
+                        isFirst -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                        isLast -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                        else -> RoundedCornerShape(0.dp)
                     }
 
                     if (item is List<*>) {

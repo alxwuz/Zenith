@@ -270,14 +270,14 @@ fun ReelsShieldScreen(
                                         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                                     },
                                     icon = Icons.Outlined.AccessibilityNew,
-                                    shape = RoundedCornerShape(24.dp)
+                                    shape = RoundedCornerShape(28.dp)
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(1.dp))
                             }
 
                             if (preferences.accessibilityLimitedMode) {
                                 Card(
-                                    shape = RoundedCornerShape(24.dp),
+                                    shape = RoundedCornerShape(28.dp),
                                     colors = CardDefaults.cardColors(
                                         containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
                                     )
@@ -338,7 +338,7 @@ fun ReelsShieldScreen(
                         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.trackedShortVideoApps, preferences.reelsShieldPackages.size),
                         onClick = { showAppsSheet = true },
                         icon = Icons.Outlined.Apps,
-                        shape = RoundedCornerShape(24.dp)
+                        shape = RoundedCornerShape(28.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
@@ -388,7 +388,7 @@ fun ReelsShieldScreen(
                     ) { dayDetail ->
                         if (dayDetail != null) {
                             Column {
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(1.dp))
                                 ReelsShieldHistoryDetailHeader(
                                     detail = dayDetail,
                                     index = 1,
@@ -396,7 +396,7 @@ fun ReelsShieldScreen(
                                 )
 
                                 if (dayDetail.apps.isEmpty()) {
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(1.dp))
                                     ReelsShieldHistoryEmptyDetail(
                                         detail = dayDetail,
                                         index = 2,
@@ -404,7 +404,7 @@ fun ReelsShieldScreen(
                                     )
                                 } else {
                                     dayDetail.apps.forEachIndexed { rowIndex, app ->
-                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Spacer(modifier = Modifier.height(1.dp))
                                         ReelsShieldHistoryAppRow(
                                             packageName = app.packageName,
                                             label = historyLabels[app.packageName]
@@ -468,18 +468,18 @@ private fun ReelsShieldStatsGrid(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             ReelsHeroStatCard(
                 label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.usedToday),
                 value = "$todayCount / $limit",
                 subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsWatched),
                 icon = Icons.Outlined.SwapVert,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 0.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                 modifier = Modifier.weight(1f)
             )
             ReelsHeroStatCard(
@@ -487,20 +487,20 @@ private fun ReelsShieldStatsGrid(
                 value = "$todayByAppCount",
                 subtitle = if (todayByAppCount == 1) AppStringsHolder.current.t(StringKey.Text.activeApp) else AppStringsHolder.current.t(StringKey.Text.activeApps),
                 icon = Icons.Outlined.Apps,
-                shape = RoundedCornerShape(topEnd = 24.dp, topStart = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                shape = RoundedCornerShape(topEnd = 28.dp, topStart = 0.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
                 modifier = Modifier.weight(1f)
             )
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             ReelsHeroStatCard(
                 label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.reelsLeft),
                 value = "$remaining",
                 subtitle = if (poolEmpty) AppStringsHolder.current.t(StringKey.Text.limitReached) else AppStringsHolder.current.t(StringKey.Text.remainingLimit),
                 icon = if (poolEmpty) Icons.Outlined.HourglassEmpty else Icons.Outlined.Shield,
-                shape = RoundedCornerShape(bottomStart = 24.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
+                shape = RoundedCornerShape(bottomStart = 28.dp, topStart = 0.dp, topEnd = 0.dp, bottomEnd = 0.dp),
                 modifier = Modifier.weight(1f),
                 iconTint = if (poolEmpty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             )
@@ -509,7 +509,7 @@ private fun ReelsShieldStatsGrid(
                 value = formatCompactCount(totalCount),
                 subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.totalReels),
                 icon = Icons.Outlined.History,
-                shape = RoundedCornerShape(bottomEnd = 24.dp, topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp),
+                shape = RoundedCornerShape(bottomEnd = 28.dp, topStart = 0.dp, topEnd = 0.dp, bottomStart = 0.dp),
                 modifier = Modifier.weight(1f),
                 tooltipText = NumberFormat.getIntegerInstance().format(totalCount)
             )

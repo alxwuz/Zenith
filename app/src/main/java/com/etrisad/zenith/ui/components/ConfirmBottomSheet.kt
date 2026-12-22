@@ -199,7 +199,7 @@ fun PhaseOnePuzzle(
         ) {
             targetSequence.forEach { isOn ->
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(0.dp),
                     color = if (isOn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.size(width = 48.dp, height = 24.dp)
                 ) {
@@ -267,7 +267,7 @@ fun Lever(isOn: Boolean, onToggle: (Boolean) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 4.dp)
             .onSizeChanged { totalWidth = it.width.toFloat() }
@@ -424,8 +424,8 @@ fun PhaseFourSelection(onConfirm: (Int?) -> Unit) {
 
         options.forEachIndexed { index, (label, value) ->
             val shape = when (index) {
-                0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-                options.size - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                options.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
                 else -> RoundedCornerShape(4.dp)
             }
 
@@ -448,7 +448,7 @@ fun PhaseFourSelection(onConfirm: (Int?) -> Unit) {
                 }
             }
             if (index < options.size - 1) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
     }

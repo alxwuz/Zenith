@@ -167,37 +167,37 @@ fun SettingsScreen(
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.featuresSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Features")) },
                     icon = Icons.Outlined.AutoFixHigh,
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                 )
                 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 SettingsActionItem(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearance),
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearanceSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Appearance")) },
                     icon = Icons.Outlined.Palette,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(0.dp)
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 SettingsActionItem(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacy),
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacySummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Privacy")) },
                     icon = Icons.Outlined.Security,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(0.dp)
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 SettingsActionItem(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.data),
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.dataSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Data Management")) },
                     icon = Icons.Outlined.Storage,
                     shape = RoundedCornerShape(
-                        topStart = 8.dp, topEnd = 8.dp,
-                        bottomStart = 24.dp,
-                        bottomEnd = 24.dp
+                        topStart = 0.dp, topEnd = 0.dp,
+                        bottomStart = 28.dp,
+                        bottomEnd = 28.dp
                     )
                 )
 

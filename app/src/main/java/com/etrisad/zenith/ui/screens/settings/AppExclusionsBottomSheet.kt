@@ -56,7 +56,7 @@ fun AppExclusionsBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 12.dp)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(28.dp))
         ) {
             Tab(
                 selected = mode == AppExclusionMode.PRIVATE,

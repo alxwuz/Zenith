@@ -111,14 +111,14 @@ fun FeaturesSettings(
         PreferenceCategory(title = strings.t(F.overlays))
 
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         SettingsToggle(
             title = strings.t(F.sessionOverlay),
             description = strings.t(F.sessionOverlayDesc),
             checked = preferences.sessionUsageOverlayEnabled,
             onCheckedChange = onSessionUsageOverlayEnabledChange,
             icon = Icons.Outlined.Timer,
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
         AnimatedVisibility(
@@ -127,13 +127,13 @@ fun FeaturesSettings(
             exit = shrinkVertically() + fadeOut()
         ) {
             Column {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 HUDAppearanceSettings(
                     size = preferences.sessionUsageOverlaySize,
                     opacity = preferences.sessionUsageOverlayOpacity,
                     onSizeChange = onSessionUsageOverlaySizeChange,
                     onOpacityChange = onSessionUsageOverlayOpacityChange,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(0.dp)
                 )
             }
         }
@@ -146,7 +146,7 @@ fun FeaturesSettings(
         ForegroundNotificationStatusSelector(
             selectedMode = preferences.foregroundNotificationStatusMode,
             onModeChange = onForegroundNotificationStatusModeChange,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         )
 
 
@@ -165,7 +165,7 @@ fun FeaturesSettings(
                 checked = preferences.mindfulGatewayEnabled,
                 onCheckedChange = { preferences.unlessLockdown(context, loosens = !it) { onMindfulGatewayEnabledChange(it) } },
                 icon = Icons.Outlined.AutoFixHigh,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
             )
         }
 
@@ -175,13 +175,13 @@ fun FeaturesSettings(
             exit = shrinkVertically() + fadeOut()
         ) {
             Column {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 SettingsActionItem(
                     title = strings.t(F.mindfulGatewayDefaults),
                     summary = strings.t(F.mindfulGatewayDefaultsDesc),
                     onClick = { preferences.unlessLockdown(context) { showGatewayDefaultsSheet = true } },
                     icon = Icons.Outlined.Tune,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(0.dp)
                 )
             }
         }
@@ -193,7 +193,7 @@ fun FeaturesSettings(
                 summary = strings.t(F.gracePeriodDesc),
                 onClick = onNavigateToGracePeriod,
                 icon = Icons.Outlined.FreeBreakfast,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(0.dp)
             )
         }
 
@@ -205,7 +205,7 @@ fun FeaturesSettings(
                 summary = strings.t(F.pomodoroDesc),
                 onClick = onNavigateToPomodoro,
                 icon = Icons.Outlined.Visibility,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(0.dp)
             )
         }
 
@@ -217,7 +217,7 @@ fun FeaturesSettings(
                 else strings.t(F.lockdownDesc),
                 onClick = onNavigateToLockdown,
                 icon = Icons.Outlined.Lock,
-                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
             )
         }
 
@@ -234,7 +234,7 @@ fun FeaturesSettings(
                 },
                 onClick = onNavigateToReelsShield,
                 icon = Icons.Outlined.SwapVert,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
             )
         }
 
@@ -242,7 +242,7 @@ fun FeaturesSettings(
         PreferenceCategory(title = strings.t(F.protection))
 
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         SettingsActionItem(
             title = strings.t(F.tamperProtection),
@@ -250,7 +250,7 @@ fun FeaturesSettings(
             else strings.t(F.tamperProtectionOff),
             onClick = onNavigateToTamperProtection,
             icon = Icons.Outlined.AdminPanelSettings,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -262,7 +262,7 @@ fun FeaturesSettings(
             checked = preferences.interceptAudioFocusEnabled,
             onCheckedChange = onInterceptAudioFocusEnabledChange,
             icon = Icons.Outlined.MusicNote,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -273,7 +273,7 @@ fun FeaturesSettings(
                 checked = preferences.earlyKickEnabled,
                 onCheckedChange = onEarlyKickEnabledChange,
                 icon = Icons.AutoMirrored.Outlined.ExitToApp,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(0.dp)
             )
         }
 
@@ -288,11 +288,11 @@ fun FeaturesSettings(
                 checked = preferences.websiteAutoTrackingEnabled,
                 onCheckedChange = onWebsiteAutoTrackingEnabledChange,
                 icon = Icons.Outlined.Language,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         SettingsToggle(
             title = strings.t(F.blockAdultWebsites),
@@ -300,17 +300,17 @@ fun FeaturesSettings(
             checked = preferences.websiteBlockerBlockAdult,
             onCheckedChange = { preferences.unlessLockdown(context, loosens = !it) { onWebsiteBlockerBlockAdultChange(it) } },
             icon = Icons.Outlined.Security,
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         SettingsActionItem(
             title = strings.t(F.blockedKeywords),
             summary = strings.t(F.blockedKeywordsSummary, preferences.websiteBlockerKeywords.size),
             onClick = { showKeywordsSheet = true },
             icon = Icons.Outlined.Description,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -325,7 +325,7 @@ fun FeaturesSettings(
             },
             onClick = onNavigateToAppCategories,
             icon = Icons.AutoMirrored.Outlined.Label,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         )
     }
 }
@@ -580,9 +580,9 @@ fun MindfulGatewayDefaultsBottomSheet(
         endOverlayEnabled != initialEndOverlayEnabled ||
         autoQuitEnabled != initialAutoQuitEnabled
 
-    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
     val middleShape = RoundedCornerShape(8.dp)
-    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -696,7 +696,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         CardGroup(shape = middleShape, containerColor = containerColor) {
                             Row(
@@ -727,7 +727,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         CardGroup(shape = bottomShape, containerColor = containerColor) {
                             Row(
@@ -788,7 +788,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         CardGroup(shape = middleShape, containerColor = containerColor) {
                             SettingsToggle(
@@ -801,7 +801,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         CardGroup(shape = middleShape, containerColor = containerColor) {
                             SettingsToggle(
@@ -817,7 +817,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         CardGroup(shape = bottomShape, containerColor = containerColor) {
                             SettingsToggle(

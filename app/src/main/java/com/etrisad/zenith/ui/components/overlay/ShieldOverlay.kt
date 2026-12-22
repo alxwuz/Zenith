@@ -1032,13 +1032,9 @@ fun DelayInProgressSection(
         val secondsLeft by remember(delayDurationSeconds) {
             derivedStateOf { kotlin.math.ceil((1f - delayProgressAnimatable.value) * delayDurationSeconds).toInt() }
         }
-        com.etrisad.zenith.ui.components.SkyArc(
-            progress = delayProgressAnimatable.value,
-            maxRadius = 110.dp,
-            bodySize = 26.dp,
-        ) {
-            Text("$secondsLeft", style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"), modifier = Modifier.padding(bottom = 8.dp))
-        }
+        Text("$secondsLeft", style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Light, fontFeatureSettings = "tnum"))
+        Spacer(modifier = Modifier.height(12.dp))
+        com.etrisad.zenith.ui.theme.ThinBar(progress = { delayProgressAnimatable.value }, modifier = Modifier.fillMaxWidth(0.6f))
     }
 }
 

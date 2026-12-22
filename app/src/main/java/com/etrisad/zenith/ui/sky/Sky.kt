@@ -114,6 +114,7 @@ fun Sky(hour: Float, modifier: Modifier = Modifier, horizon: Float = 0.7f, moonP
         var before by remember { mutableStateOf<PaintedSky?>(null) }
         val fade = remember { Animatable(1f) }
         LaunchedEffect(size, (scene.hour * 12).roundToInt(), horizon) {
+            if (shown != null) delay(140) // while a sheet is still growing the old picture is stretched
             val next = SkyGallery.paint(size, scene)
             if (next === shown) return@LaunchedEffect
             before = shown
@@ -184,8 +185,8 @@ class SkyBar {
 
 val LocalSkyBar = staticCompositionLocalOf { SkyBar() }
 
-/** How much room a sky takes: the whole view on pages about time, a strip on pages about lists. */
-enum class SkySize { TALL, SHORT }
+/** How much room a sky takes: the whole view on pages about time, less on lists, a strip behind the header elsewhere. */
+enum class SkySize { TALL, SHORT, STRIP }
 
 /**
  * The first thing on a scrolling page: a sky from edge to edge, with [content] written into it below the header.
@@ -199,12 +200,13 @@ fun SkyHero(
     scrolled: () -> Int,
     size: SkySize = SkySize.TALL,
     sidePadding: Dp = 16.dp,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val screen = LocalConfiguration.current
     val height = when (size) {
         SkySize.TALL -> minOf(screen.screenWidthDp * 1.10f, screen.screenHeightDp * 0.54f).dp.coerceAtLeast(topPadding + 210.dp)
-        SkySize.SHORT -> topPadding + 196.dp
+        SkySize.SHORT -> topPadding + 176.dp
+        SkySize.STRIP -> topPadding + 92.dp
     }
     val bar = LocalSkyBar.current
     val me = remember { Any() }
@@ -223,7 +225,7 @@ fun SkyHero(
             .height(height)
             .clipToBounds()
     ) {
-        Sky(hour, Modifier.fillMaxSize().graphicsLayer { translationY = minOf(scrolled().toFloat(), px) * 0.38f }, horizon = if (size == SkySize.TALL) 0.70f else 0.74f)
+        Sky(hour, Modifier.fillMaxSize().graphicsLayer { translationY = minOf(scrolled().toFloat(), px) * 0.38f }, horizon = when (size) { SkySize.TALL -> 0.70f; SkySize.SHORT -> 0.72f; SkySize.STRIP -> 0.66f })
         Column(Modifier.fillMaxSize().padding(top = topPadding + 4.dp, start = 24.dp, end = 24.dp), content = content)
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(SheetLip)

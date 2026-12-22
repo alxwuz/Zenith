@@ -61,7 +61,7 @@ fun RecordedWebsitesBottomSheet(
             if (domains.isEmpty()) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
             border = com.etrisad.zenith.ui.theme.hairlineBorder
                 ) {
@@ -98,10 +98,10 @@ fun RecordedWebsitesBottomSheet(
                         key = { _, domain -> domain }
                     ) { index, domain ->
                         val shape = when {
-                            domains.size == 1 -> RoundedCornerShape(24.dp)
-                            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                            index == domains.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                            else -> RoundedCornerShape(8.dp)
+                            domains.size == 1 -> RoundedCornerShape(28.dp)
+                            index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                            index == domains.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                            else -> RoundedCornerShape(0.dp)
                         }
                         Card(
                             modifier = Modifier.fillMaxWidth().animateItem(),

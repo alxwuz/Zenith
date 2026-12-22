@@ -231,7 +231,7 @@ internal fun AppListSheet(
                             end = 16.dp,
                             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 100.dp
                         ),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
                         if (searchQuery.isNotEmpty()) {
                             itemsIndexed(
@@ -299,7 +299,7 @@ internal fun AppListSheet(
                                 item(key = "system_apps_header") {
                                     Surface(
                                         onClick = { isSystemAppsExpanded = !isSystemAppsExpanded },
-                                        shape = RoundedCornerShape(24.dp),
+                                        shape = RoundedCornerShape(28.dp),
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -368,20 +368,20 @@ internal fun AppListSheet(
 @Composable
 private fun getAdaptiveShape(index: Int, size: Int): RoundedCornerShape {
     return when {
-        size == 1 -> RoundedCornerShape(24.dp)
+        size == 1 -> RoundedCornerShape(28.dp)
         index == 0 -> RoundedCornerShape(
-            topStart = 24.dp,
-            topEnd = 24.dp,
-            bottomStart = 8.dp,
-            bottomEnd = 8.dp
+            topStart = 28.dp,
+            topEnd = 28.dp,
+            bottomStart = 0.dp,
+            bottomEnd = 0.dp
         )
         index == size - 1 -> RoundedCornerShape(
-            topStart = 8.dp,
-            topEnd = 8.dp,
-            bottomStart = 24.dp,
-            bottomEnd = 24.dp
+            topStart = 0.dp,
+            topEnd = 0.dp,
+            bottomStart = 28.dp,
+            bottomEnd = 28.dp
         )
-        else -> RoundedCornerShape(8.dp)
+        else -> RoundedCornerShape(0.dp)
     }
 }
 

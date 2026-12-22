@@ -170,10 +170,10 @@ fun SnapshotSection(
 
     fun getLocalGroupShape(index: Int): RoundedCornerShape {
         return when {
-            totalCount == 1 -> RoundedCornerShape(24.dp)
-            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-            index == totalCount - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-            else -> RoundedCornerShape(8.dp)
+            totalCount == 1 -> RoundedCornerShape(28.dp)
+            index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+            index == totalCount - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+            else -> RoundedCornerShape(0.dp)
         }
     }
 
@@ -188,7 +188,7 @@ fun SnapshotSection(
             isLoadingOlder = loadingOlder,
             shape = getLocalGroupShape(startIndex)
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         SnapshotInsightCard(
             stamps = allStamps,
             currentPage = pagerState.currentPage,
@@ -331,7 +331,7 @@ fun SnapshotCard(
     isBackupPreview: Boolean = false,
     referenceDateMillis: Long? = null,
     isLoadingOlder: Boolean = false,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp),
     containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerLow
 ) {
     val pages = remember(stamps) { stamps.chunked(7) }

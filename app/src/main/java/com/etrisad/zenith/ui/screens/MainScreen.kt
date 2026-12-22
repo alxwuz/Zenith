@@ -490,7 +490,7 @@ fun MainScreen(
                                     Icon(
                                         imageVector = if (isSelected) Icons.Outlined.Close else Icons.Outlined.Checklist,
                                         contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.select),
-                                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = LocalHeaderInk.current,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
@@ -537,7 +537,7 @@ fun MainScreen(
                                                 Icon(
                                                     imageVector = Icons.Outlined.PauseCircle,
                                                     contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.pauseSelected),
-                                                    tint = if (focusUiState.selectedShields.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                                                    tint = LocalHeaderInk.current.copy(alpha = if (focusUiState.selectedShields.isNotEmpty()) 1f else 0.4f)
                                                 )
                                             }
                                             IconButton(
@@ -548,7 +548,7 @@ fun MainScreen(
                                                 Icon(
                                                     imageVector = Icons.Outlined.Delete,
                                                     contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.deleteSelected),
-                                                    tint = if (hasSelection) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+                                                    tint = LocalHeaderInk.current.copy(alpha = if (hasSelection) 1f else 0.4f)
                                                 )
                                             }
                                         }
@@ -570,7 +570,7 @@ fun MainScreen(
                                             Icon(
                                                 imageVector = Icons.Outlined.Edit,
                                                 contentDescription = if (isCategory) AppStringsHolder.current.t(StringKey.Text.editCategory) else AppStringsHolder.current.t(StringKey.Text.editAppSettings),
-                                                tint = if (detailLocked) MaterialTheme.colorScheme.outline else LocalHeaderInk.current,
+                                                tint = LocalHeaderInk.current.copy(alpha = if (detailLocked) 0.4f else 1f),
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }

@@ -70,10 +70,10 @@ fun WebsiteBlockerKeywordsBottomSheet(
         label = "containerColor"
     )
 
-    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
     val middleShape = RoundedCornerShape(8.dp)
-    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-    val singleShape = RoundedCornerShape(24.dp)
+    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    val singleShape = RoundedCornerShape(28.dp)
 
     // A plain word only matches a whole part of the domain, so well-known sites and "/path" rules are listed too.
     val presetCategories = remember {

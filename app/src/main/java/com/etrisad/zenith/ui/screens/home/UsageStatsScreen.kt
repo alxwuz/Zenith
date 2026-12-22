@@ -226,10 +226,10 @@ fun UsageStatsScreen(
 
     fun getGroupShape(index: Int, total: Int): RoundedCornerShape {
         return when {
-            total == 1 -> RoundedCornerShape(24.dp)
-            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-            index == total - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-            else -> RoundedCornerShape(8.dp)
+            total == 1 -> RoundedCornerShape(28.dp)
+            index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+            index == total - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+            else -> RoundedCornerShape(0.dp)
         }
     }
 
@@ -324,7 +324,7 @@ fun UsageStatsScreen(
                 SkyText(
                     strings.t(if (uiState.hourlyUsage.any { it.isLive } || uiState.hourlyUsage.isEmpty()) StringKey.Home.today else StringKey.Home.dailyScreenTime),
                     viewModel.formatDuration(uiState.totalScreenTime),
-                    "${strings.t(StringKey.Home.weeklyAvg)} ${viewModel.formatDuration(uiState.weeklyAvgTime)}"
+                    if (uiState.weeklyAvgTime > 0) "${strings.t(StringKey.Home.weeklyAvg)} ${viewModel.formatDuration(uiState.weeklyAvgTime)}" else ""
                 )
             }
         }
@@ -383,7 +383,7 @@ fun UsageStatsScreen(
 
             item(key = "hourly_apps_label_$currentTargetHour") {
                 Column(modifier = Modifier.animateItem()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     GroupedCard(
                         index = 1,
                         total = hourlyGroupTotal,
@@ -436,7 +436,7 @@ fun UsageStatsScreen(
             ) { index, app ->
                 val groupIndex = 2 + index
                 Column(modifier = Modifier.animateItem()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     UsageItem(
                         app = app,
                         type = appTypes[app.packageName] ?: "OTHER",
@@ -509,7 +509,7 @@ fun UsageStatsScreen(
                             )
                         }
                         if (isHourlyWebsiteExpanded) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
                 }
@@ -533,7 +533,7 @@ fun UsageStatsScreen(
                                 accentColor = hourlyAccentColor
                             )
                             if (index < hourlyWebsiteUsage.size - 1) {
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(1.dp))
                             }
                         }
                     }
@@ -545,7 +545,7 @@ fun UsageStatsScreen(
                 val otherIndexInGroup = 2 + regularHourApps.size + otherWebSectionSize
                 item(key = "hourly_other_header_$currentTargetHour") {
                     Column(modifier = Modifier.animateItem()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     GroupedCard(
                             index = otherIndexInGroup,
                             total = hourlyGroupTotal,
@@ -601,7 +601,7 @@ fun UsageStatsScreen(
                         val otherWebSectionSize = if (hourlyWebsiteUsage.isNotEmpty()) 1 + (if (isHourlyWebsiteExpanded) hourlyWebsiteUsage.size else 0) else 0
                         val groupIndex = 2 + regularHourApps.size + otherWebSectionSize + 1 + index
                         Column(modifier = Modifier.animateItem()) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                             UsageItem(
                                 app = app,
                                 type = appTypes[app.packageName] ?: "OTHER",
@@ -659,7 +659,7 @@ fun UsageStatsScreen(
                     },
                     sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
         if (lowWebsiteUsage.isNotEmpty()) {
@@ -712,7 +712,7 @@ fun UsageStatsScreen(
                         )
                     }
                     if (isWebsiteExpanded) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
                     }
                 }
             }
@@ -734,7 +734,7 @@ fun UsageStatsScreen(
                             }
                         )
                         if (index < lowWebsiteUsage.size - 1) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
                 }
@@ -747,7 +747,7 @@ fun UsageStatsScreen(
             item(key = "other_apps_header") {
                 Column(modifier = Modifier.animateItem()) {
                     if (lowWebsiteUsage.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
                     }
                     GroupedCard(
                         index = otherAppIndex,
@@ -793,7 +793,7 @@ fun UsageStatsScreen(
                         )
                     }
                     if (isOtherAppsExpanded) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
                     }
                 }
             }
@@ -824,7 +824,7 @@ fun UsageStatsScreen(
                             sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS
                         )
                         if (index < lowUsageApps.size - 1) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
                         }
                     }
                 }
@@ -855,7 +855,7 @@ fun UsageStatsScreen(
 
         item(key = "snapshot_stamps") {
             Column(modifier = Modifier.animateItem()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 SnapshotSection(
                     stamps = uiState.snapshotStamps,
                     selectedDateMillis = uiState.selectedDateMillis,
@@ -878,7 +878,7 @@ fun UsageStatsScreen(
                         }
                     }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -891,7 +891,7 @@ fun UsageStatsScreen(
                     index = 2,
                     total = 6
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -933,7 +933,7 @@ fun UsageStatsScreen(
                         highlightedCategory = if (highlightedCategory == "GOAL") "SHIELD" else "GOAL"
                     }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -994,7 +994,7 @@ fun UsageStatsScreen(
                         if (peakHour != null) selectedHour = peakHour
                     }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -1007,7 +1007,7 @@ fun UsageStatsScreen(
                     total = aboutYouTotal,
                     onCategoryClick = onCategoryClick
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -1020,7 +1020,7 @@ fun UsageStatsScreen(
                     total = aboutYouTotal,
                     onHourClick = { hour -> selectedHour = hour }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -1033,7 +1033,7 @@ fun UsageStatsScreen(
                     total = aboutYouTotal,
                     onClick = { isOtherAppsExpanded = !isOtherAppsExpanded }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -1054,7 +1054,7 @@ fun UsageStatsScreen(
                         isOtherAppsExpanded = !isOtherAppsExpanded
                     }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -1066,7 +1066,7 @@ fun UsageStatsScreen(
                     index = 5,
                     total = aboutYouTotal
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
 
@@ -1094,7 +1094,7 @@ fun UsageStatsScreen(
                 Column(modifier = Modifier.animateItem()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
                         AnalyticsMiniCard(
                             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.weeklyTrendProgress),
@@ -1109,7 +1109,7 @@ fun UsageStatsScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
 
@@ -1136,12 +1136,12 @@ fun UsageStatsScreen(
                         "—"
                     }
                 }
-                val leftBottomCardShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 8.dp)
-                val rightBottomCardShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 24.dp)
+                val leftBottomCardShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 0.dp)
+                val rightBottomCardShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 0.dp, bottomEnd = 28.dp)
                 Column(modifier = Modifier.animateItem()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
                         AnalyticsMiniCard(
                             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appVsWebRatio),
@@ -1158,7 +1158,7 @@ fun UsageStatsScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
         }
@@ -1907,10 +1907,10 @@ fun GroupedCard(
     content: @Composable () -> Unit
 ) {
     val shape = when {
-        total == 1 -> RoundedCornerShape(24.dp)
-        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        index == total - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        else -> RoundedCornerShape(8.dp)
+        total == 1 -> RoundedCornerShape(28.dp)
+        index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+        index == total - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+        else -> RoundedCornerShape(0.dp)
     }
     Card(
         modifier = modifier
@@ -2352,17 +2352,17 @@ fun WeeklyStatsDoubleCard(
     total: Int
 ) {
     val shape = when {
-        total == 1 -> RoundedCornerShape(24.dp)
-        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        index == total - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        else -> RoundedCornerShape(8.dp)
+        total == 1 -> RoundedCornerShape(28.dp)
+        index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+        index == total - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+        else -> RoundedCornerShape(0.dp)
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(110.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         Card(
             modifier = Modifier
@@ -2511,7 +2511,7 @@ fun LongTermStatsSection(
                 dataNote = dataNote
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
     }
 }
 @Composable

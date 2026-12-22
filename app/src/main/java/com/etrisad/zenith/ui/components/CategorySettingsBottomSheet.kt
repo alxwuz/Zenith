@@ -114,9 +114,9 @@ fun CategorySettingsBottomSheet(
         isCustom = existingCategory?.isCustom ?: true
     )
 
-    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
     val middleShape = RoundedCornerShape(8.dp)
-    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     val iconGridState = rememberLazyGridState(
         initialFirstVisibleItemIndex = customCategoryIcons.indexOfFirst { it.first == iconKey }.coerceAtLeast(0)
@@ -246,7 +246,7 @@ fun CategorySettingsBottomSheet(
                         }
 
                         if (onAppsChange != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(1.dp))
 
                             Card(
                                 shape = middleShape,
@@ -376,7 +376,7 @@ fun CategorySettingsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         Card(
                             shape = middleShape,
@@ -435,7 +435,7 @@ fun CategorySettingsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         Card(
                             shape = bottomShape,

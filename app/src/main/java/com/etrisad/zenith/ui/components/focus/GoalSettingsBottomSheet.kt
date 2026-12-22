@@ -160,9 +160,9 @@ fun GoalSettingsBottomSheet(
                             .verticalScrollWithIndicator(rememberScrollState())
                             .padding(horizontal = 16.dp)
                     ) {
-                        val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                        val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                         val middleShape = RoundedCornerShape(8.dp)
-                        val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                        val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
                         Spacer(modifier = Modifier.height(24.dp))
 
@@ -174,7 +174,7 @@ fun GoalSettingsBottomSheet(
                                 type = if (isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                                 selected = isDaily,
                                 size = ZenithButtonSize.Medium,
-                                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
+                                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 0.dp, topEnd = 0.dp, bottomEnd = 0.dp),
                                 isLast = false,
                                 isDisableWeight = true,
                                 containerColor = if (isDaily) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
@@ -186,7 +186,7 @@ fun GoalSettingsBottomSheet(
                                 type = if (!isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                                 selected = !isDaily,
                                 size = ZenithButtonSize.Medium,
-                                shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp),
+                                shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 0.dp, topStart = 0.dp, bottomStart = 0.dp),
                                 isFirst = false,
                                 isDisableWeight = true,
                                 containerColor = if (!isDaily) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
@@ -273,7 +273,7 @@ fun GoalSettingsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
 
                         ZenithGroupedButton(size = ZenithButtonSize.Small) {
                             val presets = when (selectedPeriod) {
@@ -283,9 +283,9 @@ fun GoalSettingsBottomSheet(
                             presets.forEachIndexed { index, preset ->
                                 val isPresetSelected = ((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0)) == preset
                                 val pShape = when(index) {
-                                    0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
-                                    presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)
-                                    else -> RoundedCornerShape(8.dp)
+                                    0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 0.dp, topEnd = 0.dp, bottomEnd = 0.dp)
+                                    presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 0.dp, topStart = 0.dp, bottomStart = 0.dp)
+                                    else -> RoundedCornerShape(0.dp)
                                 }
                                 ZenithButtonWeighted(
                                     onClick = {
@@ -352,7 +352,7 @@ fun GoalSettingsBottomSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     SettingsToggle(
@@ -365,7 +365,7 @@ fun GoalSettingsBottomSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
 
                 CardGroup(shape = bottomShape, containerColor = containerColor) {
                     SettingsToggle(

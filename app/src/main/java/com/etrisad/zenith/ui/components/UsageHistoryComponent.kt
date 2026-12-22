@@ -54,7 +54,7 @@ fun UsageHistoryCard(
     loaderKey: Any? = null,
     axisLabelFormatter: ((Long) -> String)? = null,
     showGoalMarkers: Boolean = true,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedCornerShape(28.dp),
     containerColor: Color = com.etrisad.zenith.ui.theme.flatTileColor,
     title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.historyTitle)
 ) {
@@ -585,7 +585,7 @@ fun UsageGraph(
                                             modifier = Modifier.fillMaxSize(0.6f)
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(1.dp))
                                 }
 
                                 Box(

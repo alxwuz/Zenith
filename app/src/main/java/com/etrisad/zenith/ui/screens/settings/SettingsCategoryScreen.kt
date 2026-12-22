@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.sky.hourOf
+import com.etrisad.zenith.ui.sky.SkySize
+import com.etrisad.zenith.ui.sky.SkyHero
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
@@ -126,10 +129,10 @@ fun SettingsCategoryScreen(
                 .verticalScrollWithIndicator(categoryScrollState)
                 .padding(horizontal = 16.dp)
                 .padding(
-                    top = innerPadding.calculateTopPadding() + 16.dp,
                     bottom = innerPadding.calculateBottomPadding() + 100.dp
                 )
         ) {
+            SkyHero(hourOf(System.currentTimeMillis()), innerPadding.calculateTopPadding(), { categoryScrollState.value }, SkySize.STRIP)
             when (category.lowercase()) {
                 "features" -> FeaturesSettings(
                         preferences = preferences,

@@ -249,7 +249,7 @@ fun PermissionBottomSheet(
                 position = GroupPosition.Top
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
 
             PermissionItemRow(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.usageStats),
@@ -265,7 +265,7 @@ fun PermissionBottomSheet(
                 position = GroupPosition.Middle
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
 
             PermissionItemRow(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.notificationPolicy),
@@ -281,7 +281,7 @@ fun PermissionBottomSheet(
                 position = GroupPosition.Middle
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
 
             PermissionItemRow(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.systemOverlay),
@@ -299,7 +299,7 @@ fun PermissionBottomSheet(
             )
 
             if (preferences.accessibilityRequired) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(1.dp))
                 PermissionItemRow(
                     title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityService),
                     description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.toDetectAppLaunches),
@@ -344,7 +344,7 @@ fun PermissionBottomSheet(
                             position = GroupPosition.Top,
                             isInsideCollapse = true
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
                     }
                     PermissionItemRow(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.interceptService),
@@ -400,7 +400,7 @@ fun PermissionBottomSheet(
                         position = GroupPosition.Top,
                         isInsideCollapse = true
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     PermissionItemRow(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.exactAlarms),
                         description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.requiredForPreciseReset),
@@ -419,7 +419,7 @@ fun PermissionBottomSheet(
                         isInsideCollapse = true
                     )
                     if (Build.VERSION.SDK_INT >= 34) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(1.dp))
                         PermissionItemRow(
                             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.fullScreenNotifications),
                             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.fullScreenNotificationsDesc),
@@ -561,7 +561,7 @@ private fun CollapsibleSection(
     Surface(
         onClick = onToggle,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         color = backgroundColor
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -647,10 +647,10 @@ internal fun PermissionItemRow(
     )
 
     val shape = when (position) {
-        GroupPosition.Top -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+        GroupPosition.Top -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         GroupPosition.Middle -> RoundedCornerShape(8.dp)
-        GroupPosition.Bottom -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        GroupPosition.Single -> RoundedCornerShape(24.dp)
+        GroupPosition.Bottom -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+        GroupPosition.Single -> RoundedCornerShape(28.dp)
     }
 
     Surface(

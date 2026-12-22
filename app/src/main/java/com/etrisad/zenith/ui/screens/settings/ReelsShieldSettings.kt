@@ -104,8 +104,8 @@ fun ReelsShieldPoolCard(
             shape = RoundedCornerShape(
                 topStart = 28.dp,
                 topEnd = 28.dp,
-                bottomStart = 8.dp,
-                bottomEnd = 8.dp
+                bottomStart = 0.dp,
+                bottomEnd = 0.dp
             ),
             color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
@@ -152,7 +152,7 @@ fun ReelsShieldPoolCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
 
         ZenithGroupedButton(size = ZenithButtonSize.Small) {
             val presets = listOf(10, 20, 30, 50)
@@ -161,17 +161,17 @@ fun ReelsShieldPoolCard(
                 val pShape = when (index) {
                     0 -> RoundedCornerShape(
                         bottomStart = 28.dp,
-                        topStart = 8.dp,
-                        topEnd = 8.dp,
-                        bottomEnd = 8.dp
+                        topStart = 0.dp,
+                        topEnd = 0.dp,
+                        bottomEnd = 0.dp
                     )
                     presets.lastIndex -> RoundedCornerShape(
                         bottomEnd = 28.dp,
-                        topEnd = 8.dp,
-                        topStart = 8.dp,
-                        bottomStart = 8.dp
+                        topEnd = 0.dp,
+                        topStart = 0.dp,
+                        bottomStart = 0.dp
                     )
-                    else -> RoundedCornerShape(8.dp)
+                    else -> RoundedCornerShape(0.dp)
                 }
                 ZenithButtonWeighted(
                     onClick = {
@@ -224,7 +224,7 @@ fun ReelsShieldAppsCard(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         ReelsGroupedCard(index = 0, total = totalCards) {
             Column {
@@ -370,20 +370,20 @@ fun ReelsShieldAppsCard(
 }
 
 internal fun reelsGroupShape(index: Int, total: Int): Shape = when {
-    total <= 1 -> RoundedCornerShape(24.dp)
+    total <= 1 -> RoundedCornerShape(28.dp)
     index == 0 -> RoundedCornerShape(
-        topStart = 24.dp,
-        topEnd = 24.dp,
-        bottomStart = 8.dp,
-        bottomEnd = 8.dp
+        topStart = 28.dp,
+        topEnd = 28.dp,
+        bottomStart = 0.dp,
+        bottomEnd = 0.dp
     )
     index == total - 1 -> RoundedCornerShape(
-        topStart = 8.dp,
-        topEnd = 8.dp,
-        bottomStart = 24.dp,
-        bottomEnd = 24.dp
+        topStart = 0.dp,
+        topEnd = 0.dp,
+        bottomStart = 28.dp,
+        bottomEnd = 28.dp
     )
-    else -> RoundedCornerShape(8.dp)
+    else -> RoundedCornerShape(0.dp)
 }
 
 @Composable
@@ -480,8 +480,8 @@ fun ReelsShieldAppLimitSheet(
                 shape = RoundedCornerShape(
                     topStart = 28.dp,
                     topEnd = 28.dp,
-                    bottomStart = 8.dp,
-                    bottomEnd = 8.dp
+                    bottomStart = 0.dp,
+                    bottomEnd = 0.dp
                 ),
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
@@ -528,7 +528,7 @@ fun ReelsShieldAppLimitSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(1.dp))
             ZenithGroupedButton(size = ZenithButtonSize.Small) {
                 val presets = listOf(5, 10, 15, pool).distinct().sorted()
                 presets.forEachIndexed { index, preset ->
@@ -536,17 +536,17 @@ fun ReelsShieldAppLimitSheet(
                     val pShape = when (index) {
                         0 -> RoundedCornerShape(
                             bottomStart = 28.dp,
-                            topStart = 8.dp,
-                            topEnd = 8.dp,
-                            bottomEnd = 8.dp
+                            topStart = 0.dp,
+                            topEnd = 0.dp,
+                            bottomEnd = 0.dp
                         )
                         presets.lastIndex -> RoundedCornerShape(
                             bottomEnd = 28.dp,
-                            topEnd = 8.dp,
-                            topStart = 8.dp,
-                            bottomStart = 8.dp
+                            topEnd = 0.dp,
+                            topStart = 0.dp,
+                            bottomStart = 0.dp
                         )
-                        else -> RoundedCornerShape(8.dp)
+                        else -> RoundedCornerShape(0.dp)
                     }
                     ZenithButtonWeighted(
                         onClick = {

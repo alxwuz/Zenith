@@ -44,7 +44,7 @@ fun SettingsToggle(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     icon: ImageVector,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedCornerShape(28.dp),
     enabled: Boolean = true,
     onDisabledClick: (() -> Unit)? = null
 ) {
@@ -165,7 +165,7 @@ fun SettingsActionItem(
 fun ThemeSelector(
     selectedTheme: ThemeConfig,
     onThemeChange: (ThemeConfig) -> Unit,
-    shape: Shape = RoundedCornerShape(24.dp)
+    shape: Shape = RoundedCornerShape(28.dp)
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -289,7 +289,7 @@ fun FeatureToggleCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Row(

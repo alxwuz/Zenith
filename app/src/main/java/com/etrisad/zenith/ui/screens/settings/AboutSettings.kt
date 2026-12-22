@@ -53,37 +53,37 @@ fun AboutSettings(
 
         AppInfoCard(
             versionName = versionName,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         AboutActionCard(
             title = if (isCheckingForUpdate) strings.t(com.etrisad.zenith.i18n.StringKey.About.checkingForUpdate)
             else strings.t(com.etrisad.zenith.i18n.StringKey.About.checkForUpdate),
             icon = Icons.Outlined.Update,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(0.dp),
             onClick = onCheckForUpdate
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         SettingsToggle(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStart),
             description = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStartDesc),
             checked = checkUpdateOnStart,
             onCheckedChange = onCheckUpdateOnStartChange,
             icon = Icons.Outlined.SystemUpdate,
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewChangelog),
             icon = Icons.Outlined.History,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(0.dp),
             onClick = onViewChangelog
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         DeveloperCard(
             name = strings.t(com.etrisad.zenith.i18n.StringKey.About.createdBy, "1372Slash"),
             role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditOriginalAuthor),
@@ -93,48 +93,48 @@ fun AboutSettings(
                 Icons.Outlined.Language to "https://1372slash.vercel.app",
                 Icons.AutoMirrored.Outlined.Chat to "https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"
             ),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         DeveloperCard(
             name = strings.t(com.etrisad.zenith.i18n.StringKey.About.forkedBy, "alxwuz"),
             role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditMaintainer),
             icon = Icons.Outlined.Person,
             links = listOf(Icons.Outlined.Code to com.etrisad.zenith.util.ForkLinks.MAINTAINER),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         DeveloperCard(
             name = "Claude (Anthropic)",
             role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditAssistant),
             icon = Icons.Outlined.AutoAwesome,
             links = listOf(Icons.Outlined.Language to "https://claude.ai"),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.reportBug),
             icon = Icons.Outlined.BugReport,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(0.dp),
             onClick = onExportDiagnostics
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewRepository),
             icon = Icons.Outlined.Code,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(0.dp),
             onClick = { context.openUrl(com.etrisad.zenith.util.ForkLinks.REPO) }
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(1.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.license),
             icon = Icons.Outlined.Description,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp),
             onClick = { context.openUrl(com.etrisad.zenith.util.ForkLinks.LICENSE) }
         )
     }
@@ -144,7 +144,7 @@ fun AboutSettings(
 @Composable
 fun AppInfoCard(
     versionName: String,
-    shape: Shape = RoundedCornerShape(24.dp)
+    shape: Shape = RoundedCornerShape(28.dp)
 ) {
     val context = LocalContext.current
     

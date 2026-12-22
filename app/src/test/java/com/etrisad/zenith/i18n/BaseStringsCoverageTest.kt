@@ -27,4 +27,13 @@ class BaseStringsCoverageTest {
         val leaked = BaseStrings.values.filterValues { Regex("""(?<!%\d)(?<!%\d\d)\$(\{|[A-Za-z_])""").containsMatchIn(it) }
         assertTrue("values printing a Kotlin template literally: ${leaked.keys}", leaked.isEmpty())
     }
+
+    @Test
+    fun noTextIsJustItsOwnCodeName() {
+        // Animation names such as "SelectScale" are never shown, so only words that start in lower case matter.
+        val codeWords = BaseStrings.values.filter { (key, text) ->
+            text == key.substringAfterLast('.') && Regex("[a-z]+(?:[A-Z0-9][A-Za-z0-9]*)+").matches(text)
+        }
+        assertTrue("texts showing a code name: ${codeWords.keys}", codeWords.isEmpty())
+    }
 }

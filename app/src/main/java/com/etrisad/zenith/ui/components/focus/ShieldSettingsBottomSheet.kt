@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -88,17 +90,18 @@ fun ShieldSettingsBottomSheet(
     val isPreventEdit = remember(existingShield, usageToday) {
         if (existingShield != null) {
             val limitMillis = existingShield.timeLimitMinutes * 60 * 1000L
-            limitMillis > 0 && usageToday >= (limitMillis * 0.5)
+            val used = if (existingShield.limitPeriod == LimitPeriod.WEEKLY) limitMillis - existingShield.remainingTimeMillis else usageToday
+            limitMillis > 0 && used >= (limitMillis * 0.5)
         } else false
     }
 
     val refreshOptions = listOf(
-        "Every 30 Minutes" to 30,
-        "Every 1 Hour" to 60,
-        "Every 2 Hours" to 120,
-        "Every 6 Hours" to 360,
-        "Every 12 Hours" to 720,
-        "Every 24 Hours" to 1440
+        AppStringsHolder.current.t(StringKey.Text.everyMinutes, 30) to 30,
+        AppStringsHolder.current.t(StringKey.Text.everyHour) to 60,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 2) to 120,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 6) to 360,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 12) to 720,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 24) to 1440
     )
 
     var isLockDetailExpanded by remember { mutableStateOf(false) }
@@ -622,60 +625,14 @@ fun ShieldSettingsBottomSheet(
             val currentMaxUses = maxUses.toIntOrNull() ?: 5
             val currentMaxEmergency = maxEmergencyUses.toIntOrNull() ?: 3
 
-            val canSave = remember(
-                existingShield, isPreventEdit, currentLimit, currentMaxUses, currentMaxEmergency,
-                remindersEnabled, strictModeEnabled, pausePointEnabled, autoQuitEnabled, endOverlayEnabled,
-                isDelayAppEnabled, refreshPeriodMinutes, selectedPeriod
-            ) {
-                if (existingShield == null) {
-                    currentLimit > 0
-                } else {
-                    val limitDecreased = currentLimit < existingShield.timeLimitMinutes
-                    val limitIncreased = currentLimit > existingShield.timeLimitMinutes
-
-                    val usesDecreased = currentMaxUses < existingShield.maxUsesPerPeriod
-                    val usesIncreased = currentMaxUses > existingShield.maxUsesPerPeriod
-
-                    val emergencyDecreased = currentMaxEmergency < existingShield.maxEmergencyUses
-                    val emergencyIncreased = currentMaxEmergency > existingShield.maxEmergencyUses
-
-                    val remindersEnabledNew = !existingShield.isRemindersEnabled && remindersEnabled
-                    val strictEnabled = !existingShield.isStrictModeEnabled && strictModeEnabled
-                    val strictDisabled = existingShield.isStrictModeEnabled && !strictModeEnabled
-
-                    val autoQuitEnabledNew = !existingShield.isAutoQuitEnabled && autoQuitEnabled
-                    val autoQuitDisabled = existingShield.isAutoQuitEnabled && !autoQuitEnabled
-
-                    val endOverlayChanged = endOverlayEnabled != existingShield.isEndOverlayEnabled
-                    val endOverlayDisabled = existingShield.isEndOverlayEnabled && !endOverlayEnabled
-                    val endOverlayEnabledNew = !existingShield.isEndOverlayEnabled && endOverlayEnabled
-
-                    val pausePointChanged = pausePointEnabled != existingShield.isPausePointEnabled
-                    val pausePointEnabledNew = !existingShield.isPausePointEnabled && pausePointEnabled
-                    val pausePointDisabled = existingShield.isPausePointEnabled && !pausePointEnabled
-
-                    val delayEnabledNew = !existingShield.isDelayAppEnabled && isDelayAppEnabled
-                    val delayDisabled = existingShield.isDelayAppEnabled && !isDelayAppEnabled
-
-                    val remindersChanged = remindersEnabled != existingShield.isRemindersEnabled
-                    val refreshChanged = refreshPeriodMinutes != existingShield.refreshPeriodMinutes
-                    val periodChanged = selectedPeriod != existingShield.limitPeriod
-                    val daysChanged = activeDays != existingShield.activeDays
-
-                    val hasPositiveChange = limitDecreased || usesDecreased || emergencyDecreased ||
-                            strictEnabled || autoQuitEnabledNew || pausePointEnabledNew || endOverlayDisabled || delayEnabledNew || remindersEnabledNew || daysChanged
-
-                    val hasNegativeChange = limitIncreased || usesIncreased || emergencyIncreased ||
-                            strictDisabled || autoQuitDisabled || endOverlayEnabledNew || pausePointDisabled || delayDisabled || (!remindersEnabledNew && remindersChanged)
-
-                    val hasAnyChange = hasPositiveChange || hasNegativeChange || remindersChanged || pausePointChanged || endOverlayChanged || refreshChanged || periodChanged || daysChanged
-
-                    if (isPreventEdit) {
-                        hasPositiveChange && !hasNegativeChange
-                    } else {
-                        hasAnyChange
-                    }
-                }
+            val canSave = if (existingShield == null) currentLimit > 0 else {
+                val edited = existingShield.copy(
+                    timeLimitMinutes = currentLimit, maxUsesPerPeriod = currentMaxUses, maxEmergencyUses = currentMaxEmergency,
+                    isRemindersEnabled = remindersEnabled, isStrictModeEnabled = strictModeEnabled, isPausePointEnabled = pausePointEnabled,
+                    isAutoQuitEnabled = autoQuitEnabled, isEndOverlayEnabled = endOverlayEnabled, isDelayAppEnabled = isDelayAppEnabled,
+                    refreshPeriodMinutes = refreshPeriodMinutes, limitPeriod = selectedPeriod, activeDays = activeDays
+                )
+                edited != existingShield && !(isPreventEdit && loosensShield(existingShield, edited))
             }
             Column(
                 modifier = Modifier
@@ -765,3 +722,19 @@ fun ShieldSettingsBottomSheet(
         }
     }
 }
+
+/** True when any part of [new] makes the shield easier to get past than [old]. */
+internal fun loosensShield(old: ShieldEntity, new: ShieldEntity): Boolean =
+    new.timeLimitMinutes > old.timeLimitMinutes ||
+        (new.timeLimitMinutes == 0 && old.timeLimitMinutes > 0) || // 0 means "no time limit"
+        new.limitPeriod != old.limitPeriod ||
+        !new.activeDays.containsAll(old.activeDays) ||
+        new.refreshPeriodMinutes < old.refreshPeriodMinutes ||
+        new.maxUsesPerPeriod > old.maxUsesPerPeriod ||
+        new.maxEmergencyUses > old.maxEmergencyUses ||
+        (old.isStrictModeEnabled && !new.isStrictModeEnabled) ||
+        (old.isAutoQuitEnabled && !new.isAutoQuitEnabled) ||
+        (!old.isEndOverlayEnabled && new.isEndOverlayEnabled) ||
+        (old.isPausePointEnabled && !new.isPausePointEnabled) ||
+        (old.isDelayAppEnabled && !new.isDelayAppEnabled) ||
+        (old.isRemindersEnabled && !new.isRemindersEnabled)

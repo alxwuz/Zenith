@@ -115,9 +115,11 @@ data class HomeUiState(
     val bonusUsesLeft: Int = 0
 )
 
-enum class StatsRange(val days: Int, val label: String) {
-    MONTHLY(30, AppStringsHolder.current.t(StringKey.General.monthly)),
-    YEARLY(365, AppStringsHolder.current.t(StringKey.General.yearly))
+enum class StatsRange(val days: Int, private val labelKey: String) {
+    MONTHLY(30, StringKey.General.monthly),
+    YEARLY(365, StringKey.General.yearly);
+
+    val label: String get() = AppStringsHolder.current.t(labelKey)
 }
 
 @OptIn(kotlinx.coroutines.FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -560,7 +562,7 @@ class HomeViewModel(
                                 shieldRepository.getWebsiteUsage(todayDate, domain)?.usageTimeMillis ?: 0L
                             } else {
                                 accurateUsageMap[shield.packageName] ?: 0L
-                            }
+                            }.let { shieldRepository.usageInPeriod(shield, it) }
                             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
                             val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
                             val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
@@ -1090,7 +1092,7 @@ class HomeViewModel(
                 }
             } else {
                 filteredTodayUsage[shield.packageName] ?: 0L
-            }
+            }.let { shieldRepository.usageInPeriod(shield, it) }
             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
             val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
             val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
@@ -1788,7 +1790,7 @@ class HomeViewModel(
                 AppUsageInfo(pkg, label, it.usageTimeMillis)
             }
         } catch (_: Exception) { emptyList() }
-        (apps + websites).sortedByDescending { it.totalTimeVisible }
+        (websites + apps).distinctBy { it.packageName }.sortedByDescending { it.totalTimeVisible }
     }
 
     fun onVisibleWeekChanged(chunkOffset: Int) {
@@ -1811,10 +1813,10 @@ class HomeViewModel(
                 val preferSystem = userPreferencesRepository.userPreferencesFlow.first().preferSystemUsageHistory
                 weekDays.forEach { day ->
                     val dateStr = dateFormat.format(Date(day.date))
-                    allHistory.filter { it.date == dateStr }.forEach { if (it.packageName !in setOf("TOTAL", "SHIELD_TOTAL", "GOAL_TOTAL", "OTHER_TOTAL")) appUsageMap[it.packageName] = (appUsageMap[it.packageName] ?: 0L) + it.usageTimeMillis }
-                    if (preferSystem) usageHistoryManager.globalFallbackMap.value[dateStr]?.forEach { if (it.packageName != "TOTAL") {
-                        appUsageMap[it.packageName] = it.usageTimeMillis
-                    } }
+                    val dayMap = mutableMapOf<String, Long>()
+                    allHistory.filter { it.date == dateStr }.forEach { if (it.packageName !in setOf("TOTAL", "SHIELD_TOTAL", "GOAL_TOTAL", "OTHER_TOTAL")) dayMap[it.packageName] = it.usageTimeMillis }
+                    if (preferSystem) usageHistoryManager.globalFallbackMap.value[dateStr]?.forEach { if (it.packageName != "TOTAL") dayMap[it.packageName] = it.usageTimeMillis }
+                    dayMap.forEach { (pkg, time) -> appUsageMap.merge(pkg, time, Long::plus) }
                 }
                 val topApps = appUsageMap.entries.sortedByDescending { it.value }.take(3).map { (pkg, time) ->
                     val cached = appInfoCache[pkg]

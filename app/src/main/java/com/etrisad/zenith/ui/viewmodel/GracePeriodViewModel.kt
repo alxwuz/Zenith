@@ -38,16 +38,24 @@ class GracePeriodViewModel(
         if (remaining <= 0L) return null
         val days = remaining / (24 * 60 * 60 * 1000L)
         val hours = (remaining % (24 * 60 * 60 * 1000L)) / (60 * 60 * 1000L)
-        return if (days > 0) "${days}d ${hours}h remaining" else "${hours}h remaining"
+        return if (days > 0) "${days}d ${hours}h" else "${hours}h"
+    }
+
+    // Grace Period lifts every block, so turning it on or moving its window would get around Lockdown.
+    private fun refusedByLockdown(): Boolean {
+        if (!userPreferences.value.isInLockdown()) return false
+        _editError.value = AppStringsHolder.current.t(StringKey.Text.lockedDuringLockdownHours)
+        return true
     }
 
     fun setGracePeriodEnabled(enabled: Boolean) {
+        if (enabled && refusedByLockdown()) return
         viewModelScope.launch {
             if (!enabled) {
                 val prefs = userPreferences.value
                 val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)
                 if (remaining > 0L) {
-                    _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, getCooldownText(prefs))
+                    _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, AppStringsHolder.current.t(StringKey.GracePeriod.nextChangeAvailable, getCooldownText(prefs)))
                     return@launch
                 }
             }
@@ -62,11 +70,12 @@ class GracePeriodViewModel(
     }
 
     fun setGracePeriodStartTime(time: String) {
+        if (refusedByLockdown()) return
         viewModelScope.launch {
             val prefs = userPreferences.value
             val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)
             if (remaining > 0L) {
-                _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, getCooldownText(prefs))
+                _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, AppStringsHolder.current.t(StringKey.GracePeriod.nextChangeAvailable, getCooldownText(prefs)))
                 return@launch
             }
             val ok = userPreferencesRepository.setGracePeriodStartTime(time)
@@ -75,11 +84,12 @@ class GracePeriodViewModel(
     }
 
     fun setGracePeriodEndTime(time: String) {
+        if (refusedByLockdown()) return
         viewModelScope.launch {
             val prefs = userPreferences.value
             val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)
             if (remaining > 0L) {
-                _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, getCooldownText(prefs))
+                _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, AppStringsHolder.current.t(StringKey.GracePeriod.nextChangeAvailable, getCooldownText(prefs)))
                 return@launch
             }
             val ok = userPreferencesRepository.setGracePeriodEndTime(time)
@@ -96,11 +106,12 @@ class GracePeriodViewModel(
         }
 
     fun setGracePeriodDays(days: Set<Int>) {
+        if (refusedByLockdown()) return
         viewModelScope.launch {
             val prefs = userPreferences.value
             val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)
             if (remaining > 0L) {
-                _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, getCooldownText(prefs))
+                _editError.value = AppStringsHolder.current.t(StringKey.Text.gracePeriodSettingsAreEditLocked, AppStringsHolder.current.t(StringKey.GracePeriod.nextChangeAvailable, getCooldownText(prefs)))
                 return@launch
             }
             val ok = userPreferencesRepository.setGracePeriodDays(days)

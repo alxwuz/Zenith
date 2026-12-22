@@ -494,7 +494,7 @@ fun SettingsCategoryScreen(
                                 )
                                 Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.testGoalCallerIn10Min), Toast.LENGTH_SHORT).show()
                             } catch (e: Exception) {
-                                Toast.makeText(context, "Failed: ${e.message}", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.failedWith, e.message), Toast.LENGTH_LONG).show()
                             }
                         },
                             onTestUsageGlimpse = {

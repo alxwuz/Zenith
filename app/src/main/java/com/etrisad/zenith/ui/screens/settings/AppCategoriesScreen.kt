@@ -657,7 +657,7 @@ private fun CategoryStatusProgress(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = if (isLoading) "Loading..." else "$taggedCount/$totalCount categorized",
+                    text = if (isLoading) AppStringsHolder.current.t(StringKey.Text.loading) else AppStringsHolder.current.t(StringKey.Text.categorized, taggedCount, totalCount),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -942,7 +942,7 @@ private fun CategoryListRow(
                 )
                 Text(
                     text = buildString {
-                        append("$appCount ${if (appCount == 1) "app" else "apps"}")
+                        append(AppStringsHolder.current.count(appCount, StringKey.Text.oneApp, StringKey.Text.manyApps))
                         if (category.description.isNotBlank()) {
                             append(" · ")
                             append(category.description)

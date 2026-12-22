@@ -903,7 +903,7 @@ fun UsageCard(
                                 else AppStringsHolder.current.t(StringKey.Text.goalMoreToGo, formatDuration(targetMillis), formatDuration(targetMillis - currentUsage))
                             } else {
                                 if (isExceeded) AppStringsHolder.current.t(StringKey.Text.limitExceeded)
-                                else "Limit: ${formatDuration(targetMillis)} (${formatDuration(targetMillis - currentUsage)} left)"
+                                else AppStringsHolder.current.t(StringKey.Text.limitLeft, formatDuration(targetMillis), formatDuration(targetMillis - currentUsage))
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (isExceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,

@@ -135,8 +135,7 @@ fun PomodoroScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "status") {
-                val longBreakEvery = uiState.sessionsBeforeLongBreak.coerceAtLeast(1)
-                val isLongBreak = uiState.isBreakActive && uiState.currentSessionNumber % longBreakEvery == 0
+                val isLongBreak = uiState.isBreakActive && com.etrisad.zenith.service.isLongBreakBefore(uiState.currentSessionNumber, uiState.sessionsBeforeLongBreak)
                 val heroSize by animateDpAsState(
                     targetValue = if (uiState.isSessionActive) 320.dp else 240.dp,
                     animationSpec = spring(
@@ -347,7 +346,7 @@ fun PomodoroScreen(
 
                     if (uiState.isBreakActive) {
                         ZenithButton(
-                            onClick = { viewModel.skipToNextSession() },
+                            onClick = { viewModel.skipBreak() },
                             text = if (uiState.currentSessionNumber >= uiState.sessionCount) AppStringsHolder.current.t(StringKey.Text.skipToEnd) else AppStringsHolder.current.t(StringKey.Text.skipBreak),
                             icon = Icons.Outlined.SkipNext,
                             type = ZenithButtonType.Text,
@@ -577,7 +576,7 @@ fun PomodoroScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text("${packages.size} apps", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(AppStringsHolder.current.count(packages.size, StringKey.Text.oneApp, StringKey.Text.manyApps), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -883,7 +882,7 @@ fun AppSelectionCard(
                         )
                     }
                     val maxOptions = remember { listOf(3, 5, 7, 10, 15) }
-                    val maxDropdownOptions = remember { maxOptions.map { "$it apps" to it } }
+                    val maxDropdownOptions = remember { maxOptions.map { AppStringsHolder.current.count(it, StringKey.Text.oneApp, StringKey.Text.manyApps) to it } }
                     ZenithDropdown(
                         options = maxDropdownOptions,
                         selectedOption = maxSelection,
@@ -926,14 +925,14 @@ fun AppSelectionCard(
                                     if (index > 0) append(", ")
                                     append(name)
                                 }
-                                if (selectedCount > 2) append(" +${selectedCount - 2} more")
+                                if (selectedCount > 2) append(AppStringsHolder.current.t(StringKey.Text.plusMore, selectedCount - 2))
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     val maxOptions = remember { listOf(3, 5, 7, 10, 15) }
-                    val maxDropdownOptions = remember { maxOptions.map { "$it apps" to it } }
+                    val maxDropdownOptions = remember { maxOptions.map { AppStringsHolder.current.count(it, StringKey.Text.oneApp, StringKey.Text.manyApps) to it } }
                     ZenithDropdown(
                         options = maxDropdownOptions,
                         selectedOption = maxSelection,
@@ -1016,7 +1015,7 @@ fun AppSelectionCard(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                Text("${packages.size} apps", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(AppStringsHolder.current.count(packages.size, StringKey.Text.oneApp, StringKey.Text.manyApps), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             IconButton(onClick = { onDeletePreset(name) }) {
@@ -1147,9 +1146,9 @@ fun PomodoroStatusProgress(
                 Text(
                     text = when {
                         isPreview -> AppStringsHolder.current.t(StringKey.Text.readyToFocus)
-                        isBreakActive -> if (isLongBreak) AppStringsHolder.current.t(StringKey.Text.longBreak, currentSession, totalSessions) else "Break $currentSession/$totalSessions"
-                        isPaused -> "Paused - Session $currentSession/$totalSessions"
-                        else -> "Session $currentSession/$totalSessions"
+                        isBreakActive -> if (isLongBreak) AppStringsHolder.current.t(StringKey.Text.longBreak, currentSession, totalSessions) else AppStringsHolder.current.t(StringKey.Text.breakOf, currentSession, totalSessions)
+                        isPaused -> AppStringsHolder.current.t(StringKey.Text.pausedSession, currentSession, totalSessions)
+                        else -> AppStringsHolder.current.t(StringKey.Text.sessionShort, currentSession, totalSessions)
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

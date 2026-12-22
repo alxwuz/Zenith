@@ -97,7 +97,7 @@ fun WindDownOverlayContent(
             AppStringsHolder.current.t(StringKey.Text.stayFocusedStayMindful),
             AppStringsHolder.current.t(StringKey.Text.rememberYourHomeworkOrTasks),
             AppStringsHolder.current.t(StringKey.Text.doOneSmallProductiveThingNow),
-            "Do 15 Pushups"
+            AppStringsHolder.current.t(StringKey.Text.do15PushUps)
         )
     }
     val randomMessage = remember(isDelaying) {

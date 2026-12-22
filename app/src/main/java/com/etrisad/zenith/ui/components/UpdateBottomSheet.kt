@@ -623,11 +623,11 @@ private fun formatTimeAgo(dateString: String?): String {
         val now = java.time.Instant.now()
         val duration = java.time.Duration.between(instant, now)
         when {
-            duration.toDays() > 365 -> "${duration.toDays() / 365}y ago"
+            duration.toDays() > 365 -> AppStringsHolder.current.t(StringKey.Text.yearsAgo, duration.toDays() / 365)
             duration.toDays() > 30 -> AppStringsHolder.current.t(StringKey.Text.moAgo, duration.toDays() / 30)
-            duration.toDays() > 0 -> "${duration.toDays()}d ago"
-            duration.toHours() > 0 -> "${duration.toHours()}h ago"
-            duration.toMinutes() > 0 -> "${duration.toMinutes()}m ago"
+            duration.toDays() > 0 -> AppStringsHolder.current.t(StringKey.Text.daysAgo, duration.toDays())
+            duration.toHours() > 0 -> AppStringsHolder.current.t(StringKey.Text.hoursAgo, duration.toHours())
+            duration.toMinutes() > 0 -> AppStringsHolder.current.t(StringKey.Text.minutesAgo, duration.toMinutes())
             else -> AppStringsHolder.current.t(StringKey.Text.justNow)
         }
     } catch (e: Exception) {
@@ -1154,11 +1154,14 @@ private fun parseMarkdownIntoSections(content: String): List<MarkdownSection> {
     return result
 }
 
-private fun extractUpdateBadge(body: String?, name: String?): String? {
-    val explicitRegex = Regex("\\[(?:badge|type|tag)?\\s*:?\\s*([^]]+)]", RegexOption.IGNORE_CASE)
+// "[QOL]" or "[type: fix]", but not a link "[text](url)" and not a GitHub note "[!IMPORTANT]".
+private val BADGE_REGEX = Regex("\\[(?:badge|type|tag)?\\s*:?\\s*([^]!]+)](?!\\()", RegexOption.IGNORE_CASE)
+private val GITHUB_NOTE_REGEX = Regex("\\[![A-Z]+]")
+
+internal fun extractUpdateBadge(body: String?, name: String?): String? {
     val textToSearch = "${name ?: ""} \n ${body ?: ""}"
     
-    val match = explicitRegex.find(textToSearch)?.groupValues?.get(1)?.trim()
+    val match = BADGE_REGEX.find(textToSearch)?.groupValues?.get(1)?.trim()
     if (!match.isNullOrBlank()) {
         return normalizeCategory(match)
     }
@@ -1178,9 +1181,9 @@ private fun normalizeCategory(input: String): String {
     }
 }
 
-private fun cleanMarkdownBody(body: String?): String {
+internal fun cleanMarkdownBody(body: String?): String {
     if (body.isNullOrBlank()) return ""
-    return body.replace(Regex("\\[(?:badge|type|tag)?\\s*:?\\s*[^]]+]", RegexOption.IGNORE_CASE), "").trim()
+    return body.replace(BADGE_REGEX, "").replace(GITHUB_NOTE_REGEX, "").trim()
 }
 
 @Composable

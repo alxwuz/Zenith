@@ -82,7 +82,7 @@ fun SettingsScreen(
         }
     )
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(preferences.checkUpdateOnStart) {
         if (preferences.checkUpdateOnStart) {
             coroutineScope.launch {
                 when (val result = updateManager.checkForUpdates()) {
@@ -256,7 +256,7 @@ fun SettingsScreen(
                             shape = CircleShape
                         ) {
                             Text(
-                                text = perfPreset.labelRes,
+                                text = strings.t(perfPreset.label),
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onTertiary,

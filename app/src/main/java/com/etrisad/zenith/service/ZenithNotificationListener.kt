@@ -62,9 +62,6 @@ class ZenithNotificationListener : NotificationListenerService() {
         if (sbn.isOngoing) return
         if (!SharedMonitoringState.notificationInterceptionEnabled) return
         if (SharedMonitoringState.isNotificationExcluded(sbn.packageName)) return
-        if (!AppStateHolder.isScreenOn.value) {
-            return
-        }
 
         serviceScope.launch {
             if (SharedMonitoringState.isPomodoroActive &&

@@ -110,45 +110,7 @@ fun SettingsToggle(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled,
-                thumbContent = {
-                    val thumbSize by animateDpAsState(
-                        targetValue = if (checked) 28.dp else 24.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        ),
-                        label = "thumb_size"
-                    )
-
-                    val iconColor by animateColorAsState(
-                        targetValue = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                        label = "switch_icon_color"
-                    )
-
-                    Box(
-                        modifier = Modifier.size(thumbSize),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnimatedContent(
-                            targetState = checked,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                        scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
-                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                            },
-                            label = "switch_icon_anim"
-                        ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
-                                tint = iconColor
-                            )
-                        }
-                    }
-                }
+                thumbContent = { SwitchThumb(checked) }
             )
         }
     }
@@ -242,7 +204,7 @@ fun ThemeSelector(
             Spacer(modifier = Modifier.height(16.dp))
             
             val themeOptions = listOf(
-                ThemeConfig.FOLLOW_SYSTEM to "System",
+                ThemeConfig.FOLLOW_SYSTEM to AppStringsHolder.current.t(StringKey.Focus.system),
                 ThemeConfig.LIGHT to AppStringsHolder.current.t(StringKey.Text.light),
                 ThemeConfig.DARK to AppStringsHolder.current.t(StringKey.Text.dark)
             )
@@ -289,7 +251,7 @@ fun FontSelector(
             Spacer(modifier = Modifier.height(16.dp))
             
             val fontOptions = listOf(
-                FontOption.SYSTEM to "System",
+                FontOption.SYSTEM to AppStringsHolder.current.t(StringKey.Focus.system),
                 FontOption.GOOGLE_SANS_FLEX to AppStringsHolder.current.t(StringKey.Text.gsFlex),
                 FontOption.NUNITO to "Nunito"
             )
@@ -378,6 +340,109 @@ fun AboutActionCard(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+/** The big on/off card at the top of a feature screen. */
+@Composable
+fun FeatureToggleCard(
+    icon: ImageVector,
+    title: String,
+    enabledText: String,
+    enabled: Boolean,
+    disabledText: String = AppStringsHolder.current.t(StringKey.Text.currentlyDisabled),
+    onToggle: (Boolean) -> Unit
+) {
+    val containerColor by animateColorAsState(
+        targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
+                      else MaterialTheme.colorScheme.surfaceContainerLow,
+        label = "toggleCardColor"
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor)
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(20.dp)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(
+                        if (enabled) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f)
+                        else MaterialTheme.colorScheme.primaryContainer,
+                        CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
+                Text(
+                    text = if (enabled) enabledText else disabledText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onToggle,
+                thumbContent = { SwitchThumb(enabled) }
+            )
+        }
+    }
+}
+
+/** The tick or cross inside a switch. */
+@Composable
+fun SwitchThumb(checked: Boolean) {
+    val thumbSize by animateDpAsState(
+        targetValue = if (checked) 28.dp else 24.dp,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "thumb_size"
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "switch_icon_color"
+    )
+    Box(
+        modifier = Modifier.size(thumbSize),
+        contentAlignment = Alignment.Center
+    ) {
+        AnimatedContent(
+            targetState = checked,
+            transitionSpec = {
+                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                 scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
+                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
+            },
+            label = "switch_icon_anim"
+        ) { isChecked ->
+            Icon(
+                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                contentDescription = null,
+                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
+                tint = iconColor
             )
         }
     }

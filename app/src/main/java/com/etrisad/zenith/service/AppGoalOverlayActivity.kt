@@ -159,8 +159,7 @@ class AppGoalOverlayActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        mediaPlayer?.stop()
-        mediaPlayer?.release()
+        mediaPlayer?.release() // also stops it; stop() crashes while the sound is still loading
         mediaPlayer = null
     }
 

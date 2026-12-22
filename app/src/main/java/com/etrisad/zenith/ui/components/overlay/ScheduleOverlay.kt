@@ -38,7 +38,6 @@ import com.etrisad.zenith.util.DateTimeUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -129,15 +128,6 @@ fun ScheduleOverlaySheetContent(
                     totalToday += entry.value
                 }
             }
-
-            val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            val websiteTotal = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                try {
-                    val websiteUsages = shieldRepository.getWebsiteUsageForDate(todayDate).first()
-                    websiteUsages.sumOf { it.usageTimeMillis }
-                } catch (_: Exception) { 0L }
-            }
-            totalToday += websiteTotal
 
             value = totalToday.coerceAtMost(timeSinceMidnight)
             delay(30000)
@@ -580,7 +570,7 @@ fun LandscapeScheduleLayout(
                 )
 
                 Text(
-                    text = if (isGoalLockExtended) AppStringsHolder.current.t(StringKey.Text.goalLocked, schedule.name) else "Active: ${schedule.name}",
+                    text = if (isGoalLockExtended) AppStringsHolder.current.t(StringKey.Text.goalLocked, schedule.name) else AppStringsHolder.current.t(StringKey.Text.activeName, schedule.name),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold

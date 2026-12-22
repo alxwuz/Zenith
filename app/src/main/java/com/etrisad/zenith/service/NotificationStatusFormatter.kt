@@ -40,9 +40,9 @@ object NotificationStatusFormatter {
 
     private fun formatActiveFocus(summary: ActiveFocusSummary): String {
         val parts = buildList {
-            if (summary.goals > 0) add(pluralize(summary.goals, "goal"))
-            if (summary.shields > 0) add(pluralize(summary.shields, "shield"))
-            if (summary.schedules > 0) add(pluralize(summary.schedules, "schedule"))
+            if (summary.goals > 0) add(AppStringsHolder.current.count(summary.goals, StringKey.Text.oneGoal, StringKey.Text.manyGoals))
+            if (summary.shields > 0) add(AppStringsHolder.current.count(summary.shields, StringKey.Text.oneShield, StringKey.Text.manyShields))
+            if (summary.schedules > 0) add(AppStringsHolder.current.count(summary.schedules, StringKey.Text.oneSchedule, StringKey.Text.manySchedules))
         }
 
         return if (parts.isEmpty()) {
@@ -50,9 +50,5 @@ object NotificationStatusFormatter {
         } else {
             AppStringsHolder.current.t(StringKey.Text.activeFocus, parts.joinToString(", "))
         }
-    }
-
-    private fun pluralize(count: Int, label: String): String {
-        return "$count $label${if (count == 1) "" else "s"}"
     }
 }

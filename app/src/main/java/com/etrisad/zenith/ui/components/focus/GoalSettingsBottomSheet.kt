@@ -48,8 +48,6 @@ import kotlinx.coroutines.launch
 import androidx.core.net.toUri
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 
 
 
@@ -117,11 +115,11 @@ fun GoalSettingsBottomSheet(
     }
 
     val goalReminderOptions = listOf(
-        "Every 1 Hour" to 60,
-        "Every 2 Hours" to 120,
-        "Every 4 Hours" to 240,
-        "Every 8 Hours" to 480,
-        "Once a Day" to 1440
+        AppStringsHolder.current.t(StringKey.Text.everyHour) to 60,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 2) to 120,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 4) to 240,
+        AppStringsHolder.current.t(StringKey.Text.everyHours, 8) to 480,
+        AppStringsHolder.current.t(StringKey.Text.onceADay) to 1440
     )
 
     ModalBottomSheet(
@@ -497,45 +495,7 @@ fun GoalSettingsBottomSheet(
                                     Switch(
                                         checked = isGoalCallerSoundEnabled,
                                         onCheckedChange = { isGoalCallerSoundEnabled = it },
-                                        thumbContent = {
-                                            val thumbSize by animateDpAsState(
-                                                targetValue = if (isGoalCallerSoundEnabled) 28.dp else 24.dp,
-                                                animationSpec = spring(
-                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                    stiffness = Spring.StiffnessMediumLow
-                                                ),
-                                                label = "thumb_size"
-                                            )
-
-                                            val iconColor by animateColorAsState(
-                                                targetValue = if (isGoalCallerSoundEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                                                animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                                                label = "switch_icon_color"
-                                            )
-
-                                            Box(
-                                                modifier = Modifier.size(thumbSize),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                AnimatedContent(
-                                                    targetState = isGoalCallerSoundEnabled,
-                                                    transitionSpec = {
-                                                        (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                                                scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
-                                                            .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                                                    scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                                                    },
-                                                    label = "switch_icon_anim"
-                                                ) { isChecked ->
-                                                    Icon(
-                                                        imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
-                                                        tint = iconColor
-                                                    )
-                                                }
-                                            }
-                                        }
+                                        thumbContent = { com.etrisad.zenith.ui.screens.settings.SwitchThumb(isGoalCallerSoundEnabled) }
                                     )
                                 }
                                 

@@ -416,10 +416,10 @@ fun PhaseFourSelection(onConfirm: (Int?) -> Unit) {
         Spacer(modifier = Modifier.height(32.dp))
 
         val options = listOf(
-            "1 Hour" to 1,
-            "6 Hours" to 6,
-            "24 Hours" to 24,
-            "Until I resume" to null
+            AppStringsHolder.current.t(StringKey.General.durationHour, 1) to 1,
+            AppStringsHolder.current.t(StringKey.General.durationHours, 6) to 6,
+            AppStringsHolder.current.t(StringKey.General.durationHours, 24) to 24,
+            AppStringsHolder.current.t(StringKey.Text.untilIResume) to null
         )
 
         options.forEachIndexed { index, (label, value) ->

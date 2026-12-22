@@ -179,8 +179,8 @@ fun FocusScreen(
             isSelectionMode = uiState.isSelectionMode,
             selectedShields = uiState.selectedShields,
             selectedSchedules = uiState.selectedSchedules,
-            onToggleShieldSelection = onToggleShieldSelection,
-            onToggleScheduleSelection = onToggleScheduleSelection
+            onToggleShieldSelection = { if (!isInLockdown) onToggleShieldSelection(it) else lockdownShakeTrigger++ },
+            onToggleScheduleSelection = { if (!isInLockdown) onToggleScheduleSelection(it) else lockdownShakeTrigger++ }
         )
 
         if (isInLockdown) {

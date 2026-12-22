@@ -652,7 +652,7 @@ private fun SwitchPauseTaskButton(
     ZenithButton(
         onClick = {},
         text = when {
-            switching -> "Switching…"
+            switching -> AppStringsHolder.current.t(StringKey.Text.switching)
             isPressed -> AppStringsHolder.current.t(StringKey.Text.holdSToSwitch, holdSeconds)
             else -> AppStringsHolder.current.t(StringKey.Text.iCannotDoThisNow)
         },
@@ -1091,7 +1091,7 @@ private fun PausePointTestResultContent(
             ZenithButton(
                 onClick = onEnable,
                 modifier = Modifier.fillMaxWidth(),
-                text = if (isEnabled) AppStringsHolder.current.t(StringKey.Text.enabled, taskType.displayName) else "Enable ${taskType.displayName}",
+                text = if (isEnabled) AppStringsHolder.current.t(StringKey.Text.enabled, taskType.displayName) else AppStringsHolder.current.t(StringKey.Text.enableName, taskType.displayName),
                 icon = Icons.Filled.Check,
                 size = ZenithButtonSize.ExtraLarge,
                 enabled = !isEnabled

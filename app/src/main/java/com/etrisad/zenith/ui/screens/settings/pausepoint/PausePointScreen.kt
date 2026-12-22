@@ -3,19 +3,13 @@ package com.etrisad.zenith.ui.screens.settings.pausepoint
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -24,8 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.*
@@ -182,7 +174,10 @@ fun PausePointScreen(
                    shrinkVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
         ) {
             Column {
-                PausePointToggleCard(
+                com.etrisad.zenith.ui.screens.settings.FeatureToggleCard(
+                    icon = Icons.Outlined.PauseCircle,
+                    title = AppStringsHolder.current.t(StringKey.PausePoint.pausePoint),
+                    enabledText = AppStringsHolder.current.t(StringKey.Text.requireATaskBeforeABlock),
                     enabled = preferences.pausePointEnabled,
                     onToggle = { enabled ->
                         coroutineScope.launch { preferencesRepository.setPausePointEnabled(enabled) }
@@ -247,108 +242,17 @@ fun PausePointScreen(
     }
 }
 
-@Composable
-private fun PausePointToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
-    val containerColor by animateColorAsState(
-        targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
-                      else MaterialTheme.colorScheme.surfaceContainerLow,
-        label = "toggleCardColor"
-    )
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(20.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        if (enabled) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f)
-                        else MaterialTheme.colorScheme.primaryContainer,
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.PauseCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.pausePoint),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = if (enabled) AppStringsHolder.current.t(StringKey.Text.requireATaskBeforeABlock) else AppStringsHolder.current.t(StringKey.Text.currentlyDisabled),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = onToggle,
-                thumbContent = {
-                    val thumbSize by animateDpAsState(
-                        targetValue = if (enabled) 28.dp else 24.dp,
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-                        label = "thumb_size"
-                    )
-                    val iconColor by animateColorAsState(
-                        targetValue = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                        label = "switch_icon_color"
-                    )
-                    Box(
-                        modifier = Modifier.size(thumbSize),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnimatedContent(
-                            targetState = enabled,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                 scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
-                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                            },
-                            label = "switch_icon_anim"
-                        ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
-                                tint = iconColor
-                            )
-                        }
-                    }
-                }
-            )
-        }
-    }
-}
-
 private fun pausePointSummary(taskType: PausePointTaskType, preferences: UserPreferences): String = when (taskType) {
-    PausePointTaskType.WAITING -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointWaitingVariants.size, if (preferences.pausePointWaitingVariants.size == 1) "" else "s")
-    PausePointTaskType.BREATHING -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointBreathingVariants.size, if (preferences.pausePointBreathingVariants.size == 1) "" else "s")
-    PausePointTaskType.WALK -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointWalkVariants.size, if (preferences.pausePointWalkVariants.size == 1) "" else "s")
-    PausePointTaskType.QR_SCAN -> AppStringsHolder.current.t(StringKey.Text.savedCode, preferences.pausePointQrCodes.count { it.isNotBlank() }, if (preferences.pausePointQrCodes.count { it.isNotBlank() } == 1) "" else "s")
-    PausePointTaskType.NFC_SCAN -> AppStringsHolder.current.t(StringKey.Text.savedTag, preferences.pausePointNfcTagIds.count { com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(it).isNotEmpty() }, if (preferences.pausePointNfcTagIds.count { com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(it).isNotEmpty() } == 1) "" else "s")
-    PausePointTaskType.NUMBER_SLIDE -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointNumberSlideVariants.size, if (preferences.pausePointNumberSlideVariants.size == 1) "" else "s")
-    PausePointTaskType.SWITCH -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointSwitchVariants.size, if (preferences.pausePointSwitchVariants.size == 1) "" else "s")
-    PausePointTaskType.MATH -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointMathVariants.size, if (preferences.pausePointMathVariants.size == 1) "" else "s")
-    PausePointTaskType.COUNTING -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointCountingVariants.size, if (preferences.pausePointCountingVariants.size == 1) "" else "s")
-    PausePointTaskType.TYPING -> "${preferences.pausePointTypingVariants.size} text${if (preferences.pausePointTypingVariants.size == 1) "" else "s"}"
+    PausePointTaskType.WAITING -> AppStringsHolder.current.count(preferences.pausePointWaitingVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.BREATHING -> AppStringsHolder.current.count(preferences.pausePointBreathingVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.WALK -> AppStringsHolder.current.count(preferences.pausePointWalkVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.QR_SCAN -> AppStringsHolder.current.count(preferences.pausePointQrCodes.count { it.isNotBlank() }, StringKey.Text.oneCode, StringKey.Text.manyCodes)
+    PausePointTaskType.NFC_SCAN -> AppStringsHolder.current.count(preferences.pausePointNfcTagIds.count { com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(it).isNotEmpty() }, StringKey.Text.oneTag, StringKey.Text.manyTags)
+    PausePointTaskType.NUMBER_SLIDE -> AppStringsHolder.current.count(preferences.pausePointNumberSlideVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.SWITCH -> AppStringsHolder.current.count(preferences.pausePointSwitchVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.MATH -> AppStringsHolder.current.count(preferences.pausePointMathVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.COUNTING -> AppStringsHolder.current.count(preferences.pausePointCountingVariants.size, StringKey.Text.oneSubTask, StringKey.Text.manySubTasks)
+    PausePointTaskType.TYPING -> AppStringsHolder.current.count(preferences.pausePointTypingVariants.size, StringKey.Text.oneText, StringKey.Text.manyTexts)
     PausePointTaskType.CHOOSE_APP -> AppStringsHolder.current.t(StringKey.Text.usesGoalAppsAutomatically)
 }
 
@@ -429,46 +333,7 @@ private fun SettingsToggleWithNavigation(
             Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
-                thumbContent = {
-                    val thumbSize by animateDpAsState(
-                        targetValue = if (checked) 28.dp else 24.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        ),
-                        label = "thumb_size"
-                    )
-
-                    val iconColor by animateColorAsState(
-                        targetValue = if (checked) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                        label = "switch_icon_color"
-                    )
-
-                    Box(
-                        modifier = Modifier.size(thumbSize),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnimatedContent(
-                            targetState = checked,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                        scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
-                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                            },
-                            label = "switch_icon_anim"
-                        ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
-                                tint = iconColor
-                            )
-                        }
-                    }
-                }
+                thumbContent = { com.etrisad.zenith.ui.screens.settings.SwitchThumb(checked) }
             )
         }
     }

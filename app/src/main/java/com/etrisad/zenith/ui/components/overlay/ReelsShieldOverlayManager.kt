@@ -376,7 +376,7 @@ private fun ReelsShieldPill(
     val caption = scheme.onSurfaceVariant
     val badge = scheme.onSurface.copy(alpha = 0.08f)
     val chipContainer = scheme.surfaceContainerHighest
-    val remainingLabel = if (remaining < 0) "∞ left" else "$remaining left"
+    val remainingLabel = AppStringsHolder.current.t(StringKey.Text.amountLeft, if (remaining < 0) "∞" else remaining)
     val sessionCaption = if (atLimit) AppStringsHolder.current.t(StringKey.Text.limitReached) else label.ifBlank { AppStringsHolder.current.t(StringKey.Text.thisSession) }
     val sessionAccent = if (atLimit) scheme.error else content
 

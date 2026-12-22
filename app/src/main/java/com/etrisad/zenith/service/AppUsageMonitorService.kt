@@ -177,6 +177,10 @@ class AppUsageMonitorService : Service() {
                     } else {
                     }
                     sessionUsageOverlayManager.restoreAllHUDViews()
+                    SharedMonitoringState.currentPreferences?.let { prefs ->
+                        if (prefs.eyeCareEnabled) startEyeCareTimer()
+                        if (prefs.usageGlimpseEnabled) startUsageGlimpseTimer()
+                    }
                 }
                 Intent.ACTION_SCREEN_OFF -> {
                     PomodoroAodActivity.onScreenOff(this@AppUsageMonitorService, SharedMonitoringState.currentPreferences)
@@ -196,7 +200,8 @@ class AppUsageMonitorService : Service() {
                     monitoringLoopActive = false
                     foregroundTracker.reset()
                     overlayActionHandler.cancelPendingTimers()
-            sessionUsageOverlayManager.destroyAllHUDs()
+                    overlayActionHandler.stopWebsiteClocks()
+                    sessionUsageOverlayManager.destroyAllHUDs()
                     stopEyeCareTimer()
                     usageGlimpseManager?.hide()
                     usageGlimpseJob?.cancel()
@@ -826,6 +831,7 @@ class AppUsageMonitorService : Service() {
                 updateBedtimeStatus(preferences)
                 updateGracePeriodStatus(preferences)
                 updatePomodoroStatus(preferences)
+                PomodoroRunner.schedule(this@AppUsageMonitorService, preferences)
                 if (preferences.eyeCareEnabled) startEyeCareTimer() else stopEyeCareTimer()
                 if (preferences.usageGlimpseEnabled) startUsageGlimpseTimer() else usageGlimpseJob?.cancel()
                 refreshForegroundNotification(force = true)
@@ -948,7 +954,7 @@ class AppUsageMonitorService : Service() {
     }
 
     private fun startUsageGlimpseTimer() {
-        usageGlimpseJob?.cancel()
+        if (usageGlimpseJob?.isActive == true) return // any saved setting calls this; it must not restart the wait
         usageGlimpseJob = serviceScope.launch {
             while (true) {
                 delay(GLIMPSE_INTERVAL_MS)
@@ -985,7 +991,7 @@ class AppUsageMonitorService : Service() {
     }
 
     private fun startEyeCareTimer() {
-        eyeCareJob?.cancel()
+        if (eyeCareJob?.isActive == true) return // any saved setting calls this; it must not restart the 20 minutes
         eyeCareCumulativeSeconds = 0
         eyeCareOnBreak = false
 
@@ -1009,7 +1015,7 @@ class AppUsageMonitorService : Service() {
 
                 eyeCareCumulativeSeconds++
                 val workSeconds = prefs.eyeCareWorkMinutes * 60
-                if (eyeCareCumulativeSeconds >= workSeconds) {
+                if (eyeCareCumulativeSeconds >= workSeconds && !InterceptOverlayManager.isShowing) {
                     eyeCareOnBreak = true
                     eyeCareCumulativeSeconds = 0
 

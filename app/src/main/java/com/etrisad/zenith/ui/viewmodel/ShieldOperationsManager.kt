@@ -77,6 +77,7 @@ class ShieldOperationsManager(
                     activeDays = activeDays
                 ) ?: ShieldEntity(
                     packageName = packageName, appName = appName, type = type,
+                    emergencyUseCount = if (type == FocusType.SHIELD) maxEmergencyUses else 0,
                     timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
                     remainingTimeMillis = newRemainingMillis, maxEmergencyUses = maxEmergencyUses,
                     isRemindersEnabled = isRemindersEnabled, isStrictModeEnabled = isStrictModeEnabled,

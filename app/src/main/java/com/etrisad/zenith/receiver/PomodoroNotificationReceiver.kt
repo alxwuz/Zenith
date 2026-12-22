@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.PomodoroNotificationHelper
+import com.etrisad.zenith.service.PomodoroRunner
 import com.etrisad.zenith.service.SharedMonitoringState
-import com.etrisad.zenith.service.ZenithNotificationListener
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -60,23 +60,18 @@ class PomodoroNotificationReceiver : BroadcastReceiver() {
                         }
                     }
                     PomodoroNotificationHelper.ACTION_STOP -> {
-                        prefsRepo.setPomodoroEnabled(false)
-                        prefsRepo.setPomodoroSessionEndTimestamp(0L)
-                        prefsRepo.setPomodoroBreakEndTimestamp(0L)
-                        SharedMonitoringState.isPomodoroActive = false
-                        SharedMonitoringState.isPomodoroBlockingActive = false
-                        SharedMonitoringState.isPomodoroRelaxedMode = false
-                        SharedMonitoringState.isPomodoroBreakActive = false
-                        SharedMonitoringState.isPomodoroPaused = false
-                        SharedMonitoringState.pomodoroPauseTimestamp = 0L
-                        PomodoroNotificationHelper.cancelNotification(appContext)
-                        ZenithNotificationListener.restorePomodoroNotifications(appContext)
+                        PomodoroRunner.end(appContext)
+                        return@launch
+                    }
+                    PomodoroNotificationHelper.ACTION_ADVANCE -> {
+                        PomodoroRunner.advance(appContext)
                         return@launch
                     }
                 }
 
                 val prefs = prefsRepo.userPreferencesFlow.first()
                 PomodoroNotificationHelper.updateFromPreferences(appContext, prefs)
+                PomodoroRunner.schedule(appContext, prefs)
             } finally {
                 pendingResult.finish()
             }

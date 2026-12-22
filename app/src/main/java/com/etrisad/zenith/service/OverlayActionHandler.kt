@@ -588,6 +588,7 @@ class OverlayActionHandler(
         if (runnable != null) {
             mainHandler.removeCallbacks(runnable)
         }
+        if (WebsiteStateHolder.stoppedAtScreenOff.remove(websitePkg)) WebsiteStateHolder.recordWebsiteSessionStart(websitePkg)
         val remaining = pausedWebsiteSessions.remove(websitePkg) ?: return
         if (remaining > 0) {
             WebsiteStateHolder.recordWebsiteSessionStart(websitePkg)
@@ -598,6 +599,15 @@ class OverlayActionHandler(
                 sessionUsageOverlayManager.resumeSessionTimer(websitePkg)
                 sessionUsageOverlayManager.updateForegroundApp(websitePkg)
             }
+        }
+    }
+
+    /** Nobody reads a site while the screen is off, so save its time now instead of counting the whole night later. */
+    fun stopWebsiteClocks() {
+        WebsiteStateHolder.stoppedAtScreenOff.clear()
+        WebsiteStateHolder.websiteSessionStarts.keys.toList().forEach {
+            saveWebsiteSessionUsage(it)
+            WebsiteStateHolder.stoppedAtScreenOff += it
         }
     }
 

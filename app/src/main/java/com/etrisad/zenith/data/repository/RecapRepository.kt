@@ -15,6 +15,7 @@ import com.etrisad.zenith.data.model.recap.RecapCategoryShare
 import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.model.recap.RecapStats
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.data.website.WebsiteRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -184,8 +185,10 @@ class RecapRepository(
             if (unlocked(stats)) return Ready(stats, 100)
             val unlock = today.withDayOfMonth(RecapFirstDay)
             return RecapAvailability.NotYet(
-                "on ${unlock.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} $RecapFirstDay, " +
+                AppStringsHolder.current.t(
+                    StringKey.Text.onMonthDay, unlock.month.getDisplayName(TextStyle.FULL, Locale.getDefault()), RecapFirstDay,
                     AppStringsHolder.current.t(StringKey.Text.onceYouveTrackedDays, RecapMinDays)
+                )
             )
         }
         val current = RecapRange.monthOf(today)
@@ -195,12 +198,12 @@ class RecapRepository(
         val missingDays = (RecapMinDays - stats.daysActive).coerceAtLeast(0)
         if (missingDays > 0) {
             return RecapAvailability.NotYet(
-                AppStringsHolder.current.t(StringKey.Text.whenYouveTrackedMoreThisMonth, missingDays, if (missingDays == 1) "day" else "days")
+                AppStringsHolder.current.count(missingDays, StringKey.Text.trackedOneMoreDay, StringKey.Text.trackedMoreDays)
             )
         }
         val missingApps = (RecapMinApps - stats.appCount).coerceAtLeast(1)
         return RecapAvailability.NotYet(
-            AppStringsHolder.current.t(StringKey.Text.whenYouveUsedMoreThisMonth, missingApps, if (missingApps == 1) "app" else "apps")
+            AppStringsHolder.current.count(missingApps, StringKey.Text.usedOneMoreApp, StringKey.Text.usedMoreApps)
         )
     }
 
@@ -310,7 +313,10 @@ class RecapRepository(
 
     private fun label(packageName: String): String {
         appNames[packageName]?.let { return it }
-        val resolved = try {
+        val resolved = if (WebsiteRepository.isWebsitePackageName(packageName)) {
+            val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
+            WebsiteRepository.getDisplayName(domain, "https://$domain")
+        } else try {
             val pm = appContext.packageManager
             val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 pm.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0L))

@@ -1007,7 +1007,7 @@ private fun CategoryPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        "${formatHoursMinutes(hero.totalMs)} total",
+                        AppStringsHolder.current.t(StringKey.Text.timeTotal, formatHoursMinutes(hero.totalMs)),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = colors.dim
@@ -3225,7 +3225,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaWeekendWarriorDesc),
             icon = Icons.Outlined.Weekend,
             shapeIndex = 3,
-            traits = listOf(AppStringsHolder.current.t(StringKey.Text.weekendSurge), "Rest & Recharge")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.weekendSurge), AppStringsHolder.current.t(StringKey.Text.restRecharge))
         )
 
         weekdayShare >= 0.88f && totalMs >= 5 * 3600 * 1000L -> FocusPersona(
@@ -3243,7 +3243,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaNightLuminaryDesc),
             icon = Icons.Outlined.Stars,
             shapeIndex = 9,
-            traits = listOf("Night Owl", AppStringsHolder.current.t(StringKey.Text.quietMomentum))
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.nightOwl), AppStringsHolder.current.t(StringKey.Text.quietMomentum))
         )
 
         peak in 5..9 -> FocusPersona(
@@ -3252,7 +3252,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDawnSentinelDesc),
             icon = Icons.Outlined.WbSunny,
             shapeIndex = 6,
-            traits = listOf("Early Bird", AppStringsHolder.current.t(StringKey.Text.morningClarity))
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.earlyBird), AppStringsHolder.current.t(StringKey.Text.morningClarity))
         )
 
         peak in 17..21 -> FocusPersona(

@@ -44,7 +44,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +85,8 @@ import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
 import com.etrisad.zenith.ui.components.LocalSharedTransitionScope
 import com.etrisad.zenith.ui.navigation.Screen
+import com.etrisad.zenith.ui.navigation.isDeepRoute
+import com.etrisad.zenith.ui.navigation.tabLabel
 import com.etrisad.zenith.ui.navigation.navItems
 import com.etrisad.zenith.ui.screens.focus.FocusScreen
 import com.etrisad.zenith.ui.screens.home.HomeScreen
@@ -130,6 +131,7 @@ import com.etrisad.zenith.ui.components.FeatureInfoRegistry
 import androidx.compose.ui.res.stringResource
 import com.etrisad.zenith.R
 import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.ui.screens.settings.unlessLockdown
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 
@@ -219,32 +221,7 @@ fun MainScreen(
         }
     }
 
-    val isDeepScreen =
-        currentRoute == Screen.UsageStats.route ||
-                currentRoute == Screen.Bedtime.route ||
-                currentRoute == Screen.GracePeriod.route ||
-                currentRoute == Screen.EyeCare.route ||
-                currentRoute == Screen.ReelsShield.route ||
-                currentRoute == Screen.RedirectShield.route ||
-                currentRoute == Screen.AppCategories.route ||
-                currentRoute == Screen.Lockdown.route ||
-                currentRoute == Screen.TamperProtection.route ||
-                currentRoute == Screen.Pomodoro.route ||
-                currentRoute == Screen.Recap.route ||
-                currentRoute == Screen.Profile.route ||
-                currentRoute == Screen.PausePoint.route ||
-                currentRoute?.startsWith("pause_point_type") == true ||
-                currentRoute == Screen.DatabaseDebug.route ||
-                currentRoute == Screen.DataRepairment.route ||
-                currentRoute == Screen.FontTest.route ||
-                currentRoute == Screen.GSFlexCustomizer.route ||
-                currentRoute == Screen.SystemUsageDebug.route ||
-                currentRoute == Screen.OverlayAppearance.route ||
-                currentRoute?.startsWith("settings_category") == true ||
-                currentRoute == Screen.LanguageSettings.route ||
-                currentRoute?.startsWith("translation_") == true ||
-                currentRoute?.startsWith("app_detail") == true ||
-                currentRoute?.startsWith("category_detail") == true
+    val isDeepScreen = isDeepRoute(currentRoute)
 
     val enterAlwaysScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val pinnedScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -593,29 +570,7 @@ fun MainScreen(
     Row(
         modifier = Modifier.fillMaxSize()
     ) {
-        val showNavRail =
-            currentRoute != Screen.UsageStats.route &&
-                    currentRoute != Screen.Bedtime.route &&
-                    currentRoute != Screen.GracePeriod.route &&
-                    currentRoute != Screen.EyeCare.route &&
-                    currentRoute != Screen.ReelsShield.route &&
-                    currentRoute != Screen.RedirectShield.route &&
-                    currentRoute != Screen.Lockdown.route &&
-                    currentRoute != Screen.TamperProtection.route &&
-                    currentRoute != Screen.Pomodoro.route &&
-                    currentRoute != Screen.Recap.route &&
-                    currentRoute != Screen.Profile.route &&
-                    currentRoute != Screen.PausePoint.route &&
-                    currentRoute?.startsWith("pause_point_type") == false &&
-                    currentRoute != Screen.DatabaseDebug.route &&
-                    currentRoute != Screen.DataRepairment.route &&
-                    currentRoute != Screen.FontTest.route &&
-                    currentRoute != Screen.GSFlexCustomizer.route &&
-                    currentRoute != Screen.SystemUsageDebug.route &&
-                    currentRoute != Screen.OverlayAppearance.route &&
-                    currentRoute?.startsWith("settings_category") == false &&
-                    currentRoute?.startsWith("app_detail") == false &&
-                    currentRoute?.startsWith("category_detail") == false
+        val showNavRail = isMainTab
 
         if (useNavigationRail) {
             AnimatedVisibility(
@@ -638,7 +593,7 @@ fun MainScreen(
                                     contentDescription = null
                                 )
                             },
-                            label = { Text(screen.title) },
+                            label = { Text(screen.tabLabel()) },
                             selected = selected,
                             onClick = {
                                 if (currentDestination?.route != screen.route) {
@@ -745,7 +700,10 @@ fun MainScreen(
                                 )
 
                                 IconButton(
-                                    onClick = { focusViewModel.toggleSelectionMode() },
+                                    onClick = {
+                                        if (isSelected) focusViewModel.toggleSelectionMode()
+                                        else preferences.unlessLockdown(context) { focusViewModel.toggleSelectionMode() }
+                                    },
                                     modifier = Modifier
                                         .padding(start = 12.dp)
                                         .size(48.dp)
@@ -795,7 +753,7 @@ fun MainScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             IconButton(
-                                                onClick = { showBatchPauseSheet = true },
+                                                onClick = { preferences.unlessLockdown(context) { showBatchPauseSheet = true } },
                                                 enabled = focusUiState.selectedShields.isNotEmpty(),
                                                 modifier = Modifier.size(48.dp).clip(CircleShape)
                                             ) {
@@ -806,7 +764,7 @@ fun MainScreen(
                                                 )
                                             }
                                             IconButton(
-                                                onClick = { showBatchDeleteSheet = true },
+                                                onClick = { preferences.unlessLockdown(context) { showBatchDeleteSheet = true } },
                                                 enabled = hasSelection,
                                                 modifier = Modifier.size(48.dp).clip(CircleShape)
                                             ) {
@@ -1074,58 +1032,8 @@ fun MainScreen(
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
 
-                        val isTargetDeep =
-                            targetRoute == Screen.UsageStats.route ||
-                                    targetRoute == Screen.Bedtime.route ||
-                                    targetRoute == Screen.GracePeriod.route ||
-                                    targetRoute == Screen.EyeCare.route ||
-                                    targetRoute == Screen.ReelsShield.route ||
-                                    targetRoute == Screen.RedirectShield.route ||
-                                    targetRoute == Screen.Lockdown.route ||
-                                    targetRoute == Screen.TamperProtection.route ||
-                                    targetRoute == Screen.Pomodoro.route ||
-                                    targetRoute == Screen.Profile.route ||
-                                    targetRoute == Screen.Recap.route ||
-                                    targetRoute == Screen.PausePoint.route ||
-                                    targetRoute?.startsWith("pause_point_type") == true ||
-                                    targetRoute == Screen.DatabaseDebug.route ||
-                                    targetRoute == Screen.DataRepairment.route ||
-                                    targetRoute == Screen.FontTest.route ||
-                                    targetRoute == Screen.GSFlexCustomizer.route ||
-                                    targetRoute == Screen.SystemUsageDebug.route ||
-                                    targetRoute == Screen.OverlayAppearance.route ||
-                                    targetRoute?.startsWith("settings_category") == true ||
-                                    targetRoute == Screen.LanguageSettings.route ||
-                                    targetRoute?.startsWith("translation_") == true ||
-                                    targetRoute?.startsWith("app_detail") == true ||
-                                    targetRoute?.startsWith("category_detail") == true ||
-                                    targetRoute == Screen.AppCategories.route
-                        val isInitialDeep =
-                            initialRoute == Screen.UsageStats.route ||
-                                    initialRoute == Screen.Bedtime.route ||
-                                    initialRoute == Screen.GracePeriod.route ||
-                                    initialRoute == Screen.EyeCare.route ||
-                                    initialRoute == Screen.ReelsShield.route ||
-                                    initialRoute == Screen.RedirectShield.route ||
-                                    initialRoute == Screen.Lockdown.route ||
-                                    initialRoute == Screen.TamperProtection.route ||
-                                    initialRoute == Screen.Pomodoro.route ||
-                                    initialRoute == Screen.Profile.route ||
-                                    initialRoute == Screen.Recap.route ||
-                                    initialRoute == Screen.PausePoint.route ||
-                                    initialRoute?.startsWith("pause_point_type") == true ||
-                                    initialRoute == Screen.DatabaseDebug.route ||
-                                    initialRoute == Screen.DataRepairment.route ||
-                                    initialRoute == Screen.FontTest.route ||
-                                    initialRoute == Screen.GSFlexCustomizer.route ||
-                                    initialRoute == Screen.SystemUsageDebug.route ||
-                                    initialRoute == Screen.OverlayAppearance.route ||
-                                    initialRoute?.startsWith("settings_category") == true ||
-                                    initialRoute == Screen.LanguageSettings.route ||
-                                    initialRoute?.startsWith("translation_") == true ||
-                                    initialRoute?.startsWith("app_detail") == true ||
-                                    initialRoute?.startsWith("category_detail") == true ||
-                                    initialRoute == Screen.AppCategories.route
+                        val isTargetDeep = isDeepRoute(targetRoute)
+                        val isInitialDeep = isDeepRoute(initialRoute)
 
                         val animationSpec = spring<IntOffset>(
                             dampingRatio = Spring.DampingRatioLowBouncy,
@@ -1169,58 +1077,8 @@ fun MainScreen(
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
 
-                        val isTargetDeep =
-                            targetRoute == Screen.UsageStats.route ||
-                                    targetRoute == Screen.Bedtime.route ||
-                                    targetRoute == Screen.GracePeriod.route ||
-                                    targetRoute == Screen.EyeCare.route ||
-                                    targetRoute == Screen.ReelsShield.route ||
-                                    targetRoute == Screen.RedirectShield.route ||
-                                    targetRoute == Screen.Lockdown.route ||
-                                    targetRoute == Screen.TamperProtection.route ||
-                                    targetRoute == Screen.Pomodoro.route ||
-                                    targetRoute == Screen.Profile.route ||
-                                    targetRoute == Screen.Recap.route ||
-                                    targetRoute == Screen.PausePoint.route ||
-                                    targetRoute?.startsWith("pause_point_type") == true ||
-                                    targetRoute == Screen.DatabaseDebug.route ||
-                                    targetRoute == Screen.DataRepairment.route ||
-                                    targetRoute == Screen.FontTest.route ||
-                                    targetRoute == Screen.GSFlexCustomizer.route ||
-                                    targetRoute == Screen.SystemUsageDebug.route ||
-                                    targetRoute == Screen.OverlayAppearance.route ||
-                                    targetRoute?.startsWith("settings_category") == true ||
-                                    targetRoute == Screen.LanguageSettings.route ||
-                                    targetRoute?.startsWith("translation_") == true ||
-                                    targetRoute?.startsWith("app_detail") == true ||
-                                    targetRoute?.startsWith("category_detail") == true ||
-                                    targetRoute == Screen.AppCategories.route
-                        val isInitialDeep =
-                            initialRoute == Screen.UsageStats.route ||
-                                    initialRoute == Screen.Bedtime.route ||
-                                    initialRoute == Screen.GracePeriod.route ||
-                                    initialRoute == Screen.EyeCare.route ||
-                                    initialRoute == Screen.ReelsShield.route ||
-                                    initialRoute == Screen.RedirectShield.route ||
-                                    initialRoute == Screen.Lockdown.route ||
-                                    initialRoute == Screen.TamperProtection.route ||
-                                    initialRoute == Screen.Pomodoro.route ||
-                                    initialRoute == Screen.Profile.route ||
-                                    initialRoute == Screen.Recap.route ||
-                                    initialRoute == Screen.PausePoint.route ||
-                                    initialRoute?.startsWith("pause_point_type") == true ||
-                                    initialRoute == Screen.DatabaseDebug.route ||
-                                    initialRoute == Screen.DataRepairment.route ||
-                                    initialRoute == Screen.FontTest.route ||
-                                    initialRoute == Screen.GSFlexCustomizer.route ||
-                                    initialRoute == Screen.SystemUsageDebug.route ||
-                                    initialRoute == Screen.OverlayAppearance.route ||
-                                    initialRoute?.startsWith("settings_category") == true ||
-                                    initialRoute == Screen.LanguageSettings.route ||
-                                    initialRoute?.startsWith("translation_") == true ||
-                                    initialRoute?.startsWith("app_detail") == true ||
-                                    initialRoute?.startsWith("category_detail") == true ||
-                                    initialRoute == Screen.AppCategories.route
+                        val isTargetDeep = isDeepRoute(targetRoute)
+                        val isInitialDeep = isDeepRoute(initialRoute)
 
                         val animationSpec = spring<IntOffset>(
                             dampingRatio = Spring.DampingRatioNoBouncy,
@@ -1714,33 +1572,7 @@ fun MainScreen(
                 }
 
                 if (!useNavigationRail) {
-                    val showBottomBar =
-                    currentRoute != Screen.UsageStats.route &&
-                            currentRoute != Screen.Bedtime.route &&
-                            currentRoute != Screen.GracePeriod.route &&
-                            currentRoute != Screen.EyeCare.route &&
-                            currentRoute != Screen.ReelsShield.route &&
-                            currentRoute != Screen.RedirectShield.route &&
-                            currentRoute != Screen.Lockdown.route &&
-                            currentRoute != Screen.TamperProtection.route &&
-                            currentRoute != Screen.DatabaseDebug.route &&
-                            currentRoute != Screen.DataRepairment.route &&
-                            currentRoute != Screen.FontTest.route &&
-                            currentRoute != Screen.GSFlexCustomizer.route &&
-                            currentRoute != Screen.SystemUsageDebug.route &&
-                            currentRoute != Screen.OverlayAppearance.route &&
-                            currentRoute != Screen.Pomodoro.route &&
-                            currentRoute != Screen.Recap.route &&
-                            currentRoute != Screen.Profile.route &&
-                            currentRoute != Screen.PausePoint.route &&
-                            currentRoute?.startsWith("pause_point_type") == false &&
-                            currentRoute?.startsWith("settings_category") == false &&
-                            currentRoute?.startsWith("app_detail") == false &&
-                            currentRoute?.startsWith("category_detail") == false &&
-                            currentRoute != Screen.LanguageSettings.route &&
-                            currentRoute?.startsWith("translation_") == false &&
-                            currentRoute != Screen.AppCategories.route &&
-                            !(currentRoute == Screen.Home.route && homeCustomizeState.quickEditOpen)
+                    val showBottomBar = isMainTab && !(currentRoute == Screen.Home.route && homeCustomizeState.quickEditOpen)
 
                     androidx.compose.animation.AnimatedVisibility(
                         visible = showBottomBar,
@@ -1807,7 +1639,7 @@ fun MainScreen(
                                                     ) {
                                                         Icon(
                                                             imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                                            contentDescription = screen.title,
+                                                            contentDescription = screen.tabLabel(),
                                                             modifier = Modifier.size(26.dp)
                                                         )
                                                     }
@@ -1828,7 +1660,7 @@ fun MainScreen(
                                                         )
                                                     ) {
                                                         Text(
-                                                            text = screen.title,
+                                                            text = screen.tabLabel(),
                                                             style = MaterialTheme.typography.titleMedium,
                                                             fontWeight = FontWeight.ExtraBold,
                                                             maxLines = 1,
@@ -1865,7 +1697,7 @@ fun MainScreen(
                                                     contentDescription = null
                                                 )
                                             },
-                                            label = { Text(screen.title) },
+                                            label = { Text(screen.tabLabel()) },
                                             selected = selected,
                                             modifier = Modifier.testTag("nav_${screen.route}"),
                                             onClick = {
@@ -1904,45 +1736,7 @@ private fun HeaderSwitch(
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        thumbContent = {
-            val thumbSize by animateDpAsState(
-                targetValue = if (checked) 28.dp else 24.dp,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                label = "thumb_size"
-            )
-            val iconColor by animateColorAsState(
-                targetValue = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                label = "switch_icon_color"
-            )
-            Box(
-                modifier = Modifier.size(thumbSize),
-                contentAlignment = Alignment.Center
-            ) {
-                AnimatedContent(
-                    targetState = checked,
-                    transitionSpec = {
-                        (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
-                            .togetherWith(
-                                fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                        scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
-                            )
-                    },
-                    label = "switch_icon_anim"
-                ) { isChecked ->
-                    Icon(
-                        imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
-                        tint = iconColor
-                    )
-                }
-            }
-        }
+        thumbContent = { com.etrisad.zenith.ui.screens.settings.SwitchThumb(checked) }
     )
 }
 

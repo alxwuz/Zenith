@@ -90,7 +90,7 @@ interface RecapDao {
         """
         SELECT hour, SUM(usageTimeMillis) AS totalMillis
         FROM hourly_usage
-        WHERE date BETWEEN :start AND :end
+        WHERE packageName = 'TOTAL' AND date BETWEEN :start AND :end
         GROUP BY hour
         """
     )

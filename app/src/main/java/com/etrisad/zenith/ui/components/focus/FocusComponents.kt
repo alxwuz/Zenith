@@ -33,7 +33,6 @@ import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Language
@@ -319,45 +318,7 @@ fun SettingsToggle(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled,
-                thumbContent = {
-                    val thumbSize by animateDpAsState(
-                        targetValue = if (checked) 28.dp else 24.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        ),
-                        label = "thumb_size"
-                    )
-
-                    val iconColor by animateColorAsState(
-                        targetValue = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                        label = "switch_icon_color"
-                    )
-
-                    Box(
-                        modifier = Modifier.size(thumbSize),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnimatedContent(
-                            targetState = checked,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                        scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
-                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                            },
-                            label = "switch_icon_anim"
-                        ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
-                                tint = iconColor
-                            )
-                        }
-                    }
-                },
+                thumbContent = { com.etrisad.zenith.ui.screens.settings.SwitchThumb(checked) },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                     checkedTrackColor = MaterialTheme.colorScheme.primary,
@@ -771,7 +732,7 @@ fun TimePickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onConfirm) { Text("OK") } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(AppStringsHolder.current.t(StringKey.Text.ok)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.cancel)) } },
         text = { content() }
     )

@@ -174,7 +174,9 @@ fun LongTermSection(
             val weekMode = selectedWeek != null
             val totals = if (weekMode) weekStatTotals else periodStatTotals
             val total = totals.sum()
-            val avg = if (totals.isNotEmpty()) total / totals.size else 0L
+            // Days that haven't come yet would pull the average down.
+            val daysSoFar = (if (weekMode) selectedWeek.orEmpty() else periodDays).count { it <= System.currentTimeMillis() }
+            val avg = if (daysSoFar > 0) total / daysSoFar else 0L
             val bestIdx = totals.indices.filter { totals[it] > 0L }.let { nonZero ->
                 if (nonZero.isEmpty()) null
                 else if (higherIsBetter) nonZero.maxByOrNull { totals[it] }
@@ -185,8 +187,12 @@ fun LongTermSection(
                 if (weekMode) selectedWeek?.getOrNull(it) else periodDays.getOrNull(it)
             }
             val deltaPct = if (weekMode) null
-            else if (prevTotal != null && prevTotal > 0L) {
-                (totalMillis - prevTotal).toFloat() / prevTotal
+            else if (prevTotal != null && prevTotal > 0L && periodDays.isNotEmpty()) {
+                // Compare per day, or a month that just started always looks like a big drop.
+                val first = java.time.Instant.ofEpochMilli(periodDays.first()).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                val prevDays = if (periodDays.size > 31) first.minusYears(1).lengthOfYear() else first.minusMonths(1).lengthOfMonth()
+                val prevAvg = prevTotal.toFloat() / prevDays
+                (avg - prevAvg) / prevAvg
             } else null
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -223,7 +229,7 @@ fun LongTermSection(
                 )
                 StatTile(
                     caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.active),
-                    value = if (totals.isEmpty()) "-" else "${totals.count { it > 0L }}/${totals.size}",
+                    value = if (totals.isEmpty()) "-" else "${totals.count { it > 0L }}/$daysSoFar",
                     index = 2,
                     total = 4,
                     modifier = Modifier.weight(1f)
@@ -232,7 +238,7 @@ fun LongTermSection(
                     caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.vsLast),
                     value = deltaPct?.let {
                         val r = Math.round(it * 100)
-                        if (r > 0) "+$r%" else if (r < 0) "-$r%" else "0%"
+                        if (r > 0) "+$r%" else if (r < 0) "$r%" else "0%"
                     } ?: "-",
                     index = 3,
                     total = 4,

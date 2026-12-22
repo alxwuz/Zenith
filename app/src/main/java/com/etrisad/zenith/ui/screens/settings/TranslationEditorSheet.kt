@@ -107,7 +107,8 @@ fun TranslationEditorSheet(
     SideEffect { draftHolder.value = text }
     DisposableEffect(currentKey) {
         val key = currentKey
-        onDispose { translationRepository.saveInBackground(locale, key, draftHolder.value) }
+        // Closed before the text loaded: the empty draft must not replace the saved translation.
+        onDispose { if (initialized) translationRepository.saveInBackground(locale, key, draftHolder.value) }
     }
 
     val source = BaseStrings.english(currentKey)
@@ -121,7 +122,7 @@ fun TranslationEditorSheet(
     fun saveThen(key: String?) {
         if (key == null) return
         coroutineScope.launch {
-            translationRepository.setString(locale, currentKey, text)
+            if (initialized) translationRepository.setString(locale, currentKey, text)
             currentKey = key
             initialized = false
         }
@@ -326,7 +327,7 @@ fun TranslationEditorSheet(
                         onClick = {
                             text = ""
                             coroutineScope.launch {
-                                translationRepository.resetString(locale, currentKey)
+                                translationRepository.setString(locale, currentKey, "")
                             }
                         },
                         text = strings.t(StringKey.Language.resetToEnglish),

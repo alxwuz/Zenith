@@ -18,14 +18,6 @@ fun hasNotificationPolicyAccess(context: Context): Boolean {
     return nm.isNotificationPolicyAccessGranted
 }
 
-fun hasAllPermissions(context: Context): Boolean {
-    val hasUsageStats = hasUsageStatsPermission(context)
-    val hasOverlay = Settings.canDrawOverlays(context)
-    val hasAccessibility = isAccessibilityServiceEnabled(context)
-    
-    return hasUsageStats && hasOverlay && hasAccessibility
-}
-
 fun isAccessibilityServiceEnabled(context: Context): Boolean {
     val expected = android.content.ComponentName(context.packageName, "com.etrisad.zenith.service.ZenithService")
     val enabledServices = android.provider.Settings.Secure.getString(

@@ -269,7 +269,7 @@ fun ReelsShieldAppsCard(
                         color = MaterialTheme.colorScheme.surfaceContainerHighest
                     ) {
                         Text(
-                            text = if (customCaps == 0) AppStringsHolder.current.t(StringKey.Text.limitOnly) else "$customCaps custom",
+                            text = if (customCaps == 0) AppStringsHolder.current.t(StringKey.Text.limitOnly) else AppStringsHolder.current.t(StringKey.Text.customCount, customCaps),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -335,7 +335,7 @@ fun ReelsShieldAppsCard(
                                     else MaterialTheme.colorScheme.surfaceContainerHighest
                                 ) {
                                     Text(
-                                        text = if (capped) "$cap / day" else AppStringsHolder.current.t(StringKey.Text.limitOnly),
+                                        text = if (capped) AppStringsHolder.current.t(StringKey.Text.capPerDay, cap) else AppStringsHolder.current.t(StringKey.Text.limitOnly),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = if (capped) MaterialTheme.colorScheme.onPrimaryContainer
@@ -699,7 +699,7 @@ fun ReelsShieldHistoryCard(
         selectedDateMillis = selectedDateMillis ?: Long.MIN_VALUE,
         formatDuration = { millis ->
             val count = millis / 60_000L
-            if (count == 1L) "1 reel" else "$count reels"
+            AppStringsHolder.current.count(count.toInt(), StringKey.Text.oneReel, StringKey.Text.manyReels)
         },
         onDaySelected = { usage -> onDaySelected(usage?.date) },
         axisLabelFormatter = { millis -> (millis / 60_000L).toString() },
@@ -751,7 +751,7 @@ fun ReelsShieldHistoryDetailHeader(
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = if (detail.dayCount == 1) "1 reel" else "${detail.dayCount} reels",
+                text = AppStringsHolder.current.count(detail.dayCount, StringKey.Text.oneReel, StringKey.Text.manyReels),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -815,7 +815,7 @@ fun ReelsShieldHistoryAppRow(
             trailingContent = {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = if (count == 1) "1 reel" else "$count reels",
+                        text = AppStringsHolder.current.count(count, StringKey.Text.oneReel, StringKey.Text.manyReels),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = accentColor

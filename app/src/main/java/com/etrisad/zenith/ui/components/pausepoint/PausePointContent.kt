@@ -158,19 +158,19 @@ private fun BreathingTask(
     onCompleted: () -> Unit
 ) {
     var currentRound by remember { mutableIntStateOf(0) }
-    var phase by remember { mutableStateOf("Inhale") }
+    var phase by remember { mutableStateOf(StringKey.PausePoint.inhale) }
     var phaseProgress by remember { mutableFloatStateOf(0f) }
     val animatable = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
         for (round in 0 until task.rounds) {
             currentRound = round
-            phase = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.inhale)
+            phase = StringKey.PausePoint.inhale
             animatable.snapTo(0f)
             animatable.animateTo(1f, animationSpec = tween(4000, easing = LinearEasing))
-            phase = "Hold"
+            phase = StringKey.General.hold
             animatable.animateTo(1f, animationSpec = tween(2000, easing = LinearEasing))
-            phase = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.exhale)
+            phase = StringKey.PausePoint.exhale
             animatable.animateTo(0f, animationSpec = tween(4000, easing = LinearEasing))
         }
         onCompleted()
@@ -183,12 +183,12 @@ private fun BreathingTask(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = phase,
+            text = AppStringsHolder.current.t(phase),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = when (phase) {
-                "Inhale" -> MaterialTheme.colorScheme.primary
-                "Hold" -> MaterialTheme.colorScheme.tertiary
+                StringKey.PausePoint.inhale -> MaterialTheme.colorScheme.primary
+                StringKey.General.hold -> MaterialTheme.colorScheme.tertiary
                 else -> MaterialTheme.colorScheme.secondary
             }
         )
@@ -340,7 +340,7 @@ private fun WalkTask(
                     currentOnUserActivity()
                     if (stepsDone >= task.steps) currentOnCompleted()
                 },
-                text = if (stepsDone < task.steps) "Step ($stepsDone)" else AppStringsHolder.current.t(StringKey.Text.done),
+                text = if (stepsDone < task.steps) AppStringsHolder.current.t(StringKey.Text.stepNumber, stepsDone) else AppStringsHolder.current.t(StringKey.Text.done),
                 type = if (stepsDone < task.steps) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                 size = ZenithButtonSize.Large,
                 modifier = Modifier.fillMaxWidth()
@@ -592,6 +592,16 @@ private fun NfcScanTask(
     }
 }
 
+/** Shuffled tiles with the gap last. Half of all shuffles can never be solved; swapping two tiles makes those solvable. */
+internal fun solvableTiles(gridSize: Int): List<Int> {
+    val tiles = (1 until gridSize * gridSize).shuffled().toMutableList()
+    if (tileInversions(tiles) % 2 == 1) tiles[0] = tiles[1].also { tiles[1] = tiles[0] }
+    return tiles + 0
+}
+
+internal fun tileInversions(tiles: List<Int>): Int =
+    tiles.indices.sumOf { i -> (i + 1 until tiles.size).count { tiles[it] != 0 && tiles[it] < tiles[i] } }
+
 @Composable
 private fun NumberSlideTask(
     task: PausePointTask.NumberSlide,
@@ -600,12 +610,7 @@ private fun NumberSlideTask(
     val gridSize = task.size
     val totalTiles = gridSize * gridSize
     var tiles by remember {
-        mutableStateOf(
-            (1 until totalTiles).shuffled().toMutableList().let {
-                it.add(0)
-                it
-            }
-        )
+        mutableStateOf(solvableTiles(gridSize))
     }
     var moves by remember { mutableIntStateOf(0) }
     val solved = remember { derivedStateOf { tiles == (1 until totalTiles).toList() + 0 } }
@@ -1340,7 +1345,7 @@ private fun ChooseAppTask(
         )
 
         Text(
-            text = "instead?",
+            text = AppStringsHolder.current.t(StringKey.Text.instead),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

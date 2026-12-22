@@ -441,11 +441,11 @@ fun HomeScreenContent(
                         buildAnnotatedString {
                             append(AppStringsHolder.current.t(StringKey.Text.todaysDataMayBe))
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("inaccurate")
+                                append(AppStringsHolder.current.t(StringKey.Text.inaccurate))
                             }
                             append(AppStringsHolder.current.t(StringKey.Text.becauseZenithIsStillCollectingYour))
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("3 days")
+                                append(AppStringsHolder.current.t(StringKey.Text.threeDays))
                             }
                             append(AppStringsHolder.current.t(StringKey.Text.forMoreAccurateTrackingAndInsights))
                         }
@@ -1069,7 +1069,7 @@ fun UsageDashboard(
                         text = if (exceeded)
                             AppStringsHolder.current.t(StringKey.Text.limitExceededTimeToRestAnd)
                         else
-                            "Target: ${formatDuration(targetMillis)} (${formatDuration(remaining)} left)",
+                            AppStringsHolder.current.t(StringKey.Text.targetLeft, formatDuration(targetMillis), formatDuration(remaining)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (exceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,

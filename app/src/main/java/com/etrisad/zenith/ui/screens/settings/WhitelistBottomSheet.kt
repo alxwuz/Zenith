@@ -6,12 +6,10 @@ import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.graphics.drawable.Drawable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -30,14 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
+import com.etrisad.zenith.util.isCoreSystemPackage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,7 +45,6 @@ data class WhitelistAppInfo(
     val isPreinstalledApp: Boolean = false
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WhitelistBottomSheet(
     initialWhitelisted: Set<String>,
@@ -59,80 +54,86 @@ fun WhitelistBottomSheet(
     subtitle: String = AppStringsHolder.current.t(StringKey.Text.stillTrackedInStatsButSkips),
     allowedPackages: Set<String>? = null,
     priorityPackages: Set<String> = emptySet(),
-    autoSelectSystemApps: Boolean = true
+    autoSelectSystemApps: Boolean = true,
+    include: (WhitelistAppInfo) -> Boolean = { allowedPackages == null || it.packageName in allowedPackages }
 ) {
-    val context = LocalContext.current
-    val pm = context.packageManager
-    
-    var apps by remember { mutableStateOf<List<WhitelistAppInfo>>(emptyList()) }
     var selectedApps by remember { mutableStateOf(initialWhitelisted) }
+    AppListSheet(
+        title = title,
+        subtitle = subtitle,
+        selectedApps = selectedApps,
+        onToggle = { pkg -> selectedApps = if (pkg in selectedApps) selectedApps - pkg else selectedApps + pkg },
+        onDismiss = onDismiss,
+        onSave = { onSave(selectedApps) },
+        priorityPackages = priorityPackages,
+        include = include,
+        onLoaded = { apps ->
+            if (initialWhitelisted.isEmpty() && allowedPackages == null && autoSelectSystemApps) {
+                selectedApps = apps.filter { it.isSystemApp }.mapTo(HashSet()) { it.packageName }
+            }
+        }
+    )
+}
+
+private fun loadApps(pm: PackageManager, priorityPackages: Set<String>, include: (WhitelistAppInfo) -> Boolean): List<WhitelistAppInfo> {
+    val installedApps = try {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getInstalledApplications(0)
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+    return installedApps.map {
+        val isSystemFlag = (it.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+        val isNormalApp = pm.getLaunchIntentForPackage(it.packageName) != null && !isCoreSystemPackage(it.packageName)
+        WhitelistAppInfo(
+            packageName = it.packageName,
+            appName = pm.getApplicationLabel(it).toString(),
+            isSystemApp = isSystemFlag && !isNormalApp,
+            isPreinstalledApp = isSystemFlag && isNormalApp
+        )
+    }.filter(include).sortedWith(
+        compareBy(
+            { it.packageName !in priorityPackages },
+            { it.isPreinstalledApp || it.isSystemApp },
+            { it.isSystemApp },
+            { it.appName.lowercase() }
+        )
+    )
+}
+
+/** The searchable app list behind every "pick apps" sheet. [header] sits between the text and the search field. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun AppListSheet(
+    title: String,
+    subtitle: String,
+    selectedApps: Set<String>,
+    onToggle: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onSave: () -> Unit,
+    searchPlaceholder: String = AppStringsHolder.current.t(StringKey.Focus.searchApps),
+    saveDescription: String = AppStringsHolder.current.t(StringKey.General.saveSelection),
+    priorityPackages: Set<String> = emptySet(),
+    include: (WhitelistAppInfo) -> Boolean = { true },
+    onLoaded: (List<WhitelistAppInfo>) -> Unit = {},
+    header: @Composable () -> Unit = {}
+) {
+    val pm = LocalContext.current.packageManager
+    var apps by remember { mutableStateOf<List<WhitelistAppInfo>>(emptyList()) }
     var searchQuery by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(true) }
-
-    val configuration = LocalConfiguration.current
-    val screenHeight = configuration.screenHeightDp.dp
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
-            val installedApps = try {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                    pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                } else {
-                    @Suppress("DEPRECATION")
-                    pm.getInstalledApplications(0)
-                }
-            } catch (e: Exception) {
-                emptyList()
-            }
-
-            val mappedApps = installedApps
-                .filter { allowedPackages == null || it.packageName in allowedPackages }
-                .map {
-                    val isSystemFlag = (it.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                    val hasLauncher = pm.getLaunchIntentForPackage(it.packageName) != null
-                    val pkg = it.packageName
-
-                    val isCoreComponent = pkg == "android" ||
-                            pkg.startsWith("com.android.settings") ||
-                            pkg.startsWith("com.android.systemui") ||
-                            pkg.startsWith("com.android.shell") ||
-                            pkg.startsWith("com.android.phone") ||
-                            pkg.startsWith("com.android.angle") ||
-                            pkg.startsWith("com.android.providers") ||
-                            pkg.startsWith("com.google.android.angle") ||
-                            pkg.startsWith("com.google.android.setupwizard") ||
-                            pkg.contains("restore") ||
-                            pkg.contains("overlay") ||
-                            pkg.contains("documentsui")
-
-                    WhitelistAppInfo(
-                        packageName = pkg,
-                        appName = pm.getApplicationLabel(it).toString(),
-                        isSystemApp = isSystemFlag && (!hasLauncher || isCoreComponent),
-                        isPreinstalledApp = isSystemFlag && hasLauncher && !isCoreComponent
-                    )
-                }.sortedWith(
-                    compareBy(
-                        { it.packageName !in priorityPackages },
-                        { it.isPreinstalledApp || it.isSystemApp },
-                        { it.isSystemApp },
-                        { it.appName.lowercase() }
-                    )
-                )
-
-            apps = mappedApps
-
-            if (initialWhitelisted.isEmpty()) {
-                selectedApps = if (allowedPackages != null || !autoSelectSystemApps) {
-                    emptySet()
-                } else {
-                    mappedApps.asSequence().filter { it.isSystemApp }.map { it.packageName }.toSet()
-                }
-            }
-            isLoading = false
-        }
+        apps = withContext(Dispatchers.IO) { loadApps(pm, priorityPackages, include) }
+        onLoaded(apps)
+        isLoading = false
     }
 
     val filteredApps = remember(searchQuery, apps) {
@@ -181,6 +182,8 @@ fun WhitelistBottomSheet(
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
 
+                    header()
+
                     SearchBar(
                         inputField = {
                             SearchBarDefaults.InputField(
@@ -189,7 +192,7 @@ fun WhitelistBottomSheet(
                                 onSearch = { },
                                 expanded = false,
                                 onExpandedChange = {},
-                                placeholder = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.searchApps)) },
+                                placeholder = { Text(searchPlaceholder) },
                                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
@@ -240,13 +243,7 @@ fun WhitelistBottomSheet(
                                     isSelected = app.packageName in selectedApps,
                                     shape = getAdaptiveShape(index, filteredApps.size),
                                     modifier = Modifier.animateItem(),
-                                    onToggle = {
-                                        selectedApps = if (app.packageName in selectedApps) {
-                                            selectedApps - app.packageName
-                                        } else {
-                                            selectedApps + app.packageName
-                                        }
-                                    }
+                                    onToggle = { onToggle(app.packageName) }
                                 )
                             }
                         } else {
@@ -269,13 +266,7 @@ fun WhitelistBottomSheet(
                                         isSelected = app.packageName in selectedApps,
                                         shape = getAdaptiveShape(index, userApps.size),
                                         modifier = Modifier.animateItem(),
-                                        onToggle = {
-                                            selectedApps = if (app.packageName in selectedApps) {
-                                                selectedApps - app.packageName
-                                            } else {
-                                                selectedApps + app.packageName
-                                            }
-                                        }
+                                        onToggle = { onToggle(app.packageName) }
                                     )
                                 }
                             }
@@ -299,13 +290,7 @@ fun WhitelistBottomSheet(
                                         isSelected = app.packageName in selectedApps,
                                         shape = getAdaptiveShape(index, preinstalledApps.size),
                                         modifier = Modifier.animateItem(),
-                                        onToggle = {
-                                            selectedApps = if (app.packageName in selectedApps) {
-                                                selectedApps - app.packageName
-                                            } else {
-                                                selectedApps + app.packageName
-                                            }
-                                        }
+                                        onToggle = { onToggle(app.packageName) }
                                     )
                                 }
                             }
@@ -352,13 +337,7 @@ fun WhitelistBottomSheet(
                                             isSelected = app.packageName in selectedApps,
                                             shape = getAdaptiveShape(index, systemApps.size),
                                             modifier = Modifier.animateItem(),
-                                            onToggle = {
-                                                selectedApps = if (app.packageName in selectedApps) {
-                                                    selectedApps - app.packageName
-                                                } else {
-                                                    selectedApps + app.packageName
-                                                }
-                                            }
+                                            onToggle = { onToggle(app.packageName) }
                                         )
                                     }
                                 }
@@ -372,7 +351,7 @@ fun WhitelistBottomSheet(
                 onClick = {
                     scope.launch {
                         sheetState.hide()
-                        onSave(selectedApps)
+                        onSave()
                     }
                 },
                 modifier = Modifier
@@ -381,7 +360,7 @@ fun WhitelistBottomSheet(
                     .padding(24.dp),
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.saveSelection))
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = saveDescription)
             }
         }
     }

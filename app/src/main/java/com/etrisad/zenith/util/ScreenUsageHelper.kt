@@ -382,7 +382,7 @@ object ScreenUsageHelper {
         val usageMap = mutableMapOf<String, Long>()
         var activePkg: String? = null
         var activeStartTime = 0L
-        var isScreenOn = false
+        var isScreenOn = true // the screen usually was already on when this window starts
 
         val events = try {
             usageStatsManager.queryEvents(startTime - 300000L, currentTime)

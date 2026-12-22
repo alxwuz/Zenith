@@ -63,7 +63,7 @@ fun PomodoroStatsSection(
     val countsLine = remember(statByKey, offset, prefs) {
         if (offset != 0) {
             val sessions = dailyStats.sumOf { it.sessions }
-            AppStringsHolder.current.t(StringKey.Text.thisPeriod, sessions, if (sessions == 1) "session" else "sessions")
+            AppStringsHolder.current.t(StringKey.Text.thisPeriod, AppStringsHolder.current.count(sessions, StringKey.Text.oneSession, StringKey.Text.manySessions))
         } else {
             val todayKey = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
                 System.currentTimeMillis(), prefs.dayStartHour, prefs.dayStartMinute
@@ -74,8 +74,8 @@ fun PomodoroStatsSection(
             val todaySessions = today?.sessions ?: 0
             val weekSessions = weekStats.sumOf { it.sessions }
             val weekMillis = weekStats.sumOf { it.focusMillis }
-            "Today: $todaySessions ${if (todaySessions == 1) "session" else "sessions"} • " +
-                AppStringsHolder.current.t(StringKey.Text.thisWeek3, weekSessions, if (weekSessions == 1) "session" else "sessions") +
+            AppStringsHolder.current.t(StringKey.Text.todayCount, AppStringsHolder.current.count(todaySessions, StringKey.Text.oneSession, StringKey.Text.manySessions)) +
+                AppStringsHolder.current.t(StringKey.Text.thisWeek3, AppStringsHolder.current.count(weekSessions, StringKey.Text.oneSession, StringKey.Text.manySessions)) +
                 formatPomodoroDuration(weekMillis)
         }
     }
@@ -106,7 +106,7 @@ fun PomodoroStatsSection(
                 detailExtraLine = { dayMillis ->
                     val count = dayCountByMillis[dayMillis] ?: 0
                     Text(
-                        text = if (count == 1) "1 session" else "$count sessions",
+                        text = AppStringsHolder.current.count(count, StringKey.Text.oneSession, StringKey.Text.manySessions),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.tertiary

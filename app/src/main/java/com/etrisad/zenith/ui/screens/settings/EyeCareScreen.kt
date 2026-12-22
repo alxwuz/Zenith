@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.RemoveRedEye
 import androidx.compose.material.icons.outlined.Timer
@@ -58,7 +56,10 @@ fun EyeCareScreen(
                 exit = shrinkVertically() + fadeOut()
             ) {
                 Column {
-                    EyeCareToggleCard(
+                    FeatureToggleCard(
+                        icon = Icons.Outlined.RemoveRedEye,
+                        title = AppStringsHolder.current.t(StringKey.EyeCare.eyeCare202020),
+                        enabledText = AppStringsHolder.current.t(StringKey.Text.breakRemindersAreActive),
                         enabled = preferences.eyeCareEnabled,
                         onToggle = { enabled ->
                             coroutineScope.launch { preferencesRepository.setEyeCareEnabled(enabled) }
@@ -120,7 +121,7 @@ fun EyeCareScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            "${localWorkMinutes.toInt()} min",
+                            AppStringsHolder.current.t(StringKey.Text.minutesValue, localWorkMinutes.toInt()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -179,7 +180,7 @@ fun EyeCareScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            "${localRestSeconds.toInt()} sec",
+                            AppStringsHolder.current.t(StringKey.Text.secondsValue, localRestSeconds.toInt()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -218,97 +219,3 @@ fun EyeCareScreen(
     }
 }
 
-@Composable
-fun EyeCareToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
-    val containerColor by animateColorAsState(
-        targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerLow,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "toggleCardColor"
-    )
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(20.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        if (enabled) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f)
-                        else MaterialTheme.colorScheme.primaryContainer,
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.RemoveRedEye,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.EyeCare.eyeCare202020),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = if (enabled) AppStringsHolder.current.t(StringKey.Text.breakRemindersAreActive) else AppStringsHolder.current.t(StringKey.Text.currentlyDisabled),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = onToggle,
-                thumbContent = {
-                    val thumbSize by animateDpAsState(
-                        targetValue = if (enabled) 28.dp else 24.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        ),
-                        label = "thumb_size"
-                    )
-                    val iconColor by animateColorAsState(
-                        targetValue = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                        label = "switch_icon_color"
-                    )
-                    Box(
-                        modifier = Modifier.size(thumbSize),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnimatedContent(
-                            targetState = enabled,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                        scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
-                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                            },
-                            label = "switch_icon_anim"
-                        ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
-                                tint = iconColor
-                            )
-                        }
-                    }
-                }
-            )
-        }
-    }
-}

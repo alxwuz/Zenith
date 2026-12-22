@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.recap
 
+import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.i18n.AppStringsHolder
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -37,6 +39,6 @@ internal fun weekdayName(index: Int): String =
 internal fun percentMore(a: Long, b: Long): Int =
     if (b <= 0L || a <= 0L) -1 else ((a - b) * 100f / b).roundToInt()
 
-internal fun daysLabel(days: Int): String = "$days ${if (days == 1) "day" else "days"}"
+internal fun daysLabel(days: Int): String = AppStringsHolder.current.count(days, StringKey.Text.oneDay, StringKey.Text.manyDays)
 
-internal fun appsLabel(apps: Int): String = "$apps ${if (apps == 1) "app" else "apps"}"
+internal fun appsLabel(apps: Int): String = AppStringsHolder.current.count(apps, StringKey.Text.oneApp, StringKey.Text.manyApps)

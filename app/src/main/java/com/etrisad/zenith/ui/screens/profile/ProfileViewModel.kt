@@ -125,7 +125,9 @@ class ProfileViewModel(
         val top3 = sorted.take(3).map { (pkg, total) ->
             LifetimeApp(pkg, resolveAppName(pkg), total)
         }
-        LifetimeResult(top3, sorted.sumOf { it.value }, totals.size)
+        // A website's time is already part of its browser's time.
+        val total = sorted.sumOf { if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(it.key)) 0L else it.value }
+        LifetimeResult(top3, total, totals.size)
     }
 
     private fun resolveAppName(pkg: String): String {

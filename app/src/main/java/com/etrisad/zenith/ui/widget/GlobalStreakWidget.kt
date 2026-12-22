@@ -27,8 +27,6 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.graphics.shapes.RoundedPolygon
-import androidx.graphics.shapes.toPath
 import com.etrisad.zenith.MainActivity
 import com.etrisad.zenith.R
 import com.etrisad.zenith.ZenithApplication
@@ -37,11 +35,6 @@ class GlobalStreakWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
-    companion object {
-        private val bitmapCache = android.util.LruCache<String, Bitmap>(20)
-        @Volatile private var lastProvideMs = 0L
-        fun clearCache() { try { bitmapCache.evictAll() } catch (_: Exception) {} }
-    }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as ZenithApplication
@@ -79,38 +72,6 @@ class GlobalStreakWidget : GlanceAppWidget() {
                 }
             }
         }
-    }
-
-    private fun createShapeBitmap(
-        context: Context,
-        sizeDp: Int,
-        shape: RoundedPolygon,
-        alpha: Int = 255
-    ): Bitmap {
-        val uiMode = context.resources.configuration.uiMode
-        val cacheKey = "shape_${sizeDp}_${shape.hashCode()}_$uiMode"
-        bitmapCache.get(cacheKey)?.let { if (!it.isRecycled) return it }
-
-        val density = context.resources.displayMetrics.density
-        val sizePx = (sizeDp * density).toInt().coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val path = shape.toPath()
-        val matrix = Matrix()
-        matrix.setScale(sizePx.toFloat(), sizePx.toFloat())
-        path.transform(matrix)
-
-        val paint = Paint().apply {
-            color = Color.WHITE
-            this.alpha = alpha
-            isAntiAlias = true
-            isFilterBitmap = true
-            style = Paint.Style.FILL
-        }
-        canvas.drawPath(path, paint)
-        
-        bitmapCache.put(cacheKey, bitmap)
-        return bitmap
     }
 
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)

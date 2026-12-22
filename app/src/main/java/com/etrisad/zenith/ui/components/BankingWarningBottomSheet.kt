@@ -112,7 +112,7 @@ fun BankingWarningBottomSheet(
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.zenithIsSafe)) }
                     append(AppStringsHolder.current.t(StringKey.Text.allDataIs))
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.processedEntirelyOnYourDevice)) }
-                    append(" and ")
+                    append(AppStringsHolder.current.t(StringKey.Text.andWord))
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.neverLeavesIt)) }
                     append(AppStringsHolder.current.t(StringKey.Text.theAccessibilityServiceIs))
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.onlyUsedToDetectWhichApp)) }

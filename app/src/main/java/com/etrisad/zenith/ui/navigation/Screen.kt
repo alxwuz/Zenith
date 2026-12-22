@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.navigation
 
+import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.i18n.AppStringsHolder
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.outlined.List
@@ -26,30 +28,29 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Screen(
     val route: String,
-    val title: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    object Home : Screen("home", "Home", Icons.Filled.Home, Icons.Outlined.Home)
-    object Focus : Screen("focus", "Focus", Icons.Filled.Shield, Icons.Outlined.Shield)
-    object Settings : Screen("settings", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object Home : Screen("home", Icons.Filled.Home, Icons.Outlined.Home)
+    object Focus : Screen("focus", Icons.Filled.Shield, Icons.Outlined.Shield)
+    object Settings : Screen("settings", Icons.Filled.Settings, Icons.Outlined.Settings)
     object UsageStats :
-        Screen("usage_stats", "Usage Stats", Icons.AutoMirrored.Filled.List, Icons.AutoMirrored.Outlined.List)
+        Screen("usage_stats", Icons.AutoMirrored.Filled.List, Icons.AutoMirrored.Outlined.List)
 
-    object Bedtime : Screen("bedtime", "Bedtime", Icons.Filled.Bedtime, Icons.Outlined.Bedtime)
+    object Bedtime : Screen("bedtime", Icons.Filled.Bedtime, Icons.Outlined.Bedtime)
 
 
-    object GracePeriod : Screen("grace_period", "Grace Period", Icons.Filled.FreeBreakfast, Icons.Outlined.FreeBreakfast)
+    object GracePeriod : Screen("grace_period", Icons.Filled.FreeBreakfast, Icons.Outlined.FreeBreakfast)
 
-    object EyeCare : Screen("eye_care", "Eye Care", Icons.Filled.Settings, Icons.Outlined.RemoveRedEye)
+    object EyeCare : Screen("eye_care", Icons.Filled.Settings, Icons.Outlined.RemoveRedEye)
 
-    object ReelsShield : Screen("reels_shield", "Reels Shield", Icons.Filled.Shield, Icons.Outlined.Shield)
+    object ReelsShield : Screen("reels_shield", Icons.Filled.Shield, Icons.Outlined.Shield)
 
-    object RedirectShield : Screen("redirect_shield", "Redirect Shield", Icons.Filled.Shield, Icons.Outlined.Shield)
+    object RedirectShield : Screen("redirect_shield", Icons.Filled.Shield, Icons.Outlined.Shield)
 
-    object AppCategories : Screen("app_categories", "App Categories", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object AppCategories : Screen("app_categories", Icons.Filled.Settings, Icons.Outlined.Settings)
 
-    object CategoryDetail : Screen("category_detail/{category}", "Category", Icons.Filled.Settings, Icons.Outlined.Settings) {
+    object CategoryDetail : Screen("category_detail/{category}", Icons.Filled.Settings, Icons.Outlined.Settings) {
         fun createRoute(category: String) = "category_detail/$category"
     }
 
@@ -57,7 +58,6 @@ sealed class Screen(
 
     object AppDetail : Screen(
         "app_detail/{packageName}?origin={origin}&appName={appName}&streak={streak}",
-        "App Detail",
         Icons.Filled.Home,
         Icons.Outlined.Home
     ) {
@@ -86,58 +86,70 @@ sealed class Screen(
         }
     }
 
-    object DatabaseDebug : Screen("database_debug", "Database Records", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object DatabaseDebug : Screen("database_debug", Icons.Filled.Settings, Icons.Outlined.Settings)
 
-    object DataRepairment : Screen("data_repairment", "Data Repairment", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object DataRepairment : Screen("data_repairment", Icons.Filled.Settings, Icons.Outlined.Settings)
 
-    object FontTest : Screen("font_test", "Font Test", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object FontTest : Screen("font_test", Icons.Filled.Settings, Icons.Outlined.Settings)
 
-    object GSFlexCustomizer : Screen("gs_flex_customizer", "GS Flex Customizer", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object GSFlexCustomizer : Screen("gs_flex_customizer", Icons.Filled.Settings, Icons.Outlined.Settings)
 
-    object SystemUsageDebug : Screen("system_usage_debug", "System Usage Fetch", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object SystemUsageDebug : Screen("system_usage_debug", Icons.Filled.Settings, Icons.Outlined.Settings)
 
-    object OverlayAppearance : Screen("overlay_appearance", "Overlay Appearance", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object OverlayAppearance : Screen("overlay_appearance", Icons.Filled.Settings, Icons.Outlined.Settings)
 
-    object SettingsCategory : Screen("settings_category/{category}", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings) {
+    object SettingsCategory : Screen("settings_category/{category}", Icons.Filled.Settings, Icons.Outlined.Settings) {
         fun createRoute(category: String) = "settings_category/$category"
     }
 
     object LanguageSettings :
-        Screen("language_settings", "Language", Icons.Filled.Translate, Icons.Outlined.Translate)
+        Screen("language_settings", Icons.Filled.Translate, Icons.Outlined.Translate)
 
     object TranslationLanguages :
-        Screen("translation_languages", "Translations", Icons.Filled.Translate, Icons.Outlined.Translate)
+        Screen("translation_languages", Icons.Filled.Translate, Icons.Outlined.Translate)
 
     object TranslationStrings :
-        Screen("translation_strings/{locale}", "Strings", Icons.Filled.Translate, Icons.Outlined.Translate) {
+        Screen("translation_strings/{locale}", Icons.Filled.Translate, Icons.Outlined.Translate) {
         fun createRoute(locale: String) = "translation_strings/${android.net.Uri.encode(locale)}"
     }
 
-    object Lockdown : Screen("lockdown", "Lockdown", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object Lockdown : Screen("lockdown", Icons.Filled.Settings, Icons.Outlined.Settings)
 
     object TamperProtection :
-        Screen("tamper_protection", "Tamper Protection", Icons.Filled.Settings, Icons.Outlined.Settings)
+        Screen("tamper_protection", Icons.Filled.Settings, Icons.Outlined.Settings)
 
     object Pomodoro :
-        Screen("pomodoro", "Pomodoro", Icons.Filled.Settings, Icons.Outlined.Settings)
+        Screen("pomodoro", Icons.Filled.Settings, Icons.Outlined.Settings)
 
     object PausePoint :
-        Screen("pause_point", "Pause Point", Icons.Filled.Settings, Icons.Outlined.Settings)
+        Screen("pause_point", Icons.Filled.Settings, Icons.Outlined.Settings)
 
     object PausePointTypeSettings :
-        Screen("pause_point_type/{type}", "Pause Point", Icons.Filled.Settings, Icons.Outlined.Settings) {
+        Screen("pause_point_type/{type}", Icons.Filled.Settings, Icons.Outlined.Settings) {
         fun createRoute(type: String) = "pause_point_type/$type"
     }
 
     object Profile :
-        Screen("profile", "Profile", Icons.Filled.Person, Icons.Outlined.PersonOutline)
+        Screen("profile", Icons.Filled.Person, Icons.Outlined.PersonOutline)
 
     object Recap :
-        Screen("recap", "Recap", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
+        Screen("recap", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
 }
+
+/** Name under a tab in the bottom bar. */
+fun Screen.tabLabel(): String = AppStringsHolder.current.t(
+    when (this) {
+        Screen.Home -> StringKey.General.home
+        Screen.Focus -> StringKey.General.focus
+        else -> StringKey.General.settings
+    }
+)
 
 val navItems = listOf(
     Screen.Home,
     Screen.Focus,
     Screen.Settings
 )
+
+/** True for every screen that opens on top of the three tabs. */
+fun isDeepRoute(route: String?): Boolean = route != null && navItems.none { it.route == route }

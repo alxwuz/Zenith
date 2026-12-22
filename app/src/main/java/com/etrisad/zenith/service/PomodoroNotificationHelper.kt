@@ -24,6 +24,7 @@ object PomodoroNotificationHelper {
     const val ACTION_PAUSE = "com.etrisad.zenith.action.POMODORO_PAUSE"
     const val ACTION_RESUME = "com.etrisad.zenith.action.POMODORO_RESUME"
     const val ACTION_STOP = "com.etrisad.zenith.action.POMODORO_STOP"
+    const val ACTION_ADVANCE = "com.etrisad.zenith.action.POMODORO_ADVANCE"
 
     private const val END_GRACE_MILLIS = 2_000L
 
@@ -73,7 +74,7 @@ object PomodoroNotificationHelper {
         }
 
         val text = when {
-            isPaused -> "${formatClock(remaining)} left • $sessionLabel"
+            isPaused -> AppStringsHolder.current.t(StringKey.Text.amountLeft, formatClock(remaining)) + " • $sessionLabel"
             isBreakActive -> AppStringsHolder.current.t(StringKey.Text.breakEndsAt, sessionLabel, formatEnd(endsAtMillis))
             else -> AppStringsHolder.current.t(StringKey.Text.endsAt, sessionLabel, formatEnd(endsAtMillis))
         }

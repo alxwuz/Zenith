@@ -27,6 +27,7 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
     override suspend fun doWork(): Result {
         if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return Result.success()
+        schedule(applicationContext) // back to 23:58; a plain period creeps later every day
         val prefsRepo = UserPreferencesRepository(applicationContext)
         val prefs = prefsRepo.userPreferencesFlow.first()
         val dayStartHour = prefs.dayStartHour
@@ -225,7 +226,7 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
             if (calendar.timeInMillis <= now) calendar.add(Calendar.DAY_OF_YEAR, 1)
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork("DailyUsageSyncWorker", ExistingPeriodicWorkPolicy.UPDATE,
-                PeriodicWorkRequestBuilder<DailyUsageWorker>(1, TimeUnit.DAYS).setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS).setConstraints(constraints).build())
+                PeriodicWorkRequestBuilder<DailyUsageWorker>(1, TimeUnit.DAYS).setNextScheduleTimeOverride(calendar.timeInMillis).setConstraints(constraints).build())
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -203,12 +205,9 @@ fun DiagnosticExportBottomSheet(
 
                     Text(
                         text = buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Zenith keeps everything on your device. ") }
-                            append("This creates a ")
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("diagnostic ZIP on your device") }
-                            append(" so you can attach it to a GitHub issue. ")
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Nothing is uploaded automatically") }
-                            append(".")
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.diagIntro)) }
+                            append(AppStringsHolder.current.t(StringKey.Text.diagCreates))
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.diagNothingUploaded)) }
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
@@ -240,21 +239,21 @@ fun DiagnosticExportBottomSheet(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            DiagnosticIncludedRow("1.", "Export time, app version and flavor.")
+                            DiagnosticIncludedRow("1.", AppStringsHolder.current.t(StringKey.Text.diagRow1))
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("2.", "Device model and Android version (no name or personal data).")
+                            DiagnosticIncludedRow("2.", AppStringsHolder.current.t(StringKey.Text.diagRow2))
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("3.", "Sanitized settings (values and counts only).")
+                            DiagnosticIncludedRow("3.", AppStringsHolder.current.t(StringKey.Text.diagRow3))
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("4.", "Database snapshot (row counts, latest date and schema version).")
+                            DiagnosticIncludedRow("4.", AppStringsHolder.current.t(StringKey.Text.diagRow4))
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("5.", "System permission states (granted or not, no details).")
+                            DiagnosticIncludedRow("5.", AppStringsHolder.current.t(StringKey.Text.diagRow5))
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("6.", "Log summary (counts per category and time range).")
+                            DiagnosticIncludedRow("6.", AppStringsHolder.current.t(StringKey.Text.diagRow6))
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("7.", "In-memory app logs (DB, overlay and usage-bar-graph buffers, app names redacted).")
+                            DiagnosticIncludedRow("7.", AppStringsHolder.current.t(StringKey.Text.diagRow7))
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("8.", "Best-effort app logcat (may be empty on some devices, app names redacted).")
+                            DiagnosticIncludedRow("8.", AppStringsHolder.current.t(StringKey.Text.diagRow8))
 
                             Spacer(modifier = Modifier.height(16.dp))
 
@@ -267,8 +266,8 @@ fun DiagnosticExportBottomSheet(
 
                             Text(
                                 text = buildAnnotatedString {
-                                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Why does this help? ") }
-                                    append("Version, device and sanitized settings plus recent logs are usually enough to reproduce and fix a bug. App package names in logs are redacted before export.")
+                                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.diagWhy)) }
+                                    append(AppStringsHolder.current.t(StringKey.Text.diagWhyText))
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
@@ -340,7 +339,7 @@ fun DiagnosticExportBottomSheet(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = targetDisplayName ?: "Not selected \u2014 tap to choose",
+                                    text = targetDisplayName ?: AppStringsHolder.current.t(StringKey.Text.notSelectedTap),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (hasTarget) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                                     maxLines = 2,
@@ -498,7 +497,7 @@ fun DiagnosticExportBottomSheet(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = buildAnnotatedString {
-                                    append("I understand this ZIP is saved on my device and I will attach it to a GitHub issue myself.")
+                                    append(AppStringsHolder.current.t(StringKey.Text.diagUnderstand))
                                     append(" ")
                                     withStyle(SpanStyle(color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)) { append("*") }
                                 },
@@ -539,7 +538,7 @@ fun DiagnosticExportBottomSheet(
                         )
                         ZenithButtonWeighted(
                             onClick = onExport,
-                            text = if (isExporting) "Exporting..." else "Export ZIP",
+                            text = if (isExporting) AppStringsHolder.current.t(StringKey.Text.exporting) else AppStringsHolder.current.t(StringKey.Text.exportZip),
                             type = ZenithButtonType.Filled,
                             isFirst = false,
                             size = ZenithButtonSize.ExtraLarge,

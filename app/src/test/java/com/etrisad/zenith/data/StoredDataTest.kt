@@ -30,6 +30,7 @@ import com.etrisad.zenith.data.preferences.runtimeDataStore
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.service.DailyUsageWorker
 import com.etrisad.zenith.service.SharedMonitoringState
+import com.etrisad.zenith.service.UsageSyncManager
 import com.etrisad.zenith.service.UsageTotals
 import com.etrisad.zenith.ui.screens.profile.ProfileViewModel
 import com.etrisad.zenith.ui.viewmodel.UsageHistoryManager
@@ -306,6 +307,7 @@ class StoredDataTest {
         val expected = if (startHour == 0) LocalDate.now() else LocalDate.now().minusDays(1)
 
         val app = useAppToday(10 * minute)
+        WorkManagerTestInitHelper.initializeTestWorkManager(context) // the job plans its own next run
         try {
             val result = TestListenableWorkerBuilder<DailyUsageWorker>(context).build().doWork()
             assertEquals(ListenableWorker.Result.success(), result)
@@ -315,6 +317,61 @@ class StoredDataTest {
         } finally {
             SharedMonitoringState.cachedDayStartHour = 0
         }
+    }
+
+    @Test
+    fun websiteTimeIsNotAddedOnTopOfItsBrowser() = runBlocking {
+        val app = useAppToday(10 * minute)
+        val hour = java.time.Instant.ofEpochMilli(System.currentTimeMillis() - 2 * minute).atZone(ZoneId.systemDefault())
+        db.hourlyUsageDao().insertAll(listOf(
+            HourlyUsageEntity(date = hour.toLocalDate().toString(), hour = hour.hour, packageName = "zenith-web:site.com", usageTimeMillis = 9 * minute)
+        ))
+
+        UsageSyncManager(context, repository, prefs).syncUsageData(from = System.currentTimeMillis() - 30 * minute)
+
+        val rows = db.dailyUsageDao().getUsagesForDate(LocalDate.now().toString()).associate { it.packageName to it.usageTimeMillis }
+        assertEquals(10 * minute, rows[app])
+        assertEquals(10 * minute, rows["TOTAL"])
+    }
+
+    @Test
+    fun aBackupKeepsBestStreaksAndProfilePictures() = runBlocking {
+        // Written to disk by hand: the app's own store keeps the folder of whichever test ran first.
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        val made = File(context.cacheDir, "made.preferences_pb")
+        androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope, produceFile = { made })
+            .edit { it[androidx.datastore.preferences.core.intPreferencesKey("pomodoro_best_streak")] = 7 }
+        made.copyTo(File(context.filesDir, "datastore/runtime_state.preferences_pb"), overwrite = true)
+        val picture = File(context.filesDir, "profile/avatar_1.jpg").apply { parentFile!!.mkdirs(); writeText("me") }
+        val zip = Uri.fromFile(File(context.cacheDir, "full.zip"))
+        BackupUtils.backupDatabase(context, zip).getOrThrow()
+
+        context.runtimeDataStore.edit { it.clear() }
+        picture.delete()
+        BackupUtils.restoreDatabase(context, zip).getOrThrow()
+
+        assertEquals(7, prefs.userPreferencesFlow.first().pomodoroBestStreak)
+        assertEquals("me", picture.readText())
+    }
+
+    @Test
+    fun aNewBedtimeDoesNotStartWithAStreakAndASavedOneKeepsGrowing() = runBlocking {
+        prefs.setBedtimeDays((1..7).toSet())
+        prefs.setBedtimeStartTime("00:00")
+        prefs.setBedtimeEndTime("00:01")
+        prefs.setBedtimeEnabled(true)
+        prefs.refreshBedtimeStreak()
+        // Only tonight can count, never the nights before bedtime was turned on.
+        assertTrue(prefs.userPreferencesFlow.first().bedtimeCurrentStreak <= 1)
+
+        context.runtimeDataStore.edit {
+            it[androidx.datastore.preferences.core.intPreferencesKey("bedtime_mode_streak_current")] = 40
+            it[androidx.datastore.preferences.core.stringPreferencesKey("bedtime_count_from")] = LocalDate.now().minusDays(2).toString()
+        }
+        prefs.refreshBedtimeStreak()
+        prefs.refreshBedtimeStreak() // a second look must not count the same nights again
+        val streak = prefs.userPreferencesFlow.first().bedtimeCurrentStreak
+        assertTrue("was $streak", streak in 42..43)
     }
 
     private fun useAppToday(millis: Long): String {

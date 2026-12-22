@@ -17,18 +17,22 @@ import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlin.random.Random
 
-enum class PausePointTaskType(val displayName: String, val description: String, val icon: ImageVector) {
-    WAITING(AppStringsHolder.current.t(StringKey.Text.waiting), AppStringsHolder.current.t(StringKey.Text.waitForASetDurationBefore), Icons.Outlined.AccessTime),
-    BREATHING(AppStringsHolder.current.t(StringKey.Text.breathing), AppStringsHolder.current.t(StringKey.Text.followABreathingExercise), Icons.Outlined.Nature),
-    WALK(AppStringsHolder.current.t(StringKey.Text.walk), AppStringsHolder.current.t(StringKey.Text.walkACertainNumberOfSteps), Icons.AutoMirrored.Outlined.DirectionsWalk),
-    QR_SCAN(AppStringsHolder.current.t(StringKey.Text.qrScan), AppStringsHolder.current.t(StringKey.Text.scanAQrCode), Icons.Outlined.QrCodeScanner),
-    NFC_SCAN(AppStringsHolder.current.t(StringKey.Text.nfcScan), AppStringsHolder.current.t(StringKey.Text.scanARegisteredNfcTag), Icons.Outlined.Nfc),
-    NUMBER_SLIDE(AppStringsHolder.current.t(StringKey.Text.numberSlide), AppStringsHolder.current.t(StringKey.PausePoint.slideTiles), Icons.Outlined.GridView),
-    SWITCH(AppStringsHolder.current.t(StringKey.Text.switchPuzzle), AppStringsHolder.current.t(StringKey.Text.matchTheSwitchSequence), Icons.Outlined.ToggleOn),
-    COUNTING(AppStringsHolder.current.t(StringKey.Text.counting), AppStringsHolder.current.t(StringKey.Text.completeACountingExercise), Icons.Outlined.FitnessCenter),
-    TYPING(AppStringsHolder.current.t(StringKey.Text.typing), AppStringsHolder.current.t(StringKey.Text.typeASpecificTextCorrectly), Icons.Outlined.Keyboard),
-    MATH(AppStringsHolder.current.t(StringKey.Text.math), AppStringsHolder.current.t(StringKey.Text.solveAQuickMathProblem), Icons.Outlined.Calculate),
-    CHOOSE_APP(AppStringsHolder.current.t(StringKey.Text.chooseApp), AppStringsHolder.current.t(StringKey.Text.openASuggestedGoalApp), Icons.Outlined.TouchApp)
+enum class PausePointTaskType(private val nameKey: String, private val descriptionKey: String, val icon: ImageVector) {
+    WAITING(StringKey.Text.waiting, StringKey.Text.waitForASetDurationBefore, Icons.Outlined.AccessTime),
+    BREATHING(StringKey.Text.breathing, StringKey.Text.followABreathingExercise, Icons.Outlined.Nature),
+    WALK(StringKey.Text.walk, StringKey.Text.walkACertainNumberOfSteps, Icons.AutoMirrored.Outlined.DirectionsWalk),
+    QR_SCAN(StringKey.Text.qrScan, StringKey.Text.scanAQrCode, Icons.Outlined.QrCodeScanner),
+    NFC_SCAN(StringKey.Text.nfcScan, StringKey.Text.scanARegisteredNfcTag, Icons.Outlined.Nfc),
+    NUMBER_SLIDE(StringKey.Text.numberSlide, StringKey.PausePoint.slideTiles, Icons.Outlined.GridView),
+    SWITCH(StringKey.Text.switchPuzzle, StringKey.Text.matchTheSwitchSequence, Icons.Outlined.ToggleOn),
+    COUNTING(StringKey.Text.counting, StringKey.Text.completeACountingExercise, Icons.Outlined.FitnessCenter),
+    TYPING(StringKey.Text.typing, StringKey.Text.typeASpecificTextCorrectly, Icons.Outlined.Keyboard),
+    MATH(StringKey.Text.math, StringKey.Text.solveAQuickMathProblem, Icons.Outlined.Calculate),
+    CHOOSE_APP(StringKey.Text.chooseApp, StringKey.Text.openASuggestedGoalApp, Icons.Outlined.TouchApp);
+
+    // Looked up on every read, so they follow a language change.
+    val displayName: String get() = AppStringsHolder.current.t(nameKey)
+    val description: String get() = AppStringsHolder.current.t(descriptionKey)
 }
 
 sealed class PausePointTask {
@@ -124,7 +128,7 @@ sealed class PausePointTask {
     }
 
     companion object {
-        val sentencePool = listOf(
+        val sentencePool get() = listOf(
             AppStringsHolder.current.t(StringKey.Text.stayFocusedAndMindful),
             AppStringsHolder.current.t(StringKey.Text.smallStepsLeadToBigChanges),
             AppStringsHolder.current.t(StringKey.Text.everyMomentIsAFreshBeginning),

@@ -154,6 +154,7 @@ class SessionUsageOverlayManager(
         @Volatile
         private var currentForegroundPackage: String = ""
         private var foregroundUpdateJob: Job? = null
+        // Shared by both services and never cancelled: a cancelled scope would stop every later session timer.
         private val managerScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     }
 
@@ -262,7 +263,6 @@ class SessionUsageOverlayManager(
     fun destroy() {
         destroyAllHUDs()
         scope.cancel()
-        managerScope.cancel()
         foregroundUpdateJob?.cancel()
     }
 

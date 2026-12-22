@@ -500,7 +500,7 @@ private fun TamperPinSheet(
                     error = null
                 },
                 label = { Text("PIN") },
-                placeholder = { Text("4-8 digits") },
+                placeholder = { Text(AppStringsHolder.current.t(StringKey.Text.pinLength)) },
                 singleLine = true,
                 isError = error != null,
                 visualTransformation = PasswordVisualTransformation(),

@@ -24,6 +24,12 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
     override suspend fun doWork(): Result {
         if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return Result.success()
         val type = inputData.getString(KEY_INSIGHT_TYPE) ?: return Result.failure()
+        // A plain period starts counting when the last run ended, so the hour would creep later every time.
+        when (type) {
+            TYPE_DAILY_RECAP -> scheduleDailyRecap(applicationContext)
+            TYPE_WEEKLY_INSIGHT -> scheduleWeeklyInsight(applicationContext)
+            TYPE_MONTHLY_RECAP -> scheduleMonthlyRecap(applicationContext)
+        }
         val prefsRepo = UserPreferencesRepository(applicationContext)
         val prefs = prefsRepo.userPreferencesFlow.first()
 
@@ -291,7 +297,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 "DailyRecapWorker", ExistingPeriodicWorkPolicy.UPDATE,
                 PeriodicWorkRequestBuilder<NotificationInsightsWorker>(1, TimeUnit.DAYS)
-                    .setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS)
+                    .setNextScheduleTimeOverride(calendar.timeInMillis)
                     .setConstraints(constraints)
                     .setInputData(workDataOf(KEY_INSIGHT_TYPE to TYPE_DAILY_RECAP))
                     .build()
@@ -309,7 +315,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 "WeeklyInsightWorker", ExistingPeriodicWorkPolicy.UPDATE,
                 PeriodicWorkRequestBuilder<NotificationInsightsWorker>(7, TimeUnit.DAYS)
-                    .setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS)
+                    .setNextScheduleTimeOverride(calendar.timeInMillis)
                     .setConstraints(constraints)
                     .setInputData(workDataOf(KEY_INSIGHT_TYPE to TYPE_WEEKLY_INSIGHT))
                     .build()
@@ -329,7 +335,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 "MonthlyRecapWorker", ExistingPeriodicWorkPolicy.UPDATE,
                 PeriodicWorkRequestBuilder<NotificationInsightsWorker>(30, TimeUnit.DAYS)
-                    .setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS)
+                    .setNextScheduleTimeOverride(calendar.timeInMillis)
                     .setConstraints(constraints)
                     .setInputData(workDataOf(KEY_INSIGHT_TYPE to TYPE_MONTHLY_RECAP))
                     .build()

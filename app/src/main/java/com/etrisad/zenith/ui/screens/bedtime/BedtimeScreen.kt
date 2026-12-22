@@ -20,8 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -35,7 +33,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import android.content.Intent
@@ -165,7 +162,10 @@ fun BedtimeScreen(
                 modifier = Modifier.animateItem()
             ) {
                 Column(modifier = Modifier) {
-                    BedtimeToggleCard(
+                    com.etrisad.zenith.ui.screens.settings.FeatureToggleCard(
+                        icon = Icons.Outlined.Bedtime,
+                        title = AppStringsHolder.current.t(StringKey.Bedtime.bedtimeMode),
+                        enabledText = AppStringsHolder.current.t(StringKey.Text.activeBasedOnSchedule),
                         enabled = preferences.bedtimeEnabled,
                         onToggle = { 
                             if (preferences.bedtimeEnabled) {
@@ -187,10 +187,13 @@ fun BedtimeScreen(
                     modifier = Modifier
                         .animateItem()
                 ) {
-                    BedtimeStatusProgress(
-                        startTimeStr = preferences.bedtimeStartTime,
-                        endTimeStr = preferences.bedtimeEndTime,
-                        currentTime = currentTime
+                    com.etrisad.zenith.ui.components.ScheduleRing(
+                        startTime = runCatching { LocalTime.parse(preferences.bedtimeStartTime) }.getOrDefault(LocalTime.MIDNIGHT),
+                        endTime = runCatching { LocalTime.parse(preferences.bedtimeEndTime) }.getOrDefault(LocalTime.MIDNIGHT),
+                        currentTime = currentTime,
+                        activeIcon = Icons.Default.Bedtime,
+                        idleIcon = Icons.Default.WbSunny,
+                        endsInLabel = AppStringsHolder.current.t(StringKey.Text.bedtimeEndsIn)
                     )
                 }
             }
@@ -639,10 +642,15 @@ fun BedtimeScreen(
     }
 
     if (showAppPicker) {
-        AllowedBedAppsBottomSheet(
+        val alwaysAllowed = if (preferences.blockingMode == BlockingMode.BLACKLIST) emptySet() else preferences.whitelistedPackages
+        com.etrisad.zenith.ui.screens.settings.WhitelistBottomSheet(
             initialWhitelisted = preferences.bedtimeWhitelistedPackages,
-            generalWhitelisted = if (preferences.blockingMode == BlockingMode.BLACKLIST) emptySet()
-                                 else preferences.whitelistedPackages,
+            title = AppStringsHolder.current.t(StringKey.Bedtime.allowedBedtimeApps),
+            subtitle = AppStringsHolder.current.t(
+                if (alwaysAllowed.isEmpty()) StringKey.Text.selectAppsThatStayAccessibleDuring else StringKey.Text.selectAppsThatStayAccessibleDuring2
+            ),
+            autoSelectSystemApps = false,
+            include = { !it.isSystemApp && it.packageName !in alwaysAllowed },
             onDismiss = { showAppPicker = false },
             onSave = {
                 viewModel.setBedtimeWhitelistedPackages(it)
@@ -684,137 +692,6 @@ fun BedtimeScreen(
                 showEndTimePicker = false
             }
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun BedtimeStatusProgress(
-    startTimeStr: String,
-    endTimeStr: String,
-    currentTime: LocalTime
-) {
-    val startTime = try { LocalTime.parse(startTimeStr) } catch(_: Exception) { LocalTime.MIDNIGHT }
-    val endTime = try { LocalTime.parse(endTimeStr) } catch(_: Exception) { LocalTime.MIDNIGHT }
-    
-    val isBedtime = if (endTime.isAfter(startTime)) {
-        currentTime.isAfter(startTime) && currentTime.isBefore(endTime)
-    } else {
-        currentTime.isAfter(startTime) || currentTime.isBefore(endTime)
-    }
-
-    val locale = LocalConfiguration.current.locales[0]
-    val (label, remainingText, progressValue) = remember(currentTime, startTime, endTime, isBedtime, locale) {
-        if (isBedtime) {
-            val totalDuration = if (endTime.isAfter(startTime)) {
-                Duration.between(startTime, endTime)
-            } else {
-                Duration.ofHours(24).minus(Duration.between(endTime, startTime))
-            }
-            
-            val elapsed = if (currentTime.isAfter(startTime)) {
-                Duration.between(startTime, currentTime)
-            } else {
-                Duration.between(startTime, LocalTime.MAX).plus(Duration.between(LocalTime.MIDNIGHT, currentTime))
-            }
-            
-            val remaining = totalDuration.minus(elapsed)
-            val hours = remaining.toHours()
-            val minutes = remaining.toMinutes() % 60
-            
-            Triple(
-                AppStringsHolder.current.t(StringKey.Text.bedtimeEndsIn),
-                if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
-                (elapsed.toMinutes().toFloat() / totalDuration.toMinutes().toFloat()).coerceIn(0f, 1f)
-            )
-        } else {
-            val timeToStart = if (currentTime.isBefore(startTime)) {
-                Duration.between(currentTime, startTime)
-            } else {
-                Duration.between(currentTime, LocalTime.MAX).plus(Duration.between(LocalTime.MIDNIGHT, startTime))
-            }
-            
-            val hours = timeToStart.toHours()
-            val minutes = timeToStart.toMinutes() % 60
-            
-            Triple(
-                AppStringsHolder.current.t(StringKey.Text.startsIn),
-                if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
-                1f - (timeToStart.toMinutes().toFloat() / (24 * 60).toFloat()).coerceIn(0f, 1f)
-            )
-        }
-    }
-
-    val animatedProgress by animateFloatAsState(
-        targetValue = progressValue,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "BedtimeStatusProgress"
-    )
-
-    val density = LocalDensity.current
-    val strokeWidth = remember(density) { with(density) { 4.dp.toPx() } }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "wavy")
-    val waveAmplitude by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3000, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "amplitude"
-    )
-    val iconScale by infiniteTransition.animateFloat(
-        initialValue = 0.9f,
-        targetValue = 1.1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3000, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "iconScale"
-    )
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(240.dp)
-            .padding(16.dp)
-    ) {
-        CircularWavyProgressIndicator(
-            progress = { animatedProgress },
-            modifier = Modifier.fillMaxSize(),
-            color = if (isBedtime) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-            stroke = Stroke(width = strokeWidth),
-            trackStroke = Stroke(width = strokeWidth),
-            amplitude = { waveAmplitude },
-            wavelength = 48.dp
-        )
-        
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = if (isBedtime) Icons.Default.Bedtime else Icons.Default.WbSunny,
-                contentDescription = null,
-                tint = if (isBedtime) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,
-                modifier = Modifier
-                    .size(32.dp)
-                    .graphicsLayer { 
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = remainingText,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Black
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }
 
@@ -1098,104 +975,6 @@ fun BedtimeEfficiencyCard(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun BedtimeToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
-    val containerColor by animateColorAsState(
-        targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer 
-                      else MaterialTheme.colorScheme.surfaceContainerLow,
-        label = "toggleCardColor"
-    )
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(20.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        if (enabled) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f)
-                        else MaterialTheme.colorScheme.primaryContainer,
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Bedtime,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bedtimeMode),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = if (enabled) AppStringsHolder.current.t(StringKey.Text.activeBasedOnSchedule) else AppStringsHolder.current.t(StringKey.Text.currentlyDisabled),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = onToggle,
-                thumbContent = {
-                    val thumbSize by animateDpAsState(
-                        targetValue = if (enabled) 28.dp else 24.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        ),
-                        label = "thumb_size"
-                    )
-
-                    val iconColor by animateColorAsState(
-                        targetValue = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                        label = "switch_icon_color"
-                    )
-
-                    Box(
-                        modifier = Modifier.size(thumbSize),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnimatedContent(
-                            targetState = enabled,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                        scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
-                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                            },
-                            label = "switch_icon_anim"
-                        ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
-                                tint = iconColor
-                            )
-                        }
-                    }
-                }
-            )
         }
     }
 }
@@ -1618,45 +1397,7 @@ fun FeatureCard(
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
-                thumbContent = {
-                    val thumbSize by animateDpAsState(
-                        targetValue = if (enabled) 28.dp else 24.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        ),
-                        label = "thumb_size"
-                    )
-
-                    val iconColor by animateColorAsState(
-                        targetValue = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                        label = "switch_icon_color"
-                    )
-
-                    Box(
-                        modifier = Modifier.size(thumbSize),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnimatedContent(
-                            targetState = enabled,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                        scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
-                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                            },
-                            label = "switch_icon_anim"
-                        ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
-                                tint = iconColor
-                            )
-                        }
-                    }
-                }
+                thumbContent = { com.etrisad.zenith.ui.screens.settings.SwitchThumb(enabled) }
             )
         }
     }
@@ -1678,11 +1419,10 @@ fun TimePickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            val locale = LocalConfiguration.current.locales[0]
             TextButton(onClick = {
-                val time = String.format(locale, "%02d:%02d", timeState.hour, timeState.minute)
+                val time = String.format(java.util.Locale.US, "%02d:%02d", timeState.hour, timeState.minute) // saved, not shown
                 onTimeSelected(time)
-            }) { Text("OK") }
+            }) { Text(AppStringsHolder.current.t(StringKey.Text.ok)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.cancel)) }

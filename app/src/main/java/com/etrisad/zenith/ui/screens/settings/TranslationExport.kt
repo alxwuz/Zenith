@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -81,7 +82,7 @@ internal fun rememberTranslationRestoreAction(
             if (text == null) {
                 Toast.makeText(
                     context,
-                    strings.t(StringKey.Language.importFailed, "unreadable file"),
+                    strings.t(StringKey.Language.importFailed, AppStringsHolder.current.t(StringKey.Text.unreadableFile)),
                     Toast.LENGTH_LONG
                 ).show()
                 return@launch

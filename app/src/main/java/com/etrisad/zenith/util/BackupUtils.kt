@@ -137,7 +137,8 @@ object BackupUtils {
                 if (previousRuntime != null) context.runtimeDataStore.updateData { previousRuntime }
                 throw e
             }
-            tempProfile.copyRecursively(File(context.filesDir, PROFILE_DIR), overwrite = true)
+            // The data is already restored; a picture that can't be copied must not report that as failed.
+            tempProfile.copyRecursively(File(context.filesDir, PROFILE_DIR), overwrite = true, onError = { _, _ -> OnErrorAction.SKIP })
 
             Result.success(Unit)
         } catch (e: Exception) {

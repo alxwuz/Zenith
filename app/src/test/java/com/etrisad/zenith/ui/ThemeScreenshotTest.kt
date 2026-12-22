@@ -141,6 +141,59 @@ class ThemeScreenshotTest(private val dark: Boolean) {
     }
 
     @Test
+    fun toggleCardAndRing() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ZenithTheme(darkTheme = dark) {
+                androidx.compose.material3.Surface(Modifier.fillMaxSize()) { Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
+                    listOf(true, false).forEach { on ->
+                        com.etrisad.zenith.ui.screens.settings.FeatureToggleCard(
+                            icon = Icons.Outlined.Bedtime, title = "Bedtime", enabledText = "Active based on schedule", enabled = on, onToggle = {}
+                        )
+                        com.etrisad.zenith.ui.components.ScheduleRing(
+                            startTime = java.time.LocalTime.of(22, 0), endTime = java.time.LocalTime.of(7, 0),
+                            currentTime = java.time.LocalTime.of(if (on) 23 else 20, 30),
+                            activeIcon = Icons.Outlined.Bedtime, endsInLabel = "Bedtime ends in"
+                        )
+                    }
+                    com.etrisad.zenith.ui.screens.home.TimeProfileItem(com.etrisad.zenith.i18n.StringKey.Text.earlyBird, 0, 1) {}
+                } }
+            }
+        }
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.onNodeWithText("7h 30m").assertExists()
+        compose.onNodeWithText("1h 30m").assertExists()
+        save("toggle-card-and-ring", renderWindows())
+    }
+
+    @Test
+    fun exclusionsPicker() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        listOf("Mail", "Chat", "Maps").forEach { name ->
+            org.robolectric.Shadows.shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply {
+                packageName = "app.${name.lowercase()}"
+                applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "app.${name.lowercase()}"; this.name = name; nonLocalizedLabel = name }
+            })
+        }
+        var saved: Pair<Set<String>, Set<String>>? = null
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ZenithTheme(darkTheme = dark) {
+                com.etrisad.zenith.ui.screens.settings.AppExclusionsBottomSheet(setOf("app.mail"), setOf("app.chat"), {}, { p, h -> saved = p to h })
+            }
+        }
+        repeat(20) { Thread.sleep(50); compose.mainClock.advanceTimeBy(200) } // the list loads on another thread
+        compose.onNodeWithText("Hidden (1)").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Mail").performClick() // moves from Private to Hidden
+        compose.mainClock.advanceTimeBy(1_000)
+        save("exclusions-picker", renderWindows())
+        compose.onNodeWithContentDescription("Save app exclusions").performClick()
+        repeat(20) { Thread.sleep(20); compose.mainClock.advanceTimeBy(200) }
+        org.junit.Assert.assertEquals(emptySet<String>() to setOf("app.chat", "app.mail"), saved)
+    }
+
+    @Test
     fun settingsSample() {
         compose.mainClock.autoAdvance = false
         compose.setContent {

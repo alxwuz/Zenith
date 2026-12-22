@@ -122,7 +122,7 @@ fun TranslationEditorSheet(
     fun saveThen(key: String?) {
         if (key == null) return
         coroutineScope.launch {
-            translationRepository.setString(locale, currentKey, text)
+            if (initialized) translationRepository.setString(locale, currentKey, text)
             currentKey = key
             initialized = false
         }

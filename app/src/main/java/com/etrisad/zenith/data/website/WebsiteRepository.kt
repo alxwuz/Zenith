@@ -159,6 +159,7 @@ object WebsiteRepository {
         "com.duckduckgo.mobile.android",
         "com.android.browser",
         "com.google.android.apps.giant",
+        "mark.via",
         "mark.via.gp",
         "com.mmbox.browser",
         "com.mi.globalbrowser",
@@ -183,7 +184,7 @@ object WebsiteRepository {
 
     private val BROWSER_NAME_PARTS = setOf(
         "chrome", "firefox", "opera", "brave", "vivaldi", "duckduckgo", "titanium", "jqssun",
-        "cromite", "vanadium", "via", "uc", "ucmobile", "fenix", "fennec"
+        "cromite", "vanadium", "ucmobile", "fenix", "fennec"
     )
 
     private val browserCheckCache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -191,7 +192,7 @@ object WebsiteRepository {
     fun isKnownBrowser(packageName: String): Boolean {
         if (packageName in KNOWN_BROWSERS) return true
         val lower = packageName.lowercase()
-        // Whole name parts only: "uc" also sits in "education" and "chrome" in "chromecast".
+        // Whole name parts only: "chrome" also sits in "chromecast".
         return lower.contains("browser") || lower.split('.', '_').any { it in BROWSER_NAME_PARTS }
     }
 

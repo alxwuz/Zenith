@@ -2418,7 +2418,7 @@ fun TimeProfileItem(
                 trailingContent = {
                     SuggestionChip(
                         onClick = { },
-                        label = { Text(profile) },
+                        label = { Text(AppStringsHolder.current.t(profile)) },
                         colors = SuggestionChipDefaults.suggestionChipColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             labelColor = MaterialTheme.colorScheme.onSecondaryContainer

@@ -104,7 +104,6 @@ import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.pow
 enum class QuickActionType(
     val id: String,
     private val labelKey: String,
@@ -262,7 +261,7 @@ internal fun QuickActionsEditSheet(
     onCancel: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val densityScale = 1f / LocalDensity.current.density.pow(0.2f)
+    val densityScale = QUICK_ACTION_SCALE
     val available = remember(actions) { QuickActionType.ALL.filter { it.id !in actions } }
     val full = actions.size >= HomeQuickActionsDefaults.MAX
     val availableMaxHeight = (windowHeight() * 0.30f)
@@ -453,7 +452,7 @@ internal fun QuickActionDragLayer(
         is QuickActionDragSource.Row ->
             actions.getOrNull(dragging.index)?.let(QuickActionType::fromId)
     }
-    val densityScale = 1f / LocalDensity.current.density.pow(0.2f)
+    val densityScale = QUICK_ACTION_SCALE
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         appear.animateTo(
@@ -770,7 +769,7 @@ internal fun QuickActionsEditRow(
     onDragEnd: () -> Unit
 ) {
     val density = LocalDensity.current
-    val densityScale = 1f / density.density.pow(0.2f)
+    val densityScale = QUICK_ACTION_SCALE
     val slotW = 82.dp * densityScale
     val slotH = 60.dp * densityScale
     val ringGap = 4.dp
@@ -974,3 +973,6 @@ internal fun QuickActionsEditRow(
         }
     }
 }
+
+/** Four of them fit side by side on the narrowest phones too. */
+internal const val QUICK_ACTION_SCALE = 0.8f

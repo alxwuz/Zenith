@@ -37,6 +37,12 @@ fun ThemeConfig?.isDark(): Boolean = when (this) {
 val isDarkTheme: Boolean
     @Composable get() = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
+/** Wallpaper colours come with grey tiles on a white page; the app is white tiles on a tinted page. */
+private fun ColorScheme.whiteTiles() = copy(
+    background = surfaceContainer, surface = surfaceContainer, surfaceBright = surfaceContainer,
+    surfaceContainerLow = surfaceContainerLowest, surfaceContainer = surfaceContainerLowest,
+)
+
 /** "Expressive colors": one flat background with clearly raised cards. */
 internal fun ColorScheme.expressive(dark: Boolean): ColorScheme {
     val raised = if (dark) surfaceContainerHigh else Color.White
@@ -73,7 +79,7 @@ fun ZenithTheme(
     val base = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context).whiteTiles()
         }
         darkTheme -> ZenithDarkColors
         else -> ZenithLightColors

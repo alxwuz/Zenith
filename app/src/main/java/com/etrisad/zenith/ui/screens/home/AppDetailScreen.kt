@@ -276,7 +276,7 @@ fun AppDetailScreen(
                     bottom = innerPadding.calculateBottomPadding() + 80.dp
                 )
             ) {
-                item {
+                item(key = "sky") {
                     // The light fades as the limit runs out, and rises towards a goal.
                     val used by animateFloatAsState(
                         if (targetMillis > 0 && isFocusActive) (usedInPeriod.toFloat() / targetMillis).coerceIn(0f, 1f) else 0.25f, label = "limitUsed"

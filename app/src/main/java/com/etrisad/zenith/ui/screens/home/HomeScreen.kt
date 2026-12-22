@@ -82,7 +82,6 @@ import androidx.compose.material.icons.automirrored.outlined.TrendingFlat
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import java.util.Calendar
 import kotlin.math.abs
-import kotlin.math.pow
 
 import androidx.compose.ui.text.style.TextAlign
 import com.etrisad.zenith.data.preferences.HomeQuickActionsDefaults
@@ -289,7 +288,7 @@ fun HomeScreenContent(
             modifier = Modifier.scrollIndicator(listState).fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 150.dp)
         ) {
-            item(key = "usage_dashboard") {
+            item(key = "sky") {
                 SkyHero(hourOf(nowMillis), innerPadding.calculateTopPadding(), listState::skyScroll) {
                     DaySummary(
                         totalScreenTime = uiState.totalScreenTime,
@@ -1292,8 +1291,7 @@ fun QuickActionsSection(
     pomodoroStatus: PomodoroStatus,
     onActionClick: (QuickActionType) -> Unit
 ) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val densityScale = 1f / density.density.pow(0.2f)
+    val densityScale = QUICK_ACTION_SCALE
     val types = remember(actions) { actions.mapNotNull(QuickActionType::fromId) }
 
     Row(

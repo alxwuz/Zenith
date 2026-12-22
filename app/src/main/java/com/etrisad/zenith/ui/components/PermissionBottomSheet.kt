@@ -464,10 +464,10 @@ fun PermissionBottomSheet(
                         Brush.verticalGradient(
                             listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
                             startY = 0f,
-                            endY = 40f
+                            endY = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
                         )
                     )
-                    .padding(16.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 16.dp) // text starts where the fade is solid
                     .navigationBarsPadding()
             ) {
                 if (!allGranted) {

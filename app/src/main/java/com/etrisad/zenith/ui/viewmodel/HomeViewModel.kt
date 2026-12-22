@@ -1799,8 +1799,7 @@ class HomeViewModel(
     fun closeSettingsSheet() { _appDetailUiState.update { it.copy(isSettingsSheetOpen = false) } }
 
     data class CategoryDetailUiState(
-        val isEditSheetOpen: Boolean = false,
-        val isInfoDialogOpen: Boolean = false
+        val isEditSheetOpen: Boolean = false
     )
 
     private val _categoryDetailUiState = MutableStateFlow(CategoryDetailUiState())
@@ -1808,8 +1807,6 @@ class HomeViewModel(
 
     fun openCategoryEditSheet() { _categoryDetailUiState.update { it.copy(isEditSheetOpen = true) } }
     fun closeCategoryEditSheet() { _categoryDetailUiState.update { it.copy(isEditSheetOpen = false) } }
-    fun openCategoryInfoDialog() { _categoryDetailUiState.update { it.copy(isInfoDialogOpen = true) } }
-    fun closeCategoryInfoDialog() { _categoryDetailUiState.update { it.copy(isInfoDialogOpen = false) } }
 
     fun saveFocus(
         packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int, isRemindersEnabled: Boolean,

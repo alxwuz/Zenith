@@ -1,18 +1,27 @@
 package com.etrisad.zenith.data
 
+import android.app.Notification
+import android.app.NotificationManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.net.Uri
+import android.os.PowerManager
+import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
+import androidx.work.WorkManager
+import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.workDataOf
 import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.data.preferences.dataStore
+import com.etrisad.zenith.data.preferences.runtimeDataStore
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.service.DailyUsageWorker
 import com.etrisad.zenith.service.SharedMonitoringState
@@ -20,6 +29,8 @@ import com.etrisad.zenith.service.UsageTotals
 import com.etrisad.zenith.util.BackupUtils
 import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.LauncherAppsRegistry
+import com.etrisad.zenith.util.ScreenUsageHelper
+import com.etrisad.zenith.worker.NotificationInsightsWorker
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -49,6 +60,11 @@ class StoredDataTest {
 
     @Before
     fun setUp() {
+        // The settings stores outlive a single test.
+        runBlocking {
+            context.dataStore.edit { it.clear() }
+            context.runtimeDataStore.edit { it.clear() }
+        }
         prefs = UserPreferencesRepository(context)
         db = ZenithDatabase.getDatabase(context)
         repository = ShieldRepository(
@@ -83,6 +99,50 @@ class StoredDataTest {
         assertTrue("best $best", best >= 400)
         val app = db.shieldDao().getShieldByPackageName("app.limited")!!
         assertTrue("app ${app.currentStreak}", app.currentStreak >= 400)
+    }
+
+    @Test
+    fun aNewBestWeekIsAnnouncedOnceAndAFailedDayIsNotCounted() = runBlocking {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        val today = LocalDate.now()
+        db.dailyUsageDao().insertAll((1L..7L).map {
+            DailyUsageEntity(date = today.minusDays(it).toString(), packageName = "TOTAL", usageTimeMillis = minute)
+        })
+        repository.isShieldsLoaded.first { it }
+        prefs.setScreenTimeTarget(15)
+        fun announced() = WorkManager.getInstance(context).getWorkInfosForUniqueWork("Milestone-streak").get()
+
+        assertEquals(8 to 8, prefs.refreshGlobalStreak(repository))
+        val first = announced().single().id
+        prefs.refreshGlobalStreak(repository)
+        assertEquals(first, announced().single().id)
+
+        // Over today's target: today no longer counts, not even for the best streak.
+        prefs.setScreenTimeTarget(1)
+        useAppToday(10 * minute)
+        assertEquals(0 to 7, prefs.refreshGlobalStreak(repository))
+    }
+
+    @Test
+    fun theStreakMessageArrivesEvenWithTheScreenOff() = runBlocking {
+        shadowOf(context.getSystemService(PowerManager::class.java)).turnScreenOn(false)
+        val input = workDataOf(
+            NotificationInsightsWorker.KEY_INSIGHT_TYPE to NotificationInsightsWorker.TYPE_MILESTONE,
+            NotificationInsightsWorker.KEY_MILESTONE_TYPE to NotificationInsightsWorker.MILESTONE_STREAK,
+            NotificationInsightsWorker.KEY_MILESTONE_VALUE to 7
+        )
+        val worker = TestListenableWorkerBuilder<NotificationInsightsWorker>(context).setInputData(input).build()
+        val shown = shadowOf(context.getSystemService(NotificationManager::class.java))
+
+        prefs.setTrendMilestoneEnabled(false)
+        worker.doWork()
+        assertEquals(0, shown.size())
+        prefs.setTrendMilestoneEnabled(true)
+        worker.doWork()
+        assertEquals(
+            "New best streak: 7 days! Keep the momentum going!",
+            shown.allNotifications.single().extras.getString(Notification.EXTRA_TEXT)
+        )
     }
 
     @Test
@@ -139,12 +199,7 @@ class StoredDataTest {
         SharedMonitoringState.cachedDayStartHour = startHour
         val expected = if (startHour == 0) LocalDate.now() else LocalDate.now().minusDays(1)
 
-        val app = "app.used"
-        installLauncherApp(app)
-        val events = shadowOf(context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager)
-        val end = System.currentTimeMillis()
-        events.addEvent(app, end - 20 * minute, UsageEvents.Event.ACTIVITY_RESUMED)
-        events.addEvent(app, end - 10 * minute, UsageEvents.Event.ACTIVITY_PAUSED)
+        val app = useAppToday(10 * minute)
         try {
             val result = TestListenableWorkerBuilder<DailyUsageWorker>(context).build().doWork()
             assertEquals(ListenableWorker.Result.success(), result)
@@ -154,6 +209,16 @@ class StoredDataTest {
         } finally {
             SharedMonitoringState.cachedDayStartHour = 0
         }
+    }
+
+    private fun useAppToday(millis: Long): String {
+        installLauncherApp("app.used")
+        val events = shadowOf(context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager)
+        val end = System.currentTimeMillis() - minute
+        events.addEvent("app.used", end - millis, UsageEvents.Event.ACTIVITY_RESUMED)
+        events.addEvent("app.used", end, UsageEvents.Event.ACTIVITY_PAUSED)
+        ScreenUsageHelper.clearCache()
+        return "app.used"
     }
 
     private fun installLauncherApp(pkg: String) {

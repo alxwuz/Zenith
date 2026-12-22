@@ -314,7 +314,6 @@ val USER_PROFILE_SHAPE = stringPreferencesKey("user_profile_shape")
 val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val PROFILE_BANNER_ON_HOME = booleanPreferencesKey("profile_banner_on_home")
         val USER_SHARED_PROFILE = booleanPreferencesKey("user_shared_profile")
-        val INFO_VISITED_ROUTES = stringPreferencesKey("info_visited_routes")
         val LIFETIME_SNAPSHOT = stringPreferencesKey("lifetime_snapshot")
         val LIFETIME_LAST_SYNC_DATE = stringPreferencesKey("lifetime_last_sync_date")
         val EARLY_KICK_ENABLED = booleanPreferencesKey("early_kick_enabled")
@@ -596,8 +595,6 @@ userProfileShape = settings[PreferencesKeys.USER_PROFILE_SHAPE] ?: "",
 userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             profileBannerOnHome = settings[PreferencesKeys.PROFILE_BANNER_ON_HOME] ?: false,
             userSharedProfile = settings[PreferencesKeys.USER_SHARED_PROFILE] ?: false,
-            infoVisitedRoutes = settings[PreferencesKeys.INFO_VISITED_ROUTES]
-                ?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
             lifetimeSnapshot = settings[PreferencesKeys.LIFETIME_SNAPSHOT] ?: "",
             lifetimeLastSyncDate = settings[PreferencesKeys.LIFETIME_LAST_SYNC_DATE] ?: "",
             earlyKickEnabled = settings[PreferencesKeys.EARLY_KICK_ENABLED] ?: false,
@@ -935,17 +932,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
 
     suspend fun setUserSharedProfile(shared: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.USER_SHARED_PROFILE] = shared }
-    }
-
-    suspend fun addInfoVisitedRoute(route: String) {
-        if (route.isBlank()) return
-        context.dataStore.edit { preferences ->
-            val current = preferences[PreferencesKeys.INFO_VISITED_ROUTES]
-                ?.split(",")?.filter { it.isNotEmpty() }?.toMutableSet() ?: mutableSetOf()
-            if (current.add(route)) {
-                preferences[PreferencesKeys.INFO_VISITED_ROUTES] = current.joinToString(",")
-            }
-        }
     }
 
     suspend fun removePackageFromLifetimeSnapshot(packageName: String) {
@@ -2454,7 +2440,6 @@ data class UserPreferences(
     val userHeroShape: String = "",
     val profileBannerOnHome: Boolean = false,
     val userSharedProfile: Boolean = false,
-    val infoVisitedRoutes: Set<String> = emptySet(),
     val lifetimeSnapshot: String = "",
     val lifetimeLastSyncDate: String = "",
     val earlyKickEnabled: Boolean = false,

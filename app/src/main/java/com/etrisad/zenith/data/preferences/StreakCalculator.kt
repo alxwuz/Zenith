@@ -12,6 +12,7 @@ import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.util.DateTimeUtils
+import com.etrisad.zenith.worker.NotificationInsightsWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -245,6 +246,7 @@ class StreakCalculator(
         val isSuccessToday = totalToday <= targetMillis
         val liveStreak = if (isSuccessToday) pastStreak + 1 else 0
         var bestStreak = 0
+        var earlierBest = 0
         var tempStreak = 0
         val startDateStr = oldestHistoryDate ?: todayStr
         try {
@@ -271,7 +273,7 @@ class StreakCalculator(
 
                 if (usage != null) {
                     if (usage <= targetMillis) {
-                        tempStreak++
+                        if (tempStreak++ == 0) earlierBest = bestStreak
                         bestStreak = maxOf(bestStreak, tempStreak)
                     } else {
                         tempStreak = 0
@@ -283,8 +285,15 @@ class StreakCalculator(
         } catch (_: Exception) {}
 
         // A record stays a record, even when its days are no longer in the database.
-        bestStreak = maxOf(bestStreak, liveStreak, prefs.globalBestStreak)
+        val storedBest = finishedBest(prefs.globalBestStreak, prefs.globalCurrentStreak, prefs.globalLastStreakUpdateTimestamp, todayStart)
+        bestStreak = maxOf(bestStreak, liveStreak, storedBest)
         updateGlobalStreak(liveStreak, bestStreak, now)
+
+        // Only finished days count, and only the first refresh of a day may announce.
+        val firstRefreshToday = prefs.globalLastStreakUpdateTimestamp < todayStart
+        if (firstRefreshToday && pastStreak > 0 && pastStreak % 7 == 0 && pastStreak > earlierBest && pastStreak >= storedBest) {
+            NotificationInsightsWorker.scheduleMilestone(context, NotificationInsightsWorker.MILESTONE_STREAK, pastStreak)
+        }
         return Pair(liveStreak, bestStreak)
     }
 
@@ -439,7 +448,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak, shield.bestStreak),
+                    bestStreak = maxOf(bestStreak, currentStreak, finishedBest(shield.bestStreak, shield.currentStreak, shield.lastStreakUpdateTimestamp, thisMonday)),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
@@ -492,7 +501,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak, shield.bestStreak),
+                    bestStreak = maxOf(bestStreak, currentStreak, finishedBest(shield.bestStreak, shield.currentStreak, shield.lastStreakUpdateTimestamp, todayStart)),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
@@ -654,7 +663,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak, shield.bestStreak),
+                    bestStreak = maxOf(bestStreak, currentStreak, finishedBest(shield.bestStreak, shield.currentStreak, shield.lastStreakUpdateTimestamp, thisMonday)),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
@@ -707,7 +716,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak, shield.bestStreak),
+                    bestStreak = maxOf(bestStreak, currentStreak, finishedBest(shield.bestStreak, shield.currentStreak, shield.lastStreakUpdateTimestamp, todayStart)),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
@@ -732,3 +741,7 @@ class StreakCalculator(
  */
 internal fun carriedPastStreak(storedStreak: Int, lastUpdateMs: Long, todayStartMs: Long): Int =
     (if (lastUpdateMs >= todayStartMs) storedStreak - 1 else storedStreak).coerceAtLeast(0)
+
+/** The stored best streak without the day (or week) still running, which can still fail. */
+internal fun finishedBest(storedBest: Int, storedStreak: Int, lastUpdateMs: Long, periodStartMs: Long): Int =
+    if (storedStreak == storedBest) carriedPastStreak(storedBest, lastUpdateMs, periodStartMs) else storedBest

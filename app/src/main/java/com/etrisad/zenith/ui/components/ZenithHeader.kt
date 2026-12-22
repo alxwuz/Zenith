@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.BiasAlignment
@@ -61,8 +60,7 @@ fun ZenithHeader(
     pausePointTypeName: String? = null,
     onBack: () -> Unit,
     navigationIcon: @Composable (() -> Unit)? = null,
-    showInfoButton: Boolean = false,
-    onInfoClick: () -> Unit = {},
+    info: FeatureInfo? = null,
     infoNextToAction: Boolean = false,
     overMedia: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {}
@@ -373,7 +371,7 @@ fun ZenithHeader(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 AnimatedVisibility(
-                    visible = showInfoButton,
+                    visible = info != null,
                     enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
                             scaleIn(
                                 initialScale = 0.7f,
@@ -404,19 +402,15 @@ fun ZenithHeader(
                                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
                             )
                 ) {
-                IconButton(
-                    onClick = onInfoClick,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Info,
-                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.screenInfo),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp)
+                    // Keeps the last text so the button can still fade out.
+                    var shown by remember { mutableStateOf(info) }
+                    if (info != null) shown = info
+                    InfoButton(
+                        title = shown?.title.orEmpty(),
+                        text = shown?.summary.orEmpty(),
+                        modifier = Modifier.size(48.dp),
+                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.screenInfo)
                     )
-                }
                 }
                 actions()
             }

@@ -129,3 +129,11 @@ object LauncherAppsRegistry {
         null
     }
 }
+
+/** Parts of Android itself that app lists keep apart from normal apps, even when they have an icon. */
+fun isCoreSystemPackage(pkg: String): Boolean = pkg == "android" ||
+    listOf(
+        "com.android.settings", "com.android.systemui", "com.android.shell", "com.android.phone", "com.android.angle",
+        "com.android.providers", "com.google.android.angle", "com.google.android.setupwizard"
+    ).any { pkg.startsWith(it) } ||
+    listOf("restore", "overlay", "documentsui").any { it in pkg }

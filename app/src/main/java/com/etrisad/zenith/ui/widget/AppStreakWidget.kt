@@ -33,8 +33,6 @@ import androidx.core.graphics.drawable.toBitmap
 import android.graphics.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
-import androidx.graphics.shapes.RoundedPolygon
-import androidx.graphics.shapes.toPath
 import androidx.glance.currentState
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
@@ -60,9 +58,6 @@ class AppStreakWidget : GlanceAppWidget() {
 
     companion object {
         val SELECTED_PACKAGE_KEY = stringPreferencesKey("selected_package")
-        private val bitmapCache = android.util.LruCache<String, Bitmap>(20)
-        @Volatile private var lastProvideMs = 0L
-        fun clearCache() { try { bitmapCache.evictAll() } catch (_: Exception) {} }
     }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -188,49 +183,6 @@ class AppStreakWidget : GlanceAppWidget() {
 
     private fun isToday(timestamp: Long): Boolean =
         timestamp >= com.etrisad.zenith.service.SharedMonitoringState.getStartOfDay()
-
-    private fun createShapeBitmap(
-        context: Context,
-        sizeDp: Int,
-        shape: RoundedPolygon,
-        alpha: Int = 255,
-        sourceBitmap: Bitmap? = null
-    ): Bitmap {
-        val uiMode = context.resources.configuration.uiMode
-        val cacheKey = if (sourceBitmap != null) {
-            "pkg_${sourceBitmap.hashCode()}_${sizeDp}_${shape.hashCode()}_$uiMode"
-        } else {
-            "shape_${sizeDp}_${shape.hashCode()}_$uiMode"
-        }
-
-        bitmapCache.get(cacheKey)?.let { if (!it.isRecycled) return it }
-
-        val density = context.resources.displayMetrics.density
-        val sizePx = (sizeDp * density).toInt().coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val path = shape.toPath()
-        val matrix = Matrix()
-        matrix.setScale(sizePx.toFloat(), sizePx.toFloat())
-        path.transform(matrix)
-
-        val paint = Paint().apply {
-            color = Color.WHITE
-            this.alpha = alpha
-            isAntiAlias = true
-            isFilterBitmap = true
-            style = Paint.Style.FILL
-        }
-        canvas.drawPath(path, paint)
-
-        sourceBitmap?.let {
-            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-            canvas.drawBitmap(it, null, Rect(0, 0, sizePx, sizePx), paint)
-        }
-
-        bitmapCache.put(cacheKey, bitmap)
-        return bitmap
-    }
 
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @SuppressLint("RestrictedApi")

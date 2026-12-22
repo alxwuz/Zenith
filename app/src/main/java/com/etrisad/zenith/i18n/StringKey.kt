@@ -17,7 +17,6 @@ object StringKey {
         const val developer = "hub.developer"
         const val developerSummary = "hub.developer_summary"
         const val applySettings = "hub.apply_settings"
-        const val applySettingsFirst = "hub.apply_settings_first"
         const val backupSuccessful = "hub.backup_successful"
         const val backupFailed = "hub.backup_failed"
         const val backupStarted = "hub.backup_started"
@@ -33,7 +32,6 @@ object StringKey {
         const val title = "general.title"
         const val crashReports = "general.crash_reports"
         const val tapToViewErrorDetails = "general.tap_to_view_error_details"
-        const val tamperProtectionActive = "general.tamper_protection_active"
         const val couldNotLoadPreferences = "general.could_not_load_preferences"
         const val diagnosticReportSaved = "general.diagnostic_report_saved"
         const val empty = "general.empty"
@@ -78,8 +76,6 @@ object StringKey {
         const val zenith = "general.zenith"
         const val monthly = "general.monthly"
         const val deletedApp = "general.deleted_app"
-        const val dailyAvg = "general.daily_avg"
-        const val bestDay = "general.best_day"
         const val active = "general.active"
         const val vsLast = "general.vs_last"
         const val changelogHistory = "general.changelog_history"
@@ -168,8 +164,6 @@ object StringKey {
         const val snapshot = "general.snapshot"
         const val pending9Pm = "general.pending9Pm"
 
-        const val streaksegmentweight = "general.streaksegmentweight"
-        const val streaksegmentcolor = "general.streaksegmentcolor"
 
         const val nameYourCategory = "general.nameYourCategory"
         const val categorySettings = "general.categorySettings"
@@ -216,18 +210,12 @@ object StringKey {
         const val selected = "general.selected"
         const val newCategory = "general.newCategory"
         const val categories = "general.categories"
-        const val categorizedcountOfVisibleappcountApps = "general.categorizedcountOfVisibleappcountApps"
-        const val appcountIfAppcount1 = "general.appcountIfAppcount1"
 
-        const val next = "general.next"
         const val noAppsFoundFor = "general.noAppsFoundFor"
         const val recentlyOpened = "general.recentlyOpened"
         const val suggestions = "general.suggestions"
-        const val selectedWebsites = "general.selectedWebsites"
         const val remove = "general.remove"
         const val typeAWebsiteName = "general.typeAWebsiteName"
-        const val noSuggestionsFound = "general.noSuggestionsFound"
-        const val typeAWebsiteName2 = "general.typeAWebsiteName2"
 
         const val topUsedApps = "general.topUsedApps"
         const val noAppsFound = "general.noAppsFound"
@@ -298,12 +286,8 @@ object StringKey {
         const val requiresCompletingASmall = "general.requiresCompletingASmall"
         const val profile = "general.profile"
         const val yourIdentityLifetimeTop = "general.yourIdentityLifetimeTop"
-        const val achievements = "general.achievements"
-        const val everyBadgeInOne = "general.everyBadgeInOne"
         const val recap = "general.recap"
         const val yourMonthInFocus = "general.yourMonthInFocus"
-        const val level = "general.level"
-        const val yourXpLevelLevel = "general.yourXpLevelLevel"
         const val pausePointTask = "general.pausePointTask"
         const val tuneExactlyHowEach = "general.tuneExactlyHowEach"
         const val overlayAppearance = "general.overlayAppearance"
@@ -353,9 +337,6 @@ object StringKey {
         const val nextWeek = "general.nextWeek"
         const val today = "general.today"
 
-        const val profileIdentity = "general.profileIdentity"
-        const val saveChanges = "general.saveChanges"
-        const val userIdentity = "general.userIdentity"
 
         const val filled = "general.filled"
         const val tonal = "general.tonal"
@@ -391,7 +372,6 @@ object StringKey {
 
         const val excludeNotifications = "general.excludeNotifications"
         const val notificationsFromSelectedApps = "general.notificationsFromSelectedApps"
-        const val saveNotificationExclusions = "general.saveNotificationExclusions"
 
         const val reset = "general.reset"
         const val info = "general.info"
@@ -406,7 +386,6 @@ object StringKey {
 
         const val away = "general.away"
 
-        const val categoryshare = "general.categoryshare"
 
 
         const val confirmphasetransition = "general.confirmphasetransition"
@@ -450,16 +429,12 @@ object StringKey {
         const val headertitleanimation = "general.headertitleanimation"
         const val homeappnameanimation = "general.homeappnameanimation"
 
-        const val graceperiodprogress = "general.graceperiodprogress"
-
         const val leftactionscontent = "general.leftactionscontent"
         const val selectscale = "general.selectscale"
         const val rightactionscontent = "general.rightactionscontent"
         const val headerswitchslot = "general.headerswitchslot"
         const val headerswitchcontent = "general.headerswitchcontent"
         const val tabbartransition = "general.tabbartransition"
-        const val bannerdragfollow = "general.bannerdragfollow"
-        const val achievementbannerswap = "general.achievementbannerswap"
 
         const val categoryprogress = "general.categoryprogress"
 
@@ -469,8 +444,6 @@ object StringKey {
 
         const val hudscale = "general.hudscale"
         const val hudopacity = "general.hudopacity"
-
-        const val lockdownprogress = "general.lockdownprogress"
 
         const val reelshistorydetailanim = "general.reelshistorydetailanim"
         const val reelsheroprogress = "general.reelsheroprogress"
@@ -508,8 +481,6 @@ object StringKey {
         const val sharedTransitionsDesc = "appearance.shared_transitions_desc"
         const val overlayAppearance = "appearance.overlay_appearance"
         const val overlayAppearanceDesc = "appearance.overlay_appearance_desc"
-        const val language = "appearance.language"
-        const val languageSummary = "appearance.language_summary"
         const val languageCard = "appearance.language_card"
         const val languageText = "appearance.language_text"
     }
@@ -683,7 +654,6 @@ object StringKey {
         const val viewRepository = "about.view_repository"
         const val license = "about.license"
         const val helpTranslate = "about.help_translate"
-        const val helpTranslateDesc = "about.help_translate_desc"
         const val later = "about.later"
         const val update = "about.update"
         const val newVersionAvailable = "about.newVersionAvailable"
@@ -850,8 +820,6 @@ object StringKey {
 
     object Home {
         const val activeGoals = "home.active_goals"
-        const val notifications = "home.notifications"
-        const val dismiss = "home.dismiss"
         const val delete = "home.delete"
         const val bonus = "home.bonus"
         const val website = "home.website"
@@ -954,13 +922,9 @@ object StringKey {
 
         const val userProfile = "home.userProfile"
 
-        const val new = "home.new"
 
-        const val youReAllCaught = "home.youReAllCaught"
 
-        const val earlier = "home.earlier"
 
-        const val noEarlierNotifications = "home.noEarlierNotifications"
 
         const val streak = "home.streak"
 
@@ -996,7 +960,6 @@ object StringKey {
         const val quickactiontilescale = "home.quickactiontilescale"
         const val quickactionlabel = "home.quickactionlabel"
 
-        const val currentStreakValue = "home.currentStreakValue"
     }
 
     object Focus {
@@ -1123,7 +1086,6 @@ object StringKey {
         const val itWillAppearBefore = "overlay.itWillAppearBefore"
 
 
-        const val targetMinutes = "overlay.targetMinutes"
         const val minutesShort = "overlay.minutesShort"
         const val today = "overlay.today"
 
@@ -1201,13 +1163,10 @@ object StringKey {
         const val selectedAppsPuzzle = "pomodoro.selected_apps_puzzle"
         const val skipLocking = "pomodoro.skip_locking"
         const val selectedAppsCount = "pomodoro.selected_apps_count"
-        const val bonusXp = "pomodoro.bonus_xp"
         const val applyPreset = "pomodoro.apply_preset"
         const val cancel = "pomodoro.cancel"
-        const val completeAllSessions = "pomodoro.complete_all_sessions"
         const val loadPreset = "pomodoro.load_preset"
         const val namePreset = "pomodoro.name_preset"
-        const val nextSessionBoost = "pomodoro.next_session_boost"
         const val saveAppSelection = "pomodoro.save_app_selection"
         const val savePreset = "pomodoro.save_preset"
         const val saveCurrent = "pomodoro.save_current"
@@ -1280,9 +1239,6 @@ object StringKey {
         const val windDownNotification = "bedtime.wind_down_notification"
         const val windDownRestrictions = "bedtime.wind_down_restrictions"
         const val allowedBedtimeApps = "bedtime.allowedBedtimeApps"
-        const val clearSearch = "bedtime.clearSearch"
-        const val saveSelection = "bedtime.saveSelection"
-        const val preinstalled = "bedtime.preinstalled"
         const val restIsProductive = "bedtime.rest_is_productive"
 
         const val untilTime = "bedtime.untilTime"
@@ -1300,7 +1256,6 @@ object StringKey {
         const val enableResetCarryover = "developer.enable_reset_carryover"
         const val showDbIndicator = "developer.show_db_indicator"
         const val bootstrapNoData = "developer.bootstrap_no_data"
-        const val clearChapterProgress = "developer.clear_chapter_progress"
         const val clearRecapLastOpened = "developer.clear_recap_last_opened"
         const val crash5s = "developer.crash_5s"
         const val demoVariableAxes = "developer.demo_variable_axes"
@@ -1308,17 +1263,14 @@ object StringKey {
         const val triggerCallerOverlay = "developer.trigger_caller_overlay"
         const val triggerUpdateSheet = "developer.trigger_update_sheet"
         const val testInterceptBottomSheet = "developer.test_intercept_bottom_sheet"
-        const val levelJump = "developer.level_jump"
         const val overrideStreak = "developer.override_streak"
         const val verifyRestoreStreaks = "developer.verify_restore_streaks"
         const val openPermissionOnboarding = "developer.open_permission_onboarding"
         const val overrideAppUsage = "developer.override_app_usage"
         const val overrideTotalScreenTime = "developer.override_total_screen_time"
-        const val queueFakeUnlock = "developer.queue_fake_unlock"
         const val resetBedtimeStreak = "developer.reset_bedtime_streak"
         const val resetStatsOnboarding = "developer.reset_stats_onboarding"
         const val resetUpdateOnboarding = "developer.reset_update_onboarding"
-        const val restorePreDebugXp = "developer.restore_pre_debug_xp"
         const val scheduleTestGoalAlarm = "developer.schedule_test_goal_alarm"
         const val showUsageGlimpse = "developer.show_usage_glimpse"
         const val testTts = "developer.test_tts"
@@ -1352,7 +1304,6 @@ object StringKey {
         const val editAppScreenTime = "developer.edit_app_screen_time"
         const val editAppStreak = "developer.edit_app_streak"
         const val editGlobalScreenTime = "developer.edit_global_screen_time"
-        const val editProfileLevel = "developer.edit_profile_level"
         const val editStreakApp = "developer.edit_streak_app"
         const val editUsageApp = "developer.edit_usage_app"
         const val forceUnlockRecap = "developer.force_unlock_recap"
@@ -1364,15 +1315,12 @@ object StringKey {
         const val resetTriggerStatsOnboarding = "developer.reset_trigger_stats_onboarding"
         const val resetTriggerUpdateOnboarding = "developer.reset_trigger_update_onboarding"
         const val resetBedtimeStreakTitle = "developer.reset_bedtime_streak_title"
-        const val resetGuidedPath = "developer.reset_guided_path"
         const val resetRecapLastOpened = "developer.reset_recap_last_opened"
-        const val resetXpDebugOverride = "developer.reset_xp_debug_override"
         const val restartSafeMode = "developer.restart_safe_mode"
         const val runStreakRecovery = "developer.run_streak_recovery"
         const val selectAppStreakEdit = "developer.select_app_streak_edit"
         const val selectAppUsageEdit = "developer.select_app_usage_edit"
         const val smartRepairOnRefresh = "developer.smart_repair_on_refresh"
-        const val testAchievementBanner = "developer.test_achievement_banner"
         const val testBottomSheetExpand = "developer.test_bottom_sheet_expand"
         const val testCrashBg = "developer.test_crash_bg"
         const val testCrashBg5s = "developer.test_crash_bg_5s"
@@ -1590,15 +1538,8 @@ object StringKey {
         const val requiredForPreciseReset = "permission.requiredForPreciseReset"
         const val fullScreenNotifications = "permission.fullScreenNotifications"
         const val fullScreenNotificationsDesc = "permission.fullScreenNotificationsDesc"
-        const val info = "permission.info"
         const val grant = "permission.grant"
 
-        const val setupRequired = "permission.setupRequired"
-        const val toHelpYouStay = "permission.toHelpYouStay"
-        const val requiredToSeeWhich = "permission.requiredToSeeWhich"
-        const val requiredToShowThe = "permission.requiredToShowThe"
-        const val requiredForInstantDetection = "permission.requiredForInstantDetection"
-        const val pleaseGrantAllPermissions = "permission.pleaseGrantAllPermissions"
         const val granted = "permission.granted"
 
         const val missingPerms = "permission.missingPerms"
@@ -1703,14 +1644,12 @@ object StringKey {
         const val mostUsedApps = "recap.most_used_apps"
         const val categories = "recap.categories"
         const val noAppHistory = "recap.no_app_history"
-        const val noAppHistoryYet = "recap.no_app_history_yet"
         const val noCategories = "recap.no_categories"
         const val yearly = "recap.yearly"
 
         // Share
         const val shareRecap = "recap.share_recap"
         const val copied = "recap.copied"
-        const val shareCardTitle = "recap.share_card_title"
         const val shareCaption = "recap.share_caption"
         const val shareLabel = "recap.share_label"
         const val shareScreenTime = "recap.share_screen_time"
@@ -1781,7 +1720,6 @@ object StringKey {
         const val storyTileDay = "recap.story_tile_day"
         const val storyApps = "recap.story_apps"
         const val storyHabits = "recap.story_habits"
-        const val storyNoAppHistoryYet = "recap.story_no_app_history_yet"
         // Summary card labels
         const val summaryTotalScreenTime = "recap.summary_total_screen_time"
         const val summaryDailyAverage = "recap.summary_daily_average"
@@ -1855,20 +1793,9 @@ object StringKey {
         const val personaUnshakableStreakTrait = "recap.persona_unshakable_streak_trait"
 
         // Profile share card
-        const val profileAchievements = "recap.profile_achievements"
-        const val profileLevel = "recap.profile_level"
-        const val profileTotalXp = "recap.profile_total_xp"
         const val profileBestStreak = "recap.profile_best_streak"
         const val profileMostUsedApps = "recap.profile_most_used_apps"
         const val profileNoAppHistoryYet = "recap.profile_no_app_history_yet"
-        const val profileTopUsedApps = "recap.profile_top_used_apps"
-        const val profileDailyScreenTimeTarget = "recap.profile_daily_screen_time_target"
-        const val profileHours = "recap.profile_hours"
-        const val profileMinutes = "recap.profile_minutes"
-        const val profileSaveTarget = "recap.profile_save_target"
-        const val profileRemove = "recap.profile_remove"
-        const val profileSeeFullList = "recap.profile_see_full_list"
-        const val profileSetGoal = "recap.profile_set_goal"
         const val profileShareChooser = "recap.profile_share_chooser"
 
         // Notification
@@ -1905,7 +1832,6 @@ object StringKey {
         const val customApps = "appcategories.custom_apps"
         const val installApps = "appcategories.install_apps"
         const val websiteSites = "appcategories.website_sites"
-        const val categoryProgress = "appcategories.category_progress"
         const val uncategorizedApps = "appcategories.uncategorized_apps"
         const val progressPercent = "appcategories.progress_percent"
         const val startSetupWizard = "appcategories.start_setup_wizard"
@@ -2081,7 +2007,6 @@ object StringKey {
         const val titleCategoryDetail = "general.ui_title_category_detail"
         const val noHourlyDataAvailable = "general.ui_no_hourly_data_available"
         const val noAppBreakdownAvailable = "general.ui_no_app_breakdown_available"
-        const val continueToApp = "general.ui_continue_to_app"
         const val zenithButtonGallery = "general.ui_zenith_button_gallery"
         const val buttonTypes = "general.ui_button_types"
         const val buttonSizes = "general.ui_button_sizes"
@@ -2146,7 +2071,6 @@ object StringKey {
         const val playTheRecap = "general.ui_play_the_recap"
         const val onceAPeriodHasUsage = "general.ui_once_a_period_has_usage"
         const val earlierPeriods = "general.ui_earlier_periods"
-        const val gotIt = "general.ui_got_it"
         const val last14Days = "general.ui_last14_days"
         const val targetMet = "general.ui_target_met"
         const val yesterday = "general.ui_yesterday"
@@ -2173,8 +2097,6 @@ object StringKey {
         const val andItsShieldsChangedWithoutYour = "text.and_its_shields_changed_without_your"
         const val onceYouveUsedATrackedApp = "text.once_youve_used_a_tracked_app"
         const val onceYouveTrackedDays = "text.once_youve_tracked_days"
-        const val whenYouveTrackedMoreThisMonth = "text.when_youve_tracked_more_this_month"
-        const val whenYouveUsedMoreThisMonth = "text.when_youve_used_more_this_month"
         const val testGoalCallerIn10Min = "text.test_goal_caller_in10_min"
         const val timeFor = "text.time_for"
         const val yourGoalSettingSuggestsItsTime = "text.your_goal_setting_suggests_its_time"
@@ -2714,9 +2636,6 @@ object StringKey {
         const val registerAQrCodeFirst = "text.register_a_qr_code_first"
         const val registerAnNfcTagFirst = "text.register_an_nfc_tag_first"
         const val requireATaskBeforeABlock = "text.require_a_task_before_a_block"
-        const val subTask = "text.sub_task"
-        const val savedCode = "text.saved_code"
-        const val savedTag = "text.saved_tag"
         const val usesGoalAppsAutomatically = "text.uses_goal_apps_automatically"
         const val allowDisplayOverOtherAppsTo = "text.allow_display_over_other_apps_to"
         const val noCustomTextsYetTheDefault = "text.no_custom_texts_yet_the_default"

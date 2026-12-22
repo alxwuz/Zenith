@@ -19,8 +19,6 @@ import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -290,18 +288,7 @@ class FocusViewModel(
                             val pkg = app.packageName
                             val isSystemFlag = (app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
                             val hasLauncher = pm.getLaunchIntentForPackage(pkg) != null
-                            val isCoreComponent = pkg == "android" ||
-                                    pkg.startsWith("com.android.settings") ||
-                                    pkg.startsWith("com.android.systemui") ||
-                                    pkg.startsWith("com.android.shell") ||
-                                    pkg.startsWith("com.android.phone") ||
-                                    pkg.startsWith("com.android.angle") ||
-                                    pkg.startsWith("com.android.providers") ||
-                                    pkg.startsWith("com.google.android.angle") ||
-                                    pkg.startsWith("com.google.android.setupwizard") ||
-                                    pkg.contains("restore") ||
-                                    pkg.contains("overlay") ||
-                                    pkg.contains("documentsui")
+                            val isCoreComponent = com.etrisad.zenith.util.isCoreSystemPackage(pkg)
                             val isCoreSystemApp = isSystemFlag && (!hasLauncher || isCoreComponent)
                             pkg !in exemptFromPicking && !isCoreSystemApp
                         }

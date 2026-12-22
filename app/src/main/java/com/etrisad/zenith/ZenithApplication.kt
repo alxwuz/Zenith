@@ -272,11 +272,7 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         super.onTrimMemory(level)
         if (level >= TRIM_MEMORY_MODERATE) {
             coil.Coil.imageLoader(this).memoryCache?.clear()
-            try { TotalScreenTimeWidget.clearCache() } catch (_: Exception) {}
-            try { RemainingTargetWidget.clearCache() } catch (_: Exception) {}
-            try { PhoneFreeTimeWidget.clearCache() } catch (_: Exception) {}
-            try { GlobalStreakWidget.clearCache() } catch (_: Exception) {}
-            try { AppStreakWidget.clearCache() } catch (_: Exception) {}
+            com.etrisad.zenith.ui.widget.clearWidgetShapes()
         }
     }
 

@@ -150,3 +150,6 @@ val navItems = listOf(
     Screen.Focus,
     Screen.Settings
 )
+
+/** True for every screen that opens on top of the three tabs. */
+fun isDeepRoute(route: String?): Boolean = route != null && navItems.none { it.route == route }

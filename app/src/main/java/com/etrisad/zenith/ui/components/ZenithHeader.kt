@@ -68,32 +68,7 @@ fun ZenithHeader(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val isHome = currentRoute == Screen.Home.route
-    val isDeepScreen =
-        currentRoute == Screen.UsageStats.route || 
-        currentRoute == Screen.Bedtime.route ||
-        currentRoute == Screen.GracePeriod.route ||
-        currentRoute == Screen.EyeCare.route ||
-        currentRoute == Screen.ReelsShield.route ||
-        currentRoute == Screen.RedirectShield.route ||
-        currentRoute == Screen.AppCategories.route ||
-        currentRoute == Screen.Lockdown.route ||
-        currentRoute == Screen.TamperProtection.route ||
-        currentRoute == Screen.DatabaseDebug.route ||
-        currentRoute == Screen.DataRepairment.route ||
-        currentRoute == Screen.FontTest.route ||
-        currentRoute == Screen.GSFlexCustomizer.route ||
-        currentRoute == Screen.SystemUsageDebug.route ||
-        currentRoute == Screen.OverlayAppearance.route ||
-        currentRoute == Screen.Pomodoro.route ||
-        currentRoute == Screen.PausePoint.route ||
-        currentRoute?.startsWith("pause_point_type") == true ||
-        currentRoute?.startsWith("settings_category") == true ||
-        currentRoute == Screen.LanguageSettings.route ||
-        currentRoute?.startsWith("translation_") == true ||
-        currentRoute?.startsWith("app_detail") == true ||
-        currentRoute?.startsWith("category_detail") == true ||
-        currentRoute == Screen.Profile.route ||
-        currentRoute == Screen.Recap.route
+    val isDeepScreen = com.etrisad.zenith.ui.navigation.isDeepRoute(currentRoute)
 
     val sideSlotWidth = 68.dp
 

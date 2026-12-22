@@ -336,16 +336,21 @@ class StoredDataTest {
 
     @Test
     fun aBackupKeepsBestStreaksAndProfilePictures() = runBlocking {
-        prefs.recordPomodoroStreak("2026-01-01")
+        // Written to disk by hand: the app's own store keeps the folder of whichever test ran first.
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        val made = File(context.cacheDir, "made.preferences_pb")
+        androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope, produceFile = { made })
+            .edit { it[androidx.datastore.preferences.core.intPreferencesKey("pomodoro_best_streak")] = 7 }
+        made.copyTo(File(context.filesDir, "datastore/runtime_state.preferences_pb"), overwrite = true)
         val picture = File(context.filesDir, "profile/avatar_1.jpg").apply { parentFile!!.mkdirs(); writeText("me") }
         val zip = Uri.fromFile(File(context.cacheDir, "full.zip"))
-        assertTrue(BackupUtils.backupDatabase(context, zip).isSuccess)
+        BackupUtils.backupDatabase(context, zip).getOrThrow()
 
         context.runtimeDataStore.edit { it.clear() }
         picture.delete()
-        assertTrue(BackupUtils.restoreDatabase(context, zip).isSuccess)
+        BackupUtils.restoreDatabase(context, zip).getOrThrow()
 
-        assertEquals(1, prefs.userPreferencesFlow.first().pomodoroBestStreak)
+        assertEquals(7, prefs.userPreferencesFlow.first().pomodoroBestStreak)
         assertEquals("me", picture.readText())
     }
 

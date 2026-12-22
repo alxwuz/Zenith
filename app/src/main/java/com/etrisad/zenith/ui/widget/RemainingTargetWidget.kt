@@ -6,10 +6,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Matrix
-import android.graphics.Paint
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Composable
@@ -40,8 +36,6 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.graphics.shapes.RoundedPolygon
-import androidx.graphics.shapes.toPath
 import com.etrisad.zenith.MainActivity
 import com.etrisad.zenith.R
 import com.etrisad.zenith.ZenithApplication
@@ -54,11 +48,6 @@ class RemainingTargetWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
-    companion object {
-        private val bitmapCache = android.util.LruCache<String, Bitmap>(20)
-        @Volatile private var lastProvideMs = 0L
-        fun clearCache() { try { bitmapCache.evictAll() } catch (_: Exception) {} }
-    }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as ZenithApplication
@@ -221,20 +210,4 @@ class RemainingTargetWidget : GlanceAppWidget() {
         }
     }
 
-    private fun createShapeBitmap(context: Context, sizeDp: Int, shape: RoundedPolygon, alpha: Int = 255): Bitmap {
-        val uiMode = context.resources.configuration.uiMode
-        val key = "remaining_${sizeDp}_${shape.hashCode()}_$uiMode"
-        bitmapCache.get(key)?.let { if (!it.isRecycled) return it }
-        val density = context.resources.displayMetrics.density
-        val sizePx = (sizeDp * density).toInt().coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val path = shape.toPath()
-        val matrix = Matrix().apply { setScale(sizePx.toFloat(), sizePx.toFloat()) }
-        path.transform(matrix)
-        val paint = Paint().apply { color = Color.WHITE; this.alpha = alpha; isAntiAlias = true; isFilterBitmap = true; style = Paint.Style.FILL }
-        canvas.drawPath(path, paint)
-        bitmapCache.put(key, bitmap)
-        return bitmap
-    }
 }

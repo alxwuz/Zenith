@@ -4,25 +4,16 @@ import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -91,7 +82,10 @@ fun LockdownSettings(
                        shrinkVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow))
             ) {
                 Column {
-                    LockdownToggleCard(
+                    FeatureToggleCard(
+                        icon = Icons.Outlined.Lock,
+                        title = AppStringsHolder.current.t(StringKey.Lockdown.lockdown),
+                        enabledText = AppStringsHolder.current.t(StringKey.Text.editingIsRestrictedDuringLockdownHours),
                         enabled = preferences.lockdownEnabled,
                         onToggle = {
                             coroutineScope.launch {
@@ -257,97 +251,6 @@ fun LockdownSettings(
     }
 }
 
-@Composable
-fun LockdownToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
-    val containerColor by animateColorAsState(
-        targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
-                      else MaterialTheme.colorScheme.surfaceContainerLow,
-        label = "toggleCardColor"
-    )
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(20.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        if (enabled) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.1f)
-                        else MaterialTheme.colorScheme.primaryContainer,
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Lock,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Lockdown.lockdown),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = if (enabled) AppStringsHolder.current.t(StringKey.Text.editingIsRestrictedDuringLockdownHours) else AppStringsHolder.current.t(StringKey.Text.currentlyDisabled),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = onToggle,
-                thumbContent = {
-                    val thumbSize by animateDpAsState(
-                        targetValue = if (enabled) 28.dp else 24.dp,
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-                        label = "thumb_size"
-                    )
-                    val iconColor by animateColorAsState(
-                        targetValue = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                        label = "switch_icon_color"
-                    )
-                    Box(
-                        modifier = Modifier.size(thumbSize),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnimatedContent(
-                            targetState = enabled,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                 scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
-                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                            },
-                            label = "switch_icon_anim"
-                        ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
-                                tint = iconColor
-                            )
-                        }
-                    }
-                }
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LockdownStatus(
@@ -384,112 +287,14 @@ fun LockdownStatus(
         }
     }
 
-    val (label, remainingText, progressValue) = remember(currentTime, startTime, endTime, isLockdown) {
-        if (isLockdown) {
-            val totalDuration = if (endTime.isAfter(startTime)) {
-                Duration.between(startTime, endTime)
-            } else {
-                Duration.ofHours(24).minus(Duration.between(endTime, startTime))
-            }
-            val elapsed = if (currentTime.isAfter(startTime)) {
-                Duration.between(startTime, currentTime)
-            } else {
-                Duration.between(startTime, LocalTime.MAX).plus(Duration.between(LocalTime.MIDNIGHT, currentTime))
-            }
-            val remaining = totalDuration.minus(elapsed)
-            val hours = remaining.toHours()
-            val minutes = remaining.toMinutes() % 60
-            Triple(
-                AppStringsHolder.current.t(StringKey.Text.lockdownEndsIn),
-                if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
-                (elapsed.toMinutes().toFloat() / totalDuration.toMinutes().toFloat()).coerceIn(0f, 1f)
-            )
-        } else {
-            val timeToStart = if (currentTime.isBefore(startTime)) {
-                Duration.between(currentTime, startTime)
-            } else {
-                Duration.between(currentTime, LocalTime.MAX).plus(Duration.between(LocalTime.MIDNIGHT, startTime))
-            }
-            val hours = timeToStart.toHours()
-            val minutes = timeToStart.toMinutes() % 60
-            Triple(
-                AppStringsHolder.current.t(StringKey.Text.lockdownStartsIn),
-                if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
-                1f - (timeToStart.toMinutes().toFloat() / (24 * 60).toFloat()).coerceIn(0f, 1f)
-            )
-        }
-    }
-
-    val animatedProgress by animateFloatAsState(
-        targetValue = progressValue,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.lockdownprogress)
+    com.etrisad.zenith.ui.components.ScheduleRing(
+        startTime = startTime,
+        endTime = endTime,
+        currentTime = currentTime,
+        isActive = isLockdown,
+        activeIcon = Icons.Outlined.Lock,
+        endsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownEndsIn),
+        startsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownStartsIn),
+        activeColor = MaterialTheme.colorScheme.error
     )
-
-    val infiniteTransition = rememberInfiniteTransition(label = "lockdown_wavy")
-    val waveAmplitude by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3000, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "amplitude"
-    )
-    val iconScale by infiniteTransition.animateFloat(
-        initialValue = 0.9f,
-        targetValue = 1.1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3000, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "iconScale"
-    )
-
-    val density = LocalDensity.current
-    val strokeWidthPx = remember(density) { with(density) { 4.dp.toPx() } }
-    val accentColor = if (isLockdown) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(240.dp)
-            .padding(16.dp)
-    ) {
-        CircularWavyProgressIndicator(
-            progress = { animatedProgress },
-            modifier = Modifier.fillMaxSize(),
-            color = accentColor,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-            stroke = Stroke(width = strokeWidthPx),
-            trackStroke = Stroke(width = strokeWidthPx),
-            amplitude = { waveAmplitude },
-            wavelength = 48.dp
-        )
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = if (isLockdown) Icons.Outlined.Lock else Icons.Outlined.Schedule,
-                contentDescription = null,
-                tint = accentColor,
-                modifier = Modifier
-                    .size(32.dp)
-                    .graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = remainingText,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Black
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
 }

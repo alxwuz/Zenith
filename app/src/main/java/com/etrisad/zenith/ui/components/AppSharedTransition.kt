@@ -129,33 +129,6 @@ fun levelXpSharedKey(): AppSharedKey =
     AppSharedKey(packageName = "zenith.level", origin = "profile_level", type = AppSharedKey.Type.Title)
 
 @Composable
-fun Modifier.appSharedElement(
-    key: AppSharedKey?,
-    zIndexInOverlay: Float = 0f,
-    animatePlaceholderSize: Boolean = AppSharedTransition.ANIMATE_PLACEHOLDER_SIZE
-): Modifier {
-    if (!AppSharedTransition.ENABLED || key == null) return this
-    if (!AppSharedTransition.isSharedRouteActive) return this
-    val sharedScope = LocalSharedTransitionScope.current ?: return this
-    val animatedScope = LocalSharedTransitionAnimationScope.current ?: return this
-    val base = this
-
-    return with(sharedScope) {
-        val csState = rememberSharedContentState(key = key)
-        if (BuildConfig.DEBUG) {
-            Log.d(TAG, "sharedElement created key=$key, contentState=$csState")
-        }
-        base.sharedElement(
-            sharedContentState = csState,
-            animatedVisibilityScope = animatedScope,
-            boundsTransform = AppSharedTransition.boundsTransform,
-            placeholderSize = placeholderSize(animatePlaceholderSize),
-            zIndexInOverlay = zIndexInOverlay
-        )
-    }
-}
-
-@Composable
 fun Modifier.appSharedBounds(
     key: AppSharedKey?,
     scaleToBounds: Boolean = false,

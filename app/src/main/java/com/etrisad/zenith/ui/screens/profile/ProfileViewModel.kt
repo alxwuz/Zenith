@@ -63,7 +63,7 @@ class ProfileViewModel(
                 totals.remove(packageName)
                 userPreferencesRepository.setLifetimeSnapshot(
                     encodeSnapshot(totals),
-                    dateStr(System.currentTimeMillis())
+                    prefs.lifetimeLastSyncDate
                 )
             } catch (_: Exception) {
             }
@@ -107,18 +107,18 @@ class ProfileViewModel(
         val totals = decodeSnapshot(prefs.lifetimeSnapshot).toMutableMap()
         val since = prefs.lifetimeLastSyncDate.ifEmpty { "0000-00-00" }
         try {
-            val rows = shieldRepository.getDailyUsagesSinceSync(since)
-            var changed = rows.isNotEmpty()
-            rows.forEach { row ->
-                if (row.packageName in AGGREGATE_EXCLUDE) return@forEach
-                totals[row.packageName] = (totals[row.packageName] ?: 0L) + row.usageTimeMillis
+            // Only finished days go into the saved total; the running day still grows, so it is added on top each time.
+            val today = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+                dayStartHour = prefs.dayStartHour, dayStartMinute = prefs.dayStartMinute
+            )
+            val (finished, running) = shieldRepository.getDailyUsagesSinceSync(since)
+                .filter { it.packageName !in AGGREGATE_EXCLUDE }
+                .partition { it.date < today }
+            finished.forEach { totals.merge(it.packageName, it.usageTimeMillis, Long::plus) }
+            if (finished.isNotEmpty()) {
+                userPreferencesRepository.setLifetimeSnapshot(encodeSnapshot(totals), finished.maxOf { it.date })
             }
-            if (changed) {
-                userPreferencesRepository.setLifetimeSnapshot(
-                    encodeSnapshot(totals),
-                    dateStr(System.currentTimeMillis())
-                )
-            }
+            running.forEach { totals.merge(it.packageName, it.usageTimeMillis, Long::plus) }
         } catch (_: Exception) {
         }
         val sorted = totals.entries.sortedByDescending { it.value }
@@ -143,9 +143,6 @@ class ProfileViewModel(
             } else pkg
         }
     }
-
-    private fun dateStr(millis: Long): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(millis))
 
     companion object {
         fun decodeSnapshot(raw: String): Map<String, Long> {

@@ -117,7 +117,7 @@ class AppStreakWidget : GlanceAppWidget() {
 
             GlanceTheme {
                 val appWidgetId = remember { GlanceAppWidgetManager(context).getAppWidgetId(id) }
-                val today = LocalDate.now()
+                val today = com.etrisad.zenith.service.SharedMonitoringState.getStartOfDay()
 
                 val isStreakAchieved = remember(targetShield, today) {
                     val timestamp = targetShield?.lastStreakUpdateTimestamp ?: 0L
@@ -186,11 +186,8 @@ class AppStreakWidget : GlanceAppWidget() {
         }
     }
 
-    private fun isToday(timestamp: Long): Boolean {
-        if (timestamp == 0L) return false
-        val date = Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
-        return date == LocalDate.now()
-    }
+    private fun isToday(timestamp: Long): Boolean =
+        timestamp >= com.etrisad.zenith.service.SharedMonitoringState.getStartOfDay()
 
     private fun createShapeBitmap(
         context: Context,

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.accessibilityservice.AccessibilityService
@@ -815,9 +817,9 @@ class ZenithService : AccessibilityService() {
         }
 
         val message = if (reason == WebsiteBlocker.REASON_ADULT) {
-            "Adult website blocked by Zenith"
+            AppStringsHolder.current.t(StringKey.Text.adultWebsiteBlockedByZenith)
         } else {
-            "Website blocked by Zenith"
+            AppStringsHolder.current.t(StringKey.Text.websiteBlockedByZenith)
         }
         mainHandler.post {
             android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
@@ -845,7 +847,7 @@ class ZenithService : AccessibilityService() {
         val channelId = "zenith_banking_channel"
         if (notificationManager.getNotificationChannel(channelId) == null) {
             val channel = NotificationChannel(
-                channelId, "Banking App Safety", NotificationManager.IMPORTANCE_HIGH
+                channelId, AppStringsHolder.current.t(StringKey.Text.bankingAppSafety), NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.remindersTurnOffAccessibility)
             }
@@ -857,8 +859,8 @@ class ZenithService : AccessibilityService() {
         }
 
         val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Banking Apps Detected")
-            .setContentText("Turn off Zenith accessibility before opening banking apps for safety.")
+            .setContentTitle(AppStringsHolder.current.t(StringKey.Text.bankingAppsDetected))
+            .setContentText(AppStringsHolder.current.t(StringKey.Text.turnOffZenithAccessibilityBeforeOpening))
             .setSmallIcon(R.drawable.ic_warning)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
@@ -877,12 +879,12 @@ class ZenithService : AccessibilityService() {
     private fun showFinancialAppInUseNotification(packageName: String) {
         val appName = try {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
-        } catch (_: Exception) { "banking app" }
+        } catch (_: Exception) { AppStringsHolder.current.t(StringKey.Text.bankingApp) }
 
         val channelId = "zenith_banking_channel"
         if (notificationManager.getNotificationChannel(channelId) == null) {
             val channel = NotificationChannel(
-                channelId, "Banking App Safety", NotificationManager.IMPORTANCE_HIGH
+                channelId, AppStringsHolder.current.t(StringKey.Text.bankingAppSafety), NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.remindersTurnOffAccessibility)
             }
@@ -894,8 +896,8 @@ class ZenithService : AccessibilityService() {
         }
 
         val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Banking App in Use")
-            .setContentText("$appName is open. Turn off Zenith accessibility for safety.")
+            .setContentTitle(AppStringsHolder.current.t(StringKey.Text.bankingAppInUse))
+            .setContentText(AppStringsHolder.current.t(StringKey.Text.isOpenTurnOffZenithAccessibility, appName))
             .setSmallIcon(R.drawable.ic_warning)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
@@ -917,7 +919,7 @@ class ZenithService : AccessibilityService() {
         val channelId = "zenith_accessibility_active_channel"
         if (notificationManager.getNotificationChannel(channelId) == null) {
             val channel = NotificationChannel(
-                channelId, "Accessibility Active Warning", NotificationManager.IMPORTANCE_LOW
+                channelId, AppStringsHolder.current.t(StringKey.Text.accessibilityActiveWarning), NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.persistentReminderAccessibility)
                 setSound(null, null)
@@ -931,8 +933,8 @@ class ZenithService : AccessibilityService() {
         }
 
         val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Zenith Accessibility Active")
-            .setContentText("Please disable Zenith accessibility before opening sensitive apps to avoid unexpected restrictions.")
+            .setContentTitle(AppStringsHolder.current.t(StringKey.Text.zenithAccessibilityActive))
+            .setContentText(AppStringsHolder.current.t(StringKey.Text.pleaseDisableZenithAccessibilityBeforeOpening))
             .setSmallIcon(R.drawable.ic_warning)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setSound(null)
@@ -1865,7 +1867,7 @@ class ZenithService : AccessibilityService() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             if (notificationManager.getNotificationChannel(BEDTIME_CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
-                    BEDTIME_CHANNEL_ID, "Bedtime & Wind Down", NotificationManager.IMPORTANCE_DEFAULT
+                    BEDTIME_CHANNEL_ID, AppStringsHolder.current.t(StringKey.Text.bedtimeWindDown), NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
                     description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsBedtimeWindDown)
                 }
@@ -1881,8 +1883,8 @@ class ZenithService : AccessibilityService() {
         )
 
         val notification = NotificationCompat.Builder(this, BEDTIME_CHANNEL_ID)
-            .setContentTitle("Time for Wind Down")
-            .setContentText("Bedtime is in 30 minutes. Prepare and get ready for bed.")
+            .setContentTitle(AppStringsHolder.current.t(StringKey.Text.timeForWindDown))
+            .setContentText(AppStringsHolder.current.t(StringKey.Text.bedtimeIsIn30MinutesPrepare))
             .setSmallIcon(R.drawable.ic_fire_department_outlined)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)

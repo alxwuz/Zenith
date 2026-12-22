@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -580,7 +582,7 @@ fun GoalSettingsBottomSheet(
                                                 onClick = {
                                                     val intent = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                                                         putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_ALL)
-                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, "Select System Sound")
+                                                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, AppStringsHolder.current.t(StringKey.Text.selectSystemSound))
                                                         putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, goalCallerSoundUri?.toUri())
                                                         putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
                                                         putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)

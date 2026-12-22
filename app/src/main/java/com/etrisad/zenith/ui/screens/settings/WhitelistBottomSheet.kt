@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.pm.ApplicationInfo
@@ -53,8 +55,8 @@ fun WhitelistBottomSheet(
     initialWhitelisted: Set<String>,
     onDismiss: () -> Unit,
     onSave: (Set<String>) -> Unit,
-    title: String = "Bypass Restrictions",
-    subtitle: String = "Still tracked in stats, but skips schedules, shields, and goals.",
+    title: String = AppStringsHolder.current.t(StringKey.General.bypassRestrictions),
+    subtitle: String = AppStringsHolder.current.t(StringKey.Text.stillTrackedInStatsButSkips),
     allowedPackages: Set<String>? = null,
     priorityPackages: Set<String> = emptySet(),
     autoSelectSystemApps: Boolean = true
@@ -327,7 +329,7 @@ fun WhitelistBottomSheet(
                                                 )
                                             },
                                             supportingContent = {
-                                                Text("${systemApps.size} apps hidden by default")
+                                                Text(AppStringsHolder.current.t(StringKey.Text.appsHiddenByDefault, systemApps.size))
                                             },
                                             trailingContent = {
                                                 Icon(

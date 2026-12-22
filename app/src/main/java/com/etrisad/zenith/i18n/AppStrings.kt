@@ -8,7 +8,7 @@ class AppStrings(
     val localeTag: String = ""
 ) {
 
-    fun t(key: String, vararg args: Any): String {
+    fun t(key: String, vararg args: Any?): String {
         val template = overrides[key]?.takeIf { it.isNotBlank() } ?: BaseStrings.values[key] ?: key
         if (args.isEmpty()) return template
         return try {

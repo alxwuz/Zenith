@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -108,7 +110,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
         val trimmed = raw.trim().lowercase()
         if (trimmed.isEmpty()) return
         if (keywords.contains(trimmed)) {
-            errorMessage = "Keyword already added."
+            errorMessage = AppStringsHolder.current.t(StringKey.Text.keywordAlreadyAdded)
             return
         }
         keywords.add(trimmed)

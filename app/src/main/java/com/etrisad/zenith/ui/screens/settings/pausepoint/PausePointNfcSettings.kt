@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings.pausepoint
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -116,7 +118,7 @@ fun PausePointNfcManagerContent(
             if (normalized.isEmpty()) return@EnableNfcReaderMode
             lastScanned = normalized
             if (normalized in tags) {
-                scanError = "Tag already registered"
+                scanError = AppStringsHolder.current.t(StringKey.Text.tagAlreadyRegistered)
             } else {
                 scanError = null
                 tags = tags + normalized
@@ -135,7 +137,7 @@ fun PausePointNfcManagerContent(
             scanError = null
             manualInput = ""
         } else if (normalized in tags) {
-            scanError = "Tag already registered"
+            scanError = AppStringsHolder.current.t(StringKey.Text.tagAlreadyRegistered)
         }
     }
 
@@ -310,19 +312,19 @@ private fun NfcStatusCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = when {
-                            !supported -> "NFC not supported"
-                            !enabled -> "NFC is turned off"
-                            else -> "Ready to scan"
+                            !supported -> AppStringsHolder.current.t(StringKey.Text.nfcNotSupported)
+                            !enabled -> AppStringsHolder.current.t(StringKey.PausePoint.nfcIsTurnedOff)
+                            else -> AppStringsHolder.current.t(StringKey.Text.readyToScan)
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = when {
-                            !supported -> "This device has no NFC hardware. You can still add tag IDs manually."
-                            !enabled -> "Turn on NFC to scan tags directly."
-                            scanningEnabled -> "Hold an NFC tag near your phone to register it."
-                            else -> "Scanning paused. Turn it on to register tags."
+                            !supported -> AppStringsHolder.current.t(StringKey.Text.thisDeviceHasNoNfcHardware2)
+                            !enabled -> AppStringsHolder.current.t(StringKey.Text.turnOnNfcToScanTags)
+                            scanningEnabled -> AppStringsHolder.current.t(StringKey.Text.holdAnNfcTagNearYour)
+                            else -> AppStringsHolder.current.t(StringKey.Text.scanningPausedTurnItOnTo)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -332,7 +334,7 @@ private fun NfcStatusCard(
             if (!supported || !enabled) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (!supported) "Open Wireless Settings" else "Turn On NFC")
+                    Text(if (!supported) AppStringsHolder.current.t(StringKey.Text.openWirelessSettings) else AppStringsHolder.current.t(StringKey.PausePoint.turnOnNfc))
                 }
             }
             if (supported && enabled) {

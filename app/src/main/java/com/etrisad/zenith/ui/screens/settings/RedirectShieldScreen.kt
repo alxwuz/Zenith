@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.Intent
@@ -188,11 +190,11 @@ fun RedirectShieldScreen(
                     SettingsActionItem(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.RedirectShield.shieldedApps),
                         summary = if (shieldedCount == 0) {
-                            "No apps shielded yet. Tap to choose the apps to block."
+                            AppStringsHolder.current.t(StringKey.Text.noAppsShieldedYetTapTo)
                         } else if (shieldedCount == 1) {
-                            "1 app sends you back to your previous app"
+                            AppStringsHolder.current.t(StringKey.Text.text1AppSendsYouBackTo)
                         } else {
-                            "$shieldedCount apps send you back to your previous app"
+                            AppStringsHolder.current.t(StringKey.Text.appsSendYouBackToYour, shieldedCount)
                         },
                         onClick = { pickerRole = RedirectShieldAppRole.SHIELDED },
                         icon = Icons.Outlined.Security,
@@ -209,11 +211,11 @@ fun RedirectShieldScreen(
                     SettingsActionItem(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.RedirectShield.whitelistedApps),
                         summary = if (whitelistCount == 0) {
-                            "No exceptions. Every app is redirected while armed."
+                            AppStringsHolder.current.t(StringKey.Text.noExceptionsEveryAppIsRedirected)
                         } else if (whitelistCount == 1) {
-                            "1 app may open shielded apps"
+                            AppStringsHolder.current.t(StringKey.Text.text1AppMayOpenShieldedApps)
                         } else {
-                            "$whitelistCount apps may open shielded apps"
+                            AppStringsHolder.current.t(StringKey.Text.appsMayOpenShieldedApps, whitelistCount)
                         },
                         onClick = { pickerRole = RedirectShieldAppRole.WHITELISTED },
                         icon = Icons.Outlined.Apps,
@@ -225,11 +227,11 @@ fun RedirectShieldScreen(
                     SettingsActionItem(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.RedirectShield.triggerApps),
                         summary = if (triggerCount == 0) {
-                            "No trigger apps yet. Tap to choose what activates the shield."
+                            AppStringsHolder.current.t(StringKey.Text.noTriggerAppsYetTapTo)
                         } else if (triggerCount == 1) {
-                            "1 app arms the shield"
+                            AppStringsHolder.current.t(StringKey.Text.text1AppArmsTheShield)
                         } else {
-                            "$triggerCount apps arm the shield"
+                            AppStringsHolder.current.t(StringKey.Text.appsArmTheShield, triggerCount)
                         },
                         onClick = { pickerRole = RedirectShieldAppRole.TRIGGER },
                         icon = Icons.Outlined.Shield,
@@ -249,11 +251,11 @@ fun RedirectShieldScreen(
                             icon = Icons.Outlined.Shield,
                             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.RedirectShield.setupIncomplete),
                             body = if (triggerCount == 0 && shieldedCount == 0) {
-                                "Pick at least one trigger app and one shielded app before the shield can protect you."
+                                AppStringsHolder.current.t(StringKey.Text.pickAtLeastOneTriggerApp)
                             } else if (triggerCount == 0) {
-                                "Pick at least one trigger app so the shield knows when to arm."
+                                AppStringsHolder.current.t(StringKey.Text.pickAtLeastOneTriggerApp2)
                             } else {
-                                "Pick at least one shielded app so the shield has something to block."
+                                AppStringsHolder.current.t(StringKey.Text.pickAtLeastOneShieldedApp)
                             },
                             containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                             contentColor = MaterialTheme.colorScheme.onTertiaryContainer
@@ -279,17 +281,17 @@ fun RedirectShieldScreen(
                             RedirectStep(
                                 number = 1,
                                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.RedirectShield.triggerAppsArm),
-                                body = "While a trigger app is in the foreground the shield stays armed."
+                                body = AppStringsHolder.current.t(StringKey.Text.whileATriggerAppIsIn)
                             )
                             RedirectStep(
                                 number = 2,
                                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.RedirectShield.shieldedAppsBounce),
-                                body = "Opening a shielded app in that window returns you to the app you came from."
+                                body = AppStringsHolder.current.t(StringKey.Text.openingAShieldedAppInThat)
                             )
                             RedirectStep(
                                 number = 3,
                                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.RedirectShield.whitelistedAppsException),
-                                body = "Whitelisted apps can open shielded apps, and being in one disarms the shield."
+                                body = AppStringsHolder.current.t(StringKey.Text.whitelistedAppsCanOpenShieldedApps)
                             )
                         }
                     }
@@ -345,9 +347,9 @@ private fun RedirectShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Un
                 )
                 Text(
                     text = if (enabled) {
-                        "Sends shielded apps back to your previous app"
+                        AppStringsHolder.current.t(StringKey.Text.sendsShieldedAppsBackToYour)
                     } else {
-                        "Currently disabled"
+                        AppStringsHolder.current.t(StringKey.Text.currentlyDisabled)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

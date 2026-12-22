@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.viewmodel
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -523,7 +525,7 @@ class PomodoroViewModel(
                 cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
                 cal.add(java.util.Calendar.MONTH, -offset)
                 val fmt = java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault())
-                if (offset == 0) "This month" else fmt.format(cal.time)
+                if (offset == 0) AppStringsHolder.current.t(StringKey.Text.thisMonth) else fmt.format(cal.time)
             }
             else -> {
                 cal.set(java.util.Calendar.DAY_OF_YEAR, 1)

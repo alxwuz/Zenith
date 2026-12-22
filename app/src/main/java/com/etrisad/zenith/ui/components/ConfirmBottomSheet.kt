@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -173,7 +175,7 @@ fun PhaseOnePuzzle(
         if (timeoutSeconds != null) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "Time remaining: ${timeLeft}s",
+                AppStringsHolder.current.t(StringKey.Text.timeRemainingS, timeLeft),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (timeLeft < 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Black
@@ -337,7 +339,7 @@ fun PhaseTwoHold(durationMillis: Long, onComplete: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.phase2Verification), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Text("Hold the circle for ${durationMillis / 1000} seconds", style = MaterialTheme.typography.bodyMedium)
+        Text(AppStringsHolder.current.t(StringKey.Text.holdTheCircleForSeconds, durationMillis / 1000), style = MaterialTheme.typography.bodyMedium)
         Spacer(modifier = Modifier.height(48.dp))
 
         Box(

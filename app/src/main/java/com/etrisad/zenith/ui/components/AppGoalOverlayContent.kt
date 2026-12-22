@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.res.Configuration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -565,7 +567,7 @@ private fun AppGoalActionGroup(
                 Icon(Icons.Default.Call, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = if (isMulti) "Pick App" else "Answer", 
+                    text = if (isMulti) AppStringsHolder.current.t(StringKey.Text.pickApp) else AppStringsHolder.current.t(StringKey.Text.answer), 
                     fontWeight = FontWeight.ExtraBold, 
                     color = MaterialTheme.colorScheme.onPrimary
                 )

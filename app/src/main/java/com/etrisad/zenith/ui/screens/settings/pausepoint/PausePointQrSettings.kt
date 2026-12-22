@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings.pausepoint
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.provider.Settings
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -158,15 +160,15 @@ fun PausePointQrManagerContent(
                         )
                         Text(
                             text = if (cameraPermanentlyDenied)
-                                "Camera access was denied. Enable it in system Settings to scan QR codes."
+                                AppStringsHolder.current.t(StringKey.Text.cameraAccessWasDeniedEnableIt)
                             else
-                                "Grant camera access to scan QR codes.",
+                                AppStringsHolder.current.t(StringKey.Text.grantCameraAccessToScanQr),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
                         Button(onClick = onCameraButtonClick) {
-                            Text(if (cameraPermanentlyDenied) "Open Settings" else "Grant Permission")
+                            Text(if (cameraPermanentlyDenied) AppStringsHolder.current.t(StringKey.General.openSettings) else AppStringsHolder.current.t(StringKey.Text.grantPermission))
                         }
                     }
                 }

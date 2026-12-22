@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.widget.Toast
@@ -22,7 +24,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.BlockingMode
@@ -82,7 +83,7 @@ fun SettingsScreen(
     )
 
     LaunchedEffect(Unit) {
-        if (BuildConfig.SHOW_UPDATES && preferences.checkUpdateOnStart) {
+        if (preferences.checkUpdateOnStart) {
             coroutineScope.launch {
                 when (val result = updateManager.checkForUpdates()) {
                     is GitHubUpdateManager.UpdateResult.NewUpdate -> {
@@ -132,45 +133,43 @@ fun SettingsScreen(
     }
 
     val onViewMajorChangelog: () -> Unit = {
-        if (BuildConfig.SHOW_UPDATES) {
-            coroutineScope.launch {
-                val releases = updateManager.fetchAllReleases()
-                val filtered = releases?.filter { 
-                    it.tagName.removePrefix("v").startsWith("1.6") 
-                } ?: emptyList()
+        coroutineScope.launch {
+            val releases = updateManager.fetchAllReleases()
+            val filtered = releases?.filter { 
+                it.tagName.removePrefix("v").startsWith("1.6") 
+            } ?: emptyList()
 
-                majorReleases = if (filtered.isNotEmpty()) {
-                    filtered
-                } else {
-                    listOf(
-                        GitHubRelease(
-                            tagName = "v1.6.4",
-                            name = "Zenith v1.6.4 - Gleam Update",
-                            body = "# Zenith v1.6.4\n[QOL]\n## What's New\n* ✨ Added Gleam major update badge and interactive changelog viewer in About.\n* 🎨 Enhanced image rendering inside changelog dialogs and bottom sheets.\n* 🚀 Improved Guided Path onboarding animations.",
-                            htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.4",
-                            publishedAt = "2026-11-01T00:00:00Z",
-                            assets = emptyList()
-                        ),
-                        GitHubRelease(
-                            tagName = "v1.6.3.1",
-                            name = "Zenith v1.6.3.1",
-                            body = "# Zenith v1.6.3.1\n[Bug Fixes]\n* 🐛 Bug fixes and stability improvements.",
-                            htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.3.1",
-                            publishedAt = "2026-11-01T00:00:00Z",
-                            assets = emptyList()
-                        ),
-                        GitHubRelease(
-                            tagName = "v1.6.3",
-                            name = "Zenith v1.6.3",
-                            body = "# Zenith v1.6.3\n[Performances]\n* 🚀 Performance optimizations and dependency updates.",
-                            htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.3",
-                            publishedAt = "2026-10-28T00:00:00Z",
-                            assets = emptyList()
-                        )
+            majorReleases = if (filtered.isNotEmpty()) {
+                filtered
+            } else {
+                listOf(
+                    GitHubRelease(
+                        tagName = "v1.6.4",
+                        name = "Zenith v1.6.4 - Gleam Update",
+                        body = AppStringsHolder.current.t(StringKey.Text.zenithV164QolWhats),
+                        htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.4",
+                        publishedAt = "2026-11-01T00:00:00Z",
+                        assets = emptyList()
+                    ),
+                    GitHubRelease(
+                        tagName = "v1.6.3.1",
+                        name = "Zenith v1.6.3.1",
+                        body = AppStringsHolder.current.t(StringKey.Text.zenithV1631Bug),
+                        htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.3.1",
+                        publishedAt = "2026-11-01T00:00:00Z",
+                        assets = emptyList()
+                    ),
+                    GitHubRelease(
+                        tagName = "v1.6.3",
+                        name = "Zenith v1.6.3",
+                        body = AppStringsHolder.current.t(StringKey.Text.zenithV163PerformancesPerformance),
+                        htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.3",
+                        publishedAt = "2026-10-28T00:00:00Z",
+                        assets = emptyList()
                     )
-                }
-                showMajorChangelogSheet = true
+                )
             }
+            showMajorChangelogSheet = true
         }
     }
 
@@ -379,9 +378,9 @@ fun SettingsScreen(
         val isBlacklist = preferences.blockingMode == BlockingMode.BLACKLIST
         WhitelistBottomSheet(
             initialWhitelisted = if (isBlacklist) preferences.blacklistedPackages else preferences.whitelistedPackages,
-            title = if (isBlacklist) "Blocked Apps" else "Bypass Restrictions",
-            subtitle = if (isBlacklist) "Only these apps can be interrupted by shields, goals, schedules, Pomodoro and the Mindful Gateway. Everything else stays allowed."
-                       else "Still tracked in stats, but skips schedules, shields, and goals.",
+            title = if (isBlacklist) AppStringsHolder.current.t(StringKey.General.blockedApps) else AppStringsHolder.current.t(StringKey.General.bypassRestrictions),
+            subtitle = if (isBlacklist) AppStringsHolder.current.t(StringKey.Text.onlyTheseAppsCanBeInterrupted)
+                       else AppStringsHolder.current.t(StringKey.Text.stillTrackedInStatsButSkips),
             autoSelectSystemApps = !isBlacklist,
             onDismiss = { showWhitelistSheet = false },
             onSave = { packages ->
@@ -403,6 +402,7 @@ fun SettingsScreen(
                 applyAppExclusions(
                     privateApps = privateApps,
                     usageOnlyApps = usageOnlyApps,
+                    context = context,
                     preferencesRepository = preferencesRepository,
                     shieldRepository = app.shieldRepository,
                     scope = coroutineScope
@@ -436,12 +436,12 @@ fun SettingsScreen(
                             }
                             .onFailure { e ->
                                 diagnosticExporting = false
-                                diagnosticError = e.message ?: "Export failed"
-                                Toast.makeText(context, "Export failed. Please try again.", Toast.LENGTH_LONG).show()
+                                diagnosticError = e.message ?: AppStringsHolder.current.t(StringKey.Text.exportFailed)
+                                Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.exportFailedPleaseTryAgain), Toast.LENGTH_LONG).show()
                             }
                     } catch (e: Exception) {
                         diagnosticExporting = false
-                        diagnosticError = e.message ?: "Export failed"
+                        diagnosticError = e.message ?: AppStringsHolder.current.t(StringKey.Text.exportFailed)
                     }
                 }
             },

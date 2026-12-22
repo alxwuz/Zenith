@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.recap
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
@@ -215,7 +217,7 @@ fun RecapScreen(
             item(key = "intro") {
                 Column {
                     Text(
-                        text = if (range?.kind == RecapRange.Kind.Year) "Your year,\nin focus." else "Your month,\nin focus.",
+                        text = if (range?.kind == RecapRange.Kind.Year) AppStringsHolder.current.t(StringKey.Text.yourYearInFocus) else AppStringsHolder.current.t(StringKey.Text.yourMonthInFocus),
                         style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -237,9 +239,9 @@ fun RecapScreen(
                         .onGloballyPositioned { cardRect = it.boundsInWindow() }
                         .semantics {
                             contentDescription = if (canPlay) {
-                                "Focus recap capsule for ${range?.label ?: "this period"}. Tap to unveil your story."
+                                AppStringsHolder.current.t(StringKey.Text.focusRecapCapsuleForTapTo, range?.label ?: "this period")
                             } else {
-                                "Focus recap capsule for ${range?.label ?: "this period"}. Not enough data yet."
+                                AppStringsHolder.current.t(StringKey.Text.focusRecapCapsuleForNotEnough, range?.label ?: "this period")
                             }
                         }
                         .clickable(enabled = !covering) { openStory() }
@@ -250,7 +252,7 @@ fun RecapScreen(
                         bannerUri = preferences.userBannerUri,
                         profileShapeId = preferences.userProfileShape,
                         avatarBorderId = preferences.userAvatarBorder,
-                        periodLabel = range?.label ?: "no recap yet",
+                        periodLabel = range?.label ?: AppStringsHolder.current.t(StringKey.Text.noRecapYet),
                         stats = stats,
                         time = time,
                         isInProgress = isInProgress
@@ -267,8 +269,8 @@ fun RecapScreen(
             if (stage == CardStage.Locked) {
                 item(key = "locked") {
                     InfoCard(
-                        title = if (isInProgress) "Month in progress" else "Not unlocked yet",
-                        body = if (isInProgress) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.inProgress) + "." else ((state.availability as? RecapAvailability.NotYet)?.reason ?: "There isn't enough tracked usage for this period yet.")
+                        title = if (isInProgress) AppStringsHolder.current.t(StringKey.Text.monthInProgress) else AppStringsHolder.current.t(StringKey.Text.notUnlockedYet),
+                        body = if (isInProgress) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.inProgress) + "." else ((state.availability as? RecapAvailability.NotYet)?.reason ?: AppStringsHolder.current.t(StringKey.Text.thereIsntEnoughTrackedUsageFor))
                     )
                 }
             }
@@ -312,12 +314,12 @@ fun RecapScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.horizontalScroll(rememberScrollState())
                         ) {
-                            RecapAction("Share", Icons.Outlined.Share) { shareRecap(context, stats) }
-                            RecapAction("Copy summary", Icons.Outlined.ContentCopy) {
+                            RecapAction(AppStringsHolder.current.t(StringKey.Language.share), Icons.Outlined.Share) { shareRecap(context, stats) }
+                            RecapAction(AppStringsHolder.current.t(StringKey.Text.copySummary), Icons.Outlined.ContentCopy) {
                                 copyRecap(context, stats)
                             }
                             RecapAction(
-                                label = if (sharingCard) "Rendering..." else "Share card",
+                                label = if (sharingCard) "Rendering..." else AppStringsHolder.current.t(StringKey.Text.shareCard),
                                 icon = Icons.Outlined.Image
                             ) {
                                 if (!sharingCard) {
@@ -412,7 +414,7 @@ fun RecapScreen(
                         if (!ok) {
                             Toast.makeText(
                                 context,
-                                "Could not share the recap card",
+                                AppStringsHolder.current.t(StringKey.Text.couldNotShareTheRecapCard),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -458,7 +460,7 @@ private fun summaryPages(stats: RecapStats, progress: Int): List<SummaryPage> {
                 SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTopApp), hero?.appName ?: "—", hero?.let { formatHoursMinutes(it.totalMs) }, appPackageName = hero?.packageName, icon = Icons.Outlined.Star),
                 SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryRunnerUp), runnerUp?.appName ?: "—", runnerUp?.let { formatHoursMinutes(it.totalMs) }, appPackageName = runnerUp?.packageName, icon = Icons.Outlined.WorkspacePremium),
                 SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryAppsUsed), appsLabel(stats.appCount), icon = Icons.Outlined.Apps),
-                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTopAppShare), hero?.let { share(it.share) } ?: "—", hero?.let { "of your ${formatHoursMinutes(stats.totalMs)}" }, icon = Icons.Outlined.PieChart)
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTopAppShare), hero?.let { share(it.share) } ?: "—", hero?.let { AppStringsHolder.current.t(StringKey.Text.ofYour, formatHoursMinutes(stats.totalMs)) }, icon = Icons.Outlined.PieChart)
             )
         ),
         SummaryPage(
@@ -467,7 +469,7 @@ private fun summaryPages(stats: RecapStats, progress: Int): List<SummaryPage> {
                 SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTopCategory), heroCategory?.category?.label ?: "—", heroCategory?.let { formatHoursMinutes(it.totalMs) }, category = heroCategory?.category, icon = Icons.Outlined.Category),
                 SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryRunnerUp), runnerUpCategory?.category?.label ?: "—", runnerUpCategory?.let { formatHoursMinutes(it.totalMs) }, category = runnerUpCategory?.category, icon = Icons.Outlined.Category),
                 SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryCategoriesUsed), "${stats.categories.size}", icon = Icons.Outlined.GridView),
-                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTopCategoryShare), heroCategory?.let { share(it.fraction) } ?: "—", "of your screen time", icon = Icons.Outlined.DonutLarge)
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryTopCategoryShare), heroCategory?.let { share(it.fraction) } ?: "—", AppStringsHolder.current.t(StringKey.Text.ofYourScreenTime), icon = Icons.Outlined.DonutLarge)
             )
         ),
         SummaryPage(
@@ -477,11 +479,11 @@ private fun summaryPages(stats: RecapStats, progress: Int): List<SummaryPage> {
                 SummaryCard(
                     com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryPeakHour),
                     if (stats.peakHour >= 0) hourLabel(stats.peakHour) else "—",
-                    if (stats.peakHour >= 0) formatHoursMinutes(stats.peakHourMs) else "no hourly history",
+                    if (stats.peakHour >= 0) formatHoursMinutes(stats.peakHourMs) else AppStringsHolder.current.t(StringKey.Text.noHourlyHistory),
                     icon = Icons.Outlined.AccessTime
                 ),
                 SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryLongestStreak), "${stats.longestStreak} days", icon = Icons.Outlined.LocalFireDepartment),
-                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryShieldedTime), formatHoursMinutes(stats.shieldTimeMs), "${formatHoursMinutes(stats.goalTimeMs)} in goal apps", icon = Icons.Outlined.Shield)
+                SummaryCard(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.summaryShieldedTime), formatHoursMinutes(stats.shieldTimeMs), AppStringsHolder.current.t(StringKey.Text.inGoalApps, formatHoursMinutes(stats.goalTimeMs)), icon = Icons.Outlined.Shield)
             )
         )
     )
@@ -719,7 +721,7 @@ private fun ArchiveRow(
                 if (entry.playable) {
                     "${formatHoursMinutes(entry.totalMs)} · ${daysLabel(entry.daysActive)}"
                 } else {
-                    "Not enough tracked days for a recap"
+                    AppStringsHolder.current.t(StringKey.Text.notEnoughTrackedDaysForA)
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant

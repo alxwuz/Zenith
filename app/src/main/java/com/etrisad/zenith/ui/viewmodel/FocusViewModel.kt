@@ -407,32 +407,28 @@ class FocusViewModel(
         if (query.isBlank()) return
         websiteValidationJob = viewModelScope.launch {
             delay(3000)
-            if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
-                withContext(Dispatchers.IO) {
-                    val client = okhttp3.OkHttpClient.Builder()
-                        .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
-                        .readTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
-                        .followRedirects(true)
-                        .build()
-                    val deferreds = suggestions.map { domain ->
-                        async {
-                            val ok = try {
-                                val request = okhttp3.Request.Builder().url("https://$domain").build()
-                                client.newCall(request).execute().use { it.isSuccessful }
-                            } catch (_: Exception) {
-                                false
-                            }
-                            Pair(domain, ok)
+            withContext(Dispatchers.IO) {
+                val client = okhttp3.OkHttpClient.Builder()
+                    .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
+                    .readTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
+                    .followRedirects(true)
+                    .build()
+                val deferreds = suggestions.map { domain ->
+                    async {
+                        val ok = try {
+                            val request = okhttp3.Request.Builder().url("https://$domain").build()
+                            client.newCall(request).execute().use { it.isSuccessful }
+                        } catch (_: Exception) {
+                            false
                         }
+                        Pair(domain, ok)
                     }
-                    val reachable = deferreds.awaitAll().filter { it.second }.map { it.first }
-                    _uiState.value = _uiState.value.copy(
-                        websiteSuggestions = if (reachable.isNotEmpty()) reachable else suggestions,
-                        websiteSuggestionsLoading = false
-                    )
                 }
-            } else {
-                _uiState.value = _uiState.value.copy(websiteSuggestionsLoading = false)
+                val reachable = deferreds.awaitAll().filter { it.second }.map { it.first }
+                _uiState.value = _uiState.value.copy(
+                    websiteSuggestions = if (reachable.isNotEmpty()) reachable else suggestions,
+                    websiteSuggestionsLoading = false
+                )
             }
         }
     }
@@ -598,18 +594,17 @@ class FocusViewModel(
                 )
             }
 
-            if (editing != null) {
-                shieldRepository.updateSchedule(schedule)
-            } else {
-                shieldRepository.insertSchedule(schedule)
+            // On failure the sheet stays open, so nothing has to be typed again.
+            val saved = trySave(context) {
+                if (editing != null) shieldRepository.updateSchedule(schedule) else shieldRepository.insertSchedule(schedule)
             }
-            closeScheduleSettings()
+            if (saved) closeScheduleSettings()
         }
     }
 
     fun deleteSchedule(schedule: ScheduleEntity) {
         viewModelScope.launch {
-            shieldRepository.deleteSchedule(schedule)
+            trySave(context) { shieldRepository.deleteSchedule(schedule) }
         }
     }
 
@@ -726,7 +721,7 @@ class FocusViewModel(
 
     fun deleteShield(shield: ShieldEntity) {
         viewModelScope.launch {
-            shieldRepository.deleteShield(shield)
+            trySave(context) { shieldRepository.deleteShield(shield) }
         }
     }
 
@@ -797,12 +792,12 @@ class FocusViewModel(
             val schedulesToDelete = _uiState.value.selectedSchedules
             shieldsToDelete.forEach { pkg ->
                 allShields.find { it.packageName == pkg }?.let {
-                    shieldRepository.deleteShield(it)
+                    trySave(context) { shieldRepository.deleteShield(it) }
                 }
             }
             schedulesToDelete.forEach { id ->
                 _uiState.value.activeSchedules.find { it.id == id }?.let {
-                    shieldRepository.deleteSchedule(it)
+                    trySave(context) { shieldRepository.deleteSchedule(it) }
                 }
             }
             toggleSelectionMode()

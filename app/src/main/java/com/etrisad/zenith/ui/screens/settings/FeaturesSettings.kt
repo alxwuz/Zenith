@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.widget.Toast
 import android.app.WallpaperManager
@@ -625,9 +627,9 @@ fun ForegroundNotificationStatusSelector(
             Spacer(modifier = Modifier.height(16.dp))
 
             val modeOptions = listOf(
-                ForegroundNotificationStatusMode.DAILY_USAGE to "Usage",
-                ForegroundNotificationStatusMode.ACTIVE_FOCUS to "Focus",
-                ForegroundNotificationStatusMode.DEFAULT to "Default"
+                ForegroundNotificationStatusMode.DAILY_USAGE to AppStringsHolder.current.t(StringKey.Home.usage),
+                ForegroundNotificationStatusMode.ACTIVE_FOCUS to AppStringsHolder.current.t(StringKey.Language.moduleFocus),
+                ForegroundNotificationStatusMode.DEFAULT to AppStringsHolder.current.t(StringKey.Focus.default)
             )
 
             ZenithToggleButtonGroup(

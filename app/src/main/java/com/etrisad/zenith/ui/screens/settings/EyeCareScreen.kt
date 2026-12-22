@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -261,7 +263,7 @@ fun EyeCareToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (enabled) "Break reminders are active" else "Currently disabled",
+                    text = if (enabled) AppStringsHolder.current.t(StringKey.Text.breakRemindersAreActive) else AppStringsHolder.current.t(StringKey.Text.currentlyDisabled),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

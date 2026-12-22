@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.focus
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -277,7 +279,7 @@ fun FocusScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Add,
-                                contentDescription = if (isFabMenuExpanded) "Close Menu" else "Add Shield",
+                                contentDescription = if (isFabMenuExpanded) AppStringsHolder.current.t(StringKey.Text.closeMenu) else AppStringsHolder.current.t(StringKey.Ui.addShield),
                                 modifier = Modifier
                                     .size(iconSize)
                                     .rotate(rotation),
@@ -574,10 +576,10 @@ fun FocusScreenContent(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             val tierLabel = when {
-                                uiState.incentiveProgress < 0.25f -> "Locked"
-                                uiState.incentiveProgress < 0.5f -> "Limited Access"
-                                uiState.incentiveProgress < 0.75f -> "Moderate Access"
-                                else -> "Almost Unlocked"
+                                uiState.incentiveProgress < 0.25f -> AppStringsHolder.current.t(StringKey.Text.locked)
+                                uiState.incentiveProgress < 0.5f -> AppStringsHolder.current.t(StringKey.Text.limitedAccess)
+                                uiState.incentiveProgress < 0.75f -> AppStringsHolder.current.t(StringKey.Text.moderateAccess)
+                                else -> AppStringsHolder.current.t(StringKey.Text.almostUnlocked)
                             }
                             val animatedProgress by animateFloatAsState(
                                 targetValue = uiState.incentiveProgress,

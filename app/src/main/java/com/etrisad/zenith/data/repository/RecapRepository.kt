@@ -1,5 +1,7 @@
 package com.etrisad.zenith.data.repository
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -123,7 +125,7 @@ class RecapRepository(
             val stats = load(range)
             if (!stats.isEmpty) return Ready(stats, progressOf(range, today))
         }
-        return RecapAvailability.NotYet("once you've used a tracked app")
+        return RecapAvailability.NotYet(AppStringsHolder.current.t(StringKey.Text.onceYouveUsedATrackedApp))
     }
 
     suspend fun archive(today: LocalDate, months: Int = 12): List<RecapArchiveEntry> = withContext(Dispatchers.IO) {
@@ -183,7 +185,7 @@ class RecapRepository(
             val unlock = today.withDayOfMonth(RecapFirstDay)
             return RecapAvailability.NotYet(
                 "on ${unlock.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} $RecapFirstDay, " +
-                    "once you've tracked $RecapMinDays days"
+                    AppStringsHolder.current.t(StringKey.Text.onceYouveTrackedDays, RecapMinDays)
             )
         }
         val current = RecapRange.monthOf(today)
@@ -193,12 +195,12 @@ class RecapRepository(
         val missingDays = (RecapMinDays - stats.daysActive).coerceAtLeast(0)
         if (missingDays > 0) {
             return RecapAvailability.NotYet(
-                "when you've tracked $missingDays more ${if (missingDays == 1) "day" else "days"} this month"
+                AppStringsHolder.current.t(StringKey.Text.whenYouveTrackedMoreThisMonth, missingDays, if (missingDays == 1) "day" else "days")
             )
         }
         val missingApps = (RecapMinApps - stats.appCount).coerceAtLeast(1)
         return RecapAvailability.NotYet(
-            "when you've used $missingApps more ${if (missingApps == 1) "app" else "apps"} this month"
+            AppStringsHolder.current.t(StringKey.Text.whenYouveUsedMoreThisMonth, missingApps, if (missingApps == 1) "app" else "apps")
         )
     }
 

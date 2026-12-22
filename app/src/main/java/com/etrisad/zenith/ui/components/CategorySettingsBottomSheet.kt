@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -108,7 +110,7 @@ fun CategorySettingsBottomSheet(
 
     val previewCategory = AppCategory(
         id = existingCategory?.id ?: "preview",
-        customLabel = name.ifEmpty { "Category" },
+        customLabel = name.ifEmpty { AppStringsHolder.current.t(StringKey.General.category) },
         customDescription = description,
         iconKey = iconKey,
         colorArgb = colorArgb,
@@ -382,7 +384,7 @@ fun CategorySettingsBottomSheet(
                                                                     append(appNameText)
                                                                 }
                                                                 if (selectedCount > 2) {
-                                                                    append(" +${selectedCount - 2} Other Apps")
+                                                                    append(AppStringsHolder.current.t(StringKey.Text.otherApps, selectedCount - 2))
                                                                 }
                                                             },
                                                             style = MaterialTheme.typography.bodySmall,
@@ -667,7 +669,7 @@ fun CategorySettingsBottomSheet(
                                     onDelete()
                                 }
                             },
-                            text = if (customCategory) "Delete" else "Reset",
+                            text = if (customCategory) AppStringsHolder.current.t(StringKey.Language.delete) else AppStringsHolder.current.t(StringKey.Features.reset),
                             type = ZenithButtonType.Tonal,
                             containerColor = if (customCategory) {
                                 MaterialTheme.colorScheme.errorContainer

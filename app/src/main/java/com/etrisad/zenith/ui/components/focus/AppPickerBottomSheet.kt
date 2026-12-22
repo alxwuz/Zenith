@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
@@ -76,7 +78,7 @@ fun AppPickerBottomSheet(
                         .padding(horizontal = 16.dp)
                         .padding(top = 24.dp)
                 ) {
-                    val defaultTitle = if (uiState.selectedFocusType == FocusType.GOAL) "Select Productive App" else "Select App to Shield"
+                    val defaultTitle = if (uiState.selectedFocusType == FocusType.GOAL) AppStringsHolder.current.t(StringKey.Text.selectProductiveApp) else AppStringsHolder.current.t(StringKey.Text.selectAppToShield)
                     Text(
                         text = title ?: defaultTitle,
                         style = MaterialTheme.typography.titleLarge,
@@ -219,7 +221,7 @@ private fun AppsContent(
 
             item {
                 PickerSectionHeader(
-                    title = if (uiState.searchQuery.isEmpty()) "All Apps" else "Search Results"
+                    title = if (uiState.searchQuery.isEmpty()) AppStringsHolder.current.t(StringKey.Text.allApps) else AppStringsHolder.current.t(StringKey.Text.searchResults)
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }

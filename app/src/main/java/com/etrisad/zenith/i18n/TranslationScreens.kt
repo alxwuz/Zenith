@@ -88,6 +88,7 @@ object TranslationScreens {
         StringKey.Language.screenEditor,
         StringKey.Language.moduleHub,
         StringKey.Language.moduleGeneral,
+        StringKey.Language.moduleText,
         StringKey.Language.moduleAppearance,
         StringKey.Language.moduleFeatures,
         StringKey.Language.modulePrivacy,
@@ -175,6 +176,7 @@ object TranslationScreens {
     private val icons: Map<String, ImageVector> = mapOf(
         "hub" to Icons.Outlined.Settings,
         "general" to Icons.Outlined.Tune,
+        "text" to Icons.Outlined.Translate,
         "appearance" to Icons.Outlined.Palette,
         "features" to Icons.Outlined.Extension,
         "privacy" to Icons.Outlined.Lock,

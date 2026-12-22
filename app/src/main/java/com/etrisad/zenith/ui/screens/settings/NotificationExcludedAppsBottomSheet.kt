@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.pm.ApplicationInfo
@@ -286,7 +288,7 @@ fun NotificationExcludedAppsBottomSheet(
                                                 )
                                             },
                                             supportingContent = {
-                                                Text("${systemApps.size} apps hidden by default")
+                                                Text(AppStringsHolder.current.t(StringKey.Text.appsHiddenByDefault, systemApps.size))
                                             },
                                             trailingContent = {
                                                 Icon(

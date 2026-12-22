@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -230,24 +232,24 @@ fun SnapshotInsightCard(
     val (icon, message, accentColor) = when (dominantType) {
         FocusType.SHIELD -> Triple(
             Icons.Outlined.Warning,
-            "Usage of ${dominantApp?.appName} is very intense. It might be time to tighten the limits.",
+            AppStringsHolder.current.t(StringKey.Text.usageOfIsVeryIntenseIt, dominantApp?.appName),
             MaterialTheme.colorScheme.primary
         )
         FocusType.GOAL -> Triple(
             Icons.Outlined.TrendingUp,
-            "Fantastic! You're consistently staying focused on ${dominantApp?.appName}. Keep going!",
+            AppStringsHolder.current.t(StringKey.Text.fantasticYoureConsistentlyStayingFocusedOn, dominantApp?.appName),
             MaterialTheme.colorScheme.tertiary
         )
         else -> if (dominantApp != null) {
             Triple(
                 Icons.Outlined.AutoAwesome,
-                "It looks like ${dominantApp.appName} is grabbing your attention. Let's try to limit it for better focus.",
+                AppStringsHolder.current.t(StringKey.Text.itLooksLikeIsGrabbingYour, dominantApp.appName),
                 MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             Triple(
                 Icons.Outlined.Camera,
-                "Not enough data yet for a snapshot insight. Keep using Zenith!",
+                AppStringsHolder.current.t(StringKey.Text.notEnoughDataYetForA),
                 MaterialTheme.colorScheme.outline
             )
         }

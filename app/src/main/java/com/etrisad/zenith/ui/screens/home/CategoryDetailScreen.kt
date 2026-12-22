@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
@@ -139,7 +141,7 @@ fun CategoryDetailScreen(
     }
     val dayLabel = remember(uiState.selectedDateMillis) {
         if (uiState.selectedDateMillis == 0L) {
-            "Today"
+            AppStringsHolder.current.t(StringKey.Overlay.today)
         } else {
             java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault())
                 .format(java.util.Date(uiState.selectedDateMillis))

@@ -72,27 +72,9 @@ class UsageHistoryManager(
         info.launchableApps to info.defaultHomePackage
     }
 
-    private var midnightCacheTime = 0L
-    private val dayStartCache = mutableMapOf<Int, Long>()
-
-    fun getMidnight(offsetDaysFromToday: Int = 0): Long {
-        val now = System.currentTimeMillis()
-        if (now - midnightCacheTime > 60000) {
-            dayStartCache.clear()
-            midnightCacheTime = now
-        }
-        dayStartCache[offsetDaysFromToday]?.let { return it }
-        var dayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(now, dayStartHour, dayStartMinute)
-        if (offsetDaysFromToday > 0) {
-            val cal = Calendar.getInstance().apply {
-                timeInMillis = dayStart
-                add(Calendar.DAY_OF_YEAR, -offsetDaysFromToday)
-            }
-            dayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartForDate(cal.timeInMillis, dayStartHour, dayStartMinute)
-        }
-        dayStartCache[offsetDaysFromToday] = dayStart
-        return dayStart
-    }
+    /** Start of the app day, [offsetDaysFromToday] days back. */
+    fun getMidnight(offsetDaysFromToday: Int = 0): Long =
+        com.etrisad.zenith.util.DateTimeUtils.dayStartBefore(offsetDaysFromToday, dayStartHour, dayStartMinute)
 
     companion object {
         private val dateFormatTL = object : ThreadLocal<SimpleDateFormat>() {
@@ -116,7 +98,8 @@ class UsageHistoryManager(
         userPreferencesRepository.userPreferencesFlow
     ) { dbList, hourlyDates, fallbackMap, prefs ->
         val dateFormat = getDateFormat()
-        val todayStr = dateFormat.format(Date())
+        val todayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(dayStartHour = prefs.dayStartHour, dayStartMinute = prefs.dayStartMinute)
+        val todayStr = dateFormat.format(Date(todayStart))
         val preferSystem = prefs.preferSystemUsageHistory
 
         val earliestDateStr = dbList.lastOrNull()?.date ?: dateFormat.format(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -7) }.time)
@@ -125,7 +108,7 @@ class UsageHistoryManager(
         }
 
         val groups = ArrayList<UsageHistoryGroup>(31)
-        val cal = Calendar.getInstance()
+        val cal = Calendar.getInstance().apply { timeInMillis = todayStart }
 
         val dbRecordsByDate = dbList.groupBy { it.date }
         val hourlyDatesSet = hourlyDates.toSet()
@@ -375,7 +358,8 @@ class UsageHistoryManager(
     suspend fun repairDataInternal(date: String, mode: RepairMode = RepairMode.SYSTEM) {
         val prefs = userPreferencesRepository.userPreferencesFlow.first()
         val dateFormat = getDateFormat()
-        val todayStr = dateFormat.format(Date())
+        val todayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(dayStartHour = prefs.dayStartHour, dayStartMinute = prefs.dayStartMinute)
+        val todayStr = dateFormat.format(Date(todayStart))
 
         val dbRecords = shieldRepository.getDailyUsagesForDateSync(date)
         val dbAppRecords = dbRecords.filter { it.packageName !in setOf("TOTAL", "SHIELD_TOTAL", "GOAL_TOTAL", "OTHER_TOTAL") }
@@ -431,11 +415,7 @@ class UsageHistoryManager(
             var finalTotal = if (mode == RepairMode.SYSTEM) maxOf(appSum, systemTotal) else appSum
 
             if (date == todayStr) {
-                val cal = Calendar.getInstance()
-                val timeSinceMidnight = (cal.get(Calendar.HOUR_OF_DAY) * 3600000L) +
-                        (cal.get(Calendar.MINUTE) * 60000L) +
-                        (cal.get(Calendar.SECOND) * 1000L) + 120000L
-                finalTotal = finalTotal.coerceAtMost(timeSinceMidnight)
+                finalTotal = finalTotal.coerceAtMost(System.currentTimeMillis() - todayStart + 120000L)
             } else {
                 finalTotal = finalTotal.coerceAtMost(86400000L)
             }
@@ -507,12 +487,7 @@ class UsageHistoryManager(
             }
         }
 
-        val todayStart = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val todayStart = getMidnight(0)
         val todayStr = getDateFormat().format(Date(todayStart))
 
         val results = if (now - todayStart < 86400000) {

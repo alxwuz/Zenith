@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -61,7 +63,7 @@ fun ScheduleSettingsBottomSheet(
         label = "containerColor"
     )
 
-    var name by remember { mutableStateOf(editingSchedule?.name ?: "My Schedule") }
+    var name by remember { mutableStateOf(editingSchedule?.name ?: AppStringsHolder.current.t(StringKey.Text.mySchedule)) }
     var mode by remember { mutableStateOf(editingSchedule?.mode ?: ScheduleMode.BLOCK) }
     var maxEmergencyUses by remember { mutableStateOf(editingSchedule?.maxEmergencyUses?.toString() ?: "3") }
     var interceptNotifications by remember { mutableStateOf(editingSchedule?.interceptNotifications ?: false) }
@@ -350,7 +352,7 @@ fun ScheduleSettingsBottomSheet(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = if (mode == ScheduleMode.ALLOW) "Uses for restricted apps" else "Uses for blocked apps",
+                                        text = if (mode == ScheduleMode.ALLOW) AppStringsHolder.current.t(StringKey.Text.usesForRestrictedApps) else AppStringsHolder.current.t(StringKey.Text.usesForBlockedApps),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -392,7 +394,7 @@ fun ScheduleSettingsBottomSheet(
                                 checked = if (mode == ScheduleMode.BLOCK) interceptNotifications else false,
                                 onCheckedChange = { 
                                     if (it && !com.etrisad.zenith.util.isNotificationListenerEnabled(context)) {
-                                        android.widget.Toast.makeText(context, "Please grant Notification Access in settings", android.widget.Toast.LENGTH_LONG).show()
+                                        android.widget.Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.pleaseGrantNotificationAccessInSettings), android.widget.Toast.LENGTH_LONG).show()
                                         context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
                                             addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                                         })
@@ -451,7 +453,7 @@ fun ScheduleSettingsBottomSheet(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 } else {
-                                    val goalOptions = listOf("None" to "") +
+                                    val goalOptions = listOf(AppStringsHolder.current.t(StringKey.Text.none) to "") +
                                             goals.map { "${it.appName} (${it.timeLimitMinutes}min)" to it.packageName }
                                     ZenithDropdown(
                                         options = goalOptions,
@@ -512,7 +514,7 @@ fun ScheduleSettingsBottomSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    text = if (editingSchedule != null) "Update Schedule" else "Save Schedule",
+                    text = if (editingSchedule != null) AppStringsHolder.current.t(StringKey.Text.updateSchedule) else AppStringsHolder.current.t(StringKey.Text.saveSchedule),
                     enabled = uiState.selectedAppsForSchedule.isNotEmpty()
                 )
             }

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.usage.UsageStatsManager
@@ -204,13 +206,13 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val channelId = "zenith_usage_sync"
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && manager.getNotificationChannel(channelId) == null) {
-            val channel = NotificationChannel(channelId, "Usage Sync", NotificationManager.IMPORTANCE_LOW).apply {
+            val channel = NotificationChannel(channelId, AppStringsHolder.current.t(StringKey.Text.usageSync), NotificationManager.IMPORTANCE_LOW).apply {
                 setShowBadge(false)
             }
             manager.createNotificationChannel(channel)
         }
         manager.notify(999, NotificationCompat.Builder(applicationContext, channelId)
-            .setContentTitle("Daily Report Prepared").setContentText("Your usage has been safely saved.")
+            .setContentTitle(AppStringsHolder.current.t(StringKey.Text.dailyReportPrepared)).setContentText(AppStringsHolder.current.t(StringKey.Text.yourUsageHasBeenSafelySaved))
             .setSmallIcon(R.drawable.ic_calendar).setPriority(NotificationCompat.PRIORITY_LOW).setAutoCancel(true).setGroup("zenith_system").build())
     }
 

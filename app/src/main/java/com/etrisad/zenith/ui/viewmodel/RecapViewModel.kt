@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.viewmodel
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -48,7 +50,7 @@ class RecapViewModel(
             _uiState.update { it.copy(isLoading = true) }
             val today = LocalDate.now()
             val availability = runCatching { recapRepository.recapFor(today, force = force) }
-                .getOrElse { RecapAvailability.NotYet("once your usage has been tracked") }
+                .getOrElse { RecapAvailability.NotYet(AppStringsHolder.current.t(StringKey.Text.onceYourUsageHasBeenTracked)) }
             val archive = runCatching { recapRepository.archive(today) }
                 .getOrDefault(_uiState.value.archive)
             _uiState.update {

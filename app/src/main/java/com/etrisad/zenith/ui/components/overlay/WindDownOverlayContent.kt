@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.res.Configuration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -85,16 +87,16 @@ fun WindDownOverlayContent(
 
     val motivationalMessages = remember {
         listOf(
-            "Time for a quick stretch!",
-            "Have you had enough water today?",
-            "Take 3 deep breaths...",
-            "Ready to crush your goals?",
-            "Productivity is a marathon, not a sprint.",
-            "Check your to-do list for a quick win!",
-            "A small step today is a big leap tomorrow.",
-            "Stay focused, stay mindful.",
-            "Remember your homework or tasks!",
-            "Do one small productive thing now.",
+            AppStringsHolder.current.t(StringKey.Text.timeForAQuickStretch),
+            AppStringsHolder.current.t(StringKey.Text.haveYouHadEnoughWaterToday),
+            AppStringsHolder.current.t(StringKey.Text.take3DeepBreaths),
+            AppStringsHolder.current.t(StringKey.Text.readyToCrushYourGoals),
+            AppStringsHolder.current.t(StringKey.Text.productivityIsAMarathonNotA),
+            AppStringsHolder.current.t(StringKey.Text.checkYourToDoListFor),
+            AppStringsHolder.current.t(StringKey.Text.aSmallStepTodayIsA),
+            AppStringsHolder.current.t(StringKey.Text.stayFocusedStayMindful),
+            AppStringsHolder.current.t(StringKey.Text.rememberYourHomeworkOrTasks),
+            AppStringsHolder.current.t(StringKey.Text.doOneSmallProductiveThingNow),
             "Do 15 Pushups"
         )
     }
@@ -475,8 +477,8 @@ private fun WindDownHeader(
 
     Text(
         text = if (sessionUsed) 
-            "You've used your Wind Down session for this app. It's time to rest." 
-            else "Bedtime is approaching. Take a final look before we lock things down.",
+            AppStringsHolder.current.t(StringKey.Text.youveUsedYourWindDownSession) 
+            else AppStringsHolder.current.t(StringKey.Text.bedtimeIsApproachingTakeAFinal),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center

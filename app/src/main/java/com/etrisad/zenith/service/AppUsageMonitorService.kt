@@ -1,5 +1,7 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
@@ -91,7 +93,6 @@ class AppUsageMonitorService : Service() {
     private var lastLauncherRefreshTime = 0L
     private val usageTotals get() = (application as com.etrisad.zenith.ZenithApplication).usageTotals
     private val systemZone by lazy { ZoneId.systemDefault() }
-    private var lastCheckedDayDate: LocalDate? = null
     private var lastCheckedDayStart: Long = 0L
 
     private var lastCheckedDayTimestamp = 0L
@@ -258,7 +259,7 @@ class AppUsageMonitorService : Service() {
                         System.currentTimeMillis() + 10 * 60 * 1000L,
                         pendingIntent
                     )
-                    Toast.makeText(this, "Test goal caller in 10 min", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, AppStringsHolder.current.t(StringKey.Text.testGoalCallerIn10Min), Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
                 }
             }
@@ -420,7 +421,6 @@ class AppUsageMonitorService : Service() {
             shieldRepository.resetDailyRemainingTimes()
             checkWeeklyReset()
             SharedMonitoringState.notifiedGoals.clear()
-            earlyKickManager.reset()
             lastAllowedRemainingTime.clear()
             usageTotals.clear()
             refreshPeriodUsageCache()
@@ -437,7 +437,6 @@ class AppUsageMonitorService : Service() {
             baseGlobalUsageAtSessionStart = 0L
             lastHUDUpdateTime = 0L
 
-            lastCheckedDayDate = java.time.LocalDate.now()
             lastCheckedDayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(
                 currentTime, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute
             )
@@ -524,7 +523,6 @@ class AppUsageMonitorService : Service() {
         isScreenOn = powerManager.isInteractive
         AppStateHolder.isPowerSaveMode.value = powerManager.isPowerSaveMode
 
-        lastCheckedDayDate = java.time.LocalDate.now()
         lastCheckedDayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(System.currentTimeMillis(), 0, 0)
         SharedMonitoringState.cachedDayStartHour = 0
         SharedMonitoringState.cachedDayStartMinute = 0
@@ -648,8 +646,8 @@ class AppUsageMonitorService : Service() {
         }
 
         val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Time for ${goal.appName}?")
-            .setContentText("Your goal setting suggests it's time to open ${goal.appName} and make some progress!")
+            .setContentTitle(AppStringsHolder.current.t(StringKey.Text.timeFor, goal.appName))
+            .setContentText(AppStringsHolder.current.t(StringKey.Text.yourGoalSettingSuggestsItsTime, goal.appName))
             .setSmallIcon(R.drawable.ic_flag)
             .setLargeIcon(iconBitmap)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -672,7 +670,7 @@ class AppUsageMonitorService : Service() {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 if (manager.getNotificationChannel(channelId) == null) {
                     val channel = NotificationChannel(
-                        channelId, "Goal Caller", NotificationManager.IMPORTANCE_HIGH
+                        channelId, AppStringsHolder.current.t(StringKey.Text.goalCaller), NotificationManager.IMPORTANCE_HIGH
                     ).apply {
                         description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.fullScreenGoalCallerAlerts)
                     }
@@ -694,8 +692,8 @@ class AppUsageMonitorService : Service() {
             )
 
             val builder = NotificationCompat.Builder(this, channelId)
-                .setContentTitle("Time for ${firstGoal.appName}?")
-                .setContentText("Your goal setting suggests it's time to open ${firstGoal.appName} and make some progress!")
+                .setContentTitle(AppStringsHolder.current.t(StringKey.Text.timeFor, firstGoal.appName))
+                .setContentText(AppStringsHolder.current.t(StringKey.Text.yourGoalSettingSuggestsItsTime, firstGoal.appName))
                 .setSmallIcon(R.drawable.ic_flag)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -753,7 +751,7 @@ class AppUsageMonitorService : Service() {
             val manager = getSystemService(NotificationManager::class.java)
             if (manager.getNotificationChannel(channelId) == null) {
                 val channel = NotificationChannel(
-                    channelId, "Goal Reminders", NotificationManager.IMPORTANCE_DEFAULT
+                    channelId, AppStringsHolder.current.t(StringKey.Focus.goalReminders), NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
                     description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notifiesAppUsageGoals)
                 }
@@ -1390,7 +1388,7 @@ class AppUsageMonitorService : Service() {
             allowedApps.remove(target)
             withContext(Dispatchers.Main) {
                 sessionUsageOverlayManager.hideHUD(target)
-                Toast.makeText(this@AppUsageMonitorService, "Early Kick: 5 minutes remaining", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@AppUsageMonitorService, AppStringsHolder.current.t(StringKey.Text.earlyKick5MinutesRemaining), Toast.LENGTH_LONG).show()
             }
             goToHomeScreen()
             lastForegroundApp = currentApp
@@ -1576,7 +1574,6 @@ class AppUsageMonitorService : Service() {
                 checkWeeklyReset()
             }
             SharedMonitoringState.notifiedGoals.clear()
-            earlyKickManager.reset()
             lastAllowedRemainingTime.clear()
             usageTotals.clear()
             refreshPeriodUsageCache()
@@ -1784,14 +1781,13 @@ class AppUsageMonitorService : Service() {
 
         if (shield.type == FocusType.GOAL && !isPaused(shield) && shield.timeLimitMinutes > 0) {
             if (cachedTotalUsage >= limitMillis) {
-                val lastUpdateDate = Instant.ofEpochMilli(shield.lastStreakUpdateTimestamp)
-                    .atZone(systemZone).toLocalDate()
-                val today = LocalDate.now()
+                val lastDay = SharedMonitoringState.appDay(shield.lastStreakUpdateTimestamp)
+                val today = SharedMonitoringState.appDay(currentTime)
 
                 val shouldIncrement = if (shield.limitPeriod == LimitPeriod.WEEKLY) {
-                    lastUpdateDate.with(java.time.DayOfWeek.MONDAY) != today.with(java.time.DayOfWeek.MONDAY)
+                    com.etrisad.zenith.util.DateTimeUtils.weekStartOf(lastDay) != com.etrisad.zenith.util.DateTimeUtils.weekStartOf(today)
                 } else {
-                    lastUpdateDate != today
+                    lastDay != today
                 }
 
                 if (shouldIncrement) {
@@ -1853,8 +1849,8 @@ class AppUsageMonitorService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
 
         val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Goal Achieved!")
-            .setContentText("You've reached your target usage for $appName. Keep it up!")
+            .setContentTitle(AppStringsHolder.current.t(StringKey.Text.goalAchieved))
+            .setContentText(AppStringsHolder.current.t(StringKey.Text.youveReachedYourTargetUsageFor, appName))
             .setSmallIcon(R.drawable.ic_flag)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
@@ -1868,7 +1864,7 @@ class AppUsageMonitorService : Service() {
             val manager = getSystemService(NotificationManager::class.java)
             if (manager.getNotificationChannel(BEDTIME_CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
-                    BEDTIME_CHANNEL_ID, "Bedtime & Wind Down", NotificationManager.IMPORTANCE_DEFAULT
+                    BEDTIME_CHANNEL_ID, AppStringsHolder.current.t(StringKey.Text.bedtimeWindDown), NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
                     description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsBedtimeWindDown)
                 }
@@ -1886,8 +1882,8 @@ class AppUsageMonitorService : Service() {
         )
 
         val notification = NotificationCompat.Builder(this, BEDTIME_CHANNEL_ID)
-            .setContentTitle("Time for Wind Down")
-            .setContentText("Bedtime is in 30 minutes. Prepare and get ready for bed.")
+            .setContentTitle(AppStringsHolder.current.t(StringKey.Text.timeForWindDown))
+            .setContentText(AppStringsHolder.current.t(StringKey.Text.bedtimeIsIn30MinutesPrepare))
             .setSmallIcon(R.drawable.ic_fire_department_outlined)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
@@ -1903,8 +1899,8 @@ class AppUsageMonitorService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
 
         val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Test Notification ✅")
-            .setContentText("Notifications are working correctly!")
+            .setContentTitle(AppStringsHolder.current.t(StringKey.Text.testNotification))
+            .setContentText(AppStringsHolder.current.t(StringKey.Text.notificationsAreWorkingCorrectly))
             .setSmallIcon(R.drawable.ic_check)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
@@ -2117,7 +2113,6 @@ class AppUsageMonitorService : Service() {
             preferencesRepository.setLastStreakCheckDate(todayStr)
         }
 
-        lastCheckedDayDate = LocalDate.now()
     }
 
     private suspend fun updateStreaks() {
@@ -2408,7 +2403,7 @@ class AppUsageMonitorService : Service() {
     private fun createMonitorNotificationChannel() {
         val channelId = "zenith_monitor_channel"
         val channel = NotificationChannel(
-            channelId, "Zenith Monitor Service", NotificationManager.IMPORTANCE_LOW
+            channelId, AppStringsHolder.current.t(StringKey.Text.zenithMonitorService), NotificationManager.IMPORTANCE_LOW
         ).apply { setShowBadge(false) }
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(channel)
@@ -2417,7 +2412,7 @@ class AppUsageMonitorService : Service() {
     private fun createNotification(statusText: String? = null): Notification {
         val channelId = "zenith_monitor_channel"
         return NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Zenith is active")
+            .setContentTitle(AppStringsHolder.current.t(StringKey.Text.zenithIsActive))
             .setContentText(statusText ?: createNotificationStatusText())
             .setSmallIcon(R.drawable.ic_zenith)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -2456,7 +2451,7 @@ class AppUsageMonitorService : Service() {
         false
     }
     private fun startForegroundSafely(): Boolean {
-        val notification = createNotification("Protecting your focus...")
+        val notification = createNotification(AppStringsHolder.current.t(StringKey.Text.protectingYourFocus))
         val prefs = SharedMonitoringState.currentPreferences
         val wantCamera = cameraTypeActive || (prefs != null && canAddCameraType(prefs))
         if (tryStartForeground(notification, wantCamera)) {

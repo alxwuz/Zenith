@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Bundle
@@ -819,7 +821,7 @@ fun SessionUsageHUD(
         val animationBuffer = 24.dp
 
         ZenithTooltipBox(
-            tooltipText = "Double click to\nhide for 30s",
+            tooltipText = AppStringsHolder.current.t(StringKey.Text.doubleClickToHideFor30s),
             state = tooltipState,
             arrowPosition = TooltipArrowPosition.StartCenter
         ) {

@@ -1,8 +1,6 @@
 package com.etrisad.zenith.ui.screens.recap
 
 import android.content.Context
-import android.graphics.RuntimeShader
-import android.os.Build
 import android.util.LruCache
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -26,13 +24,11 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -40,7 +36,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -108,11 +103,6 @@ internal fun easeOutBack(t: Float, overshoot: Float = 1.5f): Float {
 }
 
 internal fun lerpF(a: Float, b: Float, t: Float): Float = a + (b - a) * t
-
-internal fun smooth(x: Float): Float {
-    val t = x.coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
-}
 
 internal fun stagger(progress: Float, index: Int, count: Int, length: Float = 0.55f): Float {
     if (count <= 1) return progress.coerceIn(0f, 1f)
@@ -340,75 +330,6 @@ internal object RecapPalettes {
     }
 }
 
-@Composable
-internal fun MeshGradient(
-    palette: () -> RecapPalette,
-    time: RecapTime,
-    alpha: () -> Float,
-    modifier: Modifier = Modifier
-) {
-    val shader = remember {
-        if (Build.VERSION.SDK_INT >= 33) runCatching { RuntimeShader(MeshShaderSource) }.getOrNull() else null
-    }
-    Spacer(
-        modifier = modifier.drawWithCache {
-            onDrawBehind {
-                val a = alpha()
-                if (a <= 0.003f) return@onDrawBehind
-                val p = palette()
-                val t = time.sway * 0.22f
-                val aspect = size.height / size.width
-                val centers = floatArrayOf(
-                    0.15f + 0.30f * sin(t * 0.9f), aspect * (0.18f + 0.14f * cos(t * 0.7f)),
-                    0.85f + 0.22f * cos(t * 0.8f + 1.3f), aspect * (0.38f + 0.20f * sin(t * 0.6f + 2.1f)),
-                    0.25f + 0.28f * cos(t * 0.55f + 3.2f), aspect * (0.72f + 0.16f * sin(t * 0.85f + 0.7f)),
-                    0.80f + 0.20f * sin(t * 0.75f + 4.1f), aspect * (0.94f + 0.10f * cos(t * 0.95f))
-                )
-                if (shader != null && Build.VERSION.SDK_INT >= 33) {
-                    val painted = runCatching {
-                        shader.setFloatUniform("resolution", size.width, size.height)
-                        shader.setFloatUniform("time", t)
-                        shader.setFloatUniform("a", centers[0], centers[1])
-                        shader.setFloatUniform("b", centers[2], centers[3])
-                        shader.setFloatUniform("c", centers[4], centers[5])
-                        shader.setFloatUniform("d", centers[6], centers[7])
-                        shader.setFloatUniform("c0", p.c0.red, p.c0.green, p.c0.blue)
-                        shader.setFloatUniform("c1", p.c1.red, p.c1.green, p.c1.blue)
-                        shader.setFloatUniform("c2", p.c2.red, p.c2.green, p.c2.blue)
-                        shader.setFloatUniform("c3", p.c3.red, p.c3.green, p.c3.blue)
-                        android.graphics.Paint().apply {
-                            this.shader = shader
-                            isAntiAlias = true
-                        }
-                    }.getOrNull()
-                    if (painted != null) {
-                        drawContext.canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, painted)
-                    } else {
-                        drawMeshFallback(p, centers, a)
-                    }
-                } else {
-                    drawMeshFallback(p, centers, a)
-                }
-            }
-        }
-    )
-}
-
-private fun DrawScope.drawMeshFallback(p: RecapPalette, centers: FloatArray, alpha: Float) {
-    drawRect(p.c0, alpha = alpha)
-    val blobs = arrayOf(p.c1, p.c2, p.c3)
-    val radius = size.width * 0.95f
-    for (i in blobs.indices) {
-        val c = Offset(centers[(i + 1) * 2] * size.width, centers[(i + 1) * 2 + 1] * size.width)
-        drawCircle(
-            Brush.radialGradient(listOf(blobs[i], blobs[i].copy(alpha = 0f)), center = c, radius = radius),
-            radius = radius,
-            center = c,
-            alpha = alpha
-        )
-    }
-}
-
 private const val MeshShaderSource = """
 uniform float2 resolution;
 uniform float time;
@@ -483,30 +404,3 @@ internal fun OdometerText(
     )
 }
 
-internal fun Modifier.gradientToWhite(
-    colors: () -> List<Color>,
-    whiteness: () -> Float,
-    time: RecapTime
-): Modifier = drawWithCache {
-    var lastKey: List<Color>? = null
-    var brush: Brush? = null
-    onDrawBehind {
-        val palette = colors()
-        if (palette != lastKey) {
-            lastKey = palette
-            brush = Brush.verticalGradient(palette)
-        }
-        val w = whiteness().coerceIn(0f, 1f)
-        val b = brush ?: return@onDrawBehind
-        drawRect(b, alpha = 0.35f)
-        drawRect(
-            Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = w),
-                    Color.White.copy(alpha = w * 0.55f)
-                )
-            ),
-            alpha = 1f
-        )
-    }
-}

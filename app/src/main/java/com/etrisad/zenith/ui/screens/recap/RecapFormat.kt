@@ -20,13 +20,6 @@ internal fun formatShort(ms: Long): String {
     return if (minutes >= 60) "${minutes / 60}h ${(minutes % 60).toString().padStart(2, '0')}m" else "${minutes}m"
 }
 
-internal fun timeOfDayName(hour: Int): String = when (hour) {
-    in 5..11 -> "mornings"
-    in 12..16 -> "afternoons"
-    in 17..21 -> "evenings"
-    else -> "nights"
-}
-
 internal fun hourLabel(hour: Int): String {
     val h = ((hour % 24) + 24) % 24
     val suffix = if (h < 12) "AM" else "PM"
@@ -40,9 +33,6 @@ internal fun hourLabel(hour: Int): String {
 
 internal fun weekdayName(index: Int): String =
     DayOfWeek.of(((index % 7) + 7) % 7 + 1).getDisplayName(TextStyle.FULL, Locale.getDefault())
-
-internal fun weekdayShort(index: Int): String =
-    DayOfWeek.of(((index % 7) + 7) % 7 + 1).getDisplayName(TextStyle.NARROW, Locale.getDefault())
 
 internal fun percentMore(a: Long, b: Long): Int =
     if (b <= 0L || a <= 0L) -1 else ((a - b) * 100f / b).roundToInt()

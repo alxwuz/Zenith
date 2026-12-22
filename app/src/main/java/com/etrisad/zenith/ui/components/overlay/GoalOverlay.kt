@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.res.Configuration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -479,7 +481,7 @@ private fun GoalProgressHeaderRow(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = if (progress >= 1f) "Goal Achieved" else "${(progress * 100).toInt()}% Done",
+            text = if (progress >= 1f) AppStringsHolder.current.t(StringKey.Text.goalAchieved2) else "${(progress * 100).toInt()}% Done",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
@@ -536,13 +538,13 @@ private fun GoalResultSection(
 private fun GoalAchievedMessage() {
     val achievedMessages = remember {
         listOf(
-            "Target reached! Keep the momentum going.",
-            "Goal achieved! You're doing great.",
-            "Mission accomplished! Stay focused.",
-            "Limit reached! Time to level up.",
-            "You made it! Keep up the good work.",
-            "Goal unlocked! Stay productive.",
-            "Outstanding! You've met your target."
+            AppStringsHolder.current.t(StringKey.Text.targetReachedKeepTheMomentumGoing),
+            AppStringsHolder.current.t(StringKey.Text.goalAchievedYoureDoingGreat),
+            AppStringsHolder.current.t(StringKey.Text.missionAccomplishedStayFocused),
+            AppStringsHolder.current.t(StringKey.Text.limitReachedTimeToLevelUp),
+            AppStringsHolder.current.t(StringKey.Text.youMadeItKeepUpThe),
+            AppStringsHolder.current.t(StringKey.Text.goalUnlockedStayProductive),
+            AppStringsHolder.current.t(StringKey.Text.outstandingYouveMetYourTarget)
         )
     }
     val randomAchievedMessage = remember { achievedMessages.random() }
@@ -671,7 +673,7 @@ fun GoalProgressMini(shield: ShieldEntity, totalUsageToday: Long, totalGlobalUsa
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (progress >= 1f) "Achieved" else "${(progress * 100).toInt()}%",
+                    text = if (progress >= 1f) AppStringsHolder.current.t(StringKey.Text.achieved) else "${(progress * 100).toInt()}%",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,

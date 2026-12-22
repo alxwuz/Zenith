@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -132,7 +134,7 @@ fun AutoBackupSettings(
     }
 
     val readablePath = remember(directoryUri) {
-        if (directoryUri.isEmpty()) "Not selected"
+        if (directoryUri.isEmpty()) AppStringsHolder.current.t(StringKey.Text.notSelected)
         else {
             try {
                 val uri = android.net.Uri.parse(directoryUri)
@@ -143,13 +145,13 @@ fun AutoBackupSettings(
                     path
                 }
             } catch (e: Exception) {
-                "Selected Folder"
+                AppStringsHolder.current.t(StringKey.Text.selectedFolder)
             }
         }
     }
 
     val lastBackupText = remember(lastBackupTimestamp) {
-        if (lastBackupTimestamp == 0L) "Never"
+        if (lastBackupTimestamp == 0L) AppStringsHolder.current.t(StringKey.Text.never)
         else {
             val formatter = DateTimeFormatter.ofPattern("MMM d, yyyy HH:mm")
                 .withLocale(Locale.getDefault())
@@ -204,7 +206,7 @@ fun AutoBackupSettings(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.backupLocation), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            text = if (directoryUri.isNotEmpty() && !isLocationValid) "Location inaccessible" else readablePath,
+                            text = if (directoryUri.isNotEmpty() && !isLocationValid) AppStringsHolder.current.t(StringKey.Text.locationInaccessible) else readablePath,
                             style = MaterialTheme.typography.bodySmall,
                             color = if (directoryUri.isEmpty() || !isLocationValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

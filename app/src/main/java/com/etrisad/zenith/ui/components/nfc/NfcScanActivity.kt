@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.nfc
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import android.content.Intent
 import android.nfc.NfcAdapter
@@ -171,10 +173,10 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
                             text = when {
-                                success != null -> "NFC tag accepted!"
-                                !supported -> "NFC not supported"
-                                !enabled -> "NFC is turned off"
-                                else -> "Hold NFC tag near your phone"
+                                success != null -> AppStringsHolder.current.t(StringKey.Text.nfcTagAccepted)
+                                !supported -> AppStringsHolder.current.t(StringKey.Text.nfcNotSupported)
+                                !enabled -> AppStringsHolder.current.t(StringKey.PausePoint.nfcIsTurnedOff)
+                                else -> AppStringsHolder.current.t(StringKey.Text.holdNfcTagNearYourPhone)
                             },
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
@@ -183,14 +185,14 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = when {
-                                success != null -> "Tag ID: $success"
-                                !supported -> "This device has no NFC hardware."
-                                !enabled -> "Turn on NFC in system settings, then come back here."
+                                success != null -> AppStringsHolder.current.t(StringKey.Text.tagId, success)
+                                !supported -> AppStringsHolder.current.t(StringKey.Text.thisDeviceHasNoNfcHardware)
+                                !enabled -> AppStringsHolder.current.t(StringKey.Text.turnOnNfcInSystemSettings)
                                 error != null -> error ?: ""
                                 else -> if (acceptAny || expectedIds.isEmpty()) {
-                                    "Any NFC tag will do."
+                                    AppStringsHolder.current.t(StringKey.Text.anyNfcTagWillDo)
                                 } else {
-                                    "Tap one of your ${expectedIds.size} registered tag(s)."
+                                    AppStringsHolder.current.t(StringKey.Text.tapOneOfYourRegisteredTag, expectedIds.size)
                                 }
                             },
                             style = MaterialTheme.typography.bodyMedium,
@@ -318,7 +320,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                     setResult(RESULT_OK, data)
                 }
             } else {
-                lastError.value = "Wrong tag ($normalized), use one of your registered tags"
+                lastError.value = AppStringsHolder.current.t(StringKey.PausePoint.wrongTagWithId, normalized)
             }
         }
     }

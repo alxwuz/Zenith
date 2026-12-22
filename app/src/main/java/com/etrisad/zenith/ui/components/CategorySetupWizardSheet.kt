@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -149,7 +151,7 @@ fun CategorySetupWizardSheet(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (isWebsite) "Website" else packageName,
+                        text = if (isWebsite) AppStringsHolder.current.t(StringKey.General.website) else packageName,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

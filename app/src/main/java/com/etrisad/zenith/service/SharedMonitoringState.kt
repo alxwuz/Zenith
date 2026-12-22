@@ -112,6 +112,10 @@ object SharedMonitoringState {
     private var cachedStartOfDayValue = 0L
     @Volatile var lastDailyUsageFetchTime = 0L
 
+    /** The app day (yyyy-MM-dd) that [millis] falls in, by the user's own day start. */
+    fun appDay(millis: Long = System.currentTimeMillis()): String =
+        DateTimeUtils.getDayStartDateString(millis, cachedDayStartHour, cachedDayStartMinute)
+
     fun getStartOfDay(): Long {
         val now = System.currentTimeMillis()
         val currentSlot = now / 60000 * 1440 + cachedDayStartHour * 60 + cachedDayStartMinute

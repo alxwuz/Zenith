@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.recap
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.SystemClock
@@ -302,13 +304,6 @@ internal class StoryState(
         colors.text.copy(alpha = 0.16f),
         toHeader.value
     )
-
-    suspend fun crossfadePalette(to: RecapPalette, ms: Int) {
-        paletteFrom = palette()
-        paletteTo = to
-        paletteMix.snapTo(0f)
-        paletteMix.go(1f, ms, FastOutSlowInEasing)
-    }
 
     suspend fun avatarTo(page: Int, ms: Int = 900, delayMs: Int = 0) = together(
         { avX.go(geo.avatar(page)[0], ms, delayMs = delayMs) },
@@ -853,7 +848,7 @@ private fun StoryTapPrompt(
             pillCornerRadius = 20.dp,
             content = {
                 Text(
-                    text = if (s.page == P_END) "Finish" else "Next",
+                    text = if (s.page == P_END) AppStringsHolder.current.t(StringKey.Text.finish) else AppStringsHolder.current.t(StringKey.Language.next),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.text.copy(alpha = 0.95f)
                 )
@@ -1025,8 +1020,6 @@ internal class StoryDirector(
         awaitSlide(8000L)
     }
 
-    private suspend fun awaitNext() = awaitGesture(StoryGesture.Tap, StoryGesture.SwipeLeft)
-
     private suspend fun awaitSlide(durationMs: Long = slideDurationMs) {
         while (gestures.tryReceive().isSuccess) Unit
         s.swipeOpen = true
@@ -1065,21 +1058,6 @@ internal class StoryDirector(
             s.slideProgress = 0f
             s.swipeOpen = false
         }
-    }
-
-    private suspend fun awaitGesture(vararg kinds: StoryGesture) {
-        while (gestures.tryReceive().isSuccess) Unit
-        s.swipeOpen = StoryGesture.SwipeLeft in kinds
-        val openedAt = SystemClock.uptimeMillis()
-        try {
-            while (true) {
-                val gesture = gestures.receive()
-                if (gesture in kinds && SystemClock.uptimeMillis() - openedAt >= MinPageMillis) break
-            }
-        } finally {
-            s.swipeOpen = false
-        }
-        haptic(HapticFeedbackType.LongPress)
     }
 
     private fun showPage(page: Int) {

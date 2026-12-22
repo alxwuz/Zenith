@@ -297,10 +297,15 @@ class StreakCalculator(
         return Pair(liveStreak, bestStreak)
     }
 
-    suspend fun refreshAppStreaks(shieldRepository: ShieldRepository) {
+    suspend fun refreshAppStreaks(shieldRepository: ShieldRepository) = refreshShieldStreaks(shieldRepository, websites = false)
+
+    suspend fun refreshWebStreaks(shieldRepository: ShieldRepository) = refreshShieldStreaks(shieldRepository, websites = true)
+
+    // Websites have their own usage table, and Android's usage stats know nothing about them.
+    private suspend fun refreshShieldStreaks(shieldRepository: ShieldRepository, websites: Boolean) {
         val prefs = userPreferencesFlow.first()
         shieldRepository.isShieldsLoaded.first { it }
-        val shields = shieldRepository.allShields.first().filter { !it.isWebsite }
+        val shields = shieldRepository.allShields.first().filter { it.isWebsite == websites }
         val totalCoveredDates = shieldRepository.getLastNDaysGlobalUsage(MAX_STREAK_DAYS).first().map { it.date }.toSet()
         val now = System.currentTimeMillis()
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -308,7 +313,7 @@ class StreakCalculator(
         val todayStr = dateFormat.format(Date(todayStart))
 
         val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-        val todayUsageMap = withContext(Dispatchers.IO) {
+        val todayUsageMap = if (websites) emptyMap() else withContext(Dispatchers.IO) {
             com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = prefs.dayStartHour, dayStartMinute = prefs.dayStartMinute).appUsageMap
         }
 
@@ -325,7 +330,14 @@ class StreakCalculator(
                 return@forEach
             }
 
-            val dailyTodayUsage = todayUsageMap[pkg] ?: 0L
+            val webHistory = if (!websites) null else try {
+                shieldRepository.getWebsiteUsageForDomain(WebsiteRepository.extractDomainFromPackageName(pkg)).first()
+                    .associate { it.date to it.usageTimeMillis }
+            } catch (_: Exception) {
+                emptyMap()
+            }
+            val dailyTodayUsage = if (webHistory == null) todayUsageMap[pkg] ?: 0L
+            else webHistory[todayStr] ?: webHistory[dateFormat.format(Date(now))] ?: 0L
             val todayUsage = if (isWeekly) {
                 shieldRepository.getWeeklyUsageLive(pkg, dailyTodayUsage)
             } else {
@@ -351,7 +363,7 @@ class StreakCalculator(
                     if (weekStartStr < creationStr) break
                     val weekTotal = resolvePastWeekUsage(
                         pkg, weekCal.timeInMillis, dateFormat, history,
-                        totalCoveredDates, null, usageStatsManager, i <= 2
+                        totalCoveredDates, webHistory, usageStatsManager, !websites && i <= 2
                     )
 
                     if (weekTotal != null) {
@@ -368,8 +380,8 @@ class StreakCalculator(
                     val dStr = dateFormat.format(c.time)
                     if (dStr < creationStr) { historyMissing = true; break }
                     val usage = resolvePastDayUsage(
-                        pkg, dStr, history, totalCoveredDates, null,
-                        usageStatsManager, c.timeInMillis, i <= 14
+                        pkg, dStr, history, totalCoveredDates, webHistory,
+                        usageStatsManager, c.timeInMillis, !websites && i <= 14
                     )
 
                     if (usage != null) {
@@ -379,7 +391,7 @@ class StreakCalculator(
                 }
                 // Missing history (cleared data, a manual override) must not shrink a streak (#119);
                 // only a real failed day resets it.
-                if (historyMissing) {
+                if (historyMissing && !websites) {
                     val storedPast = carriedPastStreak(shield.currentStreak, shield.lastStreakUpdateTimestamp, todayStart)
                     if (storedPast > pastStreak) { pastStreak = storedPast; carried = true }
                 }
@@ -387,219 +399,7 @@ class StreakCalculator(
 
             val isSuccessToday = if (!isTodayActive) {
                 false
-            } else if (shield.type == FocusType.GOAL) todayUsage >= limitMillis else todayUsage <= limitMillis
-
-            if (isWeekly) {
-                val thisMonday = Calendar.getInstance().apply {
-                    timeInMillis = todayStart
-                    firstDayOfWeek = Calendar.MONDAY
-                    set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
-                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                }.timeInMillis
-                val rawCurrent = if (!isTodayActive) {
-                    pastStreak
-                } else if (shield.type == FocusType.GOAL) {
-                    if (isSuccessToday) pastStreak + 1 else pastStreak
-                } else {
-                    if (isSuccessToday) pastStreak + 1 else 0
-                }
-                val currentStreak = rawCurrent.coerceAtMost(
-                    maxPossibleWeeklyStreak(creationStr, todayStr, dateFormat)
-                )
-                var bestStreak = 0
-                var tempStreak = 0
-                try {
-                    val startD = dateFormat.parse(creationStr) ?: Date()
-                    val todayDate = dateFormat.parse(todayStr) ?: Date()
-
-                    val bestWeekCal = Calendar.getInstance().apply {
-                        time = startD
-                        firstDayOfWeek = Calendar.MONDAY
-                        set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
-                    }
-
-                    var bestGuard = 0
-                    while (!bestWeekCal.time.after(todayDate) && bestGuard++ < 160) {
-                        val weekStartStr = dateFormat.format(bestWeekCal.time)
-
-                        val weekTotal: Long? = if (weekStartStr == dateFormat.format(thisMonday)) {
-                            todayUsage
-                        } else {
-                            resolvePastWeekUsage(
-                                pkg, bestWeekCal.timeInMillis, dateFormat, history,
-                                totalCoveredDates, null, usageStatsManager, false
-                            )
-                        }
-
-                        if (weekTotal != null) {
-                            val success = if (shield.type == FocusType.GOAL) weekTotal >= limitMillis else weekTotal <= limitMillis
-                            if (success) {
-                                tempStreak++
-                                bestStreak = maxOf(bestStreak, tempStreak)
-                            } else {
-                                tempStreak = 0
-                            }
-                        } else {
-                            tempStreak = 0
-                        }
-                        bestWeekCal.add(Calendar.DAY_OF_YEAR, 7)
-                    }
-                } catch (_: Exception) {}
-
-                shieldRepository.updateShield(shield.copy(
-                    currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak, finishedBest(shield.bestStreak, shield.currentStreak, shield.lastStreakUpdateTimestamp, thisMonday)),
-                    remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
-                    lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
-                ))
-            } else {
-                val rawCurrent = if (!isTodayActive) {
-                    pastStreak
-                } else if (shield.type == FocusType.GOAL) {
-                    if (isSuccessToday) pastStreak + 1 else pastStreak
-                } else {
-                    if (isSuccessToday) pastStreak + 1 else 0
-                }
-                val currentStreak = if (carried) rawCurrent else rawCurrent.coerceAtMost(
-                    maxPossibleDailyStreak(creationStr, todayStr, shield.activeDays, dateFormat)
-                )
-                var bestStreak = 0
-                var tempStreak = 0
-                val calendarForBest = Calendar.getInstance()
-                try {
-                    val startD = dateFormat.parse(creationStr) ?: Date()
-                    calendarForBest.time = startD
-                    val todayDate = dateFormat.parse(todayStr) ?: Date()
-
-                    var bestGuard = 0
-                    while (!calendarForBest.time.after(todayDate) && bestGuard++ < MAX_STREAK_DAYS) {
-                        val dayOfWeek = calendarForBest.get(Calendar.DAY_OF_WEEK)
-                        if (dayOfWeek !in shield.activeDays) {
-                            calendarForBest.add(Calendar.DAY_OF_YEAR, 1)
-                            continue
-                        }
-                        val dStr = dateFormat.format(calendarForBest.time)
-                        val effectiveUsage: Long? = if (dStr == todayStr) todayUsage else resolvePastDayUsage(
-                            pkg, dStr, history, totalCoveredDates, null,
-                            usageStatsManager, calendarForBest.timeInMillis,
-                            (todayStart - calendarForBest.timeInMillis) <= 14L * 86400000L
-                        )
-                        if (effectiveUsage != null) {
-                            val success = if (shield.type == FocusType.GOAL) effectiveUsage >= limitMillis else effectiveUsage <= limitMillis
-                            if (success) {
-                                tempStreak++
-                                bestStreak = maxOf(bestStreak, tempStreak)
-                            } else {
-                                tempStreak = 0
-                            }
-                        } else {
-                            tempStreak = 0
-                        }
-                        calendarForBest.add(Calendar.DAY_OF_YEAR, 1)
-                    }
-                } catch (_: Exception) {}
-
-                shieldRepository.updateShield(shield.copy(
-                    currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak, finishedBest(shield.bestStreak, shield.currentStreak, shield.lastStreakUpdateTimestamp, todayStart)),
-                    remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
-                    lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
-                ))
-            }
-        }
-    }
-
-    suspend fun refreshWebStreaks(shieldRepository: ShieldRepository) {
-        val prefs = userPreferencesFlow.first()
-        shieldRepository.isShieldsLoaded.first { it }
-        val shields = shieldRepository.allShields.first().filter { it.isWebsite }
-        val totalCoveredDates = shieldRepository.getLastNDaysGlobalUsage(MAX_STREAK_DAYS).first().map { it.date }.toSet()
-        val now = System.currentTimeMillis()
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val todayStart = DateTimeUtils.getDayStartTime(now, prefs.dayStartHour, prefs.dayStartMinute)
-        val todayStr = dateFormat.format(Date(todayStart))
-
-        val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-
-        shields.forEach { shield ->
-            val pkg = shield.packageName
-            val history = shieldRepository.getLastNDaysUsageForPackage(pkg, MAX_STREAK_DAYS).first()
-                .associate { it.date to it.usageTimeMillis }
-            val creationStr = creationDateStr(shield.timeAdded, shield.lastStreakUpdateTimestamp, dateFormat, todayStr)
-            val limitMillis = shield.timeLimitMinutes * 60 * 1000L
-            val isWeekly = shield.limitPeriod == LimitPeriod.WEEKLY
-
-            if (limitMillis <= 0 && shield.type == FocusType.SHIELD) {
-                shieldRepository.updateShield(shield.copy(currentStreak = 0, bestStreak = 0))
-                return@forEach
-            }
-            val domain = WebsiteRepository.extractDomainFromPackageName(pkg)
-            val webHistory = try {
-                shieldRepository.getWebsiteUsageForDomain(domain).first()
-                    .associate { it.date to it.usageTimeMillis }
-            } catch (_: Exception) {
-                emptyMap()
-            }
-            val wallClockTodayStr = dateFormat.format(Date(now))
-            val dailyTodayUsage = webHistory[todayStr]
-                ?: webHistory[wallClockTodayStr]
-                ?: 0L
-            val todayUsage = if (isWeekly) {
-                shieldRepository.getWeeklyUsageLive(pkg, dailyTodayUsage)
-            } else {
-                dailyTodayUsage
-            }
-
-            var pastStreak = 0
-
-            val todayCal = Calendar.getInstance()
-            todayCal.timeInMillis = todayStart
-            val isTodayActive = todayCal.get(Calendar.DAY_OF_WEEK) in shield.activeDays
-
-            if (isWeekly) {
-                val weekCal = Calendar.getInstance().apply {
-                    timeInMillis = todayStart
-                    firstDayOfWeek = Calendar.MONDAY
-                    set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
-                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                }
-                for (i in 1..105) {
-                    weekCal.add(Calendar.DAY_OF_YEAR, -7)
-                    val weekStartStr = dateFormat.format(weekCal.time)
-                    if (weekStartStr < creationStr) break
-                    val weekTotal = resolvePastWeekUsage(
-                        pkg, weekCal.timeInMillis, dateFormat, history,
-                        totalCoveredDates, webHistory, usageStatsManager, false
-                    )
-
-                    if (weekTotal != null) {
-                        val success = if (shield.type == FocusType.GOAL) weekTotal >= limitMillis else weekTotal <= limitMillis
-                        if (success) pastStreak++ else break
-                    } else break
-                }
-            } else {
-                val c = Calendar.getInstance()
-                for (i in 1..MAX_STREAK_DAYS) {
-                    c.timeInMillis = todayStart; c.add(Calendar.DAY_OF_YEAR, -i)
-                    val dayOfWeek = c.get(Calendar.DAY_OF_WEEK)
-                    if (dayOfWeek !in shield.activeDays) continue
-                    val dStr = dateFormat.format(c.time)
-                    if (dStr < creationStr) break
-                    val usage = resolvePastDayUsage(
-                        pkg, dStr, history, totalCoveredDates, webHistory,
-                        usageStatsManager, c.timeInMillis, false
-                    )
-
-                    if (usage != null) {
-                        val success = if (shield.type == FocusType.GOAL) usage >= limitMillis else usage <= limitMillis
-                        if (success) pastStreak++ else break
-                    } else break
-                }
-            }
-
-            val isSuccessToday = if (!isTodayActive) {
-                false
-            } else if (creationStr == todayStr && todayUsage == 0L) {
+            } else if (websites && creationStr == todayStr && todayUsage == 0L) {
                 false
             } else if (shield.type == FocusType.GOAL) todayUsage >= limitMillis else todayUsage <= limitMillis
 
@@ -610,7 +410,6 @@ class StreakCalculator(
                     set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
                     set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
                 }.timeInMillis
-
                 val rawCurrent = if (!isTodayActive) {
                     pastStreak
                 } else if (shield.type == FocusType.GOAL) {
@@ -675,10 +474,9 @@ class StreakCalculator(
                 } else {
                     if (isSuccessToday) pastStreak + 1 else 0
                 }
-                val currentStreak = rawCurrent.coerceAtMost(
+                val currentStreak = if (carried) rawCurrent else rawCurrent.coerceAtMost(
                     maxPossibleDailyStreak(creationStr, todayStr, shield.activeDays, dateFormat)
                 )
-
                 var bestStreak = 0
                 var tempStreak = 0
                 val calendarForBest = Calendar.getInstance()
@@ -697,7 +495,8 @@ class StreakCalculator(
                         val dStr = dateFormat.format(calendarForBest.time)
                         val effectiveUsage: Long? = if (dStr == todayStr) todayUsage else resolvePastDayUsage(
                             pkg, dStr, history, totalCoveredDates, webHistory,
-                            usageStatsManager, calendarForBest.timeInMillis, false
+                            usageStatsManager, calendarForBest.timeInMillis,
+                            !websites && (todayStart - calendarForBest.timeInMillis) <= 14L * 86400000L
                         )
                         if (effectiveUsage != null) {
                             val success = if (shield.type == FocusType.GOAL) effectiveUsage >= limitMillis else effectiveUsage <= limitMillis

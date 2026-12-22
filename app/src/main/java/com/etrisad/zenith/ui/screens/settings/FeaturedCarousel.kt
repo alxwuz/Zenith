@@ -38,7 +38,6 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
@@ -160,7 +159,7 @@ fun FeaturedCarousel(
     val items = remember(suggestions, updateAvailable) {
         val list = mutableListOf<FeaturedItem>()
 
-        if (BuildConfig.SHOW_UPDATES && updateAvailable != null) {
+        if (updateAvailable != null) {
             list.add(
                 FeaturedItem(
                     title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.updateAvailable),

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.pm.ApplicationInfo
@@ -136,8 +138,8 @@ fun AllowedBedAppsBottomSheet(
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
                     Text(
-                        text = if (generalWhitelisted.isEmpty()) "Select apps that stay accessible during bedtime."
-                               else "Select apps that stay accessible during bedtime. Apps that already bypass restrictions are excluded.",
+                        text = if (generalWhitelisted.isEmpty()) AppStringsHolder.current.t(StringKey.Text.selectAppsThatStayAccessibleDuring)
+                               else AppStringsHolder.current.t(StringKey.Text.selectAppsThatStayAccessibleDuring2),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 12.dp)

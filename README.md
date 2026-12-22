@@ -86,13 +86,13 @@ Signing certificate SHA-256: `b8:5b:40:5c:24:30:32:bc:9f:01:29:46:5f:e9:b2:3f:9a
 
 ## Privacy
 
-Zenith has no analytics, advertising, crash-reporting, or telemetry SDKs. Website icons are loaded directly from the site you added. no third-party favicon service is used. The Store variant has no `INTERNET` permission at all, so it cannot make network requests. The Full variant only uses the network for the optional GitHub update check and for opening links in your browser.
+Zenith has no analytics, advertising, crash-reporting, or telemetry SDKs. Website icons are loaded directly from the site you added. no third-party favicon service is used. It only uses the network for the optional GitHub update check and for opening links in your browser.
 
 ## Building
 
 1. Clone this repository and open it in a recent Android Studio.
 2. Install Android SDK 36.
-3. Build a flavor: `./gradlew assembleFullRelease` or `./gradlew assembleStoreRelease`. Build one at a time on low-memory machines.
+3. Build it: `./gradlew assembleFullRelease`.
 4. Run the unit tests with `./gradlew testFullDebugUnitTest`.
 
 ### Releasing
@@ -133,7 +133,7 @@ These are optional, but they make Zenith much more reliable and powerful.
 12. **Battery Optimization**: This tells Android not to close Zenith in the background, ensuring your focus time is always tracked accurately.
 13. **Precise Timing (`SCHEDULE_EXACT_ALARM`)**: Makes sure your daily resets, bedtime schedules, and reminders happen exactly when they're supposed to.
 14. **Storage Access (`READ_EXTERNAL_STORAGE`)**: Only used if you want to use the Backup & Restore feature to save or load your settings.
-15. **Internet Access (`INTERNET`)**: Full variant only. Used to check this fork's GitHub releases for updates and to open links from the settings. Website icons are fetched directly from the website itself; Zenith does not use a third-party favicon service. The Store variant (built locally with `assembleStoreRelease`) removes this permission and hides the in-app update UI.
+15. **Internet Access (`INTERNET`)**: Used to check this fork's GitHub releases for updates and to open links from the settings. Website icons are fetched directly from the website itself; Zenith does not use a third-party favicon service.
 16. **Calendar Access (`READ_CALENDAR`)**: Enables the "Show Current Event" feature, which displays your current calendar event (title, description, and progress) during the app-opening delay in the intercept overlay.
 17. **Camera (`CAMERA`)**: Only needed if you use QR Scan tasks in Pause Point, so you can scan one of your saved QR codes to continue. You can grant it from Settings > Features > Pause Point > QR Scan, or from the permission sheet under Optional Service.
 18. **NFC (`NFC`)**: Only needed if you use NFC Scan tasks in Pause Point, so you can tap one of your registered NFC tags to continue. Turn on NFC in Android Settings, register tags from Settings > Features > Pause Point > NFC Scan, or check status from the permission sheet under Optional Service.

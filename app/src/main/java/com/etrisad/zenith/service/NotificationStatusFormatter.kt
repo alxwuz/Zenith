@@ -1,5 +1,7 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.data.preferences.ForegroundNotificationStatusMode
 
 data class ActiveFocusSummary(
@@ -16,11 +18,11 @@ object NotificationStatusFormatter {
     ): String {
         return when (mode) {
             ForegroundNotificationStatusMode.DAILY_USAGE ->
-                "Usage today: ${formatDuration(dailyUsageMillis)}"
+                AppStringsHolder.current.t(StringKey.Text.usageToday, formatDuration(dailyUsageMillis))
             ForegroundNotificationStatusMode.ACTIVE_FOCUS ->
                 formatActiveFocus(activeFocusSummary)
             ForegroundNotificationStatusMode.DEFAULT ->
-                "Protecting your focus..."
+                AppStringsHolder.current.t(StringKey.Text.protectingYourFocus)
         }
     }
 
@@ -44,9 +46,9 @@ object NotificationStatusFormatter {
         }
 
         return if (parts.isEmpty()) {
-            "No active focus rules"
+            AppStringsHolder.current.t(StringKey.Text.noActiveFocusRules)
         } else {
-            "Active focus: ${parts.joinToString(", ")}"
+            AppStringsHolder.current.t(StringKey.Text.activeFocus, parts.joinToString(", "))
         }
     }
 

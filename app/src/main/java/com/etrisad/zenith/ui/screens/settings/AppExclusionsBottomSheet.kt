@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.pm.ApplicationInfo
@@ -218,9 +220,9 @@ fun AppExclusionsBottomSheet(
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = if (mode == AppExclusionMode.PRIVATE) {
-                                    "No tracking, shields, or notification access. Stored data is deleted when added."
+                                    AppStringsHolder.current.t(StringKey.Text.noTrackingShieldsOrNotificationAccess)
                                 } else {
-                                    "Excluded from usage totals, history, and streaks. Still monitored; no data is deleted."
+                                    AppStringsHolder.current.t(StringKey.Text.excludedFromUsageTotalsHistoryAnd)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -238,8 +240,8 @@ fun AppExclusionsBottomSheet(
                                 onExpandedChange = {},
                                 placeholder = {
                                     Text(
-                                        if (mode == AppExclusionMode.PRIVATE) "Search private apps..."
-                                        else "Search hidden apps..."
+                                        if (mode == AppExclusionMode.PRIVATE) AppStringsHolder.current.t(StringKey.Text.searchPrivateApps)
+                                        else AppStringsHolder.current.t(StringKey.Text.searchHiddenApps)
                                     )
                                 },
                                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
@@ -363,7 +365,7 @@ fun AppExclusionsBottomSheet(
                                                 )
                                             },
                                             supportingContent = {
-                                                Text("${systemApps.size} apps hidden by default")
+                                                Text(AppStringsHolder.current.t(StringKey.Text.appsHiddenByDefault, systemApps.size))
                                             },
                                             trailingContent = {
                                                 Icon(

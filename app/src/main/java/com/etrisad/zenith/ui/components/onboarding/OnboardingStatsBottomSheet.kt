@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.onboarding
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -92,8 +94,8 @@ fun OnboardingStatsContent(
         OptionCard(
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.startFreshRecommended),
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.onlyShowDataRecorded),
-            pros = listOf("Accurate Zenith tracking", "Clean visualization"),
-            cons = listOf("No history for past days", "Needs more usage for better stats"),
+            pros = listOf(AppStringsHolder.current.t(StringKey.Text.accurateZenithTracking), AppStringsHolder.current.t(StringKey.Text.cleanVisualization)),
+            cons = listOf(AppStringsHolder.current.t(StringKey.Text.noHistoryForPastDays), AppStringsHolder.current.t(StringKey.Text.needsMoreUsageForBetterStats)),
             icon = Icons.Outlined.AutoAwesome,
             isHighlighted = true,
             onClick = { onSelection(false) },
@@ -105,8 +107,8 @@ fun OnboardingStatsContent(
         OptionCard(
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.populateWithSystemData),
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.useAndroidSystemUsage),
-            pros = listOf("Instant historical data", "Complete overview"),
-            cons = listOf("Might not be accurate", "May include background usage", "Less precise than Zenith"),
+            pros = listOf(AppStringsHolder.current.t(StringKey.Text.instantHistoricalData), AppStringsHolder.current.t(StringKey.Text.completeOverview)),
+            cons = listOf(AppStringsHolder.current.t(StringKey.Text.mightNotBeAccurate), AppStringsHolder.current.t(StringKey.Text.mayIncludeBackgroundUsage), AppStringsHolder.current.t(StringKey.Text.lessPreciseThanZenith)),
             icon = Icons.Outlined.History,
             isHighlighted = false,
             onClick = { onSelection(true) },

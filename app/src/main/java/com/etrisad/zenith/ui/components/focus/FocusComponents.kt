@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -522,7 +524,7 @@ fun <T> ZenithDropdown(
     width: Dp = 150.dp
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val selectedText = options.find { it.second == selectedOption }?.first ?: "Select"
+    val selectedText = options.find { it.second == selectedOption }?.first ?: AppStringsHolder.current.t(StringKey.General.select)
 
     val menuScale by animateFloatAsState(
         targetValue = if (expanded) 1f else 0.8f,

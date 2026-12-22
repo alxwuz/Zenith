@@ -204,16 +204,14 @@ fun DeveloperSettings(
                 shape = RoundedCornerShape(8.dp)
             )
 
-            if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
-                Spacer(modifier = Modifier.height(4.dp))
-                SettingsActionItem(
-                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetTriggerUpdateOnboarding),
-                    summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetUpdateOnboarding),
-                    onClick = onTriggerOnboardingUpdate,
-                    icon = Icons.Outlined.Update,
-                    shape = RoundedCornerShape(8.dp)
-                )
-            }
+            Spacer(modifier = Modifier.height(4.dp))
+            SettingsActionItem(
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetTriggerUpdateOnboarding),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetUpdateOnboarding),
+                onClick = onTriggerOnboardingUpdate,
+                icon = Icons.Outlined.Update,
+                shape = RoundedCornerShape(8.dp)
+            )
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(
@@ -287,16 +285,14 @@ fun DeveloperSettings(
                 shape = RoundedCornerShape(8.dp)
             )
 
-            if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
-                Spacer(modifier = Modifier.height(4.dp))
-                SettingsActionItem(
-                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testUpdateSheet),
-                    summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.triggerUpdateSheet),
-                    onClick = onTestUpdateSheet,
-                    icon = Icons.Outlined.NewReleases,
-                    shape = RoundedCornerShape(8.dp)
-                )
-            }
+            Spacer(modifier = Modifier.height(4.dp))
+            SettingsActionItem(
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testUpdateSheet),
+                summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.triggerUpdateSheet),
+                onClick = onTestUpdateSheet,
+                icon = Icons.Outlined.NewReleases,
+                shape = RoundedCornerShape(8.dp)
+            )
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsActionItem(

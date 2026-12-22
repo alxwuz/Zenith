@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.recap
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -149,13 +151,13 @@ internal suspend fun shareRecapCardImage(
         }
     }
     val label = stats?.range?.label ?: periodLabel
-    val caption = "$label recap, from Zenith"
+    val caption = AppStringsHolder.current.t(StringKey.Text.recapFromZenith, label)
     return sharePng(
         context = context,
         bitmap = bitmap,
         fileName = "zenith-recap-${stats?.range?.key ?: "card"}.png",
         caption = caption,
-        chooserTitle = "Share recap card"
+        chooserTitle = AppStringsHolder.current.t(StringKey.Text.shareRecapCard)
     )
 }
 
@@ -655,9 +657,9 @@ private fun ReportReceipt(
 private fun ReportStatsRow(stats: RecapStats?) {
     val cs = MaterialTheme.colorScheme
     val items = listOf(
-        "Average day" to formatHoursMinutes(stats?.averageActiveDayMs ?: 0L),
-        "Busiest day" to formatHoursMinutes(stats?.busiestDayMs ?: 0L),
-        "Longest streak" to "${stats?.longestStreak ?: 0} days"
+        AppStringsHolder.current.t(StringKey.Text.averageDay) to formatHoursMinutes(stats?.averageActiveDayMs ?: 0L),
+        AppStringsHolder.current.t(StringKey.Recap.storyBusiestDay) to formatHoursMinutes(stats?.busiestDayMs ?: 0L),
+        AppStringsHolder.current.t(StringKey.Recap.summaryLongestStreak) to "${stats?.longestStreak ?: 0} days"
     )
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -702,7 +704,7 @@ private fun ReportApps(
     val cs = MaterialTheme.colorScheme
     val apps = stats?.topApps?.take(limit).orEmpty()
     Column(modifier = modifier) {
-        SectionTitle("Most used apps")
+        SectionTitle(AppStringsHolder.current.t(StringKey.Recap.mostUsedApps))
         Spacer(Modifier.height(6.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             apps.forEachIndexed { index, app ->
@@ -757,7 +759,7 @@ private fun ReportCategories(
     val cs = MaterialTheme.colorScheme
     val categories = stats?.categories?.take(limit).orEmpty()
     Column(modifier = modifier) {
-        SectionTitle("Categories")
+        SectionTitle(AppStringsHolder.current.t(StringKey.Hub.categories))
         Spacer(Modifier.height(6.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             categories.forEachIndexed { index, share ->
@@ -830,7 +832,7 @@ private fun ReportProfileTile(
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
-    val name = username.trim().ifBlank { "You" }
+    val name = username.trim().ifBlank { AppStringsHolder.current.t(StringKey.Text.you) }
     val equippedShape = remember(profileShapeId) {
         PROFILE_SHAPES.find { it.id == profileShapeId } ?: PROFILE_SHAPES.first()
     }

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -21,7 +23,7 @@ fun ZenithSearchBar(
     placeholder: String,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector = Icons.Outlined.Search,
-    clearContentDescription: String = "Clear"
+    clearContentDescription: String = AppStringsHolder.current.t(StringKey.DbLog.clear)
 ) {
     OutlinedTextField(
         value = value,

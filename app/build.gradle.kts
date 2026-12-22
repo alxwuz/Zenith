@@ -6,7 +6,7 @@ plugins {
 
 // The version name is the only number to manage. The release workflow passes -PappVersionName
 // (auto-bumped), and versionCode is derived from it so newer names always install over older ones.
-val appVersionName = (findProperty("appVersionName") as String?) ?: "1.9.2"
+val appVersionName = (findProperty("appVersionName") as String?) ?: "1.9.3"
 val appVersionCode = appVersionName.split(".").map(String::toInt)
     .let { (major, minor, patch) -> major * 10000 + minor * 100 + patch } // shortcut: minor and patch must stay below 100
 
@@ -27,15 +27,11 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Only one version exists; the name stays because the build and release scripts use it.
     flavorDimensions += "distribution"
     productFlavors {
         create("full") {
             dimension = "distribution"
-            buildConfigField("Boolean", "SHOW_UPDATES", "true")
-        }
-        create("store") {
-            dimension = "distribution"
-            buildConfigField("Boolean", "SHOW_UPDATES", "false")
         }
     }
 

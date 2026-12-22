@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.content.res.Configuration
 import androidx.compose.animation.*
@@ -536,7 +538,7 @@ private fun BlockedAfterContent(appName: String, onCloseApp: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            "$appName is blocked during your Pomodoro session.",
+            AppStringsHolder.current.t(StringKey.Text.isBlockedDuringYourPomodoroSession, appName),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp)
@@ -698,7 +700,7 @@ private fun PgPhaseTwoHold(durationMillis: Long, onComplete: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.phase2Verification), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Text("Hold the circle for ${durationMillis / 1000} seconds", style = MaterialTheme.typography.bodyMedium)
+        Text(AppStringsHolder.current.t(StringKey.Text.holdTheCircleForSeconds, durationMillis / 1000), style = MaterialTheme.typography.bodyMedium)
         Spacer(modifier = Modifier.height(48.dp))
         Box(
             contentAlignment = Alignment.Center,

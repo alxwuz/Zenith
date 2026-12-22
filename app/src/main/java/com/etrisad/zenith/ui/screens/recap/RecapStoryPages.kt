@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.recap
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -195,15 +197,6 @@ private fun Modifier.slideAway(exit: () -> Float): Modifier = graphicsLayer {
 private fun Modifier.panIn(enter: () -> Float): Modifier = graphicsLayer {
     val e = easeOutCubic((enter() / 0.2f).coerceIn(0f, 1f))
     translationX = (1f - e) * size.width
-}
-
-private fun Modifier.zoomBlurOut(exit: () -> Float): Modifier = graphicsLayer {
-    val x = exit()
-    if (x <= 0f) return@graphicsLayer
-    val e = easeInOutCubic(x)
-    scaleX = 1f - 0.2f * e
-    scaleY = 1f - 0.2f * e
-    alpha = 1f - e
 }
 
 @Composable
@@ -910,7 +903,7 @@ private fun WeekdayPage(s: StoryState, data: RecapStoryData) {
                 Spacer(Modifier.height(10.dp))
             }
             Text(
-                text = if (more >= 0) "Your undeniable peak rhythm of the week." else "Nothing else came close.",
+                text = if (more >= 0) AppStringsHolder.current.t(StringKey.Text.yourUndeniablePeakRhythmOfThe) else AppStringsHolder.current.t(StringKey.Text.nothingElseCameClose),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.Normal,
                     color = colors.dim
@@ -991,7 +984,7 @@ private fun CategoryPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
                     }
                 }
                 Text(
-                    text = heroCategory?.label ?: "No Category",
+                    text = heroCategory?.label ?: AppStringsHolder.current.t(StringKey.Text.noCategory),
                     style = MaterialTheme.typography.displaySmall.copy(
                         color = heroColor
                     ),
@@ -1023,7 +1016,7 @@ private fun CategoryPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
                     )
                 }
                 Text(
-                    "${appsLabel(hero.appCount)} tracked in this category",
+                    AppStringsHolder.current.t(StringKey.Text.trackedInThisCategory, appsLabel(hero.appCount)),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = colors.dim
                     ),
@@ -1250,7 +1243,7 @@ private fun AppSequence(s: StoryState, data: RecapStoryData) {
     Box(modifier = Modifier.fillMaxSize().slideAway { reveal.exit.value }) {
         if (visible(spinAnim)) {
             Text(
-                "Again\nand\nagain",
+                AppStringsHolder.current.t(StringKey.Text.againAndAgain),
                 style = MaterialTheme.typography.displaySmall.copy(
                     fontWeight = FontWeight.Bold,
                     lineHeight = 42.sp,
@@ -1263,7 +1256,7 @@ private fun AppSequence(s: StoryState, data: RecapStoryData) {
                     .lineMotion(spinAnim, 0, 2, exitToDp = -140f)
             )
             Text(
-                "this\napp..",
+                AppStringsHolder.current.t(StringKey.Text.thisApp),
                 style = MaterialTheme.typography.displayMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
                     lineHeight = 50.sp,
@@ -1356,7 +1349,7 @@ private fun AppReveal(s: StoryState, hero: RecapApp, anim: PageAnim, cx: Float, 
             .padding(horizontal = 24.dp)
     ) {
         Text(
-            "Recognize\nthis one?",
+            AppStringsHolder.current.t(StringKey.Text.recognizeThisOne),
             style = MaterialTheme.typography.headlineLarge.copy(
                 fontWeight = FontWeight.Bold,
                 color = colors.text
@@ -1364,7 +1357,7 @@ private fun AppReveal(s: StoryState, hero: RecapApp, anim: PageAnim, cx: Float, 
             modifier = Modifier.lineMotion(anim, 0, n, enterFromDp = 90f, drag = drag)
         )
         Text(
-            "that's where the hours went this ${if (hero.daysUsed == 1) "day" else "month"}",
+            AppStringsHolder.current.t(StringKey.Text.thatsWhereTheHoursWentThis, if (hero.daysUsed == 1) "day" else "month"),
             style = MaterialTheme.typography.titleMedium.copy(color = colors.dim),
             modifier = Modifier
                 .padding(top = 4.dp)
@@ -1987,7 +1980,7 @@ private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
                             modifier = Modifier.graphicsLayer { alpha = teaserAlpha }
                         ) {
                             Text(
-                                "When your day\nreaches its peak...",
+                                AppStringsHolder.current.t(StringKey.Text.whenYourDayReachesItsPeak),
                                 style = MaterialTheme.typography.headlineMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = colors.text
@@ -1996,7 +1989,7 @@ private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "which app rules the clock?",
+                                AppStringsHolder.current.t(StringKey.Text.whichAppRulesTheClock),
                                 style = MaterialTheme.typography.titleLarge.copy(color = colors.dim),
                                 modifier = Modifier.lineMotion(tilesAnim, 1, 2, enterFromDp = 120f)
                             )
@@ -2104,7 +2097,7 @@ private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
                         progress = { s.hours.value }
                     )
                     Text(
-                        "${formatShort(stats.peakHourMs)} in sixty minutes",
+                        AppStringsHolder.current.t(StringKey.Text.inSixtyMinutes, formatShort(stats.peakHourMs)),
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Medium,
                             color = colors.dim
@@ -2142,7 +2135,7 @@ private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
 
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        "${sharePct.roundToInt()}% of your screen time, in a single hour",
+                        AppStringsHolder.current.t(StringKey.Text.ofYourScreenTimeInA, sharePct.roundToInt()),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = colors.text
@@ -2151,13 +2144,13 @@ private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
                     )
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        "each dot is one hour of your day",
+                        AppStringsHolder.current.t(StringKey.Text.eachDotIsOneHourOf),
                         style = MaterialTheme.typography.labelSmall.copy(color = colors.dim),
                         textAlign = TextAlign.Center
                     )
                 } else {
                     Text(
-                        "and your hourly detail\nhas already been cleaned up",
+                        AppStringsHolder.current.t(StringKey.Text.andYourHourlyDetailHasAlready),
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = colors.text
@@ -2265,7 +2258,7 @@ private fun HeroStreakEmblem(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = if (streakNumber == 1) "Day in a row" else "Days in a row",
+                text = if (streakNumber == 1) AppStringsHolder.current.t(StringKey.Text.dayInARow) else AppStringsHolder.current.t(StringKey.Text.daysInARow),
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.Bold,
                     color = highContrastText.copy(alpha = 0.85f)
@@ -2558,9 +2551,9 @@ private fun BusiestPage(s: StoryState, data: RecapStoryData) {
 
     val deltaMs = stats.busiestDayMs - stats.averageActiveDayMs
     val deltaLabel = if (deltaMs >= 60_000L) {
-        "${formatShort(deltaMs)} above your daily average"
+        AppStringsHolder.current.t(StringKey.Text.aboveYourDailyAverage, formatShort(deltaMs))
     } else {
-        "Right at your daily average"
+        AppStringsHolder.current.t(StringKey.Text.rightAtYourDailyAverage)
     }
 
     Box(
@@ -3196,7 +3189,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaMindfulGuardianDesc),
             icon = Icons.Outlined.Shield,
             shapeIndex = 4,
-            traits = listOf("Supervised Focus", "Intentional Rhythm")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.supervisedFocus), AppStringsHolder.current.t(StringKey.Text.intentionalRhythm))
         )
 
         heroAppShare >= 0.55f -> FocusPersona(
@@ -3205,7 +3198,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDeepDiverDesc),
             icon = Icons.Outlined.CenterFocusStrong,
             shapeIndex = 8,
-            traits = listOf("Deep Immersion", "Singular Flow")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.deepImmersion), AppStringsHolder.current.t(StringKey.Text.singularFlow))
         )
 
         top3Share >= 0.80f -> FocusPersona(
@@ -3214,7 +3207,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaTrifectaMasterDesc),
             icon = Icons.Outlined.Widgets,
             shapeIndex = 0,
-            traits = listOf("Core Trio", "Curated Essentials")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.coreTrio), AppStringsHolder.current.t(StringKey.Text.curatedEssentials))
         )
 
         stats.appCount >= 14 && heroAppShare < 0.25f -> FocusPersona(
@@ -3223,7 +3216,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalNomadDesc),
             icon = Icons.Outlined.Explore,
             shapeIndex = 5,
-            traits = listOf("Broad Horizons", "Versatile Agility")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.broadHorizons), AppStringsHolder.current.t(StringKey.Text.versatileAgility))
         )
 
         weekendShare >= 0.42f -> FocusPersona(
@@ -3232,7 +3225,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaWeekendWarriorDesc),
             icon = Icons.Outlined.Weekend,
             shapeIndex = 3,
-            traits = listOf("Weekend Surge", "Rest & Recharge")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.weekendSurge), "Rest & Recharge")
         )
 
         weekdayShare >= 0.88f && totalMs >= 5 * 3600 * 1000L -> FocusPersona(
@@ -3241,7 +3234,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaWeekdayAnchorDesc),
             icon = Icons.Outlined.WorkHistory,
             shapeIndex = 7,
-            traits = listOf("Weekday Rhythm", "Offline Weekends")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.weekdayRhythm), AppStringsHolder.current.t(StringKey.Text.offlineWeekends))
         )
 
         peak in listOf(22, 23, 0, 1, 2, 3, 4) -> FocusPersona(
@@ -3250,7 +3243,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaNightLuminaryDesc),
             icon = Icons.Outlined.Stars,
             shapeIndex = 9,
-            traits = listOf("Night Owl", "Quiet Momentum")
+            traits = listOf("Night Owl", AppStringsHolder.current.t(StringKey.Text.quietMomentum))
         )
 
         peak in 5..9 -> FocusPersona(
@@ -3259,7 +3252,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDawnSentinelDesc),
             icon = Icons.Outlined.WbSunny,
             shapeIndex = 6,
-            traits = listOf("Early Bird", "Morning Clarity")
+            traits = listOf("Early Bird", AppStringsHolder.current.t(StringKey.Text.morningClarity))
         )
 
         peak in 17..21 -> FocusPersona(
@@ -3268,7 +3261,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaTwilightWandererDesc),
             icon = Icons.Outlined.NightsStay,
             shapeIndex = 3,
-            traits = listOf("Golden Hour", "Evening Unwind")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.goldenHour), AppStringsHolder.current.t(StringKey.Text.eveningUnwind))
         )
 
         stats.longestStreak >= 14 -> FocusPersona(
@@ -3277,7 +3270,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaUnshakableDesc),
             icon = Icons.Outlined.HourglassTop,
             shapeIndex = 2,
-            traits = listOf(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaUnshakableStreakTrait, stats.longestStreak), "Relentless Cadence")
+            traits = listOf(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaUnshakableStreakTrait, stats.longestStreak), AppStringsHolder.current.t(StringKey.Text.relentlessCadence))
         )
 
         stats.busiestDayMs >= 4 * 3600 * 1000L && busiestRatio >= 2.5f -> FocusPersona(
@@ -3286,7 +3279,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaBurstSprinterDesc),
             icon = Icons.Outlined.ElectricBolt,
             shapeIndex = 6,
-            traits = listOf("Spike Energy", "Marathon Momentum")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.spikeEnergy), AppStringsHolder.current.t(StringKey.Text.marathonMomentum))
         )
 
         stats.daysActive >= 5 && avgActiveMs in 1L until (75 * 60 * 1000L) -> FocusPersona(
@@ -3295,7 +3288,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalMinimalistDesc),
             icon = Icons.Outlined.Spa,
             shapeIndex = 7,
-            traits = listOf("Light Footprint", "Real-World Focus")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.lightFootprint), AppStringsHolder.current.t(StringKey.Text.realWorldFocus))
         )
 
         stats.daysActive >= 7 && avgActiveMs >= 6 * 3600 * 1000L -> FocusPersona(
@@ -3304,7 +3297,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaPowerCatalystDesc),
             icon = Icons.Outlined.AllInclusive,
             shapeIndex = 4,
-            traits = listOf("High Bandwidth", "Digital Powerhouse")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.highBandwidth), AppStringsHolder.current.t(StringKey.Text.digitalPowerhouse))
         )
 
         stats.daysActive >= 10 && busiestRatio <= 1.35f && avgActiveMs >= 45 * 60 * 1000L -> FocusPersona(
@@ -3313,7 +3306,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaSteadyMetronomeDesc),
             icon = Icons.Outlined.Tune,
             shapeIndex = 2,
-            traits = listOf("Low Variance", "Harmonic Cadence")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.lowVariance), AppStringsHolder.current.t(StringKey.Text.harmonicCadence))
         )
 
         else -> FocusPersona(
@@ -3322,7 +3315,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.personaDigitalAlchemistDesc),
             icon = Icons.Filled.AutoAwesome,
             shapeIndex = 1,
-            traits = listOf("Balanced Flow", "Adaptive Explorer")
+            traits = listOf(AppStringsHolder.current.t(StringKey.Text.balancedFlow), AppStringsHolder.current.t(StringKey.Text.adaptiveExplorer))
         )
     }
 }
@@ -3698,7 +3691,7 @@ private fun EndPage(s: StoryState, data: RecapStoryData) {
             .lineMotion(anim, 0, 2, enterFromDp = 50f, exitToDp = 0f, exitRiseDp = -35f, drag = { s.dragX })
     )
     Text(
-        "That's your\n${data.periodName} recap!",
+        AppStringsHolder.current.t(StringKey.Text.thatsYourRecap, data.periodName),
         style = MaterialTheme.typography.displaySmall.copy(
             fontWeight = FontWeight.ExtraBold,
             color = colors.text

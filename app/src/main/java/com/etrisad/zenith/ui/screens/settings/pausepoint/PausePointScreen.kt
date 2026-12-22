@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings.pausepoint
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -88,7 +90,7 @@ fun PausePointScreen(
     }
 
     if (showExitWarning) {
-        val onlyTypeName = preferences.pausePointTaskTypes.firstOrNull()?.displayName ?: "Unknown"
+        val onlyTypeName = preferences.pausePointTaskTypes.firstOrNull()?.displayName ?: AppStringsHolder.current.t(StringKey.Text.unknown)
         ModalBottomSheet(
             onDismissRequest = { hideWarningSheet() },
             sheetState = sheetState
@@ -128,9 +130,9 @@ fun PausePointScreen(
 
                 Text(
                     text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.onlyTypeName, onlyTypeName) +
-                        "that can make Pause Point too hard if something unexpected happens, " +
-                        "like a lost tag, a missing code, or a failing sensor. " +
-                        "Add one more type as a backup plan before leaving.",
+                        AppStringsHolder.current.t(StringKey.Text.thatCanMakePausePointToo) +
+                        AppStringsHolder.current.t(StringKey.Text.likeALostTagAMissing) +
+                        AppStringsHolder.current.t(StringKey.Text.addOneMoreTypeAsA),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -206,12 +208,12 @@ fun PausePointScreen(
                         val blockReason = when (taskType) {
                             com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType.QR_SCAN ->
                                 if (preferences.pausePointQrCodes.none { it.trim().isNotEmpty() })
-                                    "Register a QR code first" else null
+                                    AppStringsHolder.current.t(StringKey.Text.registerAQrCodeFirst) else null
                             com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType.NFC_SCAN ->
                                 if (preferences.pausePointNfcTagIds.none {
                                         com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(it).isNotEmpty()
                                     }
-                                ) "Register an NFC tag first" else null
+                                ) AppStringsHolder.current.t(StringKey.Text.registerAnNfcTagFirst) else null
                             else -> null
                         }
                         if (blockReason != null) {
@@ -289,7 +291,7 @@ private fun PausePointToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) 
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (enabled) "Require a task before a block overlay lets you through" else "Currently disabled",
+                    text = if (enabled) AppStringsHolder.current.t(StringKey.Text.requireATaskBeforeABlock) else AppStringsHolder.current.t(StringKey.Text.currentlyDisabled),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -337,17 +339,17 @@ private fun PausePointToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) 
 }
 
 private fun pausePointSummary(taskType: PausePointTaskType, preferences: UserPreferences): String = when (taskType) {
-    PausePointTaskType.WAITING -> "${preferences.pausePointWaitingVariants.size} sub task${if (preferences.pausePointWaitingVariants.size == 1) "" else "s"}"
-    PausePointTaskType.BREATHING -> "${preferences.pausePointBreathingVariants.size} sub task${if (preferences.pausePointBreathingVariants.size == 1) "" else "s"}"
-    PausePointTaskType.WALK -> "${preferences.pausePointWalkVariants.size} sub task${if (preferences.pausePointWalkVariants.size == 1) "" else "s"}"
-    PausePointTaskType.QR_SCAN -> "${preferences.pausePointQrCodes.count { it.isNotBlank() }} saved code${if (preferences.pausePointQrCodes.count { it.isNotBlank() } == 1) "" else "s"}"
-    PausePointTaskType.NFC_SCAN -> "${preferences.pausePointNfcTagIds.count { com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(it).isNotEmpty() }} saved tag${if (preferences.pausePointNfcTagIds.count { com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(it).isNotEmpty() } == 1) "" else "s"}"
-    PausePointTaskType.NUMBER_SLIDE -> "${preferences.pausePointNumberSlideVariants.size} sub task${if (preferences.pausePointNumberSlideVariants.size == 1) "" else "s"}"
-    PausePointTaskType.SWITCH -> "${preferences.pausePointSwitchVariants.size} sub task${if (preferences.pausePointSwitchVariants.size == 1) "" else "s"}"
-    PausePointTaskType.MATH -> "${preferences.pausePointMathVariants.size} sub task${if (preferences.pausePointMathVariants.size == 1) "" else "s"}"
-    PausePointTaskType.COUNTING -> "${preferences.pausePointCountingVariants.size} sub task${if (preferences.pausePointCountingVariants.size == 1) "" else "s"}"
+    PausePointTaskType.WAITING -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointWaitingVariants.size, if (preferences.pausePointWaitingVariants.size == 1) "" else "s")
+    PausePointTaskType.BREATHING -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointBreathingVariants.size, if (preferences.pausePointBreathingVariants.size == 1) "" else "s")
+    PausePointTaskType.WALK -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointWalkVariants.size, if (preferences.pausePointWalkVariants.size == 1) "" else "s")
+    PausePointTaskType.QR_SCAN -> AppStringsHolder.current.t(StringKey.Text.savedCode, preferences.pausePointQrCodes.count { it.isNotBlank() }, if (preferences.pausePointQrCodes.count { it.isNotBlank() } == 1) "" else "s")
+    PausePointTaskType.NFC_SCAN -> AppStringsHolder.current.t(StringKey.Text.savedTag, preferences.pausePointNfcTagIds.count { com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(it).isNotEmpty() }, if (preferences.pausePointNfcTagIds.count { com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(it).isNotEmpty() } == 1) "" else "s")
+    PausePointTaskType.NUMBER_SLIDE -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointNumberSlideVariants.size, if (preferences.pausePointNumberSlideVariants.size == 1) "" else "s")
+    PausePointTaskType.SWITCH -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointSwitchVariants.size, if (preferences.pausePointSwitchVariants.size == 1) "" else "s")
+    PausePointTaskType.MATH -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointMathVariants.size, if (preferences.pausePointMathVariants.size == 1) "" else "s")
+    PausePointTaskType.COUNTING -> AppStringsHolder.current.t(StringKey.Text.subTask, preferences.pausePointCountingVariants.size, if (preferences.pausePointCountingVariants.size == 1) "" else "s")
     PausePointTaskType.TYPING -> "${preferences.pausePointTypingVariants.size} text${if (preferences.pausePointTypingVariants.size == 1) "" else "s"}"
-    PausePointTaskType.CHOOSE_APP -> "Uses goal apps automatically"
+    PausePointTaskType.CHOOSE_APP -> AppStringsHolder.current.t(StringKey.Text.usesGoalAppsAutomatically)
 }
 
 @Composable

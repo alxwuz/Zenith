@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.SharedTransitionLayout
@@ -449,7 +451,7 @@ fun MainScreen(
     }
 
     LaunchedEffect(preferences.checkUpdateOnStart) {
-        if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES && preferences.checkUpdateOnStart) {
+        if (preferences.checkUpdateOnStart) {
             val result = updateManager.checkForUpdates()
             if (result is GitHubUpdateManager.UpdateResult.NewUpdate) {
                 latestRelease = result.release
@@ -497,7 +499,7 @@ fun MainScreen(
                             showOnboardingStatsSheet = true
                         } else {
                             showOnboardingStatsSheet = false
-                            if (!latestPrefs.onboardingUpdateCompleted && com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
+                            if (!latestPrefs.onboardingUpdateCompleted) {
                                 showOnboardingUpdateSheet = true
                             }
                         }
@@ -561,7 +563,7 @@ fun MainScreen(
             repository = userPreferencesRepository,
             onDismiss = {
                 showOnboardingStatsSheet = false
-                if (!preferences.onboardingUpdateCompleted && com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
+                if (!preferences.onboardingUpdateCompleted) {
                     showOnboardingUpdateSheet = true
                 }
             }
@@ -686,7 +688,7 @@ fun MainScreen(
                         currentRoute?.startsWith("category_detail") == true ->
                             com.etrisad.zenith.data.model.CategoryCatalog(preferences)
                                 .get(navBackStackEntry?.arguments?.getString("category"))
-                                .let { FeatureInfo(it.label, it.description.ifEmpty { "Categories help you organize and track your screen time by app purpose." }) }
+                                .let { FeatureInfo(it.label, it.description.ifEmpty { AppStringsHolder.current.t(StringKey.Text.categoriesHelpYouOrganizeAndTrack) }) }
                         focusUiState.isSelectionMode -> null
                         else -> FeatureInfoRegistry.infoFor(
                             currentRoute,
@@ -825,14 +827,14 @@ fun MainScreen(
                                                     homeViewModel.openCategoryEditSheet()
                                                 } else {
                                                     if (!detailLocked) homeViewModel.openSettingsSheet()
-                                                    else Toast.makeText(context, "Locked during lockdown hours", Toast.LENGTH_SHORT).show()
+                                                    else Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.lockedDuringLockdownHours), Toast.LENGTH_SHORT).show()
                                                 }
                                             },
                                             modifier = Modifier.padding(end = 12.dp).size(48.dp).clip(CircleShape)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Outlined.Edit,
-                                                contentDescription = if (isCategory) "Edit Category" else "Edit App Settings",
+                                                contentDescription = if (isCategory) AppStringsHolder.current.t(StringKey.Text.editCategory) else AppStringsHolder.current.t(StringKey.Text.editAppSettings),
                                                 tint = if (detailLocked) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(24.dp)
                                             )
@@ -1892,17 +1894,6 @@ fun MainScreen(
     }
 }
 
-
-private fun notifGroupShape(index: Int, total: Int): RoundedCornerShape = when {
-    total == 1 -> RoundedCornerShape(24.dp)
-    index == 0 -> RoundedCornerShape(
-        topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp
-    )
-    index == total - 1 -> RoundedCornerShape(
-        topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp
-    )
-    else -> RoundedCornerShape(8.dp)
-}
 
 
 @Composable

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,7 +43,7 @@ fun UninstalledAppCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "\"$appName\" is no longer installed on your device",
+                    text = AppStringsHolder.current.t(StringKey.Text.isNoLongerInstalledOnYour, appName),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,

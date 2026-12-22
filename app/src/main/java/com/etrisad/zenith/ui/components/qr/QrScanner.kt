@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.qr
 
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
@@ -168,7 +170,7 @@ fun QrScanner(
             }
         } else {
             Text(
-                text = permissionMessage ?: "Camera permission is required to scan QR codes",
+                text = permissionMessage ?: AppStringsHolder.current.t(StringKey.Text.cameraPermissionIsRequiredToScan),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

@@ -114,7 +114,12 @@ class AppTourScreenshotTest(private val dark: Boolean) {
         }
     }
 
+    private val windowSize get() = with(app.resources.configuration) { DpSize(screenWidthDp.dp, screenHeightDp.dp) }
+
     private fun seed() = runBlocking {
+        // e.g. -Dtour.qualifiers=w891dp-h411dp-land-xxhdpi and -Dtour.font=1.5
+        System.getProperty("tour.qualifiers")?.let { org.robolectric.RuntimeEnvironment.setQualifiers(it) }
+        System.getProperty("tour.font")?.let { org.robolectric.RuntimeEnvironment.setFontScale(it.toFloat()) }
         androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(app)
         installApps()
         com.etrisad.zenith.util.LauncherAppsRegistry.invalidate()
@@ -190,7 +195,7 @@ class AppTourScreenshotTest(private val dark: Boolean) {
         compose.setContent {
             nav = rememberNavController()
             ZenithTheme(darkTheme = dark, dynamicColor = false) {
-                MainScreen(home, focus, app.shieldRepository, app.userPreferencesRepository, WindowSizeClass.calculateFromSize(DpSize(411.dp, 891.dp)), navController = nav)
+                MainScreen(home, focus, app.shieldRepository, app.userPreferencesRepository, WindowSizeClass.calculateFromSize(windowSize), navController = nav)
             }
         }
         settle(60)
@@ -225,7 +230,7 @@ class AppTourScreenshotTest(private val dark: Boolean) {
         compose.setContent {
             nav = rememberNavController()
             ZenithTheme(darkTheme = dark, dynamicColor = false) {
-                MainScreen(home, focus, app.shieldRepository, app.userPreferencesRepository, WindowSizeClass.calculateFromSize(DpSize(411.dp, 891.dp)), navController = nav)
+                MainScreen(home, focus, app.shieldRepository, app.userPreferencesRepository, WindowSizeClass.calculateFromSize(windowSize), navController = nav)
             }
         }
         settle(60)

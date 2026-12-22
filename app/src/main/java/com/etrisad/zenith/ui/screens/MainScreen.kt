@@ -6,7 +6,6 @@ import com.etrisad.zenith.i18n.StringKey
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -452,7 +451,7 @@ fun MainScreen(
                                         scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) +
                                         slideInHorizontally(initialOffsetX = { -it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
                                     .togetherWith(
-                                        fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                        fadeOut(animationSpec = tween(90)) +
                                         scaleOut(targetScale = 0.92f) +
                                         slideOutHorizontally(targetOffsetX = { -it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                     )
@@ -529,7 +528,7 @@ fun MainScreen(
                                             scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) +
                                             slideInHorizontally(initialOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
                                         .togetherWith(
-                                            fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                            fadeOut(animationSpec = tween(90)) +
                                             scaleOut(targetScale = 0.92f) +
                                             slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                         )
@@ -739,13 +738,7 @@ fun MainScreen(
                             )
                         )
                     } else {
-                        slideInHorizontally(
-                            initialOffsetX = { -it / 3 },
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                stiffness = Spring.StiffnessLow
-                            )
-                        ) + fadeIn()
+                        pageEnter(forward = false)
                     }
                 }
                 val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.ExitTransition = {
@@ -761,13 +754,7 @@ fun MainScreen(
                             )
                         )
                     } else {
-                        slideOutHorizontally(
-                            targetOffsetX = { it },
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                stiffness = Spring.StiffnessLow
-                            )
-                        ) + fadeOut()
+                        pageExit(forward = false)
                     }
                 }
                 NavHost(
@@ -777,14 +764,6 @@ fun MainScreen(
                     enterTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
-
-                        val isTargetDeep = isDeepRoute(targetRoute)
-                        val isInitialDeep = isDeepRoute(initialRoute)
-
-                        val animationSpec = spring<IntOffset>(
-                            dampingRatio = Spring.DampingRatioLowBouncy,
-                            stiffness = Spring.StiffnessLow
-                        )
 
                         val useSharedTransitions = preferences.sharedTransitionsEnabled
                         val isSharedRoute = targetRoute?.startsWith("app_detail") == true
@@ -797,39 +776,16 @@ fun MainScreen(
                                     easing = FastOutSlowInEasing
                                 )
                             )
-                        } else if (isTargetDeep) {
-                            slideInHorizontally(
-                                initialOffsetX = { it },
-                                animationSpec = animationSpec
-                            ) + fadeIn()
                         } else {
-                            val initialIndex = navItems.indexOfFirst { it.route == initialRoute }
-                            val targetIndex = navItems.indexOfFirst { it.route == targetRoute }
-
-                            if (targetIndex > initialIndex && initialIndex != -1) {
-                                slideInHorizontally(
-                                    initialOffsetX = { it },
-                                    animationSpec = animationSpec
-                                ) + fadeIn()
-                            } else {
-                                slideInHorizontally(
-                                    initialOffsetX = { -it },
-                                    animationSpec = animationSpec
-                                ) + fadeIn()
-                            }
+                            // Deeper is to the right, and so is a later tab.
+                            val from = navItems.indexOfFirst { it.route == initialRoute }
+                            val to = navItems.indexOfFirst { it.route == targetRoute }
+                            pageEnter(forward = isDeepRoute(targetRoute) || (from in 0 until to))
                         }
                     },
                     exitTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
-
-                        val isTargetDeep = isDeepRoute(targetRoute)
-                        val isInitialDeep = isDeepRoute(initialRoute)
-
-                        val animationSpec = spring<IntOffset>(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessLow
-                        )
 
                         val useSharedTransitions = preferences.sharedTransitionsEnabled
                         val isSharedRoute = targetRoute?.startsWith("app_detail") == true
@@ -842,31 +798,11 @@ fun MainScreen(
                                     easing = FastOutSlowInEasing
                                 )
                             )
-                        } else if (isTargetDeep) {
-                            slideOutHorizontally(
-                                targetOffsetX = { -it / 3 },
-                                animationSpec = animationSpec
-                            ) + fadeOut()
-                        } else if (isInitialDeep) {
-                            slideOutHorizontally(
-                                targetOffsetX = { it },
-                                animationSpec = animationSpec
-                            ) + fadeOut()
                         } else {
-                            val initialIndex = navItems.indexOfFirst { it.route == initialRoute }
-                            val targetIndex = navItems.indexOfFirst { it.route == targetRoute }
-
-                            if (targetIndex > initialIndex) {
-                                slideOutHorizontally(
-                                    targetOffsetX = { -it / 3 },
-                                    animationSpec = animationSpec
-                                ) + fadeOut()
-                            } else {
-                                slideOutHorizontally(
-                                    targetOffsetX = { it / 3 },
-                                    animationSpec = animationSpec
-                                ) + fadeOut()
-                            }
+                            // Deeper is to the right, and so is a later tab.
+                            val from = navItems.indexOfFirst { it.route == initialRoute }
+                            val to = navItems.indexOfFirst { it.route == targetRoute }
+                            pageExit(forward = isDeepRoute(targetRoute) || (from in 0 until to))
                         }
                     },
                     popEnterTransition = popEnter,
@@ -1281,3 +1217,9 @@ private fun HeaderSwitch(
     )
 }
 
+/** Pages change like the pages of one book: the old one is gone before the new one shows, both moving the same way. */
+private fun pageEnter(forward: Boolean) =
+    slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { if (forward) it / 10 else -it / 10 } + fadeIn(tween(210, delayMillis = 90))
+
+private fun pageExit(forward: Boolean) =
+    slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { if (forward) -it / 10 else it / 10 } + fadeOut(tween(90))

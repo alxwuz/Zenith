@@ -24,6 +24,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import com.etrisad.zenith.data.local.entity.FocusType
@@ -205,24 +206,24 @@ fun FocusScreen(
                 expanded = isFabMenuExpanded,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = 110.dp),
+                    .padding(bottom = if (LocalConfiguration.current.screenWidthDp < 600) 110.dp else 24.dp), // no bar below on wide screens
                 button = {
                     ToggleFloatingActionButton(
                         checked = isFabMenuExpanded,
                         onCheckedChange = { isFabMenuExpanded = it },
                         modifier = Modifier
-                            .size(80.dp)
+                            .size(64.dp)
                             .offset(x = fabOffset, y = -fabOffset),
                         containerColor = ToggleFloatingActionButtonDefaults.containerColor(
                             MaterialTheme.colorScheme.primaryContainer,
                             MaterialTheme.colorScheme.primary
                         ),
                         containerCornerRadius = ToggleFloatingActionButtonDefaults.containerCornerRadius(
-                            28.dp,
+                            20.dp,
                             50.dp
                         ),
                         containerSize = ToggleFloatingActionButtonDefaults.containerSize(
-                            80.dp,
+                            64.dp,
                             56.dp
                         )
                     ) {
@@ -479,7 +480,7 @@ fun FocusScreenContent(
                         start = 16.dp,
                         end = 16.dp,
                         top = 24.dp,
-                        bottom = 150.dp
+                        bottom = 190.dp
                     )
                 ) {
 

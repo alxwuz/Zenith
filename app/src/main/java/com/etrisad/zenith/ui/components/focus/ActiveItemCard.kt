@@ -431,7 +431,7 @@ fun ActiveShieldCard(
                         text = if (shield.currentStreak > 1) "$limitText  ·  ${strings.t(StringKey.Home.dayStreak, shield.currentStreak)}" else limitText,
                         style = MaterialTheme.typography.bodySmall,
                         color = secondaryColor,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }

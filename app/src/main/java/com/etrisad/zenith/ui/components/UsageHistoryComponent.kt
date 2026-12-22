@@ -154,12 +154,12 @@ fun WeekStepperIndicator(
     modifier: Modifier = Modifier
 ) {
     val prevAlpha by animateFloatAsState(
-        targetValue = if (showPrevious) 1f else 0f,
+        targetValue = if (showPrevious) 1f else 0.35f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = "weekprevalpha"
     )
     val nextAlpha by animateFloatAsState(
-        targetValue = if (showNext) 1f else 0f,
+        targetValue = if (showNext) 1f else 0.35f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = "weeknextalpha"
     )
@@ -204,8 +204,8 @@ fun WeekStepperIndicator(
             }
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 AnimatedContent(
                     targetState = rangeLabel,

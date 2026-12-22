@@ -884,7 +884,7 @@ private fun DayHero(
                 modifier = Modifier.padding(bottom = 14.dp),
             )
         }
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {

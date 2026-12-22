@@ -915,6 +915,8 @@ private fun StatTile(
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(
                 caption,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -940,7 +942,7 @@ private fun StatTile(
     if (onClick != null) {
         Surface(
             onClick = onClick,
-            modifier = modifier.height(52.dp),
+            modifier = modifier.heightIn(min = 52.dp),
             shape = shape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface
@@ -949,7 +951,7 @@ private fun StatTile(
         }
     } else {
         Surface(
-            modifier = modifier.height(52.dp),
+            modifier = modifier.heightIn(min = 52.dp),
             shape = shape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface

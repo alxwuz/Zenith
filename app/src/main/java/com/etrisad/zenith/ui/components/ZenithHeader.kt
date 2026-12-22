@@ -25,7 +25,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.navigation.Screen
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -119,7 +118,6 @@ fun ZenithHeader(
             )
 
             val title = when {
-                isHome -> "home_header"
                 currentRoute == Screen.Focus.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleFocus)
                 currentRoute == Screen.Settings.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.settings)
                 currentRoute == Screen.UsageStats.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.usageStats)
@@ -148,93 +146,48 @@ fun ZenithHeader(
             AnimatedContent(
                 targetState = title,
                 transitionSpec = {
-                    (fadeIn() + scaleIn(initialScale = 0.92f)).togetherWith(fadeOut() + scaleOut(targetScale = 0.92f))
+                    fadeIn(tween(210, delayMillis = 90)).togetherWith(fadeOut(tween(90)))
                 },
                 label = "headertitleanimation",
                 modifier = Modifier.offset { IntOffset(titleXOffset.roundToPx(), 0) }
             ) { state ->
-                if (state == "home_header") {
-                    val greeting = remember {
-                        listOf(
-                            AppStringsHolder.current.t(StringKey.Text.welcomeBack),
-                            AppStringsHolder.current.t(StringKey.Ui.stayFocused),
-                            AppStringsHolder.current.t(StringKey.Text.keepGoing),
-                            AppStringsHolder.current.t(StringKey.Text.stayStrong),
-                            AppStringsHolder.current.t(StringKey.Text.youGotThis)
-                        ).random()
-                    }
-                    var stage by remember { mutableIntStateOf(0) }
-                    LaunchedEffect(Unit) {
-                        delay(1700)
-                        stage = 1
-                    }
-
-                    AnimatedContent(
-                        targetState = stage,
-                        transitionSpec = {
-                            (fadeIn() + slideInVertically { it / 2 })
-                                .togetherWith(fadeOut() + slideOutVertically { -it / 2 })
-                        },
-                        label = "homeappnameanimation",
-                        // Clear of the icons on both sides (equal, so the title stays centred).
-                        modifier = Modifier.padding(horizontal = 104.dp)
-                    ) { currentStage ->
-                        // Long greetings shrink to fit instead of running into the icons.
-                        var fontScale by remember(currentStage) { mutableFloatStateOf(1f) }
-                        val base = MaterialTheme.typography.headlineSmall
-                        Text(
-                            text = when (currentStage) {
-                                0 -> greeting
-                                else -> "Zenith"
-                            },
-                            style = base.copy(fontSize = base.fontSize * fontScale),
-                            fontWeight = if (currentStage == 1) FontWeight.Medium else FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            softWrap = false,
-                            onTextLayout = { if (it.hasVisualOverflow && fontScale > 0.6f) fontScale *= 0.9f }
-                        )
-                    }
-                } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = state,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
-                            maxLines = 1
-                        )
-                        if (currentRoute == Screen.ReelsShield.route) {
-                            val coroutineScope = rememberCoroutineScope()
-                            val tooltipState = rememberTooltipState(isPersistent = true)
-                            ZenithTooltipBox(
-                                tooltipText = AppStringsHolder.current.t(StringKey.Text.beta),
-                                state = tooltipState,
-                                arrowPosition = TooltipArrowPosition.TopCenter
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = state,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Normal,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
+                        maxLines = 1
+                    )
+                    if (currentRoute == Screen.ReelsShield.route) {
+                        val coroutineScope = rememberCoroutineScope()
+                        val tooltipState = rememberTooltipState(isPersistent = true)
+                        ZenithTooltipBox(
+                            tooltipText = AppStringsHolder.current.t(StringKey.Text.beta),
+                            state = tooltipState,
+                            arrowPosition = TooltipArrowPosition.TopCenter
+                        ) {
+                            Surface(
+                                onClick = {
+                                    coroutineScope.launch {
+                                        if (tooltipState.isVisible) tooltipState.dismiss() else tooltipState.show()
+                                    }
+                                },
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                shape = RoundedCornerShape(8.dp)
                             ) {
-                                Surface(
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            if (tooltipState.isVisible) tooltipState.dismiss() else tooltipState.show()
-                                        }
-                                    },
-                                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = "β",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        maxLines = 1
-                                    )
-                                }
+                                Text(
+                                    text = "β",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    maxLines = 1
+                                )
                             }
                         }
                     }

@@ -1970,7 +1970,7 @@ fun HourlyStatsContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Outlined.Schedule,
                     contentDescription = null,
@@ -2534,19 +2534,21 @@ fun UsageItem(
     ) {
         ListItem(
             headlineContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = app.appName,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .appSharedBounds(
-                                key = titleSharedKey,
-                                scaleToBounds = true,
-                                zIndexInOverlay = AppSharedTransition.Z_TITLE
-                            )
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = app.appName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .appSharedBounds(
+                            key = titleSharedKey,
+                            scaleToBounds = true,
+                            zIndexInOverlay = AppSharedTransition.Z_TITLE
+                        )
+                )
+            },
+            supportingContent = {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                     val badgeColor = when (type) {
                         "GOAL" -> MaterialTheme.colorScheme.tertiary
                         "SHIELD" -> MaterialTheme.colorScheme.primary

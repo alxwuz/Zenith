@@ -123,8 +123,7 @@ class ThemeScreenshotTest(private val dark: Boolean) {
                         currentRoute = Screen.Home.route,
                         scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
                         onBack = {},
-                        info = info,
-                        infoNextToAction = true
+                        info = info
                     )
                     // Same place as on the tabs, where the profile button sits on the right.
                     Row(Modifier.fillMaxWidth().padding(end = 60.dp), horizontalArrangement = Arrangement.End) {

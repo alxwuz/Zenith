@@ -406,8 +406,7 @@ fun PortraitScheduleLayout(
                     ScheduleFullScreenProgress(
                         progress = progress,
                         totalGlobalUsageToday = totalGlobalUsageToday,
-                        schedule = schedule,
-                        userPrefs = userPrefs
+                        schedule = schedule
                     )
                 } else {
                     TotalUsagePill(totalGlobalUsageToday, userPrefs)
@@ -611,8 +610,7 @@ fun LandscapeScheduleLayout(
                         ScheduleFullScreenProgressMini(
                             progress = progress,
                             totalGlobalUsageToday = totalGlobalUsageToday,
-                            schedule = schedule,
-                            userPrefs = userPrefs
+                            schedule = schedule
                         )
                     } else {
                         Spacer(modifier = Modifier.height(12.dp))
@@ -705,8 +703,7 @@ fun LandscapeScheduleLayout(
 private fun ScheduleFullScreenProgress(
     progress: Float,
     totalGlobalUsageToday: Long,
-    schedule: ScheduleEntity,
-    userPrefs: UserPreferences
+    schedule: ScheduleEntity
 ) {
     val animatedProgress = animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
@@ -757,8 +754,7 @@ private fun ScheduleFullScreenProgress(
 private fun ScheduleFullScreenProgressMini(
     progress: Float,
     totalGlobalUsageToday: Long,
-    schedule: ScheduleEntity,
-    userPrefs: UserPreferences
+    schedule: ScheduleEntity
 ) {
     val animatedProgress = animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),

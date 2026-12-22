@@ -266,14 +266,14 @@ internal fun StoryPages(s: StoryState, data: RecapStoryData, time: RecapTime) {
     Box(modifier = Modifier.fillMaxSize()) {
         if (visible(p[P_HEY])) StoryPageSlot(p[P_HEY]) { HeyPage(s, data) }
         if (visible(p[P_JOURNEY])) StoryPageSlot(p[P_JOURNEY]) { JourneyPage(s, data) }
-        if (visible(p[P_PERIOD])) StoryPageSlot(p[P_PERIOD]) { PeriodPage(s, data, time) }
+        if (visible(p[P_PERIOD])) StoryPageSlot(p[P_PERIOD]) { PeriodPage(s, data) }
         if (visible(p[P_WEEKDAY])) StoryPageSlot(p[P_WEEKDAY]) { WeekdayPage(s, data) }
-        if (visible(p[P_CATEGORY])) StoryPageSlot(p[P_CATEGORY]) { CategoryPage(s, data, time) }
+        if (visible(p[P_CATEGORY])) StoryPageSlot(p[P_CATEGORY]) { CategoryPage(s, data) }
         if (visible(p[P_APPS], p[P_APP])) StoryPageSlot(p[P_APPS]) { AppSequence(s, data) }
         if (visible(p[P_OP_TOP_FIVE], p[P_TOP_FIVE])) StoryPageSlot(p[P_OP_TOP_FIVE]) {
             TopFiveSequence(s, data, time)
         }
-        if (visible(p[P_TILES], p[P_PEAK])) StoryPageSlot(p[P_TILES]) { PeakSequence(s, data, time) }
+        if (visible(p[P_TILES], p[P_PEAK])) StoryPageSlot(p[P_TILES]) { PeakSequence(s, data) }
         if (visible(p[P_STREAK])) StoryPageSlot(p[P_STREAK]) { StreakPage(s, data) }
         if (visible(p[P_BUSIEST])) StoryPageSlot(p[P_BUSIEST]) { BusiestPage(s, data) }
         if (visible(p[P_SHIELDED])) StoryPageSlot(p[P_SHIELDED]) { ShieldedPage(s, data) }
@@ -503,7 +503,7 @@ private fun JourneyPage(s: StoryState, data: RecapStoryData) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PeriodPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
+private fun PeriodPage(s: StoryState, data: RecapStoryData) {
     val geo = s.geo
     val anim = s.pages[P_PERIOD]
     val drag = { s.dragX }
@@ -897,7 +897,7 @@ private fun WeekdayPage(s: StoryState, data: RecapStoryData) {
 }
 
 @Composable
-private fun CategoryPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
+private fun CategoryPage(s: StoryState, data: RecapStoryData) {
     val geo = s.geo
     val anim = s.pages[P_CATEGORY]
     val drag = { s.dragX }
@@ -1009,7 +1009,6 @@ private fun CategoryPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
 
         CategoryAppScatter(
             apps = categoryApps,
-            heroColor = heroColor,
             enter = anim.enter.value,
             exit = anim.exit.value,
             geo = geo,
@@ -1105,7 +1104,6 @@ private fun CategoryBigPieCorner(
 @Composable
 private fun CategoryAppScatter(
     apps: List<RecapApp>,
-    heroColor: Color,
     enter: Float,
     exit: Float,
     geo: StoryGeometry,
@@ -1841,7 +1839,7 @@ private const val TileCols = 2
 private const val TileRows = 3
 
 @Composable
-private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
+private fun PeakSequence(s: StoryState, data: RecapStoryData) {
     val geo = s.geo
     val tilesAnim = s.pages[P_TILES]
     val peakAnim = s.pages[P_PEAK]

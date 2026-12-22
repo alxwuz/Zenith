@@ -37,7 +37,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.StreakCard
 import com.etrisad.zenith.ui.components.StreakGauge
 import com.etrisad.zenith.util.DateTimeUtils
@@ -66,8 +65,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun PomodoroScreen(
     viewModel: PomodoroViewModel,
-    innerPadding: PaddingValues,
-    preferencesRepository: UserPreferencesRepository
+    innerPadding: PaddingValues
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences by viewModel.userPreferences.collectAsState()
@@ -176,17 +174,17 @@ fun PomodoroScreen(
                                 ) { -it / 6 })
                     },
                     label = "pomodorostatusmorph"
-                ) {
+                ) { isActive -> // the one fading out keeps showing its own state
                     PomodoroStatusProgress(
-                        remainingSessionMillis = if (uiState.isSessionActive) uiState.remainingSessionMillis else uiState.sessionDurationMinutes * 60000L,
-                        remainingBreakMillis = if (uiState.isSessionActive) uiState.remainingBreakMillis else uiState.breakDurationMinutes * 60000L,
+                        remainingSessionMillis = if (isActive) uiState.remainingSessionMillis else uiState.sessionDurationMinutes * 60000L,
+                        remainingBreakMillis = if (isActive) uiState.remainingBreakMillis else uiState.breakDurationMinutes * 60000L,
                         totalSessionMillis = uiState.sessionDurationMinutes * 60000L,
                         totalBreakMillis = (if (isLongBreak) uiState.longBreakDurationMinutes else uiState.breakDurationMinutes) * 60000L,
                         isBreakActive = uiState.isBreakActive,
                         isPaused = uiState.isPaused,
                         currentSession = uiState.currentSessionNumber,
                         totalSessions = uiState.sessionCount,
-                        isPreview = !uiState.isSessionActive,
+                        isPreview = !isActive,
                         isLongBreak = isLongBreak,
                         circleSize = heroSize
                     )
@@ -1091,7 +1089,7 @@ fun PomodoroStatusProgress(
                     .togetherWith(fadeOut() + scaleOut(targetScale = 0.85f))
             },
             label = "pomodorocenterswap"
-        ) {
+        ) { (isBreakActive, isPaused, isPreview) ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
                     imageVector = when {

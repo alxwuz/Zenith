@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.overlay.hueColor
 import com.etrisad.zenith.ui.theme.isDark
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.*
@@ -43,12 +44,10 @@ import com.etrisad.zenith.ui.components.overlay.OverlayColorPalette
 import com.etrisad.zenith.ui.components.overlay.PREDEFINED_PALETTES
 import com.etrisad.zenith.ui.components.overlay.ShieldOverlay
 import com.etrisad.zenith.ui.components.overlay.getOverlayColorScheme
-import com.google.android.material.color.utilities.Hct
 
 @Composable
 fun OverlayAppearanceScreen(
     repository: UserPreferencesRepository,
-    onBack: () -> Unit,
     innerPadding: PaddingValues
 ) {
     val preferences by repository.userPreferencesFlow.collectAsState(initial = UserPreferences())
@@ -105,7 +104,7 @@ fun OverlayAppearanceScreen(
                     MaterialTheme(colorScheme = paletteScheme) {
                         ShieldOverlay(
                             packageName = "com.example.app",
-                            appName = "Example App",
+                            appName = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.exampleApp),
                             shield = null,
                             totalUsageToday = 0L,
                             totalGlobalUsageToday = 0L,
@@ -482,7 +481,7 @@ fun HueSelector(
     shape: Shape
 ) {
     val currentColor = remember(hue) {
-        Color(Hct.from(hue.toDouble(), 48.0, 50.0).toInt())
+        hueColor(hue)
     }
 
     Card(
@@ -542,7 +541,7 @@ fun HueSelector(
                         .clip(RoundedCornerShape(8.dp))
                 ) {
                     val hueStops = listOf(0f, 60f, 120f, 180f, 240f, 300f, 360f).map { h ->
-                        Color(Hct.from(h.toDouble(), 48.0, 50.0).toInt())
+                        hueColor(h)
                     }
                     val brush = Brush.horizontalGradient(hueStops, 0f, size.width)
                     val thumbPad = 2.dp.toPx()

@@ -2,13 +2,8 @@ package com.etrisad.zenith.ui.screens.settings
 
 import android.widget.Toast
 import androidx.compose.animation.*
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -18,9 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,7 +21,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import com.etrisad.zenith.data.local.entity.FocusType
-import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -250,7 +241,7 @@ fun DeveloperSettings(
                 summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.clearRecapLastOpened),
                 onClick = {
                     onResetRecapLastOpened()
-                    Toast.makeText(toastContext, "Recap last opened reset", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(toastContext, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.recapLastOpenedReset), Toast.LENGTH_SHORT).show()
                 },
                 icon = Icons.Outlined.Restore,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
@@ -381,9 +372,9 @@ fun DeveloperSettings(
             SettingsActionItem(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.openLastCrashReport),
                 summary = if (com.etrisad.zenith.crash.CrashStore.hasAnyCrash(crashContext)) {
-                    "View the most recent crash caught by Zenith"
+                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.viewTheMostRecentCrash)
                 } else {
-                    "No crash has been caught yet"
+                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.noCrashHasBeenCaught)
                 },
                 onClick = {
                     crashContext.startActivity(
@@ -512,7 +503,7 @@ fun DeveloperSettings(
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             Text(
-                                text = if (key == true) "Show Content A" else "Show Content B",
+                                text = if (key == true) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.showContentA) else com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.showContentB),
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -524,7 +515,7 @@ fun DeveloperSettings(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp)
                         ) {
-                            Text("Close", fontWeight = FontWeight.Medium)
+                            Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.closeText), fontWeight = FontWeight.Medium)
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -568,9 +559,9 @@ fun DeveloperSettings(
 
         EditValueBottomSheet(
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editStreakApp, selectedAppInfo!!.appName),
-            currentValueLabel = "Current Streak",
-            currentValue = "${shield?.currentStreak ?: 0} days",
-            inputValueLabel = "New Streak (days)",
+            currentValueLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.currentStreak),
+            currentValue = com.etrisad.zenith.i18n.AppStringsHolder.current.count(shield?.currentStreak ?: 0, com.etrisad.zenith.i18n.StringKey.Text.oneDay, com.etrisad.zenith.i18n.StringKey.Text.manyDays),
+            inputValueLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.newStreakDays),
             initialValue = shield?.currentStreak?.toString() ?: "0",
             onDismiss = { showStreakEditSheet = false },
             onConfirm = { newValue ->
@@ -585,9 +576,9 @@ fun DeveloperSettings(
 
         EditValueBottomSheet(
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editGlobalScreenTime),
-            currentValueLabel = "Recorded Today",
+            currentValueLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.recordedToday),
             currentValue = formatMillis(currentGlobalUsage),
-            inputValueLabel = "New Usage (minutes)",
+            inputValueLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.newUsageMinutes),
             initialValue = (currentGlobalUsage / 60000).toString(),
             onDismiss = { showGlobalUsageDialog = false },
             onConfirm = { newValue ->
@@ -608,9 +599,9 @@ fun DeveloperSettings(
 
         EditValueBottomSheet(
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.editUsageApp, selectedAppInfo!!.appName),
-            currentValueLabel = "System Recorded",
+            currentValueLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.systemRecorded),
             currentValue = formatMillis(todayUsage),
-            inputValueLabel = "New Usage (minutes)",
+            inputValueLabel = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.newUsageMinutes),
             initialValue = (todayUsage / 60000).toString(),
             onDismiss = { showAppUsageEditSheet = false },
             onConfirm = { newValue ->
@@ -707,7 +698,7 @@ fun EditValueBottomSheet(
                 shape = RoundedCornerShape(16.dp),
                 contentPadding = PaddingValues(16.dp)
             ) {
-                Text("Update Data", fontWeight = FontWeight.Bold)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.updateData), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -719,9 +710,10 @@ private fun TtsTestBottomSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    var textInput by remember { mutableStateOf("Welcome to Zenith. This is a Text-to-Speech test.") }
+    var textInput by remember { mutableStateOf(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.welcomeToZenithThisIs)) }
     var tts by remember { mutableStateOf<android.speech.tts.TextToSpeech?>(null) }
-    var ttsStatus by remember { mutableStateOf("Initializing...") }
+    var ttsReady by remember { mutableStateOf(false) }
+    var ttsStatus by remember { mutableStateOf(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.initializing)) }
     var availableLocales by remember { mutableStateOf<List<java.util.Locale>>(emptyList()) }
     var selectedLocale by remember { mutableStateOf(java.util.Locale.getDefault()) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -736,21 +728,22 @@ private fun TtsTestBottomSheet(
                         availableLocales = e.availableLanguages?.toList() ?: emptyList()
                         selectedLocale = java.util.Locale.getDefault()
                         val result = e.setLanguage(selectedLocale)
+                        ttsReady = result >= android.speech.tts.TextToSpeech.LANG_AVAILABLE
                         ttsStatus = when (result) {
-                            android.speech.tts.TextToSpeech.LANG_COUNTRY_AVAILABLE -> "Ready (${selectedLocale.displayName})"
-                            android.speech.tts.TextToSpeech.LANG_AVAILABLE -> "Ready (${selectedLocale.displayName})"
-                            android.speech.tts.TextToSpeech.LANG_MISSING_DATA -> "Missing language data"
-                            android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED -> "Language not supported"
-                            else -> "Ready"
+                            android.speech.tts.TextToSpeech.LANG_COUNTRY_AVAILABLE -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.ready, selectedLocale.displayName)
+                            android.speech.tts.TextToSpeech.LANG_AVAILABLE -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.ready, selectedLocale.displayName)
+                            android.speech.tts.TextToSpeech.LANG_MISSING_DATA -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.missingLanguageData)
+                            android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.languageNotSupported)
+                            else -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.readyText)
                         }
                     }
                 } else {
-                    ttsStatus = "TTS init failed (status: $status)"
+                    ttsStatus = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.ttsInitFailedStatus, status)
                 }
             }
             tts = engine
         } catch (e: Exception) {
-            ttsStatus = "TTS error: ${e.message}"
+            ttsStatus = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.ttsError, e.message)
         }
     }
 
@@ -810,7 +803,7 @@ private fun TtsTestBottomSheet(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = if (ttsStatus.startsWith("Ready")) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
+                                imageVector = if (ttsReady) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -830,7 +823,7 @@ private fun TtsTestBottomSheet(
                             )
                         }
                     }
-                    if (!ttsStatus.startsWith("Ready")) {
+                    if (!ttsReady) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             modifier = Modifier.padding(horizontal = 16.dp),
@@ -878,7 +871,7 @@ private fun TtsTestBottomSheet(
             OutlinedTextField(
                 value = textInput,
                 onValueChange = { textInput = it },
-                label = { Text("Text to speak") },
+                label = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.textToSpeak)) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 minLines = 3,
@@ -901,7 +894,7 @@ private fun TtsTestBottomSheet(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
                     contentPadding = PaddingValues(16.dp),
-                    enabled = ttsStatus.startsWith("Ready") && textInput.isNotBlank()
+                    enabled = ttsReady && textInput.isNotBlank()
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
@@ -909,7 +902,7 @@ private fun TtsTestBottomSheet(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Speak", fontWeight = FontWeight.Bold)
+                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.speak), fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(
@@ -919,7 +912,7 @@ private fun TtsTestBottomSheet(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
                     contentPadding = PaddingValues(16.dp),
-                    enabled = ttsStatus.startsWith("Ready")
+                    enabled = ttsReady
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Stop,
@@ -927,7 +920,7 @@ private fun TtsTestBottomSheet(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Stop", fontWeight = FontWeight.Medium)
+                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.stop), fontWeight = FontWeight.Medium)
                 }
             }
 
@@ -985,7 +978,8 @@ private fun TtsTestBottomSheet(
                                 val locale = java.util.Locale.forLanguageTag(tag)
                                 selectedLocale = locale
                                 tts?.setLanguage(locale)
-                                ttsStatus = "Ready (${locale.displayName})"
+                                ttsReady = true
+                                ttsStatus = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.ready, locale.displayName)
                             },
                             width = 200.dp
                         )

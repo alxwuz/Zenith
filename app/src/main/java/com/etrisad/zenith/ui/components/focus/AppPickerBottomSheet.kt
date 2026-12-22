@@ -143,7 +143,7 @@ fun AppPickerBottomSheet(
                         label = "pickercontent"
                     ) { tab ->
                         if (tab == PickerTab.APPS) {
-                            AppsContent(uiState = uiState, sheetState = sheetState, scope = scope, onAppSelected = onAppSelected, onSearchQueryChange = onSearchQueryChange)
+                            AppsContent(uiState = uiState, sheetState = sheetState, scope = scope, onAppSelected = onAppSelected)
                         } else {
                             WebsitesContent(uiState = uiState, sheetState = sheetState, scope = scope, onWebsiteSelected = onWebsiteSelected)
                         }
@@ -160,8 +160,7 @@ private fun AppsContent(
     uiState: FocusUiState,
     sheetState: androidx.compose.material3.SheetState,
     scope: kotlinx.coroutines.CoroutineScope,
-    onAppSelected: (AppInfo) -> Unit,
-    onSearchQueryChange: (String) -> Unit
+    onAppSelected: (AppInfo) -> Unit
 ) {
     if (uiState.isLoadingApps) {
         Box(modifier = Modifier.fillMaxSize().padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()), contentAlignment = Alignment.Center) {

@@ -177,6 +177,7 @@ fun QrScanner(
     }
 }
 
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
 private fun tryDecode(imageProxy: ImageProxy): String? {
     val image = imageProxy.image ?: return null
     val plane = image.planes[0]

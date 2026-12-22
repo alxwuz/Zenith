@@ -55,15 +55,12 @@ private fun rememberSmoothedHeaderValues(state: TopAppBarState): SmoothedHeaderV
 fun ZenithHeader(
     currentRoute: String?,
     scrollBehavior: TopAppBarScrollBehavior,
-    isNavRailVisible: Boolean = false,
     userName: String = AppStringsHolder.current.t(StringKey.Text.user),
     categoryName: String? = null,
-    categoryDetailName: String? = null,
     pausePointTypeName: String? = null,
     onBack: () -> Unit,
     navigationIcon: @Composable (() -> Unit)? = null,
     info: FeatureInfo? = null,
-    infoNextToAction: Boolean = false,
     overMedia: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {}
 ) {

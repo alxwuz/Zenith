@@ -75,11 +75,8 @@ class TranslationRepository(context: Context) {
             directory.mkdirs()
             assets.forEach { assetName ->
                 val target = File(directory, assetName)
-                if (!target.exists()) {
-                    appContext.assets.open("translations/$assetName").use { input ->
-                        target.outputStream().use { output -> input.copyTo(output) }
-                    }
-                }
+                val bundled = appContext.assets.open("translations/$assetName").bufferedReader().use { it.readText() }
+                target.writeText(if (target.exists()) addMissingStrings(target.readText(), bundled) else bundled)
             }
         }
     }
@@ -474,6 +471,15 @@ class TranslationRepository(context: Context) {
         File(directory, locale.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".json")
 
     companion object {
+        /** Texts that came with an app update are added; what the user translated stays. */
+        internal fun addMissingStrings(saved: String, bundled: String): String {
+            val json = JSONObject(saved)
+            val strings = json.optJSONObject("strings") ?: JSONObject()
+            val new = JSONObject(bundled).optJSONObject("strings") ?: return saved
+            new.keys().forEach { if (!strings.has(it)) strings.put(it, new.get(it)) }
+            return json.put("strings", strings).toString(2)
+        }
+
 
         const val NOTHING_TO_EXPORT = "NOTHING_TO_EXPORT"
 

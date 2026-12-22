@@ -89,7 +89,6 @@ fun ZenithButton(
     interactionSource: MutableInteractionSource? = null,
     isFirst: Boolean = true,
     isLast: Boolean = true,
-    isDisableWeight: Boolean = false,
     isDisableExpand: Boolean = false,
     contentScaleEnabled: Boolean = true,
     content: @Composable (RowScope.() -> Unit)? = null
@@ -123,7 +122,6 @@ fun ZenithButton(
         customShape = shape,
         isFirst = isFirst,
         isLast = isLast,
-        isDisableWeight = isDisableWeight,
         isDisableExpand = isDisableExpand,
         contentScaleEnabled = contentScaleEnabled,
         content = content
@@ -216,7 +214,6 @@ fun RowScope.ZenithButtonWeighted(
         customShape = shape,
         isFirst = isFirst,
         isLast = isLast,
-        isDisableWeight = isDisableWeight,
         isDisableExpand = isDisableExpand,
         contentScaleEnabled = contentScaleEnabled,
         content = content
@@ -252,7 +249,6 @@ private fun ZenithButtonCore(
     isFirst: Boolean,
     isLast: Boolean,
     customShape: Shape?,
-    isDisableWeight: Boolean = false,
     isDisableExpand: Boolean = false,
     contentScaleEnabled: Boolean,
     content: @Composable (RowScope.() -> Unit)?

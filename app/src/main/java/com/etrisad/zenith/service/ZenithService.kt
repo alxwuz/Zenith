@@ -1811,10 +1811,7 @@ class ZenithService : AccessibilityService() {
     private fun updateBedtimeStatus(prefs: UserPreferences) {
         if (ModeStatus.updateBedtime(prefs) && prefs.bedtimeNotificationEnabled) sendWindDownNotification()
         val active = SharedMonitoringState.isBedtimeActive
-        updateDndAndWindDown(
-            active && prefs.bedtimeDndEnabled,
-            (active || SharedMonitoringState.isWindDownActive) && prefs.bedtimeWindDownEnabled
-        )
+        DndStateManager.applyBedtimeDnd(this, notificationManager, active && prefs.bedtimeDndEnabled)
     }
 
     private fun updateGracePeriodStatus(prefs: UserPreferences) = ModeStatus.updateGracePeriod(prefs)
@@ -1851,10 +1848,6 @@ class ZenithService : AccessibilityService() {
             .build()
 
         notificationManager.notify(WIND_DOWN_NOTIFICATION_ID, notification)
-    }
-
-    private fun updateDndAndWindDown(dnd: Boolean, windDown: Boolean) {
-        DndStateManager.applyBedtimeDnd(this, notificationManager, dnd)
     }
 
     private fun checkSchedules(packageName: String): Boolean {

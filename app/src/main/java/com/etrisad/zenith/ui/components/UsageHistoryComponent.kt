@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -480,7 +481,7 @@ fun UsageGraph(
                                 currentMillis >= 3600000L -> {
                                     val hours = currentMillis.toFloat() / 3600000f
                                     if (hours % 1f == 0f) "${hours.toInt()}h"
-                                    else String.format(Locale.getDefault(), "%.1fh", hours)
+                                    else String.format(LocalConfiguration.current.locales[0], "%.1fh", hours)
                                 }
                                 else -> "${currentMillis / 60000L}m"
                             }

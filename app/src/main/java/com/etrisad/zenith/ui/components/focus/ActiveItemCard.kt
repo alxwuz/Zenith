@@ -152,7 +152,6 @@ fun ActiveShieldCard(
     onClick: (AppClickTarget) -> Unit,
     sharedOrigin: String? = null,
     onEdit: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null,
     onLongClick: ((String) -> Unit)? = null,
     nowMillis: Long = System.currentTimeMillis(),
     isSelectionMode: Boolean = false,

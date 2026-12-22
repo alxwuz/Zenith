@@ -2178,14 +2178,7 @@ class AppUsageMonitorService : Service() {
     private fun updateBedtimeStatus(prefs: UserPreferences) {
         if (ModeStatus.updateBedtime(prefs) && prefs.bedtimeNotificationEnabled) sendWindDownNotification()
         val active = SharedMonitoringState.isBedtimeActive
-        updateDndAndWindDown(
-            active && prefs.bedtimeDndEnabled,
-            (active || SharedMonitoringState.isWindDownActive) && prefs.bedtimeWindDownEnabled
-        )
-    }
-
-    private fun updateDndAndWindDown(dnd: Boolean, windDown: Boolean) {
-        DndStateManager.applyBedtimeDnd(this, notificationManager, dnd)
+        DndStateManager.applyBedtimeDnd(this, notificationManager, active && prefs.bedtimeDndEnabled)
     }
 
     private fun updateGracePeriodStatus(prefs: UserPreferences) = ModeStatus.updateGracePeriod(prefs)

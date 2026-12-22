@@ -63,8 +63,6 @@ fun PerformanceSettings(
     preferences: UserPreferences,
     selectedLevel: PerformanceLevel,
     onSelectLevel: (PerformanceLevel) -> Unit,
-    preferencesRepository: UserPreferencesRepository? = null,
-    coroutineScope: kotlinx.coroutines.CoroutineScope? = null,
     onDisableTrackingAtUnusedHoursChange: (Boolean) -> Unit = {},
     onDisableTrackingStartHourChange: (Int) -> Unit = {},
     onDisableTrackingEndHourChange: (Int) -> Unit = {},
@@ -227,7 +225,7 @@ fun PerformanceSettings(
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = String.format(java.util.Locale.getDefault(), "%02d:00", preferences.disableTrackingStartHour),
+                            text = String.format(java.util.Locale.US, "%02d:00", preferences.disableTrackingStartHour),
                             style = MaterialTheme.typography.displayLarge.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold)
                         )
                     }
@@ -246,7 +244,7 @@ fun PerformanceSettings(
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = String.format(java.util.Locale.getDefault(), "%02d:00", preferences.disableTrackingEndHour),
+                            text = String.format(java.util.Locale.US, "%02d:00", preferences.disableTrackingEndHour),
                             style = MaterialTheme.typography.displayLarge.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold)
                         )
                     }

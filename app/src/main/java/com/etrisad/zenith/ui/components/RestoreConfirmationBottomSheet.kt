@@ -193,7 +193,7 @@ fun RestoreConfirmationBottomSheet(
                                 0 -> HistoryDetail(preferences, metadata)
                                 1 -> SnapshotDetail(preferences, metadata)
                                 2 -> HourlyDetail(preferences, metadata)
-                                3 -> PiechartDetail(preferences, metadata)
+                                3 -> PiechartDetail(metadata)
                             }
                         }
                         
@@ -454,7 +454,7 @@ private fun HourlyDetail(preferences: UserPreferences, metadata: BackupUtils.Bac
 }
 
 @Composable
-private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.BackupMetadata) {
+private fun PiechartDetail(metadata: BackupUtils.BackupMetadata) {
     if (metadata.latestPiechartData.isEmpty() && metadata.latestShieldUsage == 0L) {
         Box(
             modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -479,14 +479,9 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
             )
             ZenithDashboard(
                 totalTime = metadata.latestUsageMillis ?: 0L,
-                targetTime = 0L,
-                yesterdayTime = 0L,
                 shieldUsage = metadata.latestShieldUsage,
                 goalUsage = metadata.latestGoalUsage,
                 otherUsage = metadata.latestOtherUsage,
-                topApp = null,
-                activeGoalsCount = 0,
-                activeShieldsCount = 0,
                 formatDuration = { formatDuration(it) },
                 highlightedCategory = null,
                 onCategoryClick = {}
@@ -544,7 +539,7 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
 }
 
 @Composable
-private fun CategorySmallPreview(icon: ImageVector, label: String, value: String, color: Color) {
+private fun CategorySmallPreview(label: String, value: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
         Spacer(modifier = Modifier.width(8.dp))

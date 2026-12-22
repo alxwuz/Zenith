@@ -354,8 +354,8 @@ fun FeaturesSettings(
                             )
                             val minutesLeft = (timeLeftMillis / 60000).coerceAtLeast(0)
                             val secondsLeft = ((timeLeftMillis % 60000) / 1000).coerceAtLeast(0)
-                            val timeStr = String.format("%02d:%02d", minutesLeft, secondsLeft)
-                            val targetTimeStr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(deactivationTime))
+                            val timeStr = String.format(java.util.Locale.US, "%02d:%02d", minutesLeft, secondsLeft)
+                            val targetTimeStr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(deactivationTime))
                             Text(
                                 strings.t(F.incentiveLockDisablingIn, timeStr, targetTimeStr),
                                 style = MaterialTheme.typography.bodySmall,
@@ -635,6 +635,7 @@ fun ForegroundNotificationStatusSelector(
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@android.annotation.SuppressLint("MissingPermission") // without the permission the wallpaper is simply left out
 @Composable
 fun HUDAppearanceSettings(
     size: Int,

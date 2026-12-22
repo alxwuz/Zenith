@@ -502,7 +502,7 @@ private fun TamperPinSheet(
                     pin = value.filter { it.isDigit() }.take(8)
                     error = null
                 },
-                label = { Text("PIN") },
+                label = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.pin)) },
                 placeholder = { Text(AppStringsHolder.current.t(StringKey.Text.pinLength)) },
                 singleLine = true,
                 isError = error != null,

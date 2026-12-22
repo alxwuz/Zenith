@@ -754,9 +754,7 @@ fun HomeScreenContent(
             ) {
                 QuickActionDragLayer(
                     dragState = quickActionDrag,
-                    actions = quickActionDraft,
-                    bedtimeStatus = bedtimeStatus,
-                    pomodoroStatus = pomodoroStatus
+                    actions = quickActionDraft
                 )
             }
         }

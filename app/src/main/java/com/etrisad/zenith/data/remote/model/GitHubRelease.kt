@@ -6,8 +6,8 @@ import com.squareup.moshi.JsonClass
 @JsonClass(generateAdapter = true)
 data class GitHubRelease(
     @Json(name = "tag_name") val tagName: String,
-    val name: String,
-    val body: String,
+    val name: String? = null, // GitHub sends null for a release without a title or text
+    val body: String? = null,
     @Json(name = "html_url") val htmlUrl: String,
     @Json(name = "published_at") val publishedAt: String? = null,
     val assets: List<GitHubAsset>

@@ -365,8 +365,6 @@ fun SettingsCategoryScreen(
                                 perfSelectedLevel = level
                                 if (level.isPreset()) perfEdited = false
                             },
-                            preferencesRepository = preferencesRepository,
-                            coroutineScope = coroutineScope,
                             onDisableTrackingAtUnusedHoursChange = { enabled -> coroutineScope.launch { preferencesRepository.setDisableTrackingAtUnusedHours(enabled) } },
                             onDisableTrackingStartHourChange = { hour -> coroutineScope.launch { preferencesRepository.setDisableTrackingStartHour(hour) } },
                             onDisableTrackingEndHourChange = { hour -> coroutineScope.launch { preferencesRepository.setDisableTrackingEndHour(hour) } },
@@ -589,10 +587,20 @@ fun SettingsCategoryScreen(
         }
 
         if (showDbLogSheet) {
-            DbLogBottomSheet(onDismiss = { showDbLogSheet = false })
+            LogBottomSheet(
+                buffer = com.etrisad.zenith.data.local.database.DbLogBuffer,
+                title = AppStringsHolder.current.t(StringKey.DbLog.dbLogViewer),
+                highlights = listOf("warning", "inconsistency", "failed", "error", "no_data", "skip"),
+                onDismiss = { showDbLogSheet = false }
+            )
         }
         if (showOverlayLogSheet) {
-            OverlayLogBottomSheet(onDismiss = { showOverlayLogSheet = false })
+            LogBottomSheet(
+                buffer = com.etrisad.zenith.data.local.database.OverlayLogBuffer,
+                title = AppStringsHolder.current.t(StringKey.OverlayLog.overlayLogViewer),
+                highlights = listOf("show", "hide", "bypass", "block", "close", "kick"),
+                onDismiss = { showOverlayLogSheet = false }
+            )
         }
         if (showRecordedWebsitesSheet) {
             RecordedWebsitesBottomSheet(

@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -40,7 +39,6 @@ import com.etrisad.zenith.ui.viewmodel.UsageHistoryGroup
 import com.etrisad.zenith.ui.viewmodel.UsageRecord
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.util.*
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -78,12 +76,12 @@ fun DataRepairmentScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Advanced Repair Mode",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.advancedRepairMode),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "Show all dates including today and those with existing records",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.showAllDatesIncludingToday),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -110,7 +108,7 @@ fun DataRepairmentScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            "All data looks good!",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.allDataLooksGood),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -179,12 +177,12 @@ fun DataRepairmentScreen(
                         )
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
-                            "Repairing Data...",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.repairingData),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "Re-indexing history records",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.reIndexingHistoryRecords),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -287,9 +285,9 @@ fun RepairableGroupCard(
                     )
                     Text(
                         text = when {
-                            group.isMissing -> "No existing record"
-                            !group.hasDatabaseRecord -> "System data only"
-                            else -> "Incomplete database record"
+                            group.isMissing -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.noExistingRecord)
+                            !group.hasDatabaseRecord -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.systemDataOnly)
+                            else -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.incompleteDatabaseRecord)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (group.isMissing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
@@ -341,12 +339,12 @@ fun RepairableGroupCard(
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "Current Database Value",
+                                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.currentDatabaseValue),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = if (group.hasDatabaseRecord) formatDuration(group.totalTimeMillis) else "No data stored",
+                                    text = if (group.hasDatabaseRecord) formatDuration(group.totalTimeMillis) else com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.noDataStored),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Black,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -357,7 +355,7 @@ fun RepairableGroupCard(
                                     containerColor = MaterialTheme.colorScheme.errorContainer,
                                     contentColor = MaterialTheme.colorScheme.onErrorContainer
                                 ) {
-                                    Text("MISSING", modifier = Modifier.padding(horizontal = 4.dp))
+                                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.missing), modifier = Modifier.padding(horizontal = 4.dp))
                                 }
                             }
                         }
@@ -403,7 +401,7 @@ fun RepairableGroupCard(
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     Text(
-                        text = if (repairMode == RepairMode.SYSTEM) "System Stats Breakdown" else "Existing App Breakdown",
+                        text = if (repairMode == RepairMode.SYSTEM) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.systemStatsBreakdown) else com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.existingAppBreakdown),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -422,7 +420,7 @@ fun RepairableGroupCard(
                         
                         if (displayRecords.isEmpty()) {
                             Text(
-                                "No individual app data available for this mode",
+                                com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.noIndividualAppDataAvailable),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(vertical = 8.dp)
@@ -448,7 +446,7 @@ fun RepairableGroupCard(
                         onAccept = { onRepair(group.date, repairMode) },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = enabled,
-                        text = if (repairMode == RepairMode.SYSTEM) "Repair from System Stats" else "Re-index from App Records"
+                        text = if (repairMode == RepairMode.SYSTEM) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.repairFromSystemStats) else com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.reIndexFromAppRecords)
                     )
                 }
             }
@@ -612,7 +610,7 @@ fun HoldToAcceptButton(
     onAccept: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    text: String = "Hold to repair records"
+    text: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.holdToRepairRecords)
 ) {
     var isHolding by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -691,7 +689,7 @@ fun HoldToAcceptButton(
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = if (isHolding) "Hold steady..." else text,
+                text = if (isHolding) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.holdSteady) else text,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.primary,

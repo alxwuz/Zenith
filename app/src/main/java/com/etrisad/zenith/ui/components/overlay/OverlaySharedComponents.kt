@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import android.annotation.SuppressLint
 import com.etrisad.zenith.ui.theme.expressive
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -116,8 +117,15 @@ internal fun hasSpentShieldBudget(
     return usesSpent || timeSpent || incentiveSpent
 }
 
+// shortcut: these colour classes are internal to the Material library; check them when its version (fixed in libs.versions.toml) changes.
+@SuppressLint("RestrictedApi")
 private val materialDynamicColors = MaterialDynamicColors()
 
+/** The seed colour for a hue of 0 to 360. */
+@SuppressLint("RestrictedApi")
+internal fun hueColor(hue: Float): Color = Color(Hct.from(hue.toDouble(), 48.0, 50.0).toInt())
+
+@SuppressLint("RestrictedApi")
 fun createM3ColorSchemeFromSeed(
     seed: Color,
     isDark: Boolean,
@@ -236,8 +244,7 @@ fun getOverlayColorScheme(
             }
         }
         "custom" -> {
-            val customHct = Hct.from(customHue.toDouble(), 48.0, 50.0)
-            createM3ColorSchemeFromSeed(Color(customHct.toInt()), isDark)
+            createM3ColorSchemeFromSeed(hueColor(customHue), isDark)
         }
         "monochrome" -> {
             createM3ColorSchemeFromSeed(Color(0xFF616161), isDark, forceMonochrome = true)
@@ -393,7 +400,6 @@ fun OverlayDragHandleWithIndicators(
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Small,
                     modifier = Modifier.padding(start = 16.dp).widthIn(max = 110.dp),
-                    isDisableWeight = true,
                     isDisableExpand = true,
                     backgroundProgressProvider = { ((maxUses - currentUses).toFloat() / maxUses.toFloat()).coerceIn(0f, 1f) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -431,7 +437,6 @@ fun OverlayDragHandleWithIndicators(
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Small,
                     modifier = Modifier.padding(start = 16.dp).widthIn(max = 110.dp),
-                    isDisableWeight = true,
                     isDisableExpand = true,
                     containerColor = container,
                     contentColor = content
@@ -456,7 +461,6 @@ fun OverlayDragHandleWithIndicators(
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Small,
                     modifier = Modifier.padding(end = 16.dp).widthIn(max = 110.dp),
-                    isDisableWeight = true,
                     isDisableExpand = true,
                     backgroundProgressProvider = { (emergencyCount.toFloat() / 3f).coerceIn(0f, 1f) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -622,8 +626,7 @@ fun CloseAppTextButton(
 @Composable
 fun DurationButtonsGrid(
     remainingMinutes: Int?,
-    onAllowUse: (Int) -> Unit,
-    useExpressiveColors: Boolean = false
+    onAllowUse: (Int) -> Unit
 ) {
     @Suppress("NAME_SHADOWING")
     val remainingMinutes = remainingMinutes?.coerceAtLeast(1) // never offer "0 minutes"
@@ -644,16 +647,14 @@ fun DurationButtonsGrid(
                 delaySeconds = 0,
                 onAllowUse = onAllowUse,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = outerRadius, topEnd = innerRadius, bottomStart = innerRadius, bottomEnd = innerRadius),
-                useExpressiveColors = useExpressiveColors
+                shape = RoundedCornerShape(topStart = outerRadius, topEnd = innerRadius, bottomStart = innerRadius, bottomEnd = innerRadius)
             )
             DurationButton(
                 minutes = b5,
                 delaySeconds = 3,
                 onAllowUse = onAllowUse,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = innerRadius, topEnd = outerRadius, bottomStart = innerRadius, bottomEnd = innerRadius),
-                useExpressiveColors = useExpressiveColors
+                shape = RoundedCornerShape(topStart = innerRadius, topEnd = outerRadius, bottomStart = innerRadius, bottomEnd = innerRadius)
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -662,16 +663,14 @@ fun DurationButtonsGrid(
                 delaySeconds = 6,
                 onAllowUse = onAllowUse,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = innerRadius, topEnd = innerRadius, bottomStart = outerRadius, bottomEnd = innerRadius),
-                useExpressiveColors = useExpressiveColors
+                shape = RoundedCornerShape(topStart = innerRadius, topEnd = innerRadius, bottomStart = outerRadius, bottomEnd = innerRadius)
             )
             DurationButton(
                 minutes = b20,
                 delaySeconds = 10,
                 onAllowUse = onAllowUse,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = innerRadius, topEnd = innerRadius, bottomStart = innerRadius, bottomEnd = outerRadius),
-                useExpressiveColors = useExpressiveColors
+                shape = RoundedCornerShape(topStart = innerRadius, topEnd = innerRadius, bottomStart = innerRadius, bottomEnd = outerRadius)
             )
         }
     }
@@ -684,8 +683,7 @@ fun DurationButton(
     delaySeconds: Int,
     onAllowUse: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
-    useExpressiveColors: Boolean = false
+    shape: Shape = MaterialTheme.shapes.large
 ) {
     var startAnimation by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { startAnimation = true }

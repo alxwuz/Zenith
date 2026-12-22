@@ -338,14 +338,9 @@ fun UsageStatsScreen(
                 val selectedDayTotal = uiState.totalScreenTime
                 UsageBreakdownDashboard(
                     totalTime = selectedDayTotal,
-                    targetTime = uiState.targetMillis,
-                    yesterdayTime = uiState.yesterdayScreenTime,
                     shieldUsage = shieldUsage,
                     goalUsage = goalUsage,
                     otherUsage = otherUsage,
-                    topApp = uiState.topApps.firstOrNull(),
-                    activeGoalsCount = uiState.activeGoals.size,
-                    activeShieldsCount = uiState.activeShields.size,
                     formatDuration = viewModel::formatDuration,
                     highlightedCategory = highlightedCategory,
                     onCategoryClick = { highlightedCategory = if (highlightedCategory == it) null else it },
@@ -1325,14 +1320,9 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
 @Composable
 private fun UsageBreakdownDashboard(
     totalTime: Long,
-    targetTime: Long,
-    yesterdayTime: Long,
     shieldUsage: Long,
     goalUsage: Long,
     otherUsage: Long,
-    topApp: AppUsageInfo?,
-    activeGoalsCount: Int,
-    activeShieldsCount: Int,
     formatDuration: (Long) -> String,
     highlightedCategory: String?,
     onCategoryClick: (String) -> Unit,
@@ -1365,14 +1355,9 @@ private fun UsageBreakdownDashboard(
             if (mode == 0) {
                 ZenithDashboard(
                     totalTime = totalTime,
-                    targetTime = targetTime,
-                    yesterdayTime = yesterdayTime,
                     shieldUsage = shieldUsage,
                     goalUsage = goalUsage,
                     otherUsage = otherUsage,
-                    topApp = topApp,
-                    activeGoalsCount = activeGoalsCount,
-                    activeShieldsCount = activeShieldsCount,
                     formatDuration = formatDuration,
                     highlightedCategory = highlightedCategory,
                     onCategoryClick = onCategoryClick
@@ -1726,14 +1711,9 @@ private fun CategoryLegendRow(
 @Composable
 fun ZenithDashboard(
     totalTime: Long,
-    targetTime: Long,
-    yesterdayTime: Long,
     shieldUsage: Long,
     goalUsage: Long,
     otherUsage: Long,
-    topApp: AppUsageInfo?,
-    activeGoalsCount: Int,
-    activeShieldsCount: Int,
     formatDuration: (Long) -> String,
     highlightedCategory: String?,
     onCategoryClick: (String) -> Unit

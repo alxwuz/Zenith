@@ -722,7 +722,7 @@ private fun RecapStory(
 
                 StoryLogo(s)
                 StoryAvatar(s, data)
-                StoryCard(s, data, time, cardWidth = anchors.card.width)
+                StoryCard(s, data, cardWidth = anchors.card.width)
                 StoryTapPrompt(
                     s = s,
                     gestures = gestures,
@@ -902,7 +902,6 @@ private fun StoryAvatar(s: StoryState, data: RecapStoryData) {
 private fun StoryCard(
     s: StoryState,
     data: RecapStoryData,
-    time: RecapTime,
     cardWidth: Float
 ) {
     val density = LocalDensity.current

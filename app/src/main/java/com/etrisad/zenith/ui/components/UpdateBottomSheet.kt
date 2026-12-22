@@ -61,7 +61,7 @@ fun UpdateBottomSheet(
     var seedColor by remember { mutableStateOf<Color?>(null) }
     
     val firstImageUrl = remember(release.body) {
-        val lines = release.body.trim().lines()
+        val lines = release.body.orEmpty().trim().lines()
         lines.firstOrNull { it.trim().startsWith("![") || it.trim().startsWith("<img", ignoreCase = true) }?.let { line ->
             if (line.trim().startsWith("![")) {
                 line.substringAfter("(").substringBefore(")")
@@ -268,7 +268,7 @@ fun ChangelogVersionCard(
     var seedColor by remember { mutableStateOf<Color?>(null) }
     
     val firstImageUrl = remember(release.body) {
-        val lines = release.body.trim().lines()
+        val lines = release.body.orEmpty().trim().lines()
         lines.firstOrNull { it.trim().startsWith("![") || it.trim().startsWith("<img", ignoreCase = true) }?.let { line ->
             if (line.trim().startsWith("![")) {
                 line.substringAfter("(").substringBefore(")")

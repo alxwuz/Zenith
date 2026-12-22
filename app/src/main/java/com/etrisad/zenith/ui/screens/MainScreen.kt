@@ -527,7 +527,7 @@ fun MainScreen(
         ChangelogBottomSheet(
             releases = listOf(release),
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.whatsNew),
-            subtitle = release.name,
+            subtitle = release.name ?: release.tagName,
             onDismiss = { whatsNew = null }
         )
     }
@@ -595,14 +595,11 @@ fun MainScreen(
                 ZenithHeader(
                     currentRoute = currentRoute,
                     scrollBehavior = scrollBehavior,
-                    isNavRailVisible = useNavigationRail && !isDeepScreen,
                     overMedia = currentRoute == Screen.Profile.route,
                     userName = preferences.userName,
                     categoryName = navBackStackEntry?.arguments?.getString("category"),
                     pausePointTypeName = navBackStackEntry?.arguments?.getString("type")
                         ?.let { runCatching { PausePointTaskType.valueOf(it).displayName }.getOrNull() },
-                    categoryDetailName = navBackStackEntry?.arguments?.getString("category")
-                        ?.let { com.etrisad.zenith.data.model.CategoryCatalog(preferences).get(it).label },
                     onBack = {
                         val intercepted = when {
                             currentRoute?.startsWith("settings_category") == true ->
@@ -625,7 +622,6 @@ fun MainScreen(
                             navBackStackEntry?.arguments?.getString("category")
                         )
                     },
-                    infoNextToAction = !isDeepScreen || currentRoute?.startsWith("app_detail") == true,
                     navigationIcon = {
                         AnimatedContent(
                             targetState = when {
@@ -1309,8 +1305,7 @@ fun MainScreen(
                     composable(Screen.Pomodoro.route) {
                         PomodoroScreen(
                             viewModel = PomodoroViewModel,
-                            innerPadding = innerPadding,
-                            preferencesRepository = userPreferencesRepository
+                            innerPadding = innerPadding
                         )
                     }
                     composable(Screen.Profile.route) {
@@ -1408,8 +1403,7 @@ fun MainScreen(
                     composable(Screen.DatabaseDebug.route) {
                         com.etrisad.zenith.ui.screens.settings.DatabaseDebugScreen(
                             viewModel = homeViewModel,
-                            innerPadding = innerPadding,
-                            onBack = { navController.popBackStack() }
+                            innerPadding = innerPadding
                         )
                     }
                     composable(Screen.DataRepairment.route) {
@@ -1420,7 +1414,6 @@ fun MainScreen(
                     }
                     composable(Screen.FontTest.route) {
                         com.etrisad.zenith.ui.screens.home.FontTestScreen(
-                            onBack = { navController.popBackStack() },
                             innerPadding = innerPadding
                         )
                     }
@@ -1434,15 +1427,13 @@ fun MainScreen(
                     composable(Screen.OverlayAppearance.route) {
                         com.etrisad.zenith.ui.screens.settings.OverlayAppearanceScreen(
                             repository = userPreferencesRepository,
-                            onBack = { navController.popBackStack() },
                             innerPadding = innerPadding
                         )
                     }
                     composable(Screen.SystemUsageDebug.route) {
                         com.etrisad.zenith.ui.screens.settings.SystemUsageDebugScreen(
                             viewModel = homeViewModel,
-                            innerPadding = innerPadding,
-                            onBack = { navController.popBackStack() }
+                            innerPadding = innerPadding
                         )
                     }
                     composable(

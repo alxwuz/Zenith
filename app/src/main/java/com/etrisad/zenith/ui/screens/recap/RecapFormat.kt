@@ -1,7 +1,5 @@
 package com.etrisad.zenith.ui.screens.recap
 
-import java.time.format.DateTimeFormatter
-import java.time.LocalTime
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.i18n.AppStringsHolder
 import java.time.DayOfWeek
@@ -24,8 +22,7 @@ internal fun formatShort(ms: Long): String {
     return if (minutes >= 60) "${minutes / 60}h ${(minutes % 60).toString().padStart(2, '0')}m" else "${minutes}m"
 }
 
-internal fun hourLabel(hour: Int): String =
-    LocalTime.of(Math.floorMod(hour, 24), 0).format(DateTimeFormatter.ofPattern("h a", Locale.getDefault()))
+internal fun hourLabel(hour: Int): String = "%02d:00".format(Locale.US, Math.floorMod(hour, 24))
 
 internal fun weekdayName(index: Int): String =
     DayOfWeek.of(((index % 7) + 7) % 7 + 1).getDisplayName(TextStyle.FULL, Locale.getDefault())

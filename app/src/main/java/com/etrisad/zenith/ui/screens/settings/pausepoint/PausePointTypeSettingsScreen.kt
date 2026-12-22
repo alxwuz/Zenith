@@ -551,7 +551,7 @@ private fun AddVariantEditor(
                         onValueChange = { label = it },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.exerciseNameOptional)) },
-                        placeholder = { Text("e.g. push-ups") },
+                        placeholder = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.eGPushUps)) },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(

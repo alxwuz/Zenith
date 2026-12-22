@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -192,7 +191,7 @@ fun BankingWarningBottomSheet(
                                 append(AppStringsHolder.current.t(StringKey.Text.ifABankingApp))
                                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.blocksYourAccess)) }
                                 append(AppStringsHolder.current.t(StringKey.Text.orShowsASecurityWarningGo))
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Settings > Accessibility > Zenith") }
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.settingsAccessibilityZenith)) }
                                 append(AppStringsHolder.current.t(StringKey.Text.andTurnItOff))
                             },
                             style = MaterialTheme.typography.bodyMedium,

@@ -529,8 +529,6 @@ fun ShieldOverlaySheetContent(
             isUsesExceeded = isUsesExceeded,
             isTimeLimitReached = isTimeLimitReached,
             refreshTimeLeftMillis = refreshTimeLeftMillis,
-            currentUses = currentUses,
-            maxUses = maxUses,
             incentiveTier = incentiveTier,
             bonusUsesLeft = bonusUsesLeft,
             incentiveProgress = incentiveProgress,
@@ -567,8 +565,6 @@ fun PortraitInterceptLayout(
     isUsesExceeded: Boolean,
     isTimeLimitReached: Boolean,
     refreshTimeLeftMillis: Long,
-    currentUses: Int,
-    maxUses: Int,
     incentiveTier: IncentiveTier? = null,
     bonusUsesLeft: Int = 0,
     incentiveProgress: Float = 0f,
@@ -684,16 +680,13 @@ fun PortraitInterceptLayout(
                     bonusUsesLeft = bonusUsesLeft,
                     incentiveProgress = incentiveProgress,
                     isIncentiveBlocked = isIncentiveBlocked,
-                    bonusConsumedThisSession = bonusConsumedThisSession,
                     currentEvent = currentEvent,
-                    onConsumeBonusUse = onConsumeBonusUse,
                     onEmergencyClick = onEmergencyClick,
                     onEmergencyHoldingChange = onEmergencyHoldingChange
                 )
             } else {
                 if (incentiveTier != null && !incentiveTier.isUnlocked && incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft > 0 && !bonusConsumedThisSession) {
                     IncentiveBonusUseSection(
-                        incentiveTier = incentiveTier,
                         bonusUsesLeft = bonusUsesLeft,
                         incentiveProgress = incentiveProgress,
                         onConsumeBonusUse = onConsumeBonusUse
@@ -713,7 +706,7 @@ fun PortraitInterceptLayout(
                         if (delaying) {
                             DelayInProgressSection(randomMessage, delayProgressAnimatable, delayDurationSeconds, currentEvent)
                         } else {
-                            DurationSelectionSection(minutesToDisplay, isEmergencyUnlocked, onAllowUse, useExpressiveColors = userPrefs.expressiveColors)
+                            DurationSelectionSection(minutesToDisplay, isEmergencyUnlocked, onAllowUse)
                         }
                     }
                 }
@@ -807,7 +800,6 @@ fun LandscapeInterceptLayout(
                                 icon = icon,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Small,
-                                isDisableWeight = true,
                                 isDisableExpand = true,
                                 modifier = Modifier.widthIn(max = 110.dp),
                                 containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -820,7 +812,6 @@ fun LandscapeInterceptLayout(
                                 icon = Icons.Outlined.Timer,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Small,
-                                isDisableWeight = true,
                                 isDisableExpand = true,
                                 backgroundProgressProvider = { ((maxUses - currentUses).toFloat() / maxUses.toFloat()).coerceIn(0f, 1f) },
                                 modifier = Modifier.widthIn(max = 110.dp),
@@ -834,7 +825,6 @@ fun LandscapeInterceptLayout(
                             icon = Icons.Outlined.Bolt,
                             type = ZenithButtonType.Tonal,
                             size = ZenithButtonSize.Small,
-                            isDisableWeight = true,
                             isDisableExpand = true,
                             backgroundProgressProvider = { (shield.emergencyUseCount.toFloat() / 3f).coerceIn(0f, 1f) },
                             modifier = Modifier.widthIn(max = 110.dp),
@@ -927,8 +917,7 @@ fun LandscapeInterceptLayout(
                     onEmergencyHoldingChange = onEmergencyHoldingChange,
                     onAllowUse = onAllowUse,
                     onCloseApp = onCloseApp,
-                    packageName = packageName,
-                    useExpressiveColors = userPrefs.expressiveColors
+                    packageName = packageName
                 )
             }
         }
@@ -1191,8 +1180,7 @@ fun ShieldLandscapeContent(
     onEmergencyHoldingChange: (Boolean) -> Unit = {},
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit,
-    packageName: String = "",
-    useExpressiveColors: Boolean = false
+    packageName: String = ""
 ) {
     val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
     val displayRemainingMinutes = if (shield != null && shield.timeLimitMinutes > 0) {
@@ -1218,8 +1206,6 @@ fun ShieldLandscapeContent(
                 bonusUsesLeft = bonusUsesLeft,
                 incentiveProgress = incentiveProgress,
                 isIncentiveBlocked = isIncentiveBlocked,
-                bonusConsumedThisSession = bonusConsumedThisSession,
-                onConsumeBonusUse = onConsumeBonusUse,
                 limitPeriod = shield?.limitPeriod ?: LimitPeriod.DAILY
             )
             if (shield != null && shield.emergencyUseCount > 0) {
@@ -1237,7 +1223,6 @@ fun ShieldLandscapeContent(
             ) {
                 Spacer(modifier = Modifier.weight(1f))
                 IncentiveBonusUseSection(
-                    incentiveTier = incentiveTier,
                     bonusUsesLeft = bonusUsesLeft,
                     incentiveProgress = incentiveProgress,
                     onConsumeBonusUse = onConsumeBonusUse
@@ -1268,7 +1253,7 @@ fun ShieldLandscapeContent(
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                DurationButtonsGrid(if (isEmergencyUnlocked) null else displayRemainingMinutes, onAllowUse, useExpressiveColors = useExpressiveColors)
+                DurationButtonsGrid(if (isEmergencyUnlocked) null else displayRemainingMinutes, onAllowUse)
                 Spacer(modifier = Modifier.weight(1f))
                 CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
             }
@@ -1286,9 +1271,7 @@ fun LimitReachedSection(
     bonusUsesLeft: Int = 0,
     incentiveProgress: Float = 0f,
     isIncentiveBlocked: Boolean = false,
-    bonusConsumedThisSession: Boolean = false,
     currentEvent: CurrentCalendarEvent? = null,
-    onConsumeBonusUse: () -> Unit = {},
     onEmergencyClick: () -> Unit,
     onEmergencyHoldingChange: (Boolean) -> Unit = {}
 ) {
@@ -1305,8 +1288,6 @@ fun LimitReachedSection(
         bonusUsesLeft = bonusUsesLeft,
         incentiveProgress = incentiveProgress,
         isIncentiveBlocked = isIncentiveBlocked,
-        bonusConsumedThisSession = bonusConsumedThisSession,
-        onConsumeBonusUse = onConsumeBonusUse,
         limitPeriod = shield?.limitPeriod ?: LimitPeriod.DAILY
     )
     if (shield != null && shield.emergencyUseCount > 0) {
@@ -1325,8 +1306,6 @@ fun LimitReachedContent(
     bonusUsesLeft: Int = 0,
     incentiveProgress: Float = 0f,
     isIncentiveBlocked: Boolean = false,
-    bonusConsumedThisSession: Boolean = false,
-    onConsumeBonusUse: () -> Unit = {},
     limitPeriod: LimitPeriod = LimitPeriod.DAILY
 ) {
     if (isIncentiveBlocked && incentiveTier != null) {
@@ -1416,7 +1395,6 @@ fun LimitReachedContent(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IncentiveBonusUseSection(
-    incentiveTier: IncentiveTier,
     bonusUsesLeft: Int,
     incentiveProgress: Float,
     onConsumeBonusUse: () -> Unit
@@ -1517,8 +1495,7 @@ fun DelayInProgressSection(
 fun DurationSelectionSection(
     remainingMinutes: Int?,
     isEmergencyUnlocked: Boolean,
-    onAllowUse: (Int) -> Unit,
-    useExpressiveColors: Boolean = false
+    onAllowUse: (Int) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1532,7 +1509,7 @@ fun DurationSelectionSection(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        DurationButtonsGrid(if (isEmergencyUnlocked) null else remainingMinutes, onAllowUse, useExpressiveColors = useExpressiveColors)
+        DurationButtonsGrid(if (isEmergencyUnlocked) null else remainingMinutes, onAllowUse)
     }
 }
 

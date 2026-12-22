@@ -112,7 +112,7 @@ class AppTourScreenshotTest(private val dark: Boolean) {
         prefs.initializeDefaultWhitelist()
         prefs.setBedtimeEnabled(true); prefs.setBedtimeStartTime("22:30"); prefs.setBedtimeEndTime("07:00")
         prefs.setReelsShieldEnabled(true); prefs.setMindfulGatewayEnabled(true); prefs.setEyeCareEnabled(true)
-        prefs.setPausePointEnabled(true); prefs.setGracePeriodEnabled(true)
+        prefs.setGracePeriodEnabled(true)
 
         val db = ZenithDatabase.getDatabase(app)
         val today = LocalDate.now()
@@ -155,7 +155,7 @@ class AppTourScreenshotTest(private val dark: Boolean) {
         "bedtime" to Screen.Bedtime.route, "pomodoro" to Screen.Pomodoro.route, "profile" to Screen.Profile.route, "recap" to Screen.Recap.route,
         "grace" to Screen.GracePeriod.route, "eyecare" to Screen.EyeCare.route, "reels" to Screen.ReelsShield.route, "redirect" to Screen.RedirectShield.route,
         "categories" to Screen.AppCategories.route, "lockdown" to Screen.Lockdown.route, "tamper" to Screen.TamperProtection.route,
-        "pausepoint" to Screen.PausePoint.route, "overlaylook" to Screen.OverlayAppearance.route,
+        "overlaylook" to Screen.OverlayAppearance.route,
     ) + listOf("features", "general", "appearance", "privacy", "data", "performance", "about").map { "set-$it" to Screen.SettingsCategory.createRoute(it) }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)

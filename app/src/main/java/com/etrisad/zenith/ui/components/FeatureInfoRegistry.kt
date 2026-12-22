@@ -22,10 +22,8 @@ object FeatureInfoRegistry {
         route == Screen.Lockdown.route -> lockdown
         route == Screen.TamperProtection.route -> tamperProtection
         route == Screen.Pomodoro.route -> pomodoro
-        route == Screen.PausePoint.route -> pausePoint
         route == Screen.Profile.route -> profile
         route == Screen.Recap.route -> recap
-        route?.startsWith("pause_point_type") == true -> pausePointType
         route == Screen.OverlayAppearance.route -> overlayAppearance
         route == Screen.GSFlexCustomizer.route -> gsFlexCustomizer
         route == Screen.DatabaseDebug.route -> databaseDebug
@@ -109,11 +107,6 @@ object FeatureInfoRegistry {
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aFocusTimerThat)
     )
 
-    private val pausePoint get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.pausePoint),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.requiresCompletingASmall)
-    )
-
     private val profile get() = FeatureInfo(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.profile),
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourIdentityLifetimeTop)
@@ -122,11 +115,6 @@ object FeatureInfoRegistry {
     private val recap get() = FeatureInfo(
         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.recap),
         summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourMonthInFocus)
-    )
-
-    private val pausePointType get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.pausePointTask),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.tuneExactlyHowEach)
     )
 
     private val overlayAppearance get() = FeatureInfo(

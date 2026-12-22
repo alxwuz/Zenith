@@ -95,9 +95,6 @@ import com.etrisad.zenith.ui.viewmodel.RecapViewModelFactory
 import com.etrisad.zenith.ui.screens.settings.EyeCareScreen
 import com.etrisad.zenith.ui.screens.settings.LockdownSettings
 import com.etrisad.zenith.ui.screens.settings.TamperProtectionSettings
-import com.etrisad.zenith.ui.screens.settings.pausepoint.PausePointScreen
-import com.etrisad.zenith.ui.screens.settings.pausepoint.PausePointTypeSettingsScreen
-import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.ui.screens.settings.SettingsScreen
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
@@ -254,7 +251,6 @@ fun MainScreen(
     val scope = rememberCoroutineScope()
     var showPauseSheet by remember { mutableStateOf(false) }
     val performanceBackInterceptor = remember { mutableStateOf<() -> Boolean>({ false }) }
-    val pausePointBackInterceptor = remember { mutableStateOf<() -> Boolean>({ false }) }
 
     var showBatchDeleteSheet by remember { mutableStateOf(false) }
     var showBatchPauseSheet by remember { mutableStateOf(false) }
@@ -265,7 +261,6 @@ fun MainScreen(
         currentRoute == Screen.Lockdown.route && preferences.lockdownEnabled -> "lockdown"
         currentRoute == Screen.ReelsShield.route && preferences.reelsShieldEnabled -> "reels"
         currentRoute == Screen.RedirectShield.route && preferences.redirectShieldEnabled -> "redirect"
-        currentRoute == Screen.PausePoint.route && preferences.pausePointEnabled -> "pause"
         else -> null
     }
 
@@ -488,14 +483,10 @@ fun MainScreen(
                     overMedia = currentRoute == Screen.Profile.route,
                     userName = preferences.userName,
                     categoryName = navBackStackEntry?.arguments?.getString("category"),
-                    pausePointTypeName = navBackStackEntry?.arguments?.getString("type")
-                        ?.let { runCatching { PausePointTaskType.valueOf(it).displayName }.getOrNull() },
                     onBack = {
                         val intercepted = when {
                             currentRoute?.startsWith("settings_category") == true ->
                                 performanceBackInterceptor.value()
-                            currentRoute == Screen.PausePoint.route ->
-                                pausePointBackInterceptor.value()
                             else -> false
                         }
                         if (!intercepted) navController.popBackStack()
@@ -813,14 +804,6 @@ fun MainScreen(
                                                 onCheckedChange = { enabled ->
                                                     preferences.unlessLockdown(context, loosens = !enabled) {
                                                         scope.launch { userPreferencesRepository.setRedirectShieldEnabled(enabled) }
-                                                    }
-                                                }
-                                            )
-                                            "pause" -> HeaderSwitch(
-                                                checked = preferences.pausePointEnabled,
-                                                onCheckedChange = { enabled ->
-                                                    preferences.unlessLockdown(context, loosens = !enabled) {
-                                                        scope.launch { userPreferencesRepository.setPausePointEnabled(enabled) }
                                                     }
                                                 }
                                             )
@@ -1185,39 +1168,6 @@ fun MainScreen(
                                     navController.navigate(Screen.Recap.route)
                                 }
                             )
-                        }
-                    }
-                    composable(Screen.PausePoint.route) {
-                        PausePointScreen(
-                            preferences = preferences,
-                            innerPadding = innerPadding,
-                            preferencesRepository = userPreferencesRepository,
-                            onTaskTypeClick = { taskType ->
-                                navController.navigate(Screen.PausePointTypeSettings.createRoute(taskType.name))
-                            },
-                            onBack = { navController.popBackStack() },
-                            backInterceptor = pausePointBackInterceptor
-                        )
-                    }
-                    composable(
-                        route = Screen.PausePointTypeSettings.route,
-                        arguments = listOf(androidx.navigation.navArgument("type") {
-                            type = androidx.navigation.NavType.StringType
-                        })
-                    ) { backStackEntry ->
-                        val typeName = backStackEntry.arguments?.getString("type") ?: ""
-                        val taskType = runCatching {
-                            PausePointTaskType.valueOf(typeName)
-                        }.getOrNull()
-                        if (taskType != null) {
-                            PausePointTypeSettingsScreen(
-                                taskType = taskType,
-                                preferences = preferences,
-                                innerPadding = innerPadding,
-                                preferencesRepository = userPreferencesRepository
-                            )
-                        } else {
-                            LaunchedEffect(Unit) { navController.popBackStack() }
                         }
                     }
                     composable(Screen.Recap.route) {

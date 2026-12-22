@@ -6,14 +6,12 @@ import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.app.Activity
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -46,9 +44,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.ui.components.nfc.isNfcEnabled
-import com.etrisad.zenith.ui.components.nfc.isNfcSupported
-import com.etrisad.zenith.ui.components.nfc.openNfcSettings
 import com.etrisad.zenith.service.AppUsageMonitorService
 import com.etrisad.zenith.util.canScheduleExactAlarms
 import com.etrisad.zenith.util.hasCalendarPermission
@@ -88,16 +83,7 @@ fun PermissionBottomSheet(
     var hasNotificationPolicy by remember { mutableStateOf((context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted) }
     var hasNotificationListener by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
     var hasCalendar by remember { mutableStateOf(hasCalendarPermission(context)) }
-    var hasNfcSupport by remember { mutableStateOf(isNfcSupported(context)) }
-    var hasNfcEnabled by remember { mutableStateOf(isNfcEnabled(context)) }
-    var hasCamera by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
     var notificationsAsked by remember { mutableStateOf(false) }
-    var cameraAsked by remember { mutableStateOf(false) }
     var isBatteryOptimized by remember { mutableStateOf(!isIgnoringBatteryOptimizations(context)) }
     var canExactAlarm by remember { mutableStateOf(canScheduleExactAlarms(context)) }
     // Android 14+ can deny it; the always-on Pomodoro timer opens over the lock screen through it.
@@ -125,16 +111,6 @@ fun PermissionBottomSheet(
         }
     )
 
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { isGranted ->
-            hasCamera = isGranted
-            if (!isGranted) cameraAsked = true
-            if (isGranted) {
-                AppUsageMonitorService.requestCameraTypeUpgrade(context)
-            }
-        }
-    )
     var calendarAsked by remember { mutableStateOf(false) }
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -159,16 +135,6 @@ fun PermissionBottomSheet(
         ask(android.Manifest.permission.READ_CALENDAR, calendarAsked, calendarPermissionLauncher)
         calendarAsked = true
     }
-    val cameraPermanentlyDenied = !hasCamera && cameraAsked &&
-        (context as? Activity)?.let {
-            !ActivityCompat.shouldShowRequestPermissionRationale(it, android.Manifest.permission.CAMERA)
-        } == true
-
-    fun openCameraPermission() {
-        ask(android.Manifest.permission.CAMERA, cameraAsked, cameraPermissionLauncher)
-        cameraAsked = true
-    }
-
     fun openAccessibilitySettings(ctx: android.content.Context) {
         val wasAlreadyEnabled = isAccessibilityServiceEnabled(ctx)
         ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
@@ -212,12 +178,6 @@ fun PermissionBottomSheet(
                 hasNotificationPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
                 hasNotificationListener = isNotificationListenerEnabled(context)
                 hasCalendar = hasCalendarPermission(context)
-                hasNfcSupport = isNfcSupported(context)
-                hasNfcEnabled = isNfcEnabled(context)
-                hasCamera = ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.CAMERA
-                ) == PackageManager.PERMISSION_GRANTED
                 isBatteryOptimized = !isIgnoringBatteryOptimizations(context)
                 canExactAlarm = canScheduleExactAlarms(context)
                 canFullScreenIntent = canFullScreen()
@@ -428,33 +388,6 @@ fun PermissionBottomSheet(
                         isGranted = hasCalendar,
                         onClick = { openCalendarPermission() },
                         icon = Icons.Outlined.CalendarMonth,
-                        position = GroupPosition.Middle,
-                        isInsideCollapse = true
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    PermissionItemRow(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.camera),
-                        description = if (cameraPermanentlyDenied)
-                            AppStringsHolder.current.t(StringKey.Text.deniedOpenSettingsToEnableFor)
-                        else
-                            AppStringsHolder.current.t(StringKey.Text.onlyNeededForQrScanTasks),
-                        isGranted = hasCamera,
-                        onClick = { openCameraPermission() },
-                        icon = Icons.Outlined.QrCodeScanner,
-                        position = GroupPosition.Middle,
-                        isInsideCollapse = true
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    PermissionItemRow(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.nfc),
-                        description = when {
-                            !hasNfcSupport -> AppStringsHolder.current.t(StringKey.Text.notSupportedOnThisDevice)
-                            hasNfcEnabled -> AppStringsHolder.current.t(StringKey.Text.readyForNfcTagScanTasks)
-                            else -> AppStringsHolder.current.t(StringKey.Text.turnOnNfcForTagScan)
-                        },
-                        isGranted = !hasNfcSupport || hasNfcEnabled,
-                        onClick = { if (hasNfcSupport) openNfcSettings(context) },
-                        icon = Icons.Outlined.Nfc,
                         position = GroupPosition.Bottom,
                         isInsideCollapse = true
                     )

@@ -106,13 +106,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (!SafeMode.isEnabled(this)) {
-            AppUsageMonitorService.requestCameraTypeUpgrade(this)
-        }
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

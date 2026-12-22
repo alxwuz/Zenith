@@ -27,7 +27,6 @@ import com.etrisad.zenith.ui.components.overlay.EyeCareOverlayContent
 import com.etrisad.zenith.ui.components.overlay.InterceptOverlayContent
 import com.etrisad.zenith.ui.components.overlay.ScheduleOverlayContent
 import com.etrisad.zenith.ui.components.overlay.WindDownOverlayContent
-import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.theme.ZenithTheme
 import kotlinx.coroutines.CoroutineScope
@@ -130,21 +129,6 @@ class InterceptOverlayManager(
         @Volatile
         var activeInstance: InterceptOverlayManager? = null
             private set
-        @Volatile
-        var retainedPauseTask: com.etrisad.zenith.ui.components.pausepoint.PausePointTask? = null
-        @Volatile
-        var retainedPauseTaskForPackage: String? = null
-        fun hideActiveOverlayForNfcScan(): Boolean {
-            val manager = activeInstance ?: return false
-            if (!isShowing) return false
-            manager.hideOverlay(animated = false)
-            return true
-        }
-
-        fun clearRetainedPauseTask() {
-            retainedPauseTask = null
-            retainedPauseTaskForPackage = null
-        }
     }
 
     fun showOverlay(
@@ -154,7 +138,6 @@ class InterceptOverlayManager(
         totalUsageToday: Long,
         totalGlobalUsageToday: Long,
         delayDurationSeconds: Int = 0,
-        forcedTaskType: PausePointTaskType? = null,
         onAllowUse: (Int, Boolean) -> Unit,
         onCloseApp: () -> Unit,
         onGoalDismiss: () -> Unit
@@ -167,7 +150,7 @@ class InterceptOverlayManager(
 
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
-                    showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
+                    showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp, onGoalDismiss)
                 }
                 return
             }
@@ -182,7 +165,7 @@ class InterceptOverlayManager(
         OverlayLogBuffer.d("OverlayMgr", "showOverlay: $packageName (shield=$shield)")
 
         recreateOverlay = {
-            showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
+            showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp, onGoalDismiss)
         }
 
         val vStore = ViewModelStore()
@@ -223,8 +206,6 @@ class InterceptOverlayManager(
                                 onGoalDismiss()
                                 hideOverlay()
                             },
-                            onKeyboardFocusChange = { setOverlayFocusable(it) },
-                            forcedTaskType = forcedTaskType
                         )
                     }
                 }
@@ -296,7 +277,6 @@ class InterceptOverlayManager(
                                 hideOverlay(animated = false)
                                 onCloseApp()
                             },
-                            onKeyboardFocusChange = { setOverlayFocusable(it) }
                         )
                     }
                 }
@@ -582,26 +562,6 @@ class InterceptOverlayManager(
                 overlayView = null
             }
         }
-    }
-
-    fun setOverlayFocusable(focusable: Boolean) {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { setOverlayFocusable(focusable) }
-            return
-        }
-        val view = overlayView ?: return
-        val p = overlayWindowParams ?: return
-        try {
-            if (focusable) {
-                p.flags = p.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
-                p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-            } else {
-                p.flags = p.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED
-            }
-            windowManager.updateViewLayout(view, p)
-            if (focusable) view.requestFocus()
-        } catch (_: Exception) {}
     }
 
     private fun isKeyboardApp(packageName: String): Boolean {

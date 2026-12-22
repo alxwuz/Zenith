@@ -5,8 +5,6 @@ import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.website.WebsiteKeywordMatcher
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.focus.loosensShield
-import com.etrisad.zenith.ui.components.pausepoint.solvableTiles
-import com.etrisad.zenith.ui.components.pausepoint.tileInversions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -14,14 +12,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ComponentLogicTest {
-    @Test
-    fun everySlidePuzzleCanBeSolved() = repeat(200) {
-        val tiles = solvableTiles(3)
-        assertEquals((0..8).toSet(), tiles.toSet())
-        assertEquals(0, tiles.last())
-        assertEquals(0, tileInversions(tiles) % 2)
-    }
-
     @Test
     fun aLockedShieldCanOnlyGetStricter() {
         val shield = ShieldEntity(packageName = "a", appName = "a", timeLimitMinutes = 30, activeDays = setOf(1, 2, 3), refreshPeriodMinutes = 60)

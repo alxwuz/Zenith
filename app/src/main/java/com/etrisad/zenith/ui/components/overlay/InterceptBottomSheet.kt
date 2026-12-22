@@ -41,7 +41,6 @@ fun InterceptBottomSheet(
     dragHandleBonusUsesLeft: Int = 0,
     sheetContentAlpha: Float = 1f,
     contentKey: Any? = Unit,
-    dismissOnOutsideTap: Boolean = false,
     swipeToDismissEnabled: Boolean = true,
     onCloseApp: () -> Unit = {},
     content: @Composable ColumnScope.(key: Any?) -> Unit
@@ -83,13 +82,7 @@ fun InterceptBottomSheet(
                     .fillMaxSize()
                     .graphicsLayer { alpha = backgroundAlpha }
                     .background(Color.Black)
-                    .pointerInput(dismissOnOutsideTap) {
-                        detectTapGestures(
-                            onTap = {
-                                if (dismissOnOutsideTap) currentOnCloseApp()
-                            }
-                        )
-                    }
+                    .pointerInput(Unit) { detectTapGestures { } } // keeps taps from the app underneath
             )
 
             AnimatedVisibility(

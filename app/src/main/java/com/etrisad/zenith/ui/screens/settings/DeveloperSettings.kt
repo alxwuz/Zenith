@@ -463,7 +463,7 @@ fun DeveloperSettings(
                             )
 
                             Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.contentAPausePoint),
+                                text = "Content A",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )

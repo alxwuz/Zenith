@@ -80,14 +80,12 @@ fun FeaturesSettings(
     onNavigateToLockdown: () -> Unit,
     onNavigateToTamperProtection: () -> Unit,
     onNavigateToPomodoro: () -> Unit,
-    onNavigateToPausePoint: () -> Unit = {},
     onMindfulGatewayDefaultsSave: (
         maxUses: Int,
         refreshMinutes: Int,
         maxEmergencyUses: Int,
         remindersEnabled: Boolean,
         strictModeEnabled: Boolean,
-        pausePointEnabled: Boolean,
         endOverlayEnabled: Boolean,
         autoQuitEnabled: Boolean,
     ) -> Unit,
@@ -125,7 +123,6 @@ fun FeaturesSettings(
             initialMaxEmergencyUses = preferences.mindfulGatewayMaxEmergencyUses,
             initialRemindersEnabled = preferences.mindfulGatewayRemindersEnabled,
             initialStrictModeEnabled = preferences.mindfulGatewayStrictModeEnabled,
-            initialPausePointEnabled = preferences.mindfulGatewayPausePointEnabled,
             initialEndOverlayEnabled = preferences.mindfulGatewayEndOverlayEnabled,
             initialAutoQuitEnabled = preferences.mindfulGatewayAutoQuitEnabled,
             onDismiss = { showGatewayDefaultsSheet = false },
@@ -464,23 +461,6 @@ fun FeaturesSettings(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = strings.t(F.pausePointSection))
-
-        Box(modifier = Modifier) {
-            SettingsActionItem(
-                title = strings.t(F.pausePoint),
-                summary = if (preferences.pausePointEnabled) {
-                    val count = preferences.pausePointTaskTypes.size
-                    if (count == 0) strings.t(F.pausePointEnabledNone)
-                    else strings.t(F.pausePointEnabledTypes, count)
-                } else strings.t(F.pausePointDisabled),
-                onClick = onNavigateToPausePoint,
-                icon = Icons.Outlined.PauseCircle,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.triggers))
 
         SettingsToggle(
@@ -790,11 +770,10 @@ fun MindfulGatewayDefaultsBottomSheet(
     initialMaxEmergencyUses: Int,
     initialRemindersEnabled: Boolean,
     initialStrictModeEnabled: Boolean,
-    initialPausePointEnabled: Boolean,
     initialEndOverlayEnabled: Boolean,
     initialAutoQuitEnabled: Boolean,
     onDismiss: () -> Unit,
-    onSave: (Int, Int, Int, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit
+    onSave: (Int, Int, Int, Boolean, Boolean, Boolean, Boolean) -> Unit
 ) {
     val screenHeight = windowHeight()
     val scope = rememberCoroutineScope()
@@ -812,7 +791,6 @@ fun MindfulGatewayDefaultsBottomSheet(
     var maxEmergencyText by remember { mutableStateOf(initialMaxEmergencyUses.toString()) }
     var remindersEnabled by remember { mutableStateOf(initialRemindersEnabled) }
     var strictModeEnabled by remember { mutableStateOf(initialStrictModeEnabled) }
-    var pausePointEnabled by remember { mutableStateOf(initialPausePointEnabled) }
     var endOverlayEnabled by remember { mutableStateOf(initialEndOverlayEnabled) }
     var autoQuitEnabled by remember { mutableStateOf(initialAutoQuitEnabled) }
 
@@ -833,7 +811,6 @@ fun MindfulGatewayDefaultsBottomSheet(
         currentMaxEmergency != initialMaxEmergencyUses ||
         remindersEnabled != initialRemindersEnabled ||
         strictModeEnabled != initialStrictModeEnabled ||
-        pausePointEnabled != initialPausePointEnabled ||
         endOverlayEnabled != initialEndOverlayEnabled ||
         autoQuitEnabled != initialAutoQuitEnabled
 
@@ -1102,19 +1079,6 @@ fun MindfulGatewayDefaultsBottomSheet(
 
                         CardGroup(shape = middleShape, containerColor = containerColor) {
                             SettingsToggle(
-                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.pausePoint),
-                                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.guardEachAppOpen),
-                                checked = pausePointEnabled,
-                                onCheckedChange = { pausePointEnabled = it },
-                                icon = Icons.Outlined.PauseCircle,
-                                shape = middleShape
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        CardGroup(shape = middleShape, containerColor = containerColor) {
-                            SettingsToggle(
                                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.endOverlay),
                                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.showShieldScreenWhen),
                                 checked = endOverlayEnabled,
@@ -1181,7 +1145,6 @@ fun MindfulGatewayDefaultsBottomSheet(
                             maxEmergencyText = MindfulGatewayDefaults.MAX_EMERGENCY_USES.toString()
                             remindersEnabled = MindfulGatewayDefaults.REMINDERS_ENABLED
                             strictModeEnabled = MindfulGatewayDefaults.STRICT_MODE_ENABLED
-                            pausePointEnabled = MindfulGatewayDefaults.PAUSE_POINT_ENABLED
                             endOverlayEnabled = MindfulGatewayDefaults.END_OVERLAY_ENABLED
                             autoQuitEnabled = MindfulGatewayDefaults.AUTO_QUIT_ENABLED
                             onSave(
@@ -1190,7 +1153,6 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 MindfulGatewayDefaults.MAX_EMERGENCY_USES,
                                 MindfulGatewayDefaults.REMINDERS_ENABLED,
                                 MindfulGatewayDefaults.STRICT_MODE_ENABLED,
-                                MindfulGatewayDefaults.PAUSE_POINT_ENABLED,
                                 MindfulGatewayDefaults.END_OVERLAY_ENABLED,
                                 MindfulGatewayDefaults.AUTO_QUIT_ENABLED
                             )
@@ -1213,7 +1175,6 @@ fun MindfulGatewayDefaultsBottomSheet(
                                     currentMaxEmergency,
                                     remindersEnabled,
                                     strictModeEnabled,
-                                    pausePointEnabled,
                                     endOverlayEnabled,
                                     autoQuitEnabled
                                 )

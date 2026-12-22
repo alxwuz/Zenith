@@ -52,7 +52,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FreeBreakfast
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.RemoveRedEye
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
@@ -124,8 +123,7 @@ enum class QuickActionType(
     SETTINGS("settings", StringKey.Features.settings, Icons.Outlined.Settings, Screen.Settings.route),
     EYE_CARE("eye_care", StringKey.Features.eyeCare, Icons.Outlined.RemoveRedEye, Screen.EyeCare.route),
     GRACE_PERIOD("grace_period", StringKey.Features.gracePeriod, Icons.Outlined.FreeBreakfast, Screen.GracePeriod.route),
-    LOCKDOWN("lockdown", StringKey.Features.lockdown, Icons.Outlined.Lock, Screen.Lockdown.route),
-    PAUSE_POINT("pause_point", StringKey.Focus.pausePoint, Icons.Outlined.PauseCircle, Screen.PausePoint.route);
+    LOCKDOWN("lockdown", StringKey.Features.lockdown, Icons.Outlined.Lock, Screen.Lockdown.route);
 
     val label: String get() = AppStringsHolder.current.t(labelKey)
 

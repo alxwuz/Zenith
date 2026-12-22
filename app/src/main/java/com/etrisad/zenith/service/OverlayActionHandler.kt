@@ -124,8 +124,6 @@ class OverlayActionHandler(
                 isStrictModeEnabled = gatewayPrefs?.mindfulGatewayStrictModeEnabled
                     ?: MindfulGatewayDefaults.STRICT_MODE_ENABLED,
                 isEndOverlayEnabled = endOverlayEnabled,
-                isPausePointEnabled = gatewayPrefs?.mindfulGatewayPausePointEnabled
-                    ?: MindfulGatewayDefaults.PAUSE_POINT_ENABLED,
                 isAutoQuitEnabled = autoQuitEnabled,
                 lastPeriodResetTimestamp = currentTime,
                 lastEmergencyRechargeTimestamp = currentTime,

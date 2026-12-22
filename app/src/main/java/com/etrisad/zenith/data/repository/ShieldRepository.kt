@@ -52,7 +52,6 @@ class ShieldRepository(
         maxEmergencyUses: Int,
         isRemindersEnabled: Boolean,
         isStrictModeEnabled: Boolean,
-        isPausePointEnabled: Boolean,
         isEndOverlayEnabled: Boolean,
         isAutoQuitEnabled: Boolean,
     ) {
@@ -64,7 +63,6 @@ class ShieldRepository(
                 emergencyUseCount = shield.emergencyUseCount.coerceAtMost(maxEmergencyUses),
                 isRemindersEnabled = isRemindersEnabled,
                 isStrictModeEnabled = isStrictModeEnabled,
-                isPausePointEnabled = isPausePointEnabled,
                 isEndOverlayEnabled = isEndOverlayEnabled,
                 isAutoQuitEnabled = isAutoQuitEnabled || !isEndOverlayEnabled
             )

@@ -57,7 +57,6 @@ fun ZenithHeader(
     scrollBehavior: TopAppBarScrollBehavior,
     userName: String = AppStringsHolder.current.t(StringKey.Text.user),
     categoryName: String? = null,
-    pausePointTypeName: String? = null,
     onBack: () -> Unit,
     navigationIcon: @Composable (() -> Unit)? = null,
     info: FeatureInfo? = null,
@@ -152,11 +151,8 @@ fun ZenithHeader(
                 currentRoute == Screen.SystemUsageDebug.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.systemUsageFetch)
                 currentRoute == Screen.OverlayAppearance.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearance)
                 currentRoute == Screen.Pomodoro.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.pomodoro)
-                currentRoute == Screen.PausePoint.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pausePoint)
         currentRoute == Screen.Profile.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.moduleProfile)
                 currentRoute == Screen.Recap.route -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Features.recap)
-                currentRoute?.startsWith("pause_point_type") == true ->
-                    pausePointTypeName?.ifEmpty { null } ?: com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pausePoint)
                 currentRoute?.startsWith("settings_category") == true -> {
                     val raw = categoryName ?: ""
                     when (raw.lowercase()) {

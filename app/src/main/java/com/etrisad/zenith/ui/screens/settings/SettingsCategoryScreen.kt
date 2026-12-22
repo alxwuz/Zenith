@@ -218,17 +218,17 @@ fun SettingsCategoryScreen(
                         onUsageGlimpseEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setUsageGlimpseEnabled(enabled) } },
                         onNavigateToEyeCare = { navController.navigate(Screen.EyeCare.route) },
                         onMindfulGatewayEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setMindfulGatewayEnabled(enabled) } },
-                        onMindfulGatewayDefaultsSave = { maxUses, refreshMinutes, maxEmergencyUses, remindersEnabled, strictModeEnabled, pausePointEnabled, endOverlayEnabled, autoQuitEnabled ->
+                        onMindfulGatewayDefaultsSave = { maxUses, refreshMinutes, maxEmergencyUses, remindersEnabled, strictModeEnabled, endOverlayEnabled, autoQuitEnabled ->
                             coroutineScope.launch {
                                 preferencesRepository.setMindfulGatewayDefaults(
                                     maxUses, refreshMinutes, maxEmergencyUses,
                                     remindersEnabled, strictModeEnabled,
-                                    pausePointEnabled, endOverlayEnabled, autoQuitEnabled
+                                    endOverlayEnabled, autoQuitEnabled
                                 )
                                 app.shieldRepository.applyMindfulGatewayDefaults(
                                     maxUses, refreshMinutes, maxEmergencyUses,
                                     remindersEnabled, strictModeEnabled,
-                                    pausePointEnabled, endOverlayEnabled, autoQuitEnabled
+                                    endOverlayEnabled, autoQuitEnabled
                                 )
                             }
                         },
@@ -250,7 +250,6 @@ fun SettingsCategoryScreen(
                         onNavigateToLockdown = { navController.navigate(Screen.Lockdown.route) },
                         onNavigateToTamperProtection = { navController.navigate(Screen.TamperProtection.route) },
                         onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.route) },
-                        onNavigateToPausePoint = { navController.navigate(Screen.PausePoint.route) },
                         onNavigateToReelsShield = { navController.navigate(Screen.ReelsShield.route) },
                         onNavigateToRedirectShield = { navController.navigate(Screen.RedirectShield.route) },
                         onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.route) },

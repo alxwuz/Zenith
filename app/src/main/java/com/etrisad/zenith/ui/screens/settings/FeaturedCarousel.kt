@@ -137,12 +137,6 @@ fun FeaturedCarousel(
                 onClick = { onNavigate(Screen.Lockdown.route) }
             ),
             FeaturedItem(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.pausePointTasks),
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.earnUnlockTasks),
-                icon = Icons.Outlined.TouchApp,
-                onClick = { onNavigate(Screen.PausePoint.route) }
-            ),
-            FeaturedItem(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.longTermHeatmap),
                 description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.FeaturedCarousel.seeMonthsUsage),
                 icon = Icons.Outlined.Insights,

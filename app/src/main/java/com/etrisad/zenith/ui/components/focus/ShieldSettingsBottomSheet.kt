@@ -51,7 +51,7 @@ fun ShieldSettingsBottomSheet(
     usageToday: Long,
     existingShield: ShieldEntity?,
     onDismiss: () -> Unit,
-    onSave: (Int, Int, Boolean, Boolean, Boolean, Boolean, Boolean, Int, Int, Boolean, LimitPeriod, Set<Int>) -> Unit
+    onSave: (Int, Int, Boolean, Boolean, Boolean, Boolean, Int, Int, Boolean, LimitPeriod, Set<Int>) -> Unit
 ) {
     val context = LocalContext.current
 
@@ -73,7 +73,6 @@ fun ShieldSettingsBottomSheet(
     var strictModeEnabled by remember { mutableStateOf(existingShield?.isStrictModeEnabled ?: false) }
     var autoQuitEnabled by remember { mutableStateOf(existingShield?.isAutoQuitEnabled ?: false) }
     var endOverlayEnabled by remember { mutableStateOf(existingShield?.isEndOverlayEnabled ?: true) }
-    var pausePointEnabled by remember { mutableStateOf(existingShield?.isPausePointEnabled ?: true) }
     var isDelayAppEnabled by remember { mutableStateOf(existingShield?.isDelayAppEnabled ?: false) }
     var maxUses by remember { mutableStateOf(existingShield?.maxUsesPerPeriod?.toString() ?: "5") }
     var refreshPeriodMinutes by remember { mutableIntStateOf(existingShield?.refreshPeriodMinutes ?: 60) }
@@ -544,19 +543,6 @@ fun ShieldSettingsBottomSheet(
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     SettingsToggle(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pausePoint),
-                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.guardThisAppWith),
-                        checked = pausePointEnabled,
-                        onCheckedChange = { pausePointEnabled = it },
-                        icon = Icons.Outlined.PauseCircle,
-                        shape = middleShape
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                CardGroup(shape = middleShape, containerColor = containerColor) {
-                    SettingsToggle(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.endOverlay),
                         description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.showShieldScreenWhen),
                         checked = endOverlayEnabled,
@@ -621,7 +607,7 @@ fun ShieldSettingsBottomSheet(
             val canSave = if (existingShield == null) currentLimit > 0 else {
                 val edited = existingShield.copy(
                     timeLimitMinutes = currentLimit, maxUsesPerPeriod = currentMaxUses, maxEmergencyUses = currentMaxEmergency,
-                    isRemindersEnabled = remindersEnabled, isStrictModeEnabled = strictModeEnabled, isPausePointEnabled = pausePointEnabled,
+                    isRemindersEnabled = remindersEnabled, isStrictModeEnabled = strictModeEnabled, 
                     isAutoQuitEnabled = autoQuitEnabled, isEndOverlayEnabled = endOverlayEnabled, isDelayAppEnabled = isDelayAppEnabled,
                     refreshPeriodMinutes = refreshPeriodMinutes, limitPeriod = selectedPeriod, activeDays = activeDays
                 )
@@ -696,7 +682,6 @@ fun ShieldSettingsBottomSheet(
                                 currentMaxEmergency,
                                 remindersEnabled,
                                 strictModeEnabled,
-                                pausePointEnabled,
                                 endOverlayEnabled,
                                 autoQuitEnabled,
                                 currentMaxUses,
@@ -728,6 +713,5 @@ internal fun loosensShield(old: ShieldEntity, new: ShieldEntity): Boolean =
         (old.isStrictModeEnabled && !new.isStrictModeEnabled) ||
         (old.isAutoQuitEnabled && !new.isAutoQuitEnabled) ||
         (!old.isEndOverlayEnabled && new.isEndOverlayEnabled) ||
-        (old.isPausePointEnabled && !new.isPausePointEnabled) ||
         (old.isDelayAppEnabled && !new.isDelayAppEnabled) ||
         (old.isRemindersEnabled && !new.isRemindersEnabled)

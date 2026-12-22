@@ -592,7 +592,6 @@ class FocusViewModel(
         isStrictModeEnabled: Boolean = false,
         isAutoQuitEnabled: Boolean = false,
         isEndOverlayEnabled: Boolean = true,
-        isPausePointEnabled: Boolean = true,
         maxUsesPerPeriod: Int = 5,
         refreshPeriodMinutes: Int = 60,
         goalReminderPeriodMinutes: Int = 0,
@@ -609,7 +608,7 @@ class FocusViewModel(
         val type = _uiState.value.selectedFocusType
         ShieldOperationsManager(context, shieldRepository).saveFocus(
             packageName, appName, timeLimitMinutes, maxEmergencyUses, isRemindersEnabled,
-            isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, isPausePointEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
+            isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
             goalReminderPeriodMinutes, isDelayAppEnabled, isGoalCallerEnabled, isGoalCallerSoundEnabled,
             goalCallerSoundUri, limitPeriod, type, viewModelScope, ::closeSettingsSheet,
             isHUDEnabled = isHUDEnabled, isGoalOverlayEnabled = isGoalOverlayEnabled, activeDays = activeDays,

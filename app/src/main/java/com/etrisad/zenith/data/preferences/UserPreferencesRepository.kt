@@ -16,10 +16,6 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.etrisad.zenith.data.model.AppCategory
-import com.etrisad.zenith.ui.components.pausepoint.PausePointConfig
-import com.etrisad.zenith.ui.components.pausepoint.PausePointDefaults
-import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
-import com.etrisad.zenith.ui.components.pausepoint.PausePointVariant
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.admin.TamperPin
 import com.etrisad.zenith.crash.SafeMode
@@ -332,7 +328,6 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val MINDFUL_GATEWAY_MAX_EMERGENCY_USES = intPreferencesKey("mindful_gateway_max_emergency_uses")
         val MINDFUL_GATEWAY_REMINDERS_ENABLED = booleanPreferencesKey("mindful_gateway_reminders_enabled")
         val MINDFUL_GATEWAY_STRICT_MODE_ENABLED = booleanPreferencesKey("mindful_gateway_strict_mode_enabled")
-        val MINDFUL_GATEWAY_PAUSE_POINT_ENABLED = booleanPreferencesKey("mindful_gateway_pause_point_enabled")
         val MINDFUL_GATEWAY_END_OVERLAY_ENABLED = booleanPreferencesKey("mindful_gateway_end_overlay_enabled")
         val MINDFUL_GATEWAY_AUTO_QUIT_ENABLED = booleanPreferencesKey("mindful_gateway_auto_quit_enabled")
         val REELS_SHIELD_ENABLED = booleanPreferencesKey("reels_shield_enabled")
@@ -463,18 +458,6 @@ val USER_HERO_SHAPE = stringPreferencesKey("user_hero_shape")
         val POMODORO_AOD = booleanPreferencesKey("pomodoro_aod")
         val POMODORO_AOD_BRIGHTNESS = floatPreferencesKey("pomodoro_aod_brightness")
 
-        val PAUSE_POINT_ENABLED = booleanPreferencesKey("pause_point_enabled")
-        val PAUSE_POINT_TASK_TYPES = stringPreferencesKey("pause_point_task_types")
-        val PAUSE_POINT_QR_CODES = stringPreferencesKey("pause_point_qr_codes")
-        val PAUSE_POINT_NFC_TAG_IDS = stringPreferencesKey("pause_point_nfc_tag_ids")
-        val PAUSE_POINT_WAITING_VARIANTS = stringPreferencesKey("pause_point_waiting_variants")
-        val PAUSE_POINT_BREATHING_VARIANTS = stringPreferencesKey("pause_point_breathing_variants")
-        val PAUSE_POINT_WALK_VARIANTS = stringPreferencesKey("pause_point_walk_variants")
-        val PAUSE_POINT_NUMBER_SLIDE_VARIANTS = stringPreferencesKey("pause_point_number_slide_variants")
-        val PAUSE_POINT_SWITCH_VARIANTS = stringPreferencesKey("pause_point_switch_variants")
-        val PAUSE_POINT_MATH_VARIANTS = stringPreferencesKey("pause_point_math_variants")
-        val PAUSE_POINT_COUNTING_VARIANTS = stringPreferencesKey("pause_point_counting_variants")
-        val PAUSE_POINT_TYPING_VARIANTS = stringPreferencesKey("pause_point_typing_variants")
     }
 
     private object RuntimeKeys {
@@ -614,7 +597,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             mindfulGatewayMaxEmergencyUses = settings[PreferencesKeys.MINDFUL_GATEWAY_MAX_EMERGENCY_USES] ?: MindfulGatewayDefaults.MAX_EMERGENCY_USES,
             mindfulGatewayRemindersEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_REMINDERS_ENABLED] ?: MindfulGatewayDefaults.REMINDERS_ENABLED,
             mindfulGatewayStrictModeEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_STRICT_MODE_ENABLED] ?: MindfulGatewayDefaults.STRICT_MODE_ENABLED,
-            mindfulGatewayPausePointEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_PAUSE_POINT_ENABLED] ?: MindfulGatewayDefaults.PAUSE_POINT_ENABLED,
             mindfulGatewayEndOverlayEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_END_OVERLAY_ENABLED] ?: MindfulGatewayDefaults.END_OVERLAY_ENABLED,
             mindfulGatewayAutoQuitEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_AUTO_QUIT_ENABLED] ?: MindfulGatewayDefaults.AUTO_QUIT_ENABLED,
             reelsShieldEnabled = settings[PreferencesKeys.REELS_SHIELD_ENABLED] ?: false,
@@ -792,23 +774,7 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             pomodoroSessionEndTimestamp = runtime[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] ?: 0L,
             pomodoroBreakEndTimestamp = runtime[RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP] ?: 0L,
             pomodoroPausedAt = runtime[RuntimeKeys.POMODORO_PAUSED_AT] ?: 0L,
-            pomodoroNextBreakAllowedTimestamp = runtime[RuntimeKeys.POMODORO_NEXT_BREAK_ALLOWED_TIMESTAMP] ?: 0L,
-            pausePointEnabled = settings[PreferencesKeys.PAUSE_POINT_ENABLED] ?: false,
-            pausePointTaskTypes = settings[PreferencesKeys.PAUSE_POINT_TASK_TYPES]
-                ?.split(",")
-                ?.filter { it.isNotEmpty() }
-                ?.mapNotNull { runCatching { PausePointTaskType.valueOf(it) }.getOrNull() }
-                ?.toSet() ?: emptySet(),
-            pausePointQrCodes = parseStringList(settings[PreferencesKeys.PAUSE_POINT_QR_CODES]),
-            pausePointNfcTagIds = parseStringList(settings[PreferencesKeys.PAUSE_POINT_NFC_TAG_IDS]),
-            pausePointWaitingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_WAITING_VARIANTS]).distinct(),
-            pausePointBreathingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_BREATHING_VARIANTS]).distinct(),
-            pausePointWalkVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_WALK_VARIANTS]).distinct(),
-            pausePointNumberSlideVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_NUMBER_SLIDE_VARIANTS]).distinct(),
-            pausePointSwitchVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_SWITCH_VARIANTS]).distinct(),
-            pausePointMathVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_MATH_VARIANTS]).distinct(),
-            pausePointCountingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_COUNTING_VARIANTS]).distinct(),
-            pausePointTypingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_TYPING_VARIANTS]).distinct()
+            pomodoroNextBreakAllowedTimestamp = runtime[RuntimeKeys.POMODORO_NEXT_BREAK_ALLOWED_TIMESTAMP] ?: 0L
         )
     }.distinctUntilChanged()
     data class AppearancePrefs(
@@ -856,9 +822,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
     private val stringListAdapter: com.squareup.moshi.JsonAdapter<List<String>> by lazy {
         moshi.adapter(com.squareup.moshi.Types.newParameterizedType(List::class.java, String::class.java))
     }
-    private val variantListAdapter: com.squareup.moshi.JsonAdapter<List<PausePointVariant>> by lazy {
-        moshi.adapter(com.squareup.moshi.Types.newParameterizedType(List::class.java, PausePointVariant::class.java))
-    }
 
     fun parseStringList(json: String?): List<String> {
         if (json.isNullOrBlank()) return emptyList()
@@ -872,23 +835,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
     fun serializeStringList(values: List<String>): String {
         return try {
             stringListAdapter.toJson(values)
-        } catch (_: Exception) {
-            "[]"
-        }
-    }
-
-    private fun parseVariantList(json: String?): List<PausePointVariant> {
-        if (json.isNullOrBlank()) return emptyList()
-        return try {
-            variantListAdapter.fromJson(json) ?: emptyList()
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
-
-    private fun serializePausePointVariants(variants: List<PausePointVariant>): String {
-        return try {
-            variantListAdapter.toJson(variants)
         } catch (_: Exception) {
             "[]"
         }
@@ -1683,7 +1629,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         maxEmergencyUses: Int,
         remindersEnabled: Boolean,
         strictModeEnabled: Boolean,
-        pausePointEnabled: Boolean,
         endOverlayEnabled: Boolean,
         autoQuitEnabled: Boolean,
     ) {
@@ -1693,7 +1638,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
             preferences[PreferencesKeys.MINDFUL_GATEWAY_MAX_EMERGENCY_USES] = maxEmergencyUses
             preferences[PreferencesKeys.MINDFUL_GATEWAY_REMINDERS_ENABLED] = remindersEnabled
             preferences[PreferencesKeys.MINDFUL_GATEWAY_STRICT_MODE_ENABLED] = strictModeEnabled
-            preferences[PreferencesKeys.MINDFUL_GATEWAY_PAUSE_POINT_ENABLED] = pausePointEnabled
             preferences[PreferencesKeys.MINDFUL_GATEWAY_END_OVERLAY_ENABLED] = endOverlayEnabled
             preferences[PreferencesKeys.MINDFUL_GATEWAY_AUTO_QUIT_ENABLED] = autoQuitEnabled
         }
@@ -1999,39 +1943,6 @@ userHeroShape = settings[PreferencesKeys.USER_HERO_SHAPE] ?: "",
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_ENABLED] = enabled }
     }
 
-    suspend fun setPausePointEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PAUSE_POINT_ENABLED] = enabled }
-    }
-
-    suspend fun setPausePointTaskTypes(types: Set<PausePointTaskType>) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PAUSE_POINT_TASK_TYPES] = types.joinToString(",") { it.name } }
-    }
-
-    suspend fun setPausePointQrCodes(codes: List<String>) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PAUSE_POINT_QR_CODES] = serializeStringList(codes) }
-    }
-
-    suspend fun setPausePointNfcTagIds(tagIds: List<String>) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PAUSE_POINT_NFC_TAG_IDS] = serializeStringList(tagIds) }
-    }
-
-    suspend fun setPausePointVariants(type: PausePointTaskType, variants: List<PausePointVariant>) {
-        context.dataStore.edit { preferences -> preferences[keyForPausePointVariants(type)] = serializePausePointVariants(variants) }
-    }
-
-    private fun keyForPausePointVariants(type: PausePointTaskType): Preferences.Key<String> = when (type) {
-        PausePointTaskType.WAITING -> PreferencesKeys.PAUSE_POINT_WAITING_VARIANTS
-        PausePointTaskType.BREATHING -> PreferencesKeys.PAUSE_POINT_BREATHING_VARIANTS
-        PausePointTaskType.WALK -> PreferencesKeys.PAUSE_POINT_WALK_VARIANTS
-        PausePointTaskType.NUMBER_SLIDE -> PreferencesKeys.PAUSE_POINT_NUMBER_SLIDE_VARIANTS
-        PausePointTaskType.SWITCH -> PreferencesKeys.PAUSE_POINT_SWITCH_VARIANTS
-        PausePointTaskType.MATH -> PreferencesKeys.PAUSE_POINT_MATH_VARIANTS
-        PausePointTaskType.COUNTING -> PreferencesKeys.PAUSE_POINT_COUNTING_VARIANTS
-        PausePointTaskType.TYPING -> PreferencesKeys.PAUSE_POINT_TYPING_VARIANTS
-        PausePointTaskType.QR_SCAN, PausePointTaskType.NFC_SCAN, PausePointTaskType.CHOOSE_APP ->
-            throw IllegalArgumentException("No sub-task variants for $type")
-    }
-
     suspend fun setPomodoroAllowedPackages(packages: Set<String>) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_ALLOWED_PACKAGES] = packages.joinToString(",") }
     }
@@ -2221,8 +2132,7 @@ object HomeQuickActionsDefaults {
         "settings",
         "eye_care",
         "grace_period",
-        "lockdown",
-        "pause_point"
+        "lockdown"
     )
 }
 
@@ -2266,7 +2176,6 @@ object MindfulGatewayDefaults {
     const val MAX_EMERGENCY_USES = 3
     const val REMINDERS_ENABLED = true
     const val STRICT_MODE_ENABLED = false
-    const val PAUSE_POINT_ENABLED = true
     const val END_OVERLAY_ENABLED = true
     const val AUTO_QUIT_ENABLED = false
 }
@@ -2451,7 +2360,6 @@ data class UserPreferences(
     val mindfulGatewayMaxEmergencyUses: Int = MindfulGatewayDefaults.MAX_EMERGENCY_USES,
     val mindfulGatewayRemindersEnabled: Boolean = MindfulGatewayDefaults.REMINDERS_ENABLED,
     val mindfulGatewayStrictModeEnabled: Boolean = MindfulGatewayDefaults.STRICT_MODE_ENABLED,
-    val mindfulGatewayPausePointEnabled: Boolean = MindfulGatewayDefaults.PAUSE_POINT_ENABLED,
     val mindfulGatewayEndOverlayEnabled: Boolean = MindfulGatewayDefaults.END_OVERLAY_ENABLED,
     val mindfulGatewayAutoQuitEnabled: Boolean = MindfulGatewayDefaults.AUTO_QUIT_ENABLED,
     val reelsShieldEnabled: Boolean = false,
@@ -2516,18 +2424,6 @@ data class UserPreferences(
     /** When the running Pomodoro was paused, or 0. */
     val pomodoroPausedAt: Long = 0L,
     val pomodoroNextBreakAllowedTimestamp: Long = 0L,
-    val pausePointEnabled: Boolean = false,
-    val pausePointTaskTypes: Set<PausePointTaskType> = emptySet(),
-    val pausePointQrCodes: List<String> = emptyList(),
-    val pausePointNfcTagIds: List<String> = emptyList(),
-    val pausePointWaitingVariants: List<PausePointVariant> = PausePointDefaults.waitingVariants,
-    val pausePointBreathingVariants: List<PausePointVariant> = PausePointDefaults.breathingVariants,
-    val pausePointWalkVariants: List<PausePointVariant> = PausePointDefaults.walkVariants,
-    val pausePointNumberSlideVariants: List<PausePointVariant> = PausePointDefaults.numberSlideVariants,
-    val pausePointSwitchVariants: List<PausePointVariant> = PausePointDefaults.switchVariants,
-    val pausePointMathVariants: List<PausePointVariant> = PausePointDefaults.mathVariants,
-    val pausePointCountingVariants: List<PausePointVariant> = PausePointDefaults.countingVariants,
-    val pausePointTypingVariants: List<PausePointVariant> = PausePointDefaults.typingVariants,
     val incentiveLockEnabled: Boolean = false,
     val incentiveLockDisableRequestTimestamp: Long = 0L,
     val incentiveLockGoalsMetToday: Boolean = false,
@@ -2554,18 +2450,6 @@ data class UserPreferences(
     val disableTrackingEndHour: Int = 4,
 
 ) {
-    val pausePointConfig: PausePointConfig
-        get() = PausePointConfig(
-            waitingVariants = pausePointWaitingVariants,
-            breathingVariants = pausePointBreathingVariants,
-            walkVariants = pausePointWalkVariants,
-            numberSlideVariants = pausePointNumberSlideVariants,
-            switchVariants = pausePointSwitchVariants,
-            mathVariants = pausePointMathVariants,
-            countingVariants = pausePointCountingVariants,
-            typingVariants = pausePointTypingVariants
-        )
-
     fun isInLockdown(): Boolean = lockdownEnabled &&
         com.etrisad.zenith.util.TimeWindow.of(lockdownStartTime, lockdownEndTime, lockdownDays, 22 * 60, 7 * 60).isActiveNow()
 

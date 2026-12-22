@@ -3,7 +3,6 @@ package com.etrisad.zenith.service
 import androidx.core.graphics.createBitmap
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
-import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -13,7 +12,6 @@ import android.app.Service
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
@@ -37,7 +35,6 @@ import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.website.WebsiteStateHolder
 import com.etrisad.zenith.ui.components.overlay.SessionUsageOverlayManager
 import com.etrisad.zenith.ui.components.overlay.UsageGlimpseOverlayManager
-import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -123,7 +120,6 @@ class AppUsageMonitorService : Service() {
     private var lastNotificationRefreshTime = 0L
     private var lastNotificationText: String? = null
     @Volatile
-    private var cameraTypeActive = false
 
     private var cachedBypassPackage: String? = null
     private var cachedBypassResult = false
@@ -147,10 +143,7 @@ class AppUsageMonitorService : Service() {
                     foregroundTracker.reset()
                     launcherRecheckJob?.cancel()
                     cancelScreenOffGoalAlarm()
-                    try {
-                        tryStartForeground(createNotification(), cameraTypeActive)
-                    } catch (e: Exception) {
-                    }
+                    startForegroundSafely()
                     overlayManager.hideOverlay(recordCooldown = false, force = true) // the eye-care break was reset at screen-off
                     val currentApp = getForegroundApp(forceFresh = true)
                     if (currentApp != null) {
@@ -223,7 +216,6 @@ class AppUsageMonitorService : Service() {
         }
         when (intent?.action) {
             "SEND_TEST_NOTIFICATION" -> sendTestNotification()
-            ACTION_ENSURE_CAMERA_FGS -> ensureCameraForegroundType()
             "com.etrisad.zenith.action.MIDNIGHT_RESET_SERVICE" -> onMidnightReset()
             "com.etrisad.zenith.action.HEARTBEAT" -> {
                 scheduleHeartbeatAlarm()
@@ -481,7 +473,7 @@ class AppUsageMonitorService : Service() {
         }
         foregroundNotificationStarted = true
         serviceInstanceRunning = true
-        DbLogBuffer.d("ZenithAUMS", "Foreground notification posted (camera=$cameraTypeActive)")
+        DbLogBuffer.d("ZenithAUMS", "Foreground notification posted")
 
         val app = application as com.etrisad.zenith.ZenithApplication
         shieldRepository = app.shieldRepository
@@ -2271,72 +2263,17 @@ class AppUsageMonitorService : Service() {
             .setOngoing(true)
             .build()
     }
-    private fun canAddCameraType(prefs: UserPreferences): Boolean {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-            != PackageManager.PERMISSION_GRANTED
-        ) return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-            !AppStateHolder.isAppVisible
-        ) return false
-        if (!prefs.pausePointEnabled) return false
-        return PausePointTaskType.QR_SCAN in prefs.pausePointTaskTypes
-    }
-
-    private fun tryStartForeground(notification: Notification, withCamera: Boolean): Boolean = try {
-        when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
-                var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-                if (withCamera) {
-                    type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-                }
-                startForeground(NOTIFICATION_ID, notification, type)
-            }
-            withCamera -> {
-                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
-            }
-            else -> startForeground(NOTIFICATION_ID, notification)
+    private fun startForegroundSafely(): Boolean = try {
+        val notification = createNotification(AppStringsHolder.current.t(StringKey.Text.protectingYourFocus).takeIf { !foregroundNotificationStarted })
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
         }
         true
     } catch (t: Throwable) {
-        DbLogBuffer.e("ZenithAUMS", "startForeground failed (withCamera=$withCamera): ${t.message}")
+        DbLogBuffer.e("ZenithAUMS", "startForeground failed: ${t.message}")
         false
-    }
-    private fun startForegroundSafely(): Boolean {
-        val notification = createNotification(AppStringsHolder.current.t(StringKey.Text.protectingYourFocus))
-        val prefs = SharedMonitoringState.currentPreferences
-        val wantCamera = cameraTypeActive || (prefs != null && canAddCameraType(prefs))
-        if (tryStartForeground(notification, wantCamera)) {
-            cameraTypeActive = wantCamera
-            return true
-        }
-        if (wantCamera && tryStartForeground(notification, false)) {
-            cameraTypeActive = false
-            return true
-        }
-        return false
-    }
-    private fun ensureCameraForegroundType() {
-        if (cameraTypeActive || !foregroundNotificationStarted) return
-        serviceScope.launch {
-            val prefs = SharedMonitoringState.currentPreferences
-                ?: kotlinx.coroutines.withTimeoutOrNull(2000) {
-                    preferencesRepository.userPreferencesFlow.first()
-                }
-            if (prefs == null || !canAddCameraType(prefs)) return@launch
-            val notification = createNotification()
-            var upgraded = false
-            withContext(Dispatchers.Main) {
-                if (!cameraTypeActive && foregroundNotificationStarted &&
-                    tryStartForeground(notification, true)
-                ) {
-                    cameraTypeActive = true
-                    upgraded = true
-                }
-            }
-            if (upgraded) {
-                refreshForegroundNotification(force = true)
-            }
-        }
     }
 
     private fun createNotificationStatusText(): String {
@@ -2391,7 +2328,6 @@ class AppUsageMonitorService : Service() {
         private const val BEDTIME_CHANNEL_ID = "zenith_bedtime_channel"
         private const val WIND_DOWN_NOTIFICATION_ID = 2006
 
-        const val ACTION_ENSURE_CAMERA_FGS = "com.etrisad.zenith.action.ENSURE_CAMERA_FGS"
         @Volatile
         private var serviceInstanceRunning = false
 
@@ -2429,16 +2365,6 @@ class AppUsageMonitorService : Service() {
             }
             try {
                 ContextCompat.startForegroundService(context, intent)
-            } catch (_: Exception) {
-            }
-        }
-        fun requestCameraTypeUpgrade(context: Context) {
-            try {
-                context.startService(
-                    Intent(context, AppUsageMonitorService::class.java).apply {
-                        action = ACTION_ENSURE_CAMERA_FGS
-                    }
-                )
             } catch (_: Exception) {
             }
         }

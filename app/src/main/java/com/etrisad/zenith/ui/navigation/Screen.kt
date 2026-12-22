@@ -106,14 +106,6 @@ sealed class Screen(
     object Pomodoro :
         Screen("pomodoro", Icons.Filled.Settings, Icons.Outlined.Settings)
 
-    object PausePoint :
-        Screen("pause_point", Icons.Filled.Settings, Icons.Outlined.Settings)
-
-    object PausePointTypeSettings :
-        Screen("pause_point_type/{type}", Icons.Filled.Settings, Icons.Outlined.Settings) {
-        fun createRoute(type: String) = "pause_point_type/$type"
-    }
-
     object Profile :
         Screen("profile", Icons.Filled.Person, Icons.Outlined.PersonOutline)
 

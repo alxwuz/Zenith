@@ -33,6 +33,7 @@ data class ShieldEntity(
     val isAutoQuitEnabled: Boolean = false,
     @androidx.room.ColumnInfo(defaultValue = "1")
     val isEndOverlayEnabled: Boolean = true,
+    /** Unused: Pause Point is gone, but dropping a column means rewriting the whole table on every phone. */
     @androidx.room.ColumnInfo(defaultValue = "1")
     val isPausePointEnabled: Boolean = true,
     val remainingTimeMillis: Long = 0L,

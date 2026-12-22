@@ -490,15 +490,13 @@ private fun GoalAnimatedWavyBar(progress: Float) {
         animationSpec = tween(durationMillis = 1000, easing = LinearOutSlowInEasing),
         label = "goalProgress"
     )
-    LinearWavyProgressIndicator(
+    com.etrisad.zenith.ui.theme.ThinBar(
         progress = { animatedProgressState.value },
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp)
-            .height(10.dp),
+            .padding(top = 8.dp),
         color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.outlineVariant,
-        wavelength = 40.dp
+        trackColor = MaterialTheme.colorScheme.outlineVariant
     )
 }
 
@@ -609,15 +607,13 @@ fun GoalProgressMini(shield: ShieldEntity, totalUsageToday: Long, totalGlobalUsa
                 modifier = Modifier.align(Alignment.CenterEnd)
             )
         }
-        LinearWavyProgressIndicator(
+        com.etrisad.zenith.ui.theme.ThinBar(
             progress = { progress.coerceIn(0f, 1f) },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp)
-                .height(10.dp),
+                .padding(top = 8.dp),
             color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.outlineVariant,
-            wavelength = 40.dp
+            trackColor = MaterialTheme.colorScheme.outlineVariant
         )
     }
 }

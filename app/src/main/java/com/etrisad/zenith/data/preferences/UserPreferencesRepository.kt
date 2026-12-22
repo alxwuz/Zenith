@@ -82,10 +82,6 @@ enum class ThemeConfig {
     FOLLOW_SYSTEM, LIGHT, DARK
 }
 
-enum class FontOption {
-    SYSTEM, GOOGLE_SANS_FLEX, NUNITO
-}
-
 data class PerformanceConfig(
     val a11yActiveDelay: Long = 120_000L,
     val screenOffDelay: Long = 600_000L,
@@ -119,7 +115,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     private object PreferencesKeys {
         val THEME_CONFIG = stringPreferencesKey("theme_config")
-        val FONT_OPTION = stringPreferencesKey("font_option")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val ACCESSIBILITY_DISABLED = booleanPreferencesKey("accessibility_disabled")
         val ACCESSIBILITY_REQUIRED = booleanPreferencesKey("accessibility_required")
@@ -297,7 +292,6 @@ val USER_TITLE = stringPreferencesKey("user_title")
         val appToday = appDay(settings)
         UserPreferences(
             themeConfig = enumOr(settings[PreferencesKeys.THEME_CONFIG], ThemeConfig.FOLLOW_SYSTEM),
-            fontOption = enumOr(settings[PreferencesKeys.FONT_OPTION], FontOption.GOOGLE_SANS_FLEX),
             dynamicColor = settings[PreferencesKeys.DYNAMIC_COLOR] ?: true,
             accessibilityDisabled = settings[PreferencesKeys.ACCESSIBILITY_DISABLED] ?: false,
             accessibilityRequired = settings[PreferencesKeys.ACCESSIBILITY_REQUIRED] ?: false,
@@ -460,7 +454,6 @@ userTitle = settings[PreferencesKeys.USER_TITLE] ?: "",
     data class AppearancePrefs(
         val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
         val dynamicColor: Boolean = true,
-        val fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
         val expressiveColors: Boolean = false,
     )
 
@@ -468,7 +461,6 @@ userTitle = settings[PreferencesKeys.USER_TITLE] ?: "",
         AppearancePrefs(
             themeConfig = it.themeConfig,
             dynamicColor = it.dynamicColor,
-            fontOption = it.fontOption,
             expressiveColors = it.expressiveColors,
         )
     }.distinctUntilChanged()
@@ -508,10 +500,6 @@ userTitle = settings[PreferencesKeys.USER_TITLE] ?: "",
 
     suspend fun setThemeConfig(themeConfig: ThemeConfig) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.THEME_CONFIG] = themeConfig.name }
-    }
-
-    suspend fun setFontOption(fontOption: FontOption) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.FONT_OPTION] = fontOption.name }
     }
 
     suspend fun setDynamicColor(enabled: Boolean) {
@@ -1600,7 +1588,6 @@ private fun encodeCustomCategories(categories: List<AppCategory>): String =
 
 data class UserPreferences(
     val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
-    val fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
     val dynamicColor: Boolean = true,
     val accessibilityDisabled: Boolean = false,
     val accessibilityRequired: Boolean = false,

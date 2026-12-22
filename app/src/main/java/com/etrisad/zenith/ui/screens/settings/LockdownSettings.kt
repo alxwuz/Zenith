@@ -95,7 +95,12 @@ fun LockdownSettings(
                             }
                         }
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = AppStringsHolder.current.t(StringKey.Lockdown.duringLockdownHours),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
                 }
             }
 
@@ -107,7 +112,6 @@ fun LockdownSettings(
                 com.etrisad.zenith.ui.components.ScheduleRing(
                     window = com.etrisad.zenith.util.TimeWindow.of(preferences.lockdownStartTime, preferences.lockdownEndTime, preferences.lockdownDays, 22 * 60, 7 * 60),
                     currentTime = currentTime,
-                    activeIcon = Icons.Outlined.Lock,
                     endsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownEndsIn),
                     startsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownStartsIn),
                     activeColor = MaterialTheme.colorScheme.error

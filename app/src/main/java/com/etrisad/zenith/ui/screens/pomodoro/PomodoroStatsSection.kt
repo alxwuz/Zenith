@@ -86,7 +86,7 @@ fun PomodoroStatsSection(
         ) {
             LongTermSection(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.sessionHistory),
-                accentColor = MaterialTheme.colorScheme.tertiary,
+                accentColor = MaterialTheme.colorScheme.primary,
                 highlightColor = MaterialTheme.colorScheme.primary,
                 selectedRange = selectedRange,
                 onRangeSelected = viewModel::selectPomodoroStatsRange,
@@ -107,7 +107,7 @@ fun PomodoroStatsSection(
                         text = AppStringsHolder.current.count(count, StringKey.Text.oneSession, StringKey.Text.manySessions),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.tertiary
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             )

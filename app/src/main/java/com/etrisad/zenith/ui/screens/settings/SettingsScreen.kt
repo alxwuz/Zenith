@@ -48,10 +48,8 @@ fun SettingsScreen(
     var checkingForUpdate by remember { mutableStateOf(false) }
     var showUpdateSheet by remember { mutableStateOf(false) }
     var showChangelogSheet by remember { mutableStateOf(false) }
-    var showMajorChangelogSheet by remember { mutableStateOf(false) }
     var latestRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var allReleases by remember { mutableStateOf<List<GitHubRelease>>(emptyList()) }
-    var majorReleases by remember { mutableStateOf<List<GitHubRelease>>(emptyList()) }
     var showWhitelistSheet by remember { mutableStateOf(false) }
     var showAppExclusionsSheet by remember { mutableStateOf(false) }
     var showDiagnosticSheet by remember { mutableStateOf(false) }
@@ -121,47 +119,6 @@ fun SettingsScreen(
             } else {
                 Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.changelogFailed), Toast.LENGTH_SHORT).show()
             }
-        }
-    }
-
-    val onViewMajorChangelog: () -> Unit = {
-        coroutineScope.launch {
-            val releases = updateManager.fetchAllReleases()
-            val filtered = releases?.filter { 
-                it.tagName.removePrefix("v").startsWith("1.6") 
-            } ?: emptyList()
-
-            majorReleases = if (filtered.isNotEmpty()) {
-                filtered
-            } else {
-                listOf(
-                    GitHubRelease(
-                        tagName = "v1.6.4",
-                        name = "Zenith v1.6.4 - Gleam Update",
-                        body = AppStringsHolder.current.t(StringKey.Text.zenithV164QolWhats),
-                        htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.4",
-                        publishedAt = "2026-11-01T00:00:00Z",
-                        assets = emptyList()
-                    ),
-                    GitHubRelease(
-                        tagName = "v1.6.3.1",
-                        name = "Zenith v1.6.3.1",
-                        body = AppStringsHolder.current.t(StringKey.Text.zenithV1631Bug),
-                        htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.3.1",
-                        publishedAt = "2026-11-01T00:00:00Z",
-                        assets = emptyList()
-                    ),
-                    GitHubRelease(
-                        tagName = "v1.6.3",
-                        name = "Zenith v1.6.3",
-                        body = AppStringsHolder.current.t(StringKey.Text.zenithV163PerformancesPerformance),
-                        htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.3",
-                        publishedAt = "2026-10-28T00:00:00Z",
-                        assets = emptyList()
-                    )
-                )
-            }
-            showMajorChangelogSheet = true
         }
     }
 
@@ -245,7 +202,6 @@ fun SettingsScreen(
                     isCheckingForUpdate = checkingForUpdate,
                     onCheckForUpdate = onCheckForUpdate,
                     onViewChangelog = onViewChangelog,
-                    onViewMajorChangelog = onViewMajorChangelog,
                     onExportDiagnostics = {
                         diagnosticError = null
                         diagnosticSuccess = false
@@ -255,15 +211,6 @@ fun SettingsScreen(
                 )
             }
         }
-    }
-
-    if (showMajorChangelogSheet && majorReleases.isNotEmpty()) {
-        com.etrisad.zenith.ui.components.ChangelogBottomSheet(
-            releases = majorReleases,
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.gleamChangelog),
-            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.updatesImprovements),
-            onDismiss = { showMajorChangelogSheet = false }
-        )
     }
 
     if (showUpdateSheet && latestRelease != null) {

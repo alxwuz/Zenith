@@ -167,7 +167,6 @@ fun SettingsCategoryScreen(
                     "appearance" -> AppearanceSettings(
                         preferences = preferences,
                         onThemeChange = { theme -> coroutineScope.launch { preferencesRepository.setThemeConfig(theme) } },
-                        onFontChange = { font -> coroutineScope.launch { preferencesRepository.setFontOption(font) } },
                         onDynamicColorChange = { enabled -> coroutineScope.launch { preferencesRepository.setDynamicColor(enabled) } },
                         onExpressiveColorsChange = { enabled -> coroutineScope.launch { preferencesRepository.setExpressiveColors(enabled) } },
                         onFloatingTabBarEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setFloatingTabBarEnabled(enabled) } },

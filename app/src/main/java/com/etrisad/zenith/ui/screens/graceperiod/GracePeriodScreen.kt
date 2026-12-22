@@ -102,7 +102,6 @@ fun GracePeriodScreen(
                 com.etrisad.zenith.ui.components.ScheduleRing(
                     window = com.etrisad.zenith.util.TimeWindow.of(preferences.gracePeriodStartTime, preferences.gracePeriodEndTime, preferences.gracePeriodDays, 12 * 60, 13 * 60),
                     currentTime = currentTime,
-                    activeIcon = Icons.Filled.FreeBreakfast,
                     endsInLabel = AppStringsHolder.current.t(StringKey.Text.gracePeriodEndsIn)
                 )
 

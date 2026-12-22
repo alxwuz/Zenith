@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.FontDownload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,7 +29,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.data.preferences.FontOption
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
@@ -206,52 +204,6 @@ fun ThemeSelector(
                 size = ZenithButtonSize.Medium,
                 isInsideContainer = true
             )
-        }
-    }
-}
-
-@Composable
-fun FontSelector(
-    selectedFont: FontOption,
-    onFontChange: (FontOption) -> Unit,
-    shape: Shape = RoundedCornerShape(24.dp)
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = flatTileColor),
-        border = com.etrisad.zenith.ui.theme.hairlineBorder
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RowIcon(Icons.Outlined.FontDownload)
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsComponents.fontStyle),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            val fontOptions = listOf(
-                FontOption.SYSTEM to AppStringsHolder.current.t(StringKey.Focus.system),
-                FontOption.GOOGLE_SANS_FLEX to AppStringsHolder.current.t(StringKey.Text.gsFlex),
-                FontOption.NUNITO to "Nunito"
-            )
-
-            ZenithToggleButtonGroup(
-                options = fontOptions.map { ZenithToggleOption(text = it.second) },
-                selectedIndices = setOf(fontOptions.indexOfFirst { it.first == selectedFont }),
-                onToggle = { index -> onFontChange(fontOptions[index].first) },
-                size = ZenithButtonSize.Medium,
-                isInsideContainer = true
-            )
-
         }
     }
 }

@@ -840,6 +840,7 @@ private fun DayHero(
     val clock = remember(nowMillis) { java.util.Calendar.getInstance().apply { timeInMillis = nowMillis } }
     val hour = clock.get(java.util.Calendar.HOUR_OF_DAY)
     val progress = if (liveIndex < 0) 1f else (liveIndex + clock.get(java.util.Calendar.MINUTE) / 60f) / hourlyUsage.size
+    val longest = hourlyUsage.maxOfOrNull { it.usageTimeMillis }?.coerceAtLeast(20 * 60_000L)?.toFloat() ?: 1f // full height: the busiest hour
     var tappedHour by remember(hourlyUsage.size) { mutableStateOf<Int?>(null) }
     val tapped = tappedHour?.let(hourlyUsage::getOrNull)
     val targetMillis = targetMinutes * 60_000L
@@ -853,7 +854,7 @@ private fun DayHero(
             color = accent,
             maxRadius = 148.dp,
             bodySize = 26.dp,
-            bars = hourlyUsage.map { it.usageTimeMillis / 3_600_000f },
+            bars = hourlyUsage.map { it.usageTimeMillis / longest },
             selectedBar = tappedHour,
             onBarTap = { index -> tappedHour = index?.takeIf { it != tappedHour && hourlyUsage[it].usageTimeMillis > 0L } },
         ) {

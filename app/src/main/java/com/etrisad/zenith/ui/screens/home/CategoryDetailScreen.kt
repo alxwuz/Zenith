@@ -205,11 +205,10 @@ fun CategoryDetailScreen(
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    LinearWavyProgressIndicator(
+                    com.etrisad.zenith.ui.theme.ThinBar(
                         progress = { animatedShare },
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(12.dp),
+                            .fillMaxWidth(),
                         color = color,
                         trackColor = color.copy(alpha = 0.1f)
                     )

@@ -354,11 +354,10 @@ fun PortraitScheduleLayout(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        LinearWavyProgressIndicator(
+                        com.etrisad.zenith.ui.theme.ThinBar(
                             progress = { animatedGoalProgress },
                             modifier = Modifier
-                                .fillMaxWidth(0.7f)
-                                .height(8.dp),
+                                .fillMaxWidth(0.7f),
                             color = MaterialTheme.colorScheme.tertiary,
                             trackColor = MaterialTheme.colorScheme.outlineVariant
                         )
@@ -625,11 +624,10 @@ fun LandscapeScheduleLayout(
                         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
                         label = "landscapeGoalProgress"
                     )
-                    LinearWavyProgressIndicator(
+                    com.etrisad.zenith.ui.theme.ThinBar(
                         progress = { animatedGP },
                         modifier = Modifier
-                            .fillMaxWidth(0.6f)
-                            .height(6.dp),
+                            .fillMaxWidth(0.6f),
                         color = MaterialTheme.colorScheme.tertiary,
                         trackColor = MaterialTheme.colorScheme.outlineVariant
                     )

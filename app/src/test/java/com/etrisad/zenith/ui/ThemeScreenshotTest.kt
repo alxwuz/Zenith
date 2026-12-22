@@ -152,7 +152,7 @@ class ThemeScreenshotTest(private val dark: Boolean) {
                         com.etrisad.zenith.ui.components.ScheduleRing(
                             window = com.etrisad.zenith.util.TimeWindow(22 * 60, 7 * 60),
                             currentTime = java.time.LocalTime.of(if (on) 23 else 20, 30),
-                            activeIcon = Icons.Outlined.Bedtime, endsInLabel = "Bedtime ends in"
+                            endsInLabel = "Ends in",
                         )
                     }
                     com.etrisad.zenith.ui.screens.home.TimeProfileItem(com.etrisad.zenith.i18n.StringKey.Text.earlyBird, 0, 1) {}

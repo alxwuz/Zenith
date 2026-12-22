@@ -123,7 +123,6 @@ class PomodoroAodActivity : ComponentActivity() {
             ZenithTheme(
                 darkTheme = true,
                 dynamicColor = prefs.dynamicColor,
-                fontOption = prefs.fontOption,
                 expressiveColors = prefs.expressiveColors,
             ) {
                 AodContent(

@@ -674,11 +674,7 @@ fun UsageStatsScreen(
         item(key = "highlight_header") {
             Column(modifier = Modifier.animateItem()) {
                 Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.highlight),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
+                com.etrisad.zenith.ui.theme.SectionTitle(AppStringsHolder.current.t(StringKey.Home.highlight))
             }
         }
 
@@ -784,11 +780,7 @@ fun UsageStatsScreen(
         item(key = "about_you_header") {
             Column(modifier = Modifier.animateItem()) {
                 Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.aboutYou),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
+                com.etrisad.zenith.ui.theme.SectionTitle(AppStringsHolder.current.t(StringKey.Home.aboutYou))
             }
         }
 
@@ -998,11 +990,7 @@ fun UsageStatsScreen(
         item(key = "app_usage_header") {
             Column(modifier = Modifier.animateItem()) {
                 Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appUsage),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
+                com.etrisad.zenith.ui.theme.SectionTitle(AppStringsHolder.current.t(StringKey.Home.appUsage))
             }
         }
 
@@ -2154,7 +2142,7 @@ fun HourlyStatsContent(
                 )
                 
                 val isBedtime = isBedtimeHour(hourInfo.hour)
-                val baseColor = if (isBedtime) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                val baseColor = if (isBedtime) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
 
                 val barColor = when {
                     isSelected -> baseColor
@@ -2247,14 +2235,12 @@ fun EfficiencyScoreItem(
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
-            LinearWavyProgressIndicator(
+            com.etrisad.zenith.ui.theme.ThinBar(
                 progress = { animatedProgress },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp),
+                    .fillMaxWidth(),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                stroke = Stroke(width = with(androidx.compose.ui.platform.LocalDensity.current) { 4.dp.toPx() }, cap = StrokeCap.Round)
+                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
             )
             Spacer(modifier = Modifier.height(12.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

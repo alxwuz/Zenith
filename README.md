@@ -149,8 +149,3 @@ These are optional, but they make Zenith much more reliable and powerful.
 ## License
 
 Licensed under the [GNU GPL v3.0](LICENSE), like the original Zenith. Original work © 1372Slash; fork changes © alxwuz.
-
-### Bundled font licenses
-
-- **Nunito** is licensed under the SIL Open Font License 1.1. See [licenses/Nunito-OFL.txt](licenses/Nunito-OFL.txt).
-- **Google Sans Flex** is licensed under the SIL Open Font License 1.1. See [licenses/GoogleSansFlex-OFL.txt](licenses/GoogleSansFlex-OFL.txt).

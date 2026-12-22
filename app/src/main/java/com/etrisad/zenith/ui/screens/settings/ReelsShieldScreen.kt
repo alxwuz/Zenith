@@ -8,15 +8,9 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -51,7 +45,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -67,10 +60,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.ReelsShieldDefaults
@@ -453,76 +443,20 @@ private fun ReelsShieldHero(
         label = "reelsheroprogress"
     )
 
-    val density = LocalDensity.current
-    val strokeWidth = remember(density) { with(density) { 4.dp.toPx() } }
-    val infiniteTransition = rememberInfiniteTransition(label = "reelsWavy")
-    val waveAmplitude by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3000, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "reelsWaveAmplitude"
-    )
-    val iconScale by infiniteTransition.animateFloat(
-        initialValue = 0.9f,
-        targetValue = 1.1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3000, easing = EaseInOutSine),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "reelsIconScale"
-    )
-
-    val ringColor = if (poolEmpty) MaterialTheme.colorScheme.error
-    else MaterialTheme.colorScheme.primary
-
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(240.dp)
-                .padding(16.dp)
+        com.etrisad.zenith.ui.components.SkyArc(
+            progress = 1f - animatedProgress, // the sun goes down as the reels run out
+            color = if (poolEmpty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
         ) {
-            CircularWavyProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxSize(),
-                color = ringColor,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                stroke = Stroke(width = strokeWidth),
-                trackStroke = Stroke(width = strokeWidth),
-                amplitude = { waveAmplitude },
-                wavelength = 48.dp
+            Text(
+                text = AppStringsHolder.current.t(if (poolEmpty) StringKey.Text.limitReached2 else StringKey.Text.reelsLeft),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Outlined.SwapVert,
-                    contentDescription = null,
-                    tint = ringColor,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                        }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.ReelsShield.remaining, remaining),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = if (poolEmpty) AppStringsHolder.current.t(StringKey.Text.limitReached2) else AppStringsHolder.current.t(StringKey.Text.reelsLeft),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text("$remaining", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(bottom = 16.dp))
         }
 
         Spacer(modifier = Modifier.height(12.dp))

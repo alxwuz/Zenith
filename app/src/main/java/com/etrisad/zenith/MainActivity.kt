@@ -84,7 +84,6 @@ class MainActivity : ComponentActivity() {
             ZenithTheme(
                 darkTheme = darkTheme,
                 dynamicColor = appearance.dynamicColor,
-                fontOption = appearance.fontOption,
                 expressiveColors = appearance.expressiveColors,
             ) {
                 val windowSizeClass = calculateWindowSizeClass(this)

@@ -154,7 +154,6 @@ object DiagnosticReportUtils {
         sb.appendLine("{")
         sb.appendLine("  \"appearance\": {")
         sb.appendLine("    \"theme\": \"${p.themeConfig.name}\",")
-        sb.appendLine("    \"font\": \"${p.fontOption.name}\",")
         sb.appendLine("    \"dynamicColor\": ${p.dynamicColor},")
         sb.appendLine("    \"expressiveColors\": ${p.expressiveColors},")
         sb.appendLine("    \"floatingTabBar\": ${p.floatingTabBarEnabled},")

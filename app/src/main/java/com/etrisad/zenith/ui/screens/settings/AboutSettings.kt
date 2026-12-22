@@ -8,7 +8,6 @@ import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -43,7 +42,6 @@ fun AboutSettings(
     isCheckingForUpdate: Boolean,
     onCheckForUpdate: () -> Unit,
     onViewChangelog: () -> Unit,
-    onViewMajorChangelog: () -> Unit,
     onExportDiagnostics: () -> Unit
 ) {
     val context = LocalContext.current
@@ -55,7 +53,6 @@ fun AboutSettings(
 
         AppInfoCard(
             versionName = versionName,
-            onViewMajorChangelog = onViewMajorChangelog,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
@@ -147,7 +144,6 @@ fun AboutSettings(
 @Composable
 fun AppInfoCard(
     versionName: String,
-    onViewMajorChangelog: () -> Unit,
     shape: Shape = RoundedCornerShape(24.dp)
 ) {
     val context = LocalContext.current
@@ -205,29 +201,16 @@ fun AppInfoCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = CircleShape,
-                        modifier = Modifier.clickable { onViewMajorChangelog() }
-                    ) {
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.gleam),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
 
                     Surface(
-                        color = MaterialTheme.colorScheme.tertiary,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
                         shape = CircleShape
                     ) {
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.versionLabel, versionName),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onTertiary,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                             fontWeight = FontWeight.SemiBold
                         )
                     }

@@ -9,18 +9,12 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.etrisad.zenith.data.preferences.FontOption
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 // Generous, soft corners throughout.
 private val ZenithShapes = Shapes(
@@ -30,19 +24,6 @@ private val ZenithShapes = Shapes(
     large = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(36.dp)
 )
-
-/** Serif display and headline styles over the chosen body font, for an editorial feel. */
-private fun Typography.withSerifHeadlines(): Typography {
-    fun TextStyle.serif() = copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)
-    return copy(
-        displayLarge = displayLarge.serif(),
-        displayMedium = displayMedium.serif(),
-        displaySmall = displaySmall.serif(),
-        headlineLarge = headlineLarge.serif(),
-        headlineMedium = headlineMedium.serif(),
-        headlineSmall = headlineSmall.serif()
-    )
-}
 
 /** The user's Light / Dark / System choice. */
 @Composable
@@ -73,11 +54,10 @@ internal fun ColorScheme.expressive(dark: Boolean): ColorScheme {
 /** The look chosen in the settings; null while they are still loading. */
 @Composable
 fun ZenithTheme(prefs: UserPreferences?, content: @Composable () -> Unit) {
-    val look = prefs ?: UserPreferences(fontOption = FontOption.SYSTEM)
+    val look = prefs ?: UserPreferences()
     ZenithTheme(
         darkTheme = look.themeConfig.isDark(),
         dynamicColor = look.dynamicColor,
-        fontOption = look.fontOption,
         expressiveColors = look.expressiveColors,
         content = content
     )
@@ -87,7 +67,6 @@ fun ZenithTheme(prefs: UserPreferences?, content: @Composable () -> Unit) {
 fun ZenithTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
-    fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
     expressiveColors: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -100,14 +79,6 @@ fun ZenithTheme(
         else -> ZenithLightColors
     }
     val colorScheme = if (expressiveColors) base.expressive(darkTheme) else base
-
-    val typography = remember(fontOption) {
-        when (fontOption) {
-            FontOption.SYSTEM -> SystemTypography
-            FontOption.GOOGLE_SANS_FLEX -> VariableFontFactory.createTypography()
-            FontOption.NUNITO -> NunitoTypography
-        }.withSerifHeadlines()
-    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -124,7 +95,7 @@ fun ZenithTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = typography,
+        typography = ZenithTypography,
         shapes = ZenithShapes,
         content = content
     )

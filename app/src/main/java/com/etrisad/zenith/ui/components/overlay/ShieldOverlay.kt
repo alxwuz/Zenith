@@ -826,15 +826,13 @@ fun ShieldProgressSection(
                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
                 label = "progress"
             )
-            LinearWavyProgressIndicator(
+            com.etrisad.zenith.ui.theme.ThinBar(
                 progress = { animatedProgressState.value },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .height(10.dp),
+                    .padding(top = 8.dp),
                 color = if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
-                wavelength = 40.dp
+                trackColor = MaterialTheme.colorScheme.outlineVariant
             )
         }
     }
@@ -869,15 +867,13 @@ fun ShieldProgressMini(shield: ShieldEntity?, totalUsageToday: Long, totalGlobal
             }
         }
         if (totalLimitMillis > 0) {
-            LinearWavyProgressIndicator(
+            com.etrisad.zenith.ui.theme.ThinBar(
                 progress = { progress.coerceIn(0f, 1f) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .height(10.dp),
+                    .padding(top = 8.dp),
                 color = if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
-                wavelength = 40.dp
+                trackColor = MaterialTheme.colorScheme.outlineVariant
             )
         }
     }

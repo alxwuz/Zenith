@@ -906,11 +906,10 @@ fun UsageCard(
                             else -> MaterialTheme.colorScheme.primary
                         }
 
-                        LinearWavyProgressIndicator(
+                        com.etrisad.zenith.ui.theme.ThinBar(
                             progress = { dashboardProgress },
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(12.dp),
+                                .fillMaxWidth(),
                             color = progressColor,
                             trackColor = progressColor.copy(alpha = 0.1f)
                         )
@@ -1393,7 +1392,7 @@ fun HourlyUsageChart(
                     )
                     
                     val isBedtime = isBedtimeHour(hour)
-                    val baseColor = if (isBedtime) MaterialTheme.colorScheme.tertiary else accentColor
+                    val baseColor = if (isBedtime) MaterialTheme.colorScheme.secondary else accentColor
 
                     val barColor = when {
                         isSelected -> baseColor
@@ -1521,7 +1520,7 @@ fun PerAppLongTermSection(
         ) {
             LongTermSection(
                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.heatmapForApp),
-                accentColor = MaterialTheme.colorScheme.tertiary,
+                accentColor = MaterialTheme.colorScheme.primary,
                 highlightColor = MaterialTheme.colorScheme.primary,
                 selectedRange = selectedRange,
                 onRangeSelected = viewModel::selectPerAppRange,

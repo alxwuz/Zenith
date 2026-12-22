@@ -30,13 +30,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.ui.components.StreakCard
@@ -1019,7 +1017,6 @@ fun PomodoroStatusProgress(
     val progressValue = when {
         isPreview -> 0f
         total <= 0L -> 0f
-        isBreakActive -> (remaining.toFloat() / total).coerceIn(0f, 1f)
         else -> (1f - remaining.toFloat() / total).coerceIn(0f, 1f)
     }
 
@@ -1028,106 +1025,33 @@ fun PomodoroStatusProgress(
         animationSpec = tween(durationMillis = 1000, easing = LinearEasing),
         label = "pomodoroprogress"
     )
-    val waveAmplitude: Float
-    val iconScale: Float
-    if (!isPreview) {
-        val infiniteTransition = rememberInfiniteTransition(label = "pomodoroWavy")
-        val amp by infiniteTransition.animateFloat(
-            initialValue = 0.8f,
-            targetValue = 1.2f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(3000, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "amplitude"
-        )
-        val scl by infiniteTransition.animateFloat(
-            initialValue = 0.9f,
-            targetValue = 1.1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(3000, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "iconScale"
-        )
-        waveAmplitude = amp
-        iconScale = scl
-    } else {
-        waveAmplitude = 1f
-        iconScale = 1f
+    val accentColor = when {
+        isBreakActive -> MaterialTheme.colorScheme.tertiary
+        isPaused -> MaterialTheme.colorScheme.secondary
+        else -> MaterialTheme.colorScheme.primary
     }
-
-    val density = LocalDensity.current
-    val strokeWidthPx = remember(density) { with(density) { 4.dp.toPx() } }
-    val accentColor = if (isBreakActive) MaterialTheme.colorScheme.tertiary
-    else if (isPaused) MaterialTheme.colorScheme.secondary
-    else MaterialTheme.colorScheme.primary
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(circleSize)
-            .padding(20.dp)
+    com.etrisad.zenith.ui.components.SkyArc(
+        progress = animatedProgress,
+        body = if (isBreakActive) com.etrisad.zenith.ui.components.SkyBody.MOON else com.etrisad.zenith.ui.components.SkyBody.SUN,
+        color = accentColor,
+        maxRadius = circleSize * 0.65f,
     ) {
-        CircularWavyProgressIndicator(
-            progress = { animatedProgress },
-            modifier = Modifier.fillMaxSize(),
-            color = accentColor,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-            stroke = Stroke(width = strokeWidthPx),
-            trackStroke = Stroke(width = strokeWidthPx),
-            amplitude = { waveAmplitude },
-            wavelength = 48.dp
-        )
-        AnimatedContent(
-            targetState = Triple(isBreakActive, isPaused, isPreview),
-            transitionSpec = {
-                (fadeIn() + scaleIn(initialScale = 0.85f))
-                    .togetherWith(fadeOut() + scaleOut(targetScale = 0.85f))
+        Text(
+            text = when {
+                isPreview -> AppStringsHolder.current.t(StringKey.Text.readyToFocus)
+                isBreakActive -> if (isLongBreak) AppStringsHolder.current.t(StringKey.Text.longBreak, currentSession, totalSessions) else AppStringsHolder.current.t(StringKey.Text.breakOf, currentSession, totalSessions)
+                isPaused -> AppStringsHolder.current.t(StringKey.Text.pausedSession, currentSession, totalSessions)
+                else -> AppStringsHolder.current.t(StringKey.Text.sessionShort, currentSession, totalSessions)
             },
-            label = "pomodorocenterswap"
-        ) { (isBreakActive, isPaused, isPreview) ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = when {
-                        isBreakActive -> if (isLongBreak) Icons.Outlined.Coffee else Icons.Outlined.FreeBreakfast
-                        isPaused -> Icons.Outlined.Pause
-                        else -> Icons.Outlined.Timer
-                    },
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                        }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                val minutes = (remaining / 60000).toInt()
-                val seconds = ((remaining % 60000) / 1000).toInt()
-                Text(
-                    text = if (isPreview) "${minutes}m" else "${minutes}m ${seconds}s",
-                    style = MaterialTheme.typography.headlineLarge
-                )
-                Text(
-                    text = when {
-                        isPreview -> AppStringsHolder.current.t(StringKey.Text.readyToFocus)
-                        isBreakActive -> if (isLongBreak) AppStringsHolder.current.t(StringKey.Text.longBreak, currentSession, totalSessions) else AppStringsHolder.current.t(StringKey.Text.breakOf, currentSession, totalSessions)
-                        isPaused -> AppStringsHolder.current.t(StringKey.Text.pausedSession, currentSession, totalSessions)
-                        else -> AppStringsHolder.current.t(StringKey.Text.sessionShort, currentSession, totalSessions)
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                SessionDots(
-                    currentSession = currentSession,
-                    totalSessions = totalSessions,
-                    accentColor = accentColor,
-                    isPreview = isPreview
-                )
-            }
-        }
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = String.format(LocalConfiguration.current.locales[0], "%d:%02d", remaining / 60_000, remaining % 60_000 / 1000),
+            style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum")
+        )
+        SessionDots(currentSession, totalSessions, accentColor, isPreview)
+        Spacer(Modifier.height(18.dp))
     }
 }
 

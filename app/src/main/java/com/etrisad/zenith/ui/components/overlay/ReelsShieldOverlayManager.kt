@@ -90,7 +90,6 @@ class ReelsShieldOverlayManager(private val context: Context) {
         // Only the look: the saved reel counters change all the time and must not redraw the pill.
         val next = UserPreferences(
             themeConfig = prefs.themeConfig,
-            fontOption = prefs.fontOption,
             dynamicColor = prefs.dynamicColor,
             expressiveColors = prefs.expressiveColors,
         )

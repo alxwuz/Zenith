@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -32,7 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.etrisad.zenith.R
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.ZenithButton
@@ -125,8 +123,7 @@ fun GeneralSettings(
             summary = preferences.delayAppDurationSeconds.let { secs ->
                 val label = when {
                     secs >= 3600 -> "${secs / 3600}h"
-                    secs >= 60 -> "${secs / 60}m"
-                    else -> "${secs}s"
+                    else -> fmtDur(secs * 1000L)
                 }
                 strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelaySummary, label)
             },
@@ -654,7 +651,7 @@ fun EmergencyRechargeBottomSheet(
                             horizontalArrangement = Arrangement.Center
                         ) {
                             IconButton(
-                                onClick = { if (minutes >= 5) minutes -= 5 },
+                                onClick = { if (minutes > 5) minutes -= 5 },
                                 modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
                             ) {
                                 Text("-", style = MaterialTheme.typography.headlineMedium)
@@ -918,6 +915,7 @@ fun DayStartTimeBottomSheet(
 }
 
 private fun durationLabel(strings: com.etrisad.zenith.i18n.AppStrings, minutes: Int): String = when {
+    minutes > 60 && minutes % 60 != 0 -> fmtDur(minutes * 60_000L) // 90 minutes is not "1 hour"
     minutes >= 1440 -> if (minutes / 1440 > 1) {
         strings.t(com.etrisad.zenith.i18n.StringKey.General.durationDays, minutes / 1440)
     } else {

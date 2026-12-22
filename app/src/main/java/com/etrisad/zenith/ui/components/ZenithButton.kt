@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
@@ -12,7 +14,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -31,10 +32,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.theme.ZenithTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -90,7 +89,6 @@ fun ZenithButton(
     interactionSource: MutableInteractionSource? = null,
     isFirst: Boolean = true,
     isLast: Boolean = true,
-    isDisableWeight: Boolean = false,
     isDisableExpand: Boolean = false,
     contentScaleEnabled: Boolean = true,
     content: @Composable (RowScope.() -> Unit)? = null
@@ -124,7 +122,6 @@ fun ZenithButton(
         customShape = shape,
         isFirst = isFirst,
         isLast = isLast,
-        isDisableWeight = isDisableWeight,
         isDisableExpand = isDisableExpand,
         contentScaleEnabled = contentScaleEnabled,
         content = content
@@ -217,7 +214,6 @@ fun RowScope.ZenithButtonWeighted(
         customShape = shape,
         isFirst = isFirst,
         isLast = isLast,
-        isDisableWeight = isDisableWeight,
         isDisableExpand = isDisableExpand,
         contentScaleEnabled = contentScaleEnabled,
         content = content
@@ -253,7 +249,6 @@ private fun ZenithButtonCore(
     isFirst: Boolean,
     isLast: Boolean,
     customShape: Shape?,
-    isDisableWeight: Boolean = false,
     isDisableExpand: Boolean = false,
     contentScaleEnabled: Boolean,
     content: @Composable (RowScope.() -> Unit)?
@@ -439,7 +434,8 @@ private fun ZenithButtonCore(
         modifier = modifier
             .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier)
             .height(resH)
-            .graphicsLayer { translationX = shakeOffset.value },
+            .graphicsLayer { translationX = shakeOffset.value }
+            .semantics { if (!enabled) disabled() }, // it stays tappable to shake, but must be read out as disabled
         enabled = (enabled && !isLoading && !isDelaying) || !enabled,
         shape = fShape,
         color = animatedBg,
@@ -778,102 +774,4 @@ fun ZenithGroupedButton(
         verticalAlignment = Alignment.CenterVertically,
         content = content
     )
-}
-
-@Composable
-fun ZenithButtonGallery() {
-    val scrollState = rememberScrollState()
-    ZenithTheme {
-        Column(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth()
-                .verticalScrollWithIndicator(scrollState),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.zenithButtonGallery), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.buttonTypes), style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ZenithButton(onClick = {}, type = ZenithButtonType.Filled, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.filled), modifier = Modifier.weight(1f), size = ZenithButtonSize.Medium)
-                    ZenithButton(onClick = {}, type = ZenithButtonType.Tonal, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.tonal), modifier = Modifier.weight(1f), size = ZenithButtonSize.Medium)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ZenithButton(onClick = {}, type = ZenithButtonType.Elevated, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.elevated), modifier = Modifier.weight(1f), size = ZenithButtonSize.Medium)
-                    ZenithButton(onClick = {}, type = ZenithButtonType.Outlined, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.outlined), modifier = Modifier.weight(1f), size = ZenithButtonSize.Medium)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ZenithButton(onClick = {}, type = ZenithButtonType.Text, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.text), modifier = Modifier.weight(1f), size = ZenithButtonSize.Medium)
-                    ZenithButton(onClick = {}, type = ZenithButtonType.Hold, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hold), modifier = Modifier.weight(1f), size = ZenithButtonSize.Medium)
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.buttonSizes), style = MaterialTheme.typography.titleMedium)
-                ZenithButton(onClick = {}, size = ZenithButtonSize.ExtraLarge, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.extraLarge), fillMaxWidth = true)
-                ZenithButton(onClick = {}, size = ZenithButtonSize.Large, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.large), fillMaxWidth = true)
-                ZenithButton(onClick = {}, size = ZenithButtonSize.Medium, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.medium), fillMaxWidth = true)
-                ZenithButton(onClick = {}, size = ZenithButtonSize.Small, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.small), fillMaxWidth = true)
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.withIcons), style = MaterialTheme.typography.titleMedium)
-                ZenithButton(onClick = {}, icon = Icons.Default.Add, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.addItem), fillMaxWidth = true)
-                ZenithButton(onClick = {}, icon = Icons.Default.Settings, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.settings), type = ZenithButtonType.Outlined, fillMaxWidth = true)
-                ZenithButton(onClick = {}, icon = Icons.Default.Delete, type = ZenithButtonType.Tonal, contentColor = MaterialTheme.colorScheme.error)
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.states), style = MaterialTheme.typography.titleMedium)
-                ZenithButton(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.loadingIndeterminate), isLoading = true, fillMaxWidth = true)
-                ZenithButton(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.loadingProgress60), isLoading = true, loadingProgress = 0.6f, fillMaxWidth = true)
-                ZenithButton(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.backgroundProgress40), backgroundProgress = 0.4f, fillMaxWidth = true)
-                ZenithButton(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.disabled), enabled = false, fillMaxWidth = true)
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.groupedButtons), style = MaterialTheme.typography.titleMedium)
-                ZenithGroupedButton {
-                    ZenithButtonWeighted(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.left), isLast = false)
-                    ZenithButtonWeighted(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.center), isFirst = false, isLast = false, type = ZenithButtonType.Tonal)
-                    ZenithButtonWeighted(onClick = {}, text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.right), isFirst = false)
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.toggleGroups), style = MaterialTheme.typography.titleMedium)
-                var selectedSingle by remember { mutableStateOf(setOf(0)) }
-                ZenithToggleButtonGroup(
-                    options = listOf(ZenithToggleOption("Morning"), ZenithToggleOption("Noon"), ZenithToggleOption("Night")),
-                    selectedIndices = selectedSingle,
-                    onToggle = { selectedSingle = setOf(it) }
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.customOverrides), style = MaterialTheme.typography.titleMedium)
-                ZenithButton(
-                    onClick = {},
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.customColorsRadius),
-                    containerColor = Color(0xFF6200EE),
-                    contentColor = Color.White,
-                    pillCornerRadius = 8.dp,
-                    fillMaxWidth = true
-                )
-                ZenithButton(
-                    onClick = {},
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.delayedEnable3s),
-                    enableAfterDelayMillis = 3000L,
-                    fillMaxWidth = true
-                )
-            }
-        }
-    }
-}
-
-@Preview(showBackground = true, heightDp = 1200)
-@Composable
-fun ZenithButtonPreview() {
-    ZenithButtonGallery()
 }

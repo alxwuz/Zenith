@@ -184,7 +184,7 @@ fun UsageHistoryGroupCard(
                                 modifier = Modifier.padding(start = 8.dp)
                             ) {
                                 Text(
-                                    "LIVE",
+                                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.liveText),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onTertiary,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -194,10 +194,10 @@ fun UsageHistoryGroupCard(
                     }
                     Text(
                         text = when {
-                            group.isMissing -> "No data found anywhere"
-                            group.isLive -> "Live monitoring data"
-                            group.hasDatabaseRecord -> "Saved in Database"
-                            else -> "Found in System Stats only"
+                            group.isMissing -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.noDataFoundAnywhere)
+                            group.isLive -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.liveMonitoringData)
+                            group.hasDatabaseRecord -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.savedInDatabase)
+                            else -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.foundInSystemStatsOnly)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = statusColor
@@ -234,7 +234,7 @@ fun UsageHistoryGroupCard(
                                             tint = MaterialTheme.colorScheme.primary
                                         )
                                         Text(
-                                            "SNAPSHOT",
+                                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.snapshot),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary,
@@ -269,7 +269,7 @@ fun UsageHistoryGroupCard(
                                             tint = MaterialTheme.colorScheme.secondary
                                         )
                                         Text(
-                                            "HOURLY",
+                                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.hourly),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.secondary,
@@ -304,7 +304,7 @@ fun UsageHistoryGroupCard(
                                             tint = MaterialTheme.colorScheme.tertiary
                                         )
                                         Text(
-                                            "PIECHART",
+                                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.piechart),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.tertiary,
@@ -357,7 +357,7 @@ fun UsageHistoryGroupCard(
                                 UsageRecordListItem(
                                     packageName = record.packageName,
                                     formattedDuration = formatDuration(record.usageTimeMillis),
-                                    formattedTime = "Now",
+                                    formattedTime = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.now),
                                     isDatabase = false,
                                     isFirst = isFirstRec,
                                     isLast = isLastRec
@@ -387,10 +387,10 @@ fun UsageRecordListItem(
 ) {
     val displayName = remember(packageName) {
         when (packageName) {
-            "TOTAL" -> "Total Screen Time"
-            "SHIELD_TOTAL" -> "Shielded Apps Snapshot"
-            "GOAL_TOTAL" -> "Goal Apps Snapshot"
-            "OTHER_TOTAL" -> "Other Apps Snapshot"
+            "TOTAL" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.totalScreenTime)
+            "SHIELD_TOTAL" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.shieldedAppsSnapshot)
+            "GOAL_TOTAL" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.goalAppsSnapshot)
+            "OTHER_TOTAL" -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.otherAppsSnapshot)
             else -> packageName
         }
     }
@@ -445,7 +445,7 @@ fun UsageRecordListItem(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (isDatabase) "Saved in Database: $formattedTime" else "Fetched from App Usage",
+                    text = if (isDatabase) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.savedInDatabaseText, formattedTime) else com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.fetchedFromAppUsage),
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = MaterialTheme.typography.labelSmall.fontSize * 0.9f,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

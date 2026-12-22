@@ -22,7 +22,6 @@ import com.etrisad.zenith.ui.viewmodel.FocusViewModelFactory
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.glance.state.PreferencesGlanceStateDefinition
-import androidx.datastore.preferences.core.MutablePreferences
 
 class AppStreakWidgetConfigurationActivity : ComponentActivity() {
 
@@ -62,17 +61,11 @@ class AppStreakWidgetConfigurationActivity : ComponentActivity() {
             
             val uiState by focusViewModel.uiState.collectAsState()
 
-            ZenithTheme(
-                darkTheme = androidx.compose.foundation.isSystemInDarkTheme(),
-                dynamicColor = userPreferences.dynamicColor,
-                fontOption = userPreferences.fontOption,
-                expressiveColors = userPreferences.expressiveColors,
-                gsFlexSettings = userPreferences.gsFlexSettings
-            ) {
+            ZenithTheme(userPreferences) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppPickerBottomSheet(
                         uiState = uiState,
-                        title = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Widgets.selectAppTitle),
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Widgets.selectAppTitle),
                         onDismiss = { finish() },
                         onAppSelected = { appInfo ->
                             saveWidgetSelection(appInfo.packageName)

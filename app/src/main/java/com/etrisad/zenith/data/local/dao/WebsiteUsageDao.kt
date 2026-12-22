@@ -30,7 +30,8 @@ interface WebsiteUsageDao {
     @Query("DELETE FROM website_usage WHERE date < :thresholdDate")
     suspend fun deleteOldUsage(thresholdDate: String)
 
-    @Query("SELECT DISTINCT domain FROM website_usage ORDER BY domain")
+    /** Every recorded website, last used first. */
+    @Query("SELECT domain FROM website_usage GROUP BY domain ORDER BY MAX(lastUpdated) DESC, domain")
     suspend fun getAllDomains(): List<String>
 
     @Query("DELETE FROM website_usage WHERE domain = :domain")

@@ -6,7 +6,6 @@ import com.etrisad.zenith.ui.components.scrollIndicator
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.TrendingDown
@@ -36,29 +34,19 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import com.etrisad.zenith.ui.components.focus.appIconShape
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.graphics.shapes.toPath
 import coil.compose.SubcomposeAsyncImage
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import com.etrisad.zenith.ui.components.AppCategoryCard
 import com.etrisad.zenith.ui.components.AppCategoryPickerSheet
 import com.etrisad.zenith.ui.components.CreateCategoryDialog
@@ -72,7 +60,6 @@ import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
-import com.etrisad.zenith.ui.components.LocalSharedTransitionScope
 import com.etrisad.zenith.util.StreakBonus
 import com.etrisad.zenith.ui.components.LongTermSection
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
@@ -129,6 +116,18 @@ fun AppDetailScreen(
         } ?: false
     }
     val targetMillis = remember(shield) { shield?.timeLimitMinutes?.let { it * 60 * 1000L } ?: 0L }
+    val isWeekly = shield?.limitPeriod == com.etrisad.zenith.data.local.entity.LimitPeriod.WEEKLY
+    // A weekly limit is compared with this week's use, not with today's.
+    val usedInPeriod = remember(isWeekly, uiState.todayUsage, uiState.usageHistory) {
+        if (!isWeekly) uiState.todayUsage else {
+            val today = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+                dayStartHour = preferences.dayStartHour, dayStartMinute = preferences.dayStartMinute
+            )
+            val monday = java.time.LocalDate.parse(com.etrisad.zenith.util.DateTimeUtils.weekStartOf(today))
+                .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            uiState.usageHistory.filter { it.date >= monday }.sumOf { it.totalTime }.coerceAtLeast(uiState.todayUsage)
+        }
+    }
 
     val formatDuration = remember(viewModel) { { millis: Long -> viewModel.formatDuration(millis) } }
 
@@ -248,7 +247,7 @@ fun AppDetailScreen(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessLow
                     ),
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.loadingindicatorscale)
+                    label = "loadingindicatorscale"
                 )
 
                 Box(
@@ -318,7 +317,7 @@ fun AppDetailScreen(
                                 title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.todaysUsage),
                                 time = formatDuration(uiState.todayUsage),
                                 targetMillis = targetMillis,
-                                currentUsage = uiState.todayUsage,
+                                currentUsage = usedInPeriod,
                                 focusType = uiState.type,
                                 formatDuration = formatDuration,
                                 isActive = isFocusActive,
@@ -378,7 +377,7 @@ fun AppDetailScreen(
                         StaggeredItem(index = 4, staggerStage = staggerStage) {
                             UsageHistoryCard(
                                 history = uiState.usageHistory,
-                                targetMillis = targetMillis,
+                                targetMillis = if (isWeekly) 0L else targetMillis, // a week's limit says nothing about one day
                                 focusType = uiState.type,
                                 showDatabaseIndicator = preferences.showDatabaseIndicator,
                                 formatDuration = formatDuration,
@@ -394,7 +393,7 @@ fun AppDetailScreen(
 
                     item {
                         StaggeredItem(index = 5, staggerStage = staggerStage) {
-                            PerAppLongTermSection(packageName = packageName, viewModel = viewModel)
+                            PerAppLongTermSection(packageName = packageName, viewModel = viewModel, isGoal = uiState.type == FocusType.GOAL)
                         }
                     }
 
@@ -477,7 +476,7 @@ fun AppDetailScreen(
                                                 (fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.95f))
                                                     .togetherWith(fadeOut(animationSpec = tween(200)) + scaleOut(targetScale = 0.95f))
                                             },
-                                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.pauseresumetransition)
+                                            label = "pauseresumetransition"
                                         ) { isPaused ->
                                             if (isPaused) {
                                                 ResumeCard(
@@ -625,13 +624,13 @@ fun AppHeader(
     val saturation by animateFloatAsState(
         targetValue = if (isLocked) 0f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.iconsaturation)
+        label = "iconsaturation"
     )
 
     val iconAlpha by animateFloatAsState(
         targetValue = if (isLocked) 0.6f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.iconalpha)
+        label = "iconalpha"
     )
 
     val colorFilter = remember(saturation) {
@@ -832,7 +831,7 @@ fun AppHeader(
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
                     Text(
-                        text = focusType.name,
+                        text = AppStringsHolder.current.t(if (focusType == FocusType.SHIELD) StringKey.General.shield else StringKey.General.goal),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = typeColor,
@@ -923,7 +922,7 @@ fun UsageCard(
                         val dashboardProgress by animateFloatAsState(
                             targetValue = progress,
                             animationSpec = spring(dampingRatio = 0.4f, stiffness = 50f),
-                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appusageprogress)
+                            label = "appusageprogress"
                         )
 
                         val progressColor = when {
@@ -1456,7 +1455,7 @@ fun HourlyUsageChart(
                             .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + 
                                          slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 })
                     },
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.selectedhourtext)
+                    label = "selectedhourtext"
                 ) { hour ->
                     if (hour != null) {
                         val usage = hourlyUsage.getOrNull(hour) ?: 0L
@@ -1519,17 +1518,24 @@ fun HourlyUsageChart(
                     }
 
                     Box(
+                        contentAlignment = Alignment.BottomCenter,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 1.5.dp)
-                            .fillMaxHeight(animatedHeight)
-                            .clip(CircleShape)
-                            .background(barColor)
-                            .clickable(
+                            .fillMaxHeight()
+                            .clickable( // the whole column: a quiet hour's bar is too low to hit
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) { onHourClick(hour) }
-                    )
+                            .padding(horizontal = 1.5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(animatedHeight)
+                                .clip(CircleShape)
+                                .background(barColor)
+                        )
+                    }
                 }
             }
             
@@ -1677,7 +1683,8 @@ fun DeleteShieldCard(
 @Composable
 fun PerAppLongTermSection(
     packageName: String,
-    viewModel: com.etrisad.zenith.ui.viewmodel.HomeViewModel
+    viewModel: com.etrisad.zenith.ui.viewmodel.HomeViewModel,
+    isGoal: Boolean = false
 ) {
     val selectedRange by viewModel.perAppStatsRange.collectAsState()
     val offset by viewModel.perAppPeriodOffset.collectAsState()
@@ -1720,6 +1727,7 @@ fun PerAppLongTermSection(
                 dailyHistory = dailyHistory,
                 heatmapEmptyText = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.heatmapEmpty),
                 formatDuration = viewModel::formatLongDuration,
+                higherIsBetter = isGoal,
                 periodDays = periodDays,
                 dataNote = dataNote
             )

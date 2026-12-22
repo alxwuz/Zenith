@@ -5,7 +5,6 @@ import com.etrisad.zenith.i18n.StringKey
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.graphics.PixelFormat
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -37,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,19 +52,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
-import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.etrisad.zenith.data.preferences.FontOption
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.ui.theme.GSFlexSettings
 import com.etrisad.zenith.ui.theme.ZenithTheme
 import kotlin.math.roundToInt
 class ReelsShieldOverlayManager(private val context: Context) {
@@ -95,16 +86,18 @@ class ReelsShieldOverlayManager(private val context: Context) {
     private val appLabel = mutableStateOf("")
     private val limitReached = mutableStateOf(false)
     private val pillVisible = mutableStateOf(false)
-    private val theme = mutableStateOf(PillTheme())
+    private val theme = mutableStateOf<UserPreferences?>(null)
 
     private var composeView: ComposeView? = null
-    private var lifecycleOwner: PillLifecycleOwner? = null
+    private var lifecycleOwner: OverlayLifecycleOwner? = null
     private var viewModelStore: ViewModelStore? = null
     private var detachRunnable: Runnable? = null
 
     val isShowing: Boolean get() = composeView != null
     fun updateTheme(prefs: UserPreferences) {
-        val next = PillTheme(
+        // Only the look: the saved reel counters change all the time and must not redraw the pill.
+        val next = UserPreferences(
+            themeConfig = prefs.themeConfig,
             fontOption = prefs.fontOption,
             dynamicColor = prefs.dynamicColor,
             expressiveColors = prefs.expressiveColors,
@@ -181,7 +174,7 @@ class ReelsShieldOverlayManager(private val context: Context) {
 
     private fun attach() {
         val store = ViewModelStore()
-        val owner = PillLifecycleOwner()
+        val owner = OverlayLifecycleOwner()
         owner.performRestore(null)
         owner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
 
@@ -205,13 +198,7 @@ class ReelsShieldOverlayManager(private val context: Context) {
 
         val view = ComposeView(context).apply {
             setContent {
-                val pillTheme = theme.value
-                ZenithTheme(
-                    fontOption = pillTheme.fontOption,
-                    dynamicColor = pillTheme.dynamicColor,
-                    expressiveColors = pillTheme.expressiveColors,
-                    gsFlexSettings = pillTheme.gsFlexSettings
-                ) {
+                ZenithTheme(theme.value) {
                     ReelsShieldPill(
                         pool = poolCount.intValue,
                         limit = dailyLimit.intValue,
@@ -259,7 +246,7 @@ class ReelsShieldOverlayManager(private val context: Context) {
 
     private fun cleanupFailedAttach(
         view: ComposeView,
-        owner: PillLifecycleOwner,
+        owner: OverlayLifecycleOwner,
         store: ViewModelStore
     ) {
         composeView = null
@@ -294,29 +281,11 @@ class ReelsShieldOverlayManager(private val context: Context) {
         }
     }
 
-    private class PillLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
-        private val lifecycleRegistry = LifecycleRegistry(this)
-        private val savedStateRegistryController = SavedStateRegistryController.create(this)
-        override val lifecycle: Lifecycle get() = lifecycleRegistry
-        override val savedStateRegistry: SavedStateRegistry
-            get() = savedStateRegistryController.savedStateRegistry
-        fun handleLifecycleEvent(event: Lifecycle.Event) = lifecycleRegistry.handleLifecycleEvent(event)
-        fun performRestore(savedState: Bundle?) = savedStateRegistryController.performRestore(savedState)
-    }
-
     companion object {
         private const val PILL_TOP_MARGIN_DP = 10
         private const val EXIT_ANIMATION_MS = 180L
     }
 }
-
-@Immutable
-private data class PillTheme(
-    val fontOption: FontOption = FontOption.SYSTEM,
-    val dynamicColor: Boolean = true,
-    val expressiveColors: Boolean = false,
-    val gsFlexSettings: GSFlexSettings = GSFlexSettings()
-)
 
 @Composable
 private fun ReelsShieldPill(
@@ -331,7 +300,7 @@ private fun ReelsShieldPill(
     val alpha = animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.reelspillalpha)
+        label = "reelspillalpha"
     )
     val scale = animateFloatAsState(
         targetValue = if (visible) 1f else 0.88f,
@@ -339,7 +308,7 @@ private fun ReelsShieldPill(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.reelspillscale)
+        label = "reelspillscale"
     )
     val pulse = remember { Animatable(1f) }
     LaunchedEffect(pool, session) {

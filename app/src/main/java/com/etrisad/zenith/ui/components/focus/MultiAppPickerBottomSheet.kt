@@ -11,10 +11,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import com.etrisad.zenith.ui.components.focus.appIconShape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -129,7 +126,7 @@ fun MultiAppPickerBottomSheet(
                             (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
                                 .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
                         },
-                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.multipickersearchbar)
+                        label = "multipickersearchbar"
                     ) { tab ->
                         if (tab == PickerTab.APPS) {
                             ZenithSearchBar(
@@ -158,7 +155,7 @@ fun MultiAppPickerBottomSheet(
                             (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
                                 .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
                         },
-                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.multipickercontent)
+                        label = "multipickercontent"
                     ) { tab ->
                         if (tab == PickerTab.APPS) {
                             MultiAppsContent(
@@ -384,7 +381,7 @@ private fun MultiWebsitesContent(
                 ListItem(
                     headlineContent = {
                         Text(
-                            text = WebsiteRepository.getDisplayName(domain, "https://$domain"),
+                            text = WebsiteRepository.getDisplayName(domain),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -459,7 +456,7 @@ private fun MultiWebsitesContent(
         ) { index, domain ->
             val fullUrl = WebsiteRepository.normalizeUrl(domain)
             val domainOnly = WebsiteRepository.extractDomain(domain)
-            val displayName = WebsiteRepository.getDisplayName(domainOnly, fullUrl)
+            val displayName = WebsiteRepository.getDisplayName(domainOnly)
             val packageName = WebsiteRepository.createPackageName(domainOnly)
             val isSelected = packageName in uiState.selectedAppsForSchedule
 
@@ -565,7 +562,7 @@ private fun MultiWebsitesContent(
             key = { _, pkg -> pkg }
         ) { index, pkg ->
             val domain = WebsiteRepository.extractDomainFromPackageName(pkg)
-            val displayName = WebsiteRepository.getDisplayName(domain, "https://$domain")
+            val displayName = WebsiteRepository.getDisplayName(domain)
 
             Card(
                 onClick = { onWebsiteToggled?.invoke(domain) },

@@ -15,6 +15,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** The time the running Pomodoro counts with: it stands still while paused. */
+internal fun UserPreferences.pomodoroNow(now: Long = System.currentTimeMillis()): Long =
+    if (pomodoroPausedAt > 0L) pomodoroPausedAt else now
+
 internal data class PomodoroStep(val session: Int, val breakEnd: Long, val sessionEnd: Long)
 
 /** True when the break leading into [session] is the long one: it comes after every [every] finished sessions. */
@@ -44,8 +48,8 @@ object PomodoroRunner {
         val now = System.currentTimeMillis()
         val sessionEnd = prefs.pomodoroSessionEndTimestamp
         if (!prefs.pomodoroEnabled || sessionEnd == 0L) return@withLock
-        if (SharedMonitoringState.isPomodoroPaused) {
-            if (now - SharedMonitoringState.pomodoroPauseTimestamp > MAX_PAUSE_MS) finish(context, repository)
+        if (prefs.pomodoroPausedAt > 0L) {
+            if (now - prefs.pomodoroPausedAt > MAX_PAUSE_MS) finish(context, repository)
         } else if (sessionEnd <= now) {
             val day = DateTimeUtils.getDayStartDateString(sessionEnd, prefs.dayStartHour, prefs.dayStartMinute)
             ZenithDatabase.getDatabase(context).pomodoroSessionDao().insert(
@@ -65,18 +69,44 @@ object PomodoroRunner {
         publish(context, repository)
     }
 
-    /** Ends the break now and starts the focus it leads into; on the last one it ends the run, as the button says. */
+    suspend fun pause(context: Context) = lock.withLock {
+        val repository = UserPreferencesRepository(context)
+        val prefs = repository.userPreferencesFlow.first()
+        val now = System.currentTimeMillis()
+        if (!prefs.pomodoroEnabled || !prefs.pomodoroPauseable || prefs.pomodoroPausedAt > 0L || prefs.pomodoroSessionEndTimestamp <= now) return@withLock
+        repository.setPomodoroPausedAt(now)
+        publish(context, repository)
+    }
+
+    /** Continues with the time that was left when the run was paused. */
+    suspend fun resume(context: Context) = lock.withLock {
+        val repository = UserPreferencesRepository(context)
+        val prefs = repository.userPreferencesFlow.first()
+        if (prefs.pomodoroPausedAt == 0L) return@withLock
+        val pause = System.currentTimeMillis() - prefs.pomodoroPausedAt
+        repository.setPomodoroStep(
+            session = prefs.pomodoroCurrentSessionNumber,
+            breakEnd = if (prefs.pomodoroBreakEndTimestamp > 0L) prefs.pomodoroBreakEndTimestamp + pause else 0L,
+            sessionEnd = prefs.pomodoroSessionEndTimestamp + pause
+        )
+        publish(context, repository)
+    }
+
+    /**
+     * Ends the break now. A break between sessions leads into a whole focus; a break taken in the middle of a
+     * focus (after a puzzle) goes back to that focus, which kept running.
+     */
     suspend fun skipBreak(context: Context) = lock.withLock {
         val repository = UserPreferencesRepository(context)
         val prefs = repository.userPreferencesFlow.first()
         val now = System.currentTimeMillis()
-        if (!prefs.pomodoroEnabled || prefs.pomodoroBreakEndTimestamp <= now) return@withLock
-        if (prefs.pomodoroCurrentSessionNumber >= prefs.pomodoroSessionCount) {
-            finish(context, repository)
-        } else {
-            clearPause()
-            repository.setPomodoroStep(prefs.pomodoroCurrentSessionNumber, now, now + prefs.pomodoroSessionDurationMinutes * 60_000L)
-        }
+        val clock = prefs.pomodoroNow(now)
+        val breakEnd = prefs.pomodoroBreakEndTimestamp
+        if (!prefs.pomodoroEnabled || breakEnd <= clock) return@withLock
+        val focus = prefs.pomodoroSessionDurationMinutes * 60_000L
+        val isBetweenSessions = prefs.pomodoroSessionEndTimestamp - breakEnd >= focus
+        val left = if (isBetweenSessions) focus else prefs.pomodoroSessionEndTimestamp - clock
+        repository.setPomodoroStep(prefs.pomodoroCurrentSessionNumber, now, now + left)
         publish(context, repository)
     }
 
@@ -89,13 +119,7 @@ object PomodoroRunner {
     private suspend fun finish(context: Context, repository: UserPreferencesRepository) {
         repository.setPomodoroEnabled(false)
         repository.setPomodoroStep(session = 1, breakEnd = 0L, sessionEnd = 0L)
-        clearPause()
         ZenithNotificationListener.restorePomodoroNotifications(context)
-    }
-
-    private fun clearPause() {
-        SharedMonitoringState.isPomodoroPaused = false
-        SharedMonitoringState.pomodoroPauseTimestamp = 0L
     }
 
     private suspend fun publish(context: Context, repository: UserPreferencesRepository) {
@@ -108,7 +132,7 @@ object PomodoroRunner {
     /** When [advance] has something to do next, or 0. */
     internal fun nextAlarm(prefs: UserPreferences, now: Long): Long = when {
         !prefs.pomodoroEnabled || prefs.pomodoroSessionEndTimestamp == 0L -> 0L
-        SharedMonitoringState.isPomodoroPaused -> SharedMonitoringState.pomodoroPauseTimestamp + MAX_PAUSE_MS + 1_000L
+        prefs.pomodoroPausedAt > 0L -> prefs.pomodoroPausedAt + MAX_PAUSE_MS + 1_000L
         prefs.pomodoroBreakEndTimestamp > now -> prefs.pomodoroBreakEndTimestamp
         else -> maxOf(prefs.pomodoroSessionEndTimestamp, now)
     }

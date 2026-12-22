@@ -12,6 +12,7 @@ import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.local.entity.isActiveToday
 import com.etrisad.zenith.data.local.entity.WebsiteUsageEntity
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.IncentiveTier
@@ -252,16 +253,18 @@ class ShieldRepository(
     }
 
     suspend fun getShieldByPackageName(packageName: String): ShieldEntity? {
-        _allShieldsCache.value.find { it.packageName == packageName }?.let { return it }
+        // The database, not the list in memory: that one can be a moment behind, and callers save what they read here.
         return try {
             shieldDao.getShieldByPackageName(packageName)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
-            null
+            _allShieldsCache.value.find { it.packageName == packageName }
         }
     }
 
     suspend fun insertShield(shield: ShieldEntity) {
-        DbLogBuffer.d("ZenithGoalShield", "DB_INSERT: pkg=${shield.packageName} type=${shield.type} appName=${shield.appName} timeLimit=${shield.timeLimitMinutes}m isWebsite=${shield.isWebsite}")
+        DbLogBuffer.d("ZenithGoalShield", "DB_INSERT: pkg=${shield.packageName} type=${shield.type} timeLimit=${shield.timeLimitMinutes}m isWebsite=${shield.isWebsite}")
         try {
             shieldDao.insertShield(shield)
             DbLogBuffer.d("ZenithGoalShield", "DB_INSERT_SUCCESS: pkg=${shield.packageName} type=${shield.type}")
@@ -273,17 +276,12 @@ class ShieldRepository(
 
     /** Returns false when the change could not be saved; the old values then stay in use. */
     suspend fun updateShield(shield: ShieldEntity): Boolean {
-        val old = _allShieldsCache.value.find { it.packageName == shield.packageName }
-        fun swap(from: ShieldEntity?, to: ShieldEntity?) {
-            if (to != null) _allShieldsCache.update { list -> list.map { if (it === from) to else it } }
-        }
-        swap(old, shield)
         try {
             shieldDao.updateShield(shield)
+            _allShieldsCache.update { list -> list.map { if (it.packageName == shield.packageName) shield else it } }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            swap(shield, old)
             DbLogBuffer.e("ZenithDB", "UPDATE_SHIELD_FAILED: ${shield.packageName} ${e.message}")
             return false
         }
@@ -420,6 +418,14 @@ class ShieldRepository(
         return (tier.bonusUses - prefs.incentiveBonusUsesUsed).coerceAtLeast(0)
     }
 
+    /** How far [goal] is today, or this week for a weekly goal: 0 to 1. */
+    suspend fun goalProgress(goal: ShieldEntity, today: List<DailyUsageEntity>): Float {
+        val target = goal.timeLimitMinutes * 60000L
+        if (target <= 0) return 1f
+        val usage = usageInPeriod(goal, today.find { it.packageName == goal.packageName }?.usageTimeMillis ?: 0L)
+        return (usage.toDouble() / target).coerceIn(0.0, 1.0).toFloat()
+    }
+
     fun getSingleGoalProgress(packageName: String): Flow<Float> = flow {
         val today = appToday()
         emitAll(combine(
@@ -427,10 +433,7 @@ class ShieldRepository(
             dailyUsageDao.getUsagesForDateFlow(today)
         ) { shields, usages ->
             val goal = shields.find { it.packageName == packageName && it.type == FocusType.GOAL }
-            if (goal == null) return@combine 1f
-            val usage = usages.find { it.packageName == packageName }?.usageTimeMillis ?: 0L
-            val target = goal.timeLimitMinutes * 60000L
-            if (target > 0) (usage.toDouble() / target).coerceAtMost(1.0).toFloat() else 1f
+            if (goal == null) 1f else goalProgress(goal, usages)
         })
     }
 
@@ -440,21 +443,8 @@ class ShieldRepository(
             allShields,
             dailyUsageDao.getUsagesForDateFlow(today)
         ) { shields, usages ->
-            val goals = shields.filter { it.type == FocusType.GOAL }
-            if (goals.isEmpty()) return@combine 1f
-
-            val usageMap = usages.associateBy { it.packageName }
-            var totalProgress = 0.0
-            goals.forEach { goal ->
-                val usage = usageMap[goal.packageName]?.usageTimeMillis ?: 0L
-                val target = goal.timeLimitMinutes * 60000L
-                if (target > 0) {
-                    totalProgress += (usage.toDouble() / target).coerceAtMost(1.0)
-                } else {
-                    totalProgress += 1.0
-                }
-            }
-            (totalProgress / goals.size).toFloat()
+            val goals = shields.filter { it.type == FocusType.GOAL && it.isActiveToday() }
+            if (goals.isEmpty()) 1f else goals.map { goalProgress(it, usages) }.average().toFloat()
         })
     }
 

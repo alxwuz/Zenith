@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Person
@@ -350,7 +349,7 @@ private fun ProfileShareCard(
                 ) {
                     ShareStatCard(
                         label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.profileBestStreak),
-                        value = "$streakBest d",
+                        value = AppStringsHolder.current.count(streakBest, StringKey.Text.oneDay, StringKey.Text.manyDays),
                         shape = statCardShape(0, 1),
                         modifier = Modifier.weight(1f)
                     )

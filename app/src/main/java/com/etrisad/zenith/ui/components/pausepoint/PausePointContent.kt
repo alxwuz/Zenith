@@ -18,7 +18,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -38,7 +37,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -794,7 +792,7 @@ private fun SwitchTask(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            if (isOn) "ON" else "OFF",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(if (isOn) com.etrisad.zenith.i18n.StringKey.Text.leverOn else com.etrisad.zenith.i18n.StringKey.Text.leverOff),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = if (isOn) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
@@ -943,7 +941,7 @@ private fun TypingTask(
     onKeyboardFocusChange: (Boolean) -> Unit
 ) {
     var typedText by remember { mutableStateOf("") }
-    val isCorrect = typedText == task.sentence
+    val isCorrect = typedText.trim() == task.sentence // keyboards add a space after a suggestion
     val focusRequester = remember { FocusRequester() }
     var fieldFocused by remember { mutableStateOf(false) }
     val windowFocused = LocalWindowInfo.current.isWindowFocused

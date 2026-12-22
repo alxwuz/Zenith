@@ -16,13 +16,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,20 +33,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.outlined.AllInclusive
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.ElectricBolt
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.NightsStay
-import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Stars
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WbSunny
@@ -95,7 +89,6 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -104,7 +97,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,15 +110,11 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
-import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.recap.RecapApp
 import com.etrisad.zenith.data.model.recap.RecapCategoryShare
-import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.model.recap.RecapStats
-import com.etrisad.zenith.ui.components.appCategoryColor
 import com.etrisad.zenith.ui.components.appCategoryIcon
 import android.graphics.drawable.Drawable
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -134,12 +122,6 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
-
-private val MonoHint: TextStyle
-    @Composable get() = MaterialTheme.typography.labelLarge.copy(
-        fontFamily = FontFamily.Monospace,
-        letterSpacing = 2.sp
-    )
 
 private fun Modifier.at(x: Float, y: Float): Modifier = offset { IntOffset(x.roundToInt(), y.roundToInt()) }
 
@@ -284,14 +266,14 @@ internal fun StoryPages(s: StoryState, data: RecapStoryData, time: RecapTime) {
     Box(modifier = Modifier.fillMaxSize()) {
         if (visible(p[P_HEY])) StoryPageSlot(p[P_HEY]) { HeyPage(s, data) }
         if (visible(p[P_JOURNEY])) StoryPageSlot(p[P_JOURNEY]) { JourneyPage(s, data) }
-        if (visible(p[P_PERIOD])) StoryPageSlot(p[P_PERIOD]) { PeriodPage(s, data, time) }
+        if (visible(p[P_PERIOD])) StoryPageSlot(p[P_PERIOD]) { PeriodPage(s, data) }
         if (visible(p[P_WEEKDAY])) StoryPageSlot(p[P_WEEKDAY]) { WeekdayPage(s, data) }
-        if (visible(p[P_CATEGORY])) StoryPageSlot(p[P_CATEGORY]) { CategoryPage(s, data, time) }
+        if (visible(p[P_CATEGORY])) StoryPageSlot(p[P_CATEGORY]) { CategoryPage(s, data) }
         if (visible(p[P_APPS], p[P_APP])) StoryPageSlot(p[P_APPS]) { AppSequence(s, data) }
         if (visible(p[P_OP_TOP_FIVE], p[P_TOP_FIVE])) StoryPageSlot(p[P_OP_TOP_FIVE]) {
             TopFiveSequence(s, data, time)
         }
-        if (visible(p[P_TILES], p[P_PEAK])) StoryPageSlot(p[P_TILES]) { PeakSequence(s, data, time) }
+        if (visible(p[P_TILES], p[P_PEAK])) StoryPageSlot(p[P_TILES]) { PeakSequence(s, data) }
         if (visible(p[P_STREAK])) StoryPageSlot(p[P_STREAK]) { StreakPage(s, data) }
         if (visible(p[P_BUSIEST])) StoryPageSlot(p[P_BUSIEST]) { BusiestPage(s, data) }
         if (visible(p[P_SHIELDED])) StoryPageSlot(p[P_SHIELDED]) { ShieldedPage(s, data) }
@@ -430,7 +412,7 @@ private fun JourneyPage(s: StoryState, data: RecapStoryData) {
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = started?.format(DateTimeFormatter.ofPattern("yyyy")) ?: "2024",
+                    text = started?.format(DateTimeFormatter.ofPattern("yyyy")).orEmpty(),
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Black,
                         color = highContrastText
@@ -438,7 +420,7 @@ private fun JourneyPage(s: StoryState, data: RecapStoryData) {
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = started?.format(DateTimeFormatter.ofPattern("d MMMM")) ?: "Day 1",
+                    text = started?.format(DateTimeFormatter.ofPattern("d MMMM")).orEmpty(),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = highContrastText.copy(alpha = 0.85f)
@@ -521,7 +503,7 @@ private fun JourneyPage(s: StoryState, data: RecapStoryData) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PeriodPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
+private fun PeriodPage(s: StoryState, data: RecapStoryData) {
     val geo = s.geo
     val anim = s.pages[P_PERIOD]
     val drag = { s.dragX }
@@ -915,7 +897,7 @@ private fun WeekdayPage(s: StoryState, data: RecapStoryData) {
 }
 
 @Composable
-private fun CategoryPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
+private fun CategoryPage(s: StoryState, data: RecapStoryData) {
     val geo = s.geo
     val anim = s.pages[P_CATEGORY]
     val drag = { s.dragX }
@@ -1027,7 +1009,6 @@ private fun CategoryPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
 
         CategoryAppScatter(
             apps = categoryApps,
-            heroColor = heroColor,
             enter = anim.enter.value,
             exit = anim.exit.value,
             geo = geo,
@@ -1123,7 +1104,6 @@ private fun CategoryBigPieCorner(
 @Composable
 private fun CategoryAppScatter(
     apps: List<RecapApp>,
-    heroColor: Color,
     enter: Float,
     exit: Float,
     geo: StoryGeometry,
@@ -1312,7 +1292,7 @@ private fun AppSequence(s: StoryState, data: RecapStoryData) {
                 }
         )
 
-        if (visible(reveal)) AppReveal(s, hero, reveal, heroEndCx, heroEndCy, heroEndD)
+        if (visible(reveal)) AppReveal(s, data.periodName, hero, reveal, heroEndCx, heroEndCy, heroEndD)
 
         LoadedRecapIcon(
             drawable = icons[hero.packageName],
@@ -1335,7 +1315,7 @@ private fun AppSequence(s: StoryState, data: RecapStoryData) {
 }
 
 @Composable
-private fun AppReveal(s: StoryState, hero: RecapApp, anim: PageAnim, cx: Float, cy: Float, d: Float) {
+private fun AppReveal(s: StoryState, periodName: String, hero: RecapApp, anim: PageAnim, cx: Float, cy: Float, d: Float) {
     val geo = s.geo
     val density = LocalDensity.current
     val drag = { s.dragX }
@@ -1357,7 +1337,7 @@ private fun AppReveal(s: StoryState, hero: RecapApp, anim: PageAnim, cx: Float, 
             modifier = Modifier.lineMotion(anim, 0, n, enterFromDp = 90f, drag = drag)
         )
         Text(
-            AppStringsHolder.current.t(StringKey.Text.thatsWhereTheHoursWentThis, if (hero.daysUsed == 1) "day" else "month"),
+            AppStringsHolder.current.t(StringKey.Text.whereTheHoursWentIn, periodName),
             style = MaterialTheme.typography.titleMedium.copy(color = colors.dim),
             modifier = Modifier
                 .padding(top = 4.dp)
@@ -1480,7 +1460,7 @@ private val TopFiveRankConfigs = listOf(
 private fun rememberTopAppsShapes(apps: List<RecapApp>, periodName: String): List<Shape> {
     val family = recapShapeFamily()
     return remember(apps, periodName) {
-        val seed = kotlin.math.abs(periodName.hashCode() * 31 + apps.fold(0) { acc, a -> acc * 31 + a.packageName.hashCode() })
+        val seed = Math.floorMod(periodName.hashCode() * 31 + apps.fold(0) { acc, a -> acc * 31 + a.packageName.hashCode() }, 1000)
         val shuffled = family.shuffled(java.util.Random(seed.toLong()))
         apps.mapIndexed { index, app ->
             shuffled.getOrElse(index) {
@@ -1535,7 +1515,7 @@ private fun TopFiveSequence(s: StoryState, data: RecapStoryData, time: RecapTime
             .slideAway { listAnim.exit.value }
     ) {
         if (morphT < 0.99f) {
-            val bgSeed = remember(data.periodName) { kotlin.math.abs(data.periodName.hashCode()) }
+            val bgSeed = remember(data.periodName) { Math.floorMod(data.periodName.hashCode(), 1000) }
             val shapeFamily = recapShapeFamily()
             val bgShapes = remember(bgSeed, shapeFamily) {
                 val pool = listOf(
@@ -1859,7 +1839,7 @@ private const val TileCols = 2
 private const val TileRows = 3
 
 @Composable
-private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
+private fun PeakSequence(s: StoryState, data: RecapStoryData) {
     val geo = s.geo
     val tilesAnim = s.pages[P_TILES]
     val peakAnim = s.pages[P_PEAK]
@@ -2004,7 +1984,7 @@ private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
                             }
                         ) {
                             Text(
-                                "It's ${hero.appName}.",
+                                AppStringsHolder.current.t(StringKey.Text.itsApp, hero.appName),
                                 style = MaterialTheme.typography.headlineMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = colors.text
@@ -2119,7 +2099,7 @@ private fun PeakSequence(s: StoryState, data: RecapStoryData, time: RecapTime) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(modifier = Modifier.width(chartWidth)) {
-                        listOf("12 AM", "6 AM", "12 PM", "6 PM", "12 AM").forEachIndexed { i, label ->
+                        listOf(0, 6, 12, 18, 0).map(::hourLabel).forEachIndexed { i, label ->
                             Text(
                                 label,
                                 style = MaterialTheme.typography.labelSmall.copy(color = colors.dim),
@@ -2531,7 +2511,7 @@ private fun BusiestPage(s: StoryState, data: RecapStoryData) {
 
     val highContrastText = if (colors.isDark) Color.Black else Color.White
 
-    val dayName = busiest?.format(DateTimeFormatter.ofPattern("EEEE")) ?: "Peak Day"
+    val dayName = busiest?.format(DateTimeFormatter.ofPattern("EEEE")) ?: AppStringsHolder.current.t(StringKey.Recap.summaryBusiestDay)
     val dayStyle = MaterialTheme.typography.titleLarge.copy(
         fontWeight = FontWeight.Black,
         color = highContrastText
@@ -2730,13 +2710,12 @@ private fun DailyDots(
     Canvas(modifier = modifier) {
         val p = progress().coerceIn(0f, 1f)
         if (p <= 0f || values.isEmpty()) return@Canvas
-        val shown = if (values.size > 28) values.takeLast(28) else values
-        val count = shown.size
-        val max = shown.maxOrNull()?.coerceAtLeast(1L) ?: 1L
+        val count = values.size
+        val max = values.maxOrNull()?.coerceAtLeast(1L) ?: 1L
         val gap = 2.dp.toPx()
         val slot = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
 
-        shown.forEachIndexed { index, value ->
+        values.forEachIndexed { index, value ->
             val grow = ((p - index * (0.4f / count)) / 0.6f).coerceIn(0f, 1f)
             if (grow <= 0f) return@forEachIndexed
             val f = (value.toFloat() / max).coerceIn(0f, 1f)

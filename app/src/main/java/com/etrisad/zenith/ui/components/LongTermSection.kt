@@ -117,8 +117,8 @@ fun LongTermSection(
     }
     val periodStatTotals = remember(dayMap, periodDays) { periodDays.map { dayMap[it]?.totalTime ?: 0L } }
     val weekStatTotals = remember(selectedWeek, dayMap) { selectedWeek?.map { dayMap[it]?.totalTime ?: 0L } ?: emptyList() }
-    val eeFmt = remember { java.text.SimpleDateFormat("EEE", java.util.Locale.ENGLISH) }
-    val dayDateFmt = remember { java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH) }
+    val eeFmt = remember { java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault()) }
+    val dayDateFmt = remember { java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault()) }
 
     val selectedWeekValue = selectedWeek
     val headerTotal = if (selectedWeekValue != null) {
@@ -283,7 +283,8 @@ fun LongTermSection(
                         Row(modifier = Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(calGap)) {
                             Spacer(modifier = Modifier.height(20.dp))
-                            CalWeekdayLetters.forEach { letter ->
+                            val sundayFirst = remember { com.etrisad.zenith.util.DateTimeUtils.weekdayLetters() }
+                            (sundayFirst.drop(1) + sundayFirst.first()).forEach { letter ->
                                 Box(
                                     modifier = Modifier.size(calCell)
                                         .clip(RoundedCornerShape(8.dp))
@@ -404,7 +405,7 @@ fun LongTermSection(
                                     modifier = Modifier.align(Alignment.CenterStart)
                                         .width(24.dp)
                                         .fillMaxHeight()
-                                        .background(Brush.horizontalGradient(listOf(Color.Transparent, fadeColor)))
+                                        .background(Brush.horizontalGradient(listOf(fadeColor, Color.Transparent)))
                                 )
                             }
                             if (calScroll.canScrollForward) {
@@ -412,7 +413,7 @@ fun LongTermSection(
                                     modifier = Modifier.align(Alignment.CenterEnd)
                                         .width(24.dp)
                                         .fillMaxHeight()
-                                        .background(Brush.horizontalGradient(listOf(fadeColor, Color.Transparent)))
+                                        .background(Brush.horizontalGradient(listOf(Color.Transparent, fadeColor)))
                                 )
                             }
                             if (backAlpha > 0.01f) {
@@ -686,8 +687,6 @@ fun LongTermSection(
         Spacer(modifier = Modifier.height(8.dp))
     }
 
-private val CalWeekdayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
-
 private data class CalWeek(val days: List<Long?>, val monthLabel: String?)
 private data class DayListState(
     val loading: Boolean,
@@ -695,7 +694,7 @@ private data class DayListState(
 )
 private fun buildCalWeeks(days: List<Long>, monthPattern: String = "MMM yyyy"): List<CalWeek> {
     if (days.isEmpty()) return emptyList()
-    val monthFmt = java.text.SimpleDateFormat(monthPattern, java.util.Locale.ENGLISH)
+    val monthFmt = java.text.SimpleDateFormat(monthPattern, java.util.Locale.getDefault())
     val cal = java.util.Calendar.getInstance()
     fun mondayBasedDow(millis: Long): Int {
         cal.timeInMillis = millis

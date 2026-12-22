@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.theme
 
+import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.data.preferences.ThemeConfig
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material3.ColorScheme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -86,6 +90,46 @@ private fun Typography.withSerifHeadlines(): Typography {
     )
 }
 
+/** The user's Light / Dark / System choice. */
+@Composable
+fun ThemeConfig?.isDark(): Boolean = when (this) {
+    ThemeConfig.LIGHT -> false
+    ThemeConfig.DARK -> true
+    else -> isSystemInDarkTheme()
+}
+
+/** Whether the theme around this composable is dark, whatever the phone itself is set to. */
+val isDarkTheme: Boolean
+    @Composable get() = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+/** "Expressive colors": one flat background with clearly raised cards. */
+internal fun ColorScheme.expressive(dark: Boolean): ColorScheme {
+    val raised = if (dark) surfaceContainerHigh else Color.White
+    return copy(
+        background = surfaceContainerLow,
+        surface = surfaceContainerLow,
+        surfaceContainer = raised,
+        surfaceContainerLow = raised,
+        surfaceContainerHigh = raised,
+        surfaceContainerHighest = raised,
+        surfaceContainerLowest = raised
+    )
+}
+
+/** The look chosen in the settings; null while they are still loading. */
+@Composable
+fun ZenithTheme(prefs: UserPreferences?, content: @Composable () -> Unit) {
+    val look = prefs ?: UserPreferences(fontOption = FontOption.SYSTEM)
+    ZenithTheme(
+        darkTheme = look.themeConfig.isDark(),
+        dynamicColor = look.dynamicColor,
+        fontOption = look.fontOption,
+        expressiveColors = look.expressiveColors,
+        gsFlexSettings = look.gsFlexSettings,
+        content = content
+    )
+}
+
 @Composable
 fun ZenithTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -95,63 +139,15 @@ fun ZenithTheme(
     gsFlexSettings: GSFlexSettings = GSFlexSettings(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
+    val base = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
-            val base = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            if (expressiveColors) {
-                if (darkTheme) {
-                    base.copy(
-                        background = base.surfaceContainerLow,
-                        surface = base.surfaceContainerLow,
-                        surfaceContainer = base.surfaceContainerHigh,
-                        surfaceContainerLow = base.surfaceContainerHigh,
-                        surfaceContainerHigh = base.surfaceContainerHigh,
-                        surfaceContainerHighest = base.surfaceContainerHigh,
-                        surfaceContainerLowest = base.surfaceContainerHigh
-                    )
-                } else {
-                    base.copy(
-                        background = base.surfaceContainerLow,
-                        surface = base.surfaceContainerLow,
-                        surfaceContainer = Color.White,
-                        surfaceContainerLow = Color.White,
-                        surfaceContainerHigh = Color.White,
-                        surfaceContainerHighest = Color.White,
-                        surfaceContainerLowest = Color.White
-                    )
-                }
-            } else base
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
-        darkTheme -> {
-            if (expressiveColors) {
-                DarkColorScheme.copy(
-                    background = DarkColorScheme.surfaceContainerLow,
-                    surface = DarkColorScheme.surfaceContainerLow,
-                    surfaceContainer = DarkColorScheme.surfaceContainerHigh,
-                    surfaceContainerLow = DarkColorScheme.surfaceContainerHigh,
-                    surfaceContainerHigh = DarkColorScheme.surfaceContainerHigh,
-                    surfaceContainerHighest = DarkColorScheme.surfaceContainerHigh,
-                    surfaceContainerLowest = DarkColorScheme.surfaceContainerHigh
-                )
-            } else DarkColorScheme
-        }
-
-        else -> {
-            if (expressiveColors) {
-                LightColorScheme.copy(
-                    background = LightColorScheme.surfaceContainerLow,
-                    surface = LightColorScheme.surfaceContainerLow,
-                    surfaceContainer = Color.White,
-                    surfaceContainerLow = Color.White,
-                    surfaceContainerHigh = Color.White,
-                    surfaceContainerHighest = Color.White,
-                    surfaceContainerLowest = Color.White
-                )
-            } else LightColorScheme
-        }
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
     }
+    val colorScheme = if (expressiveColors) base.expressive(darkTheme) else base
 
     val typography = remember(fontOption, gsFlexSettings) {
         when (fontOption) {

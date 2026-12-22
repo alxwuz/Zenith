@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens
 
+import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.widget.Toast
@@ -13,7 +14,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,20 +27,13 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.filled.Bedtime
@@ -53,7 +46,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import kotlin.math.roundToInt
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -61,11 +53,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -79,7 +68,6 @@ import com.etrisad.zenith.ui.components.PermissionBottomSheet
 import com.etrisad.zenith.ui.components.onboarding.OnboardingStatsBottomSheet
 import com.etrisad.zenith.ui.components.onboarding.OnboardingUpdateBottomSheet
 import com.etrisad.zenith.ui.components.ZenithHeader
-import com.etrisad.zenith.ui.components.TopSheet
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
@@ -101,7 +89,6 @@ import com.etrisad.zenith.ui.screens.profile.avatarRing
 import com.etrisad.zenith.ui.screens.profile.ProfileScreen
 import com.etrisad.zenith.ui.screens.profile.ProfileViewModel
 import com.etrisad.zenith.ui.screens.profile.ProfileViewModelFactory
-import com.etrisad.zenith.ui.screens.profile.prettyProfileDate
 import com.etrisad.zenith.ui.screens.recap.RecapScreen
 import com.etrisad.zenith.ui.viewmodel.RecapViewModel
 import com.etrisad.zenith.ui.viewmodel.RecapViewModelFactory
@@ -120,7 +107,6 @@ import com.etrisad.zenith.ui.viewmodel.GracePeriodViewModel
 import com.etrisad.zenith.ui.viewmodel.GracePeriodViewModelFactory
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModel
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModelFactory
-import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.remote.model.GitHubRelease
@@ -128,9 +114,6 @@ import com.etrisad.zenith.ui.components.UpdateBottomSheet
 import com.etrisad.zenith.ui.components.ChangelogBottomSheet
 import com.etrisad.zenith.ui.components.FeatureInfo
 import com.etrisad.zenith.ui.components.FeatureInfoRegistry
-import androidx.compose.ui.res.stringResource
-import com.etrisad.zenith.R
-import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.screens.settings.unlessLockdown
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -264,7 +247,7 @@ fun MainScreen(
     }
 
     androidx.activity.compose.BackHandler(
-        enabled = isMainTab && translationCatalogs.isNotEmpty() && !showExitSheet
+        enabled = currentRoute == Screen.Home.route && translationCatalogs.isNotEmpty() && !showExitSheet
     ) { showExitSheet = true }
 
     if (showExitSheet) {
@@ -437,27 +420,20 @@ fun MainScreen(
         }
     }
 
-    fun updatePermissionsBadge() {
-        val hasUsage = com.etrisad.zenith.util.hasUsageStatsPermission(context)
-        val hasOvl = android.provider.Settings.canDrawOverlays(context)
-        val hasNotif = com.etrisad.zenith.util.hasNotificationPermission(context)
-        val hasNotifPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
-        val hasAccess = com.etrisad.zenith.util.isAccessibilityServiceEnabled(context)
-        val allMain = hasUsage && hasOvl && hasNotif && hasNotifPolicy
-        val allRequired = if (preferences.accessibilityRequired) allMain && hasAccess else allMain
-        permissionsMissing = !allRequired
+    /** Refreshes the badge; true when every main permission (accessibility aside) is given. */
+    fun updatePermissionsBadge(): Boolean {
+        val mainGranted = com.etrisad.zenith.util.hasUsageStatsPermission(context) &&
+            android.provider.Settings.canDrawOverlays(context) &&
+            com.etrisad.zenith.util.hasNotificationPermission(context) &&
+            (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
+        permissionsMissing = !mainGranted ||
+            (preferences.accessibilityRequired && !com.etrisad.zenith.util.isAccessibilityServiceEnabled(context))
+        return mainGranted
     }
 
     val currentCheckPermissions by rememberUpdatedState {
-        val hasUsageStats = com.etrisad.zenith.util.hasUsageStatsPermission(context)
-        val hasOverlay = android.provider.Settings.canDrawOverlays(context)
-        val hasNotifications = com.etrisad.zenith.util.hasNotificationPermission(context)
-        val hasNotificationPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
         val hasAccessibility = com.etrisad.zenith.util.isAccessibilityServiceEnabled(context)
-
-        permissionsMissing = !(hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy)
-
-        val mainGranted = hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy
+        val mainGranted = updatePermissionsBadge()
 
         if (!mainGranted) {
             showPermissionSheet = true
@@ -550,9 +526,8 @@ fun MainScreen(
     whatsNew?.let { release ->
         ChangelogBottomSheet(
             releases = listOf(release),
-            useExpressiveColors = preferences.expressiveColors,
             title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.whatsNew),
-            subtitle = release.name,
+            subtitle = release.name ?: release.tagName,
             onDismiss = { whatsNew = null }
         )
     }
@@ -620,14 +595,11 @@ fun MainScreen(
                 ZenithHeader(
                     currentRoute = currentRoute,
                     scrollBehavior = scrollBehavior,
-                    isNavRailVisible = useNavigationRail && !isDeepScreen,
                     overMedia = currentRoute == Screen.Profile.route,
                     userName = preferences.userName,
                     categoryName = navBackStackEntry?.arguments?.getString("category"),
                     pausePointTypeName = navBackStackEntry?.arguments?.getString("type")
                         ?.let { runCatching { PausePointTaskType.valueOf(it).displayName }.getOrNull() },
-                    categoryDetailName = navBackStackEntry?.arguments?.getString("category")
-                        ?.let { com.etrisad.zenith.data.model.CategoryCatalog(preferences).get(it).label },
                     onBack = {
                         val intercepted = when {
                             currentRoute?.startsWith("settings_category") == true ->
@@ -650,7 +622,6 @@ fun MainScreen(
                             navBackStackEntry?.arguments?.getString("category")
                         )
                     },
-                    infoNextToAction = !isDeepScreen || currentRoute?.startsWith("app_detail") == true,
                     navigationIcon = {
                         AnimatedContent(
                             targetState = when {
@@ -668,7 +639,7 @@ fun MainScreen(
                                         slideOutHorizontally(targetOffsetX = { -it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                     )
                             },
-                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.leftactionscontent)
+                            label = "leftactionscontent"
                         ) { state ->
                             if (state == "home") {
                                 IconButton(
@@ -696,7 +667,7 @@ fun MainScreen(
                                 val scale by animateFloatAsState(
                                     targetValue = if (isPressed) 0.92f else 1f,
                                     animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
-                                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectscale)
+                                    label = "selectscale"
                                 )
 
                                 IconButton(
@@ -729,8 +700,10 @@ fun MainScreen(
                             AnimatedContent(
                                 targetState = when {
                                     isSelectionMode -> "selection"
-                                    currentRoute?.startsWith("app_detail") == true ||
-                                    currentRoute?.startsWith("category_detail") == true -> "edit"
+                                    currentRoute?.startsWith("app_detail") == true -> "edit"
+                                    // "Uncategorized" is not a real category, so there is nothing to edit.
+                                    currentRoute?.startsWith("category_detail") == true ->
+                                        if (navBackStackEntry?.arguments?.getString("category") == com.etrisad.zenith.data.model.AppCategory.UNCATEGORIZED.id) "none" else "edit"
                                     !isDeepScreen -> "user"
                                     else -> "none"
                                 },
@@ -744,7 +717,7 @@ fun MainScreen(
                                             slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                         )
                                 },
-                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.rightactionscontent)
+                                label = "rightactionscontent"
                             ) { state ->
                                 when (state) {
                                     "selection" -> {
@@ -870,7 +843,7 @@ fun MainScreen(
                                         scaleOut(targetScale = 0.7f, animationSpec = spring(stiffness = Spring.StiffnessLow)) +
                                         slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessLow)) +
                                         shrinkHorizontally(shrinkTowards = Alignment.End, animationSpec = spring(stiffness = Spring.StiffnessLow)),
-                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.headerswitchslot)
+                                label = "headerswitchslot"
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -889,7 +862,7 @@ fun MainScreen(
                                                             scaleOut(targetScale = 0.7f, animationSpec = spring(stiffness = Spring.StiffnessLow))
                                                 )
                                         },
-                                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.headerswitchcontent)
+                                        label = "headerswitchcontent"
                                     ) { key ->
                                         when (key) {
                                             "bedtime" -> HeaderSwitch(
@@ -897,7 +870,10 @@ fun MainScreen(
                                                 onCheckedChange = {
                                                     if (preferences.bedtimeEnabled) {
                                                         // The puzzle only guards an active bedtime; before it starts, just turn it off (#124).
-                                                        if (com.etrisad.zenith.service.SharedMonitoringState.isBedtimeBlockingActive) showPauseSheet = true else bedtimeViewModel.setBedtimeEnabled(false)
+                                                        preferences.unlessLockdown(context) {
+                                                            if (com.etrisad.zenith.service.SharedMonitoringState.isBedtimeBlockingActive) showPauseSheet = true
+                                                            else bedtimeViewModel.setBedtimeEnabled(false)
+                                                        }
                                                     } else {
                                                         bedtimeViewModel.setBedtimeEnabled(true)
                                                     }
@@ -931,29 +907,30 @@ fun MainScreen(
                                             )
                                             "reels" -> HeaderSwitch(
                                                 checked = preferences.reelsShieldEnabled,
-                                                onCheckedChange = {
-                                                    scope.launch {
-                                                        val newEnabled = !preferences.reelsShieldEnabled
-                                                        userPreferencesRepository.setReelsShieldEnabled(newEnabled)
-                                                        if (newEnabled) {
-                                                            com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(context, fromForeground = true)
+                                                onCheckedChange = { newEnabled ->
+                                                    preferences.unlessLockdown(context, loosens = !newEnabled) {
+                                                        scope.launch {
+                                                            userPreferencesRepository.setReelsShieldEnabled(newEnabled)
+                                                            if (newEnabled) {
+                                                                com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(context, fromForeground = true)
+                                                            }
                                                         }
                                                     }
                                                 }
                                             )
                                             "redirect" -> HeaderSwitch(
                                                 checked = preferences.redirectShieldEnabled,
-                                                onCheckedChange = {
-                                                    scope.launch {
-                                                        userPreferencesRepository.setRedirectShieldEnabled(!preferences.redirectShieldEnabled)
+                                                onCheckedChange = { enabled ->
+                                                    preferences.unlessLockdown(context, loosens = !enabled) {
+                                                        scope.launch { userPreferencesRepository.setRedirectShieldEnabled(enabled) }
                                                     }
                                                 }
                                             )
                                             "pause" -> HeaderSwitch(
                                                 checked = preferences.pausePointEnabled,
-                                                onCheckedChange = {
-                                                    scope.launch {
-                                                        userPreferencesRepository.setPausePointEnabled(!preferences.pausePointEnabled)
+                                                onCheckedChange = { enabled ->
+                                                    preferences.unlessLockdown(context, loosens = !enabled) {
+                                                        scope.launch { userPreferencesRepository.setPausePointEnabled(enabled) }
                                                     }
                                                 }
                                             )
@@ -1004,19 +981,11 @@ fun MainScreen(
                 )
             }
     if (showUpdateSheet && latestRelease != null) {
-        val isDark = when (preferences.themeConfig) {
-            ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
-            ThemeConfig.LIGHT -> false
-            ThemeConfig.DARK -> true
-        }
         UpdateBottomSheet(
             release = latestRelease!!,
-            useExpressiveColors = preferences.expressiveColors,
-            isDark = isDark,
             onDismiss = { showUpdateSheet = false },
             onUpdate = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(latestRelease!!.htmlUrl))
-                context.startActivity(intent)
+                context.openUrl(latestRelease!!.htmlUrl)
                 showUpdateSheet = false
             }
         )
@@ -1336,8 +1305,7 @@ fun MainScreen(
                     composable(Screen.Pomodoro.route) {
                         PomodoroScreen(
                             viewModel = PomodoroViewModel,
-                            innerPadding = innerPadding,
-                            preferencesRepository = userPreferencesRepository
+                            innerPadding = innerPadding
                         )
                     }
                     composable(Screen.Profile.route) {
@@ -1435,8 +1403,7 @@ fun MainScreen(
                     composable(Screen.DatabaseDebug.route) {
                         com.etrisad.zenith.ui.screens.settings.DatabaseDebugScreen(
                             viewModel = homeViewModel,
-                            innerPadding = innerPadding,
-                            onBack = { navController.popBackStack() }
+                            innerPadding = innerPadding
                         )
                     }
                     composable(Screen.DataRepairment.route) {
@@ -1447,7 +1414,6 @@ fun MainScreen(
                     }
                     composable(Screen.FontTest.route) {
                         com.etrisad.zenith.ui.screens.home.FontTestScreen(
-                            onBack = { navController.popBackStack() },
                             innerPadding = innerPadding
                         )
                     }
@@ -1461,15 +1427,13 @@ fun MainScreen(
                     composable(Screen.OverlayAppearance.route) {
                         com.etrisad.zenith.ui.screens.settings.OverlayAppearanceScreen(
                             repository = userPreferencesRepository,
-                            onBack = { navController.popBackStack() },
                             innerPadding = innerPadding
                         )
                     }
                     composable(Screen.SystemUsageDebug.route) {
                         com.etrisad.zenith.ui.screens.settings.SystemUsageDebugScreen(
                             viewModel = homeViewModel,
-                            innerPadding = innerPadding,
-                            onBack = { navController.popBackStack() }
+                            innerPadding = innerPadding
                         )
                     }
                     composable(
@@ -1588,7 +1552,7 @@ fun MainScreen(
                                     .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
                                             scaleOut(targetScale = 0.92f, animationSpec = spring(stiffness = Spring.StiffnessLow)))
                             },
-                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.tabbartransition)
+                            label = "tabbartransition"
                         ) { isFloating ->
                             if (isFloating) {
                                 val currentDestination = navBackStackEntry?.destination

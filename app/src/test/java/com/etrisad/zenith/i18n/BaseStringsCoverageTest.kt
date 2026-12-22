@@ -30,10 +30,26 @@ class BaseStringsCoverageTest {
 
     @Test
     fun noTextIsJustItsOwnCodeName() {
-        // Animation names such as "SelectScale" are never shown, so only words that start in lower case matter.
         val codeWords = BaseStrings.values.filter { (key, text) ->
             text == key.substringAfterLast('.') && Regex("[a-z]+(?:[A-Z0-9][A-Za-z0-9]*)+").matches(text)
         }
         assertTrue("texts showing a code name: ${codeWords.keys}", codeWords.isEmpty())
+    }
+
+    @Test
+    fun everyKeyBelongsToAModule() {
+        // A key without a module can't be found in the translation editor, but 100% needs it.
+        val modules = TranslationModules.all.map { it.id }.toSet()
+        val lost = BaseStrings.keys.map(TranslationModules::moduleOf).toSet() - modules
+        assertTrue("modules missing from the editor: $lost", lost.isEmpty())
+    }
+
+    @Test
+    fun noKeyIsListedTwice() {
+        // In a map the last copy silently wins, so a fix in the first one would do nothing.
+        val source = java.io.File("src/main/java/com/etrisad/zenith/i18n/BaseStrings.kt").readText()
+        val twice = Regex("""^\s+StringKey\.(\w+\.\w+) to""", RegexOption.MULTILINE).findAll(source)
+            .map { it.groupValues[1] }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        assertTrue("keys listed twice: $twice", twice.isEmpty())
     }
 }

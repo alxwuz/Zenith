@@ -121,14 +121,21 @@ object AppCategoryDefaults {
             return forWebsite(pkg.removePrefix("zenith-web:"))
         }
         val haystack = "$pkg ${appName.orEmpty().lowercase()}"
+        val words = haystack.split(NOT_A_LETTER).toSet()
+        fun matches(keyword: String) = if (keyword in wholeWordsOnly) keyword in words else keyword in haystack
         return when {
-            utilityKeywords.any { haystack.contains(it) } -> AppCategory.UTILITIES
-            productiveKeywords.any { haystack.contains(it) } -> AppCategory.PRODUCTIVE
-            socialKeywords.any { haystack.contains(it) } -> AppCategory.SOCIAL
-            leisureKeywords.any { haystack.contains(it) } -> AppCategory.LEISURE
+            utilityKeywords.any(::matches) -> AppCategory.UTILITIES
+            productiveKeywords.any(::matches) -> AppCategory.PRODUCTIVE
+            socialKeywords.any(::matches) -> AppCategory.SOCIAL
+            leisureKeywords.any(::matches) -> AppCategory.LEISURE
             else -> null
         }
     }
+
+    private val NOT_A_LETTER = Regex("[^a-z]+")
+
+    /** Short enough to turn up inside other names: "bri" in Brilliant, "ovo" in Lenovo, "word" in Wordle. */
+    private val wholeWordsOnly = setOf("bca", "bri", "bni", "ovo", "dana", "tv", "word", "excel")
 
     private val websiteExact: Map<String, AppCategory> = mapOf(
         "github.com" to AppCategory.PRODUCTIVE,

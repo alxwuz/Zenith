@@ -6,13 +6,11 @@ import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
@@ -86,22 +84,24 @@ fun AppPickerBottomSheet(
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
 
-                    TabRow(
-                        selectedTabIndex = if (uiState.pickerTab == PickerTab.APPS) 0 else 1,
-                        containerColor = Color.Transparent,
-                        contentColor = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(24.dp))
-                    ) {
-                        Tab(
-                            selected = uiState.pickerTab == PickerTab.APPS,
-                            onClick = { onTabChange?.invoke(PickerTab.APPS) },
-                            text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyApps), fontWeight = FontWeight.Bold) }
-                        )
-                        Tab(
-                            selected = uiState.pickerTab == PickerTab.WEBSITES,
-                            onClick = { onTabChange?.invoke(PickerTab.WEBSITES) },
-                            text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.websites), fontWeight = FontWeight.Bold) }
-                        )
+                    if (onTabChange != null) {
+                        TabRow(
+                            selectedTabIndex = if (uiState.pickerTab == PickerTab.APPS) 0 else 1,
+                            containerColor = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(24.dp))
+                        ) {
+                            Tab(
+                                selected = uiState.pickerTab == PickerTab.APPS,
+                                onClick = { onTabChange(PickerTab.APPS) },
+                                text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.storyApps), fontWeight = FontWeight.Bold) }
+                            )
+                            Tab(
+                                selected = uiState.pickerTab == PickerTab.WEBSITES,
+                                onClick = { onTabChange(PickerTab.WEBSITES) },
+                                text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppCategories.websites), fontWeight = FontWeight.Bold) }
+                            )
+                        }
                     }
 
                     AnimatedContent(
@@ -111,7 +111,7 @@ fun AppPickerBottomSheet(
                             (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
                                 .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
                         },
-                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pickersearchbar)
+                        label = "pickersearchbar"
                     ) { tab ->
                         if (tab == PickerTab.APPS) {
                             ZenithSearchBar(
@@ -140,10 +140,10 @@ fun AppPickerBottomSheet(
                             (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
                                 .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
                         },
-                        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.pickercontent)
+                        label = "pickercontent"
                     ) { tab ->
                         if (tab == PickerTab.APPS) {
-                            AppsContent(uiState = uiState, sheetState = sheetState, scope = scope, onAppSelected = onAppSelected, onSearchQueryChange = onSearchQueryChange)
+                            AppsContent(uiState = uiState, sheetState = sheetState, scope = scope, onAppSelected = onAppSelected)
                         } else {
                             WebsitesContent(uiState = uiState, sheetState = sheetState, scope = scope, onWebsiteSelected = onWebsiteSelected)
                         }
@@ -160,8 +160,7 @@ private fun AppsContent(
     uiState: FocusUiState,
     sheetState: androidx.compose.material3.SheetState,
     scope: kotlinx.coroutines.CoroutineScope,
-    onAppSelected: (AppInfo) -> Unit,
-    onSearchQueryChange: (String) -> Unit
+    onAppSelected: (AppInfo) -> Unit
 ) {
     if (uiState.isLoadingApps) {
         Box(modifier = Modifier.fillMaxSize().padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()), contentAlignment = Alignment.Center) {
@@ -321,7 +320,7 @@ private fun WebsitesContent(
                 items = recentWebsites,
                 key = { _, domain -> "recent_$domain" }
             ) { index, domain ->
-                val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
+                val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain)
                 val shape = when {
                     recentWebsites.size == 1 -> RoundedCornerShape(24.dp)
                     index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -416,7 +415,7 @@ private fun WebsitesContent(
         ) { index, domain ->
             val fullUrl = com.etrisad.zenith.data.website.WebsiteRepository.normalizeUrl(domain)
             val domainOnly = com.etrisad.zenith.data.website.WebsiteRepository.extractDomain(domain)
-            val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domainOnly, fullUrl)
+            val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domainOnly)
 
             val shape = when {
                 uiState.websiteSuggestions.size == 1 -> RoundedCornerShape(24.dp)
@@ -490,7 +489,7 @@ private fun WebsitesContent(
             val normalized = com.etrisad.zenith.data.website.WebsiteRepository.validateUrl(uiState.websiteSearchQuery)
             if (normalized != null) {
                 val domainOnly = com.etrisad.zenith.data.website.WebsiteRepository.extractDomain(normalized)
-                val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domainOnly, normalized)
+                val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domainOnly)
                 Card(
                     onClick = {
                         scope.launch {

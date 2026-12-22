@@ -20,10 +20,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,7 +45,6 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -72,8 +69,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -110,7 +105,6 @@ import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
-import kotlinx.coroutines.delay
 
 enum class AppTypeTab { APPS, WEBSITES }
 
@@ -158,7 +152,6 @@ fun ActiveShieldCard(
     onClick: (AppClickTarget) -> Unit,
     sharedOrigin: String? = null,
     onEdit: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null,
     onLongClick: ((String) -> Unit)? = null,
     nowMillis: Long = System.currentTimeMillis(),
     isSelectionMode: Boolean = false,
@@ -698,7 +691,7 @@ fun ActiveScheduleCard(
             ListItem(
                 headlineContent = { Text(schedule.name, fontWeight = FontWeight.Bold, color = contentColor) },
                 supportingContent = {
-                    val modeText = schedule.mode.name.lowercase().replaceFirstChar { it.uppercase() }
+                    val modeText = AppStringsHolder.current.t(if (schedule.mode == com.etrisad.zenith.data.local.entity.ScheduleMode.BLOCK) StringKey.General.block else StringKey.General.allow)
                     val statusText = when {
                         !schedule.isActive -> AppStringsHolder.current.t(StringKey.Text.inactive)
                         isGoalCompleted -> AppStringsHolder.current.t(StringKey.Text.completed)

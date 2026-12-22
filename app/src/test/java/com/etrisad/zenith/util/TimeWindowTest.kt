@@ -31,6 +31,14 @@ class TimeWindowTest {
     @Test fun overnightWrapsSundayToSaturday() =
         assertTrue(TimeWindow(m(23), m(6), setOf(SATURDAY)).isActive(SUNDAY, m(3)))
 
+    @Test fun nextStartSkipsDaysThatAreOff() {
+        val fridayNight = TimeWindow(m(22), m(2), setOf(FRIDAY))
+        assertEquals(120, fridayNight.minutesUntilStart(FRIDAY, m(20)))
+        assertEquals(6 * 24 * 60, fridayNight.minutesUntilStart(SATURDAY, m(22)))
+        assertEquals(7 * 24 * 60 - 60, fridayNight.minutesUntilStart(FRIDAY, m(23)))
+        assertEquals(null, fridayNight.copy(days = emptySet()).minutesUntilStart(FRIDAY, m(20)))
+    }
+
     @Test fun emptyWindowIsNeverActive() =
         assertFalse(TimeWindow(m(8), m(8)).isActive(FRIDAY, m(8)))
 

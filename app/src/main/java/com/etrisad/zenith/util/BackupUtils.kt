@@ -1,5 +1,7 @@
 package com.etrisad.zenith.util
 
+import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.i18n.AppStringsHolder
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -106,7 +108,7 @@ object BackupUtils {
                         entry = zipIn.nextEntry
                     }
                 }
-            } ?: return@withContext Result.failure(IllegalStateException("Cannot open backup file"))
+            } ?: return@withContext Result.failure(IllegalStateException(AppStringsHolder.current.t(StringKey.DataManagement.backupNoFile)))
 
             // Older backups can be a bare SQLite file instead of a zip.
             if (!tempDb.exists() && !tempPrefs.exists()) {
@@ -115,7 +117,7 @@ object BackupUtils {
                 }
             }
             if (!tempDb.exists() && !tempPrefs.exists()) {
-                return@withContext Result.failure(IllegalArgumentException("Backup contains no Zenith data"))
+                return@withContext Result.failure(IllegalArgumentException(AppStringsHolder.current.t(StringKey.DataManagement.backupEmpty)))
             }
 
             if (tempDb.exists()) {
@@ -174,16 +176,16 @@ object BackupUtils {
             // Fold a WAL from older backups into the main file so it is restored as one file.
             db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
             when {
-                version <= 0 -> "Not a Zenith database"
-                version < ZenithDatabase.OLDEST_MIGRATABLE_VERSION -> "Backup is from a Zenith version too old to restore"
+                version <= 0 -> AppStringsHolder.current.t(StringKey.DataManagement.backupNotZenith)
+                version < ZenithDatabase.OLDEST_MIGRATABLE_VERSION -> AppStringsHolder.current.t(StringKey.DataManagement.backupTooOld)
                 version > currentVersion ->
-                    "Backup is from a newer version of Zenith (database $version, this app $currentVersion). Update the app first."
-                integrity != "ok" -> "Backup database is damaged ($integrity)"
+                    AppStringsHolder.current.t(StringKey.DataManagement.backupTooNew, version, currentVersion)
+                integrity != "ok" -> AppStringsHolder.current.t(StringKey.DataManagement.backupDamaged, integrity)
                 else -> null
             }
         }
     } catch (e: Exception) {
-        "Backup database can't be opened: ${e.message}"
+        AppStringsHolder.current.t(StringKey.DataManagement.backupUnreadable, e.message)
     }
 
     // Goes through the live DataStore: writing its file directly would be undone by its in-memory copy.
@@ -251,11 +253,11 @@ object BackupUtils {
                 var otherU = 0L
 
                 if (hasDb) {
+                    val tempDbFile = File(context.cacheDir, "temp_restore.db")
+                    val tempWalFile = File(context.cacheDir, "temp_restore.db-wal")
+                    val tempShmFile = File(context.cacheDir, "temp_restore.db-shm")
+                    var db: android.database.sqlite.SQLiteDatabase? = null
                     try {
-                        val tempDbFile = File(context.cacheDir, "temp_restore.db")
-                        val tempWalFile = File(context.cacheDir, "temp_restore.db-wal")
-                        val tempShmFile = File(context.cacheDir, "temp_restore.db-shm")
-
                         context.contentResolver.openInputStream(uri)?.use { input ->
                             ZipInputStream(input).use { zipIn ->
                                 var entry = zipIn.nextEntry
@@ -278,7 +280,7 @@ object BackupUtils {
                         }
 
                         if (tempDbFile.exists() && tempDbFile.length() > 0) {
-                            val db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                            db = android.database.sqlite.SQLiteDatabase.openDatabase(
                                 tempDbFile.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
                             )
 
@@ -382,14 +384,14 @@ object BackupUtils {
                                     }
                                 }
                             } catch (_: Exception) {}
-
-                            db.close()
                         }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    } finally {
+                        db?.close()
                         tempDbFile.delete()
                         tempWalFile.delete()
                         tempShmFile.delete()
-                    } catch (e: Exception) {
-                        e.printStackTrace()
                     }
                 }
 

@@ -77,7 +77,7 @@ fun AppGoalTestBottomSheet(
             Spacer(modifier = Modifier.height(24.dp))
 
             val options = listOf(
-                Triple("Test with Zenith", "Single app scenario using the current app", Icons.Outlined.FilterCenterFocus) to {
+                Triple(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testWithZenith), com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.singleAppScenarioUsingThe), Icons.Outlined.FilterCenterFocus) to {
                     scope.launch {
                         try {
                             sheetState.hide()
@@ -88,10 +88,10 @@ fun AppGoalTestBottomSheet(
                     }
                     Unit
                 },
-                Triple("Test with selected app", "Pick an app to test the overlay", Icons.Outlined.AppRegistration) to {
+                Triple(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testWithSelectedApp), com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.pickAnAppToTest), Icons.Outlined.AppRegistration) to {
                     showAppPicker = true
                 },
-                Triple("Test more than 2 Apps", "Multiple apps scenario (Zenith, Settings, and Phone)", Icons.Outlined.Apps) to {
+                Triple(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testMoreThan2Apps), com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.multipleAppsScenarioZenithSettings), Icons.Outlined.Apps) to {
                     scope.launch {
                         try {
                             sheetState.hide()
@@ -105,7 +105,7 @@ fun AppGoalTestBottomSheet(
                     }
                     Unit
                 },
-                Triple("Test with random app", "Picks a random installed launcher app", Icons.Outlined.BugReport) to {
+                Triple(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.testWithRandomApp), com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.picksARandomInstalledLauncher), Icons.Outlined.BugReport) to {
                     scope.launch {
                         val randomPackage = getRandomInstalledApp(context)
                         try {

@@ -25,6 +25,11 @@ data class TimeWindow(val startMinutes: Int, val endMinutes: Int, val days: Set<
     fun isActiveNow(nowMillis: Long = System.currentTimeMillis()): Boolean =
         isActive(Calendar.getInstance().apply { timeInMillis = nowMillis })
 
+    /** Minutes until the next start on a chosen day; null when no day is chosen. */
+    fun minutesUntilStart(dayOfWeek: Int, minuteOfDay: Int): Int? =
+        (0..7).firstOrNull { ahead -> (ahead > 0 || startMinutes > minuteOfDay) && (dayOfWeek - 1 + ahead) % 7 + 1 in days }
+            ?.let { ahead -> ahead * 24 * 60 + startMinutes - minuteOfDay }
+
     companion object {
         val ALL_DAYS: Set<Int> = (Calendar.SUNDAY..Calendar.SATURDAY).toSet()
 

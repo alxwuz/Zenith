@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.overlay.hueColor
+import com.etrisad.zenith.ui.theme.isDark
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -7,14 +9,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.*
@@ -35,41 +35,33 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
-import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.overlay.OverlayColorPalette
 import com.etrisad.zenith.ui.components.overlay.PREDEFINED_PALETTES
 import com.etrisad.zenith.ui.components.overlay.ShieldOverlay
 import com.etrisad.zenith.ui.components.overlay.getOverlayColorScheme
-import com.google.android.material.color.utilities.Hct
 
 @Composable
 fun OverlayAppearanceScreen(
     repository: UserPreferencesRepository,
-    onBack: () -> Unit,
     innerPadding: PaddingValues
 ) {
     val preferences by repository.userPreferencesFlow.collectAsState(initial = UserPreferences())
-    val isDark = when (preferences.themeConfig) {
-        ThemeConfig.LIGHT -> false
-        ThemeConfig.DARK -> true
-        else -> isSystemInDarkTheme()
-    }
+    val isDark = preferences.themeConfig.isDark()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     
     val predefinedPalettes = PREDEFINED_PALETTES
 
     val selectedPaletteId = preferences.overlayPaletteId
-    val sheetOpacity = preferences.overlaySheetOpacity
+    // Shown while dragging, stored when the finger lifts.
+    var sheetOpacity by remember(preferences.overlaySheetOpacity) { mutableFloatStateOf(preferences.overlaySheetOpacity) }
     val fullScreen = preferences.overlayFullScreen
-    val customHue = preferences.overlayCustomHue
+    var customHue by remember(preferences.overlayCustomHue) { mutableFloatStateOf(preferences.overlayCustomHue) }
 
     val paletteScheme = remember(selectedPaletteId, isDark, context, customHue, preferences.expressiveColors) {
         getOverlayColorScheme(context, selectedPaletteId, isDark, customHue, preferences.expressiveColors)
@@ -112,7 +104,7 @@ fun OverlayAppearanceScreen(
                     MaterialTheme(colorScheme = paletteScheme) {
                         ShieldOverlay(
                             packageName = "com.example.app",
-                            appName = "Example App",
+                            appName = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.exampleApp),
                             shield = null,
                             totalUsageToday = 0L,
                             totalGlobalUsageToday = 0L,
@@ -149,7 +141,8 @@ fun OverlayAppearanceScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 HueSelector(
                     hue = customHue,
-                    onHueChange = { scope.launch { repository.setOverlayCustomHue(it) } },
+                    onHueChange = { customHue = it },
+                    onHueChangeFinished = { scope.launch { repository.setOverlayCustomHue(customHue) } },
                     shape = RoundedCornerShape(8.dp)
                 )
             }
@@ -159,7 +152,8 @@ fun OverlayAppearanceScreen(
 
         OpacitySelector(
             opacity = sheetOpacity,
-            onOpacityChange = { scope.launch { repository.setOverlaySheetOpacity(it) } },
+            onOpacityChange = { sheetOpacity = it },
+            onOpacityChangeFinished = { scope.launch { repository.setOverlaySheetOpacity(sheetOpacity) } },
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -388,7 +382,7 @@ fun ColorPaletteCircle(
         Spacer(modifier = Modifier.height(4.dp))
         
         Text(
-            text = palette.label,
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(palette.labelKey),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -401,6 +395,7 @@ fun ColorPaletteCircle(
 fun OpacitySelector(
     opacity: Float,
     onOpacityChange: (Float) -> Unit,
+    onOpacityChangeFinished: () -> Unit,
     shape: Shape
 ) {
     Card(
@@ -457,6 +452,7 @@ fun OpacitySelector(
                 Slider(
                     value = opacity,
                     onValueChange = onOpacityChange,
+                    onValueChangeFinished = onOpacityChangeFinished,
                     valueRange = 0f..1f,
                     modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
                 )
@@ -481,10 +477,11 @@ fun OpacitySelector(
 fun HueSelector(
     hue: Float,
     onHueChange: (Float) -> Unit,
+    onHueChangeFinished: () -> Unit,
     shape: Shape
 ) {
     val currentColor = remember(hue) {
-        Color(Hct.from(hue.toDouble(), 48.0, 50.0).toInt())
+        hueColor(hue)
     }
 
     Card(
@@ -544,7 +541,7 @@ fun HueSelector(
                         .clip(RoundedCornerShape(8.dp))
                 ) {
                     val hueStops = listOf(0f, 60f, 120f, 180f, 240f, 300f, 360f).map { h ->
-                        Color(Hct.from(h.toDouble(), 48.0, 50.0).toInt())
+                        hueColor(h)
                     }
                     val brush = Brush.horizontalGradient(hueStops, 0f, size.width)
                     val thumbPad = 2.dp.toPx()
@@ -566,6 +563,7 @@ fun HueSelector(
                 Slider(
                     value = hue,
                     onValueChange = onHueChange,
+                    onValueChangeFinished = onHueChangeFinished,
                     valueRange = 0f..360f,
                     modifier = Modifier.fillMaxWidth(),
                     colors = SliderDefaults.colors(

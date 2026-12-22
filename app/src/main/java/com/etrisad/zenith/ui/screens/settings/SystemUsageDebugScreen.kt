@@ -5,7 +5,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,8 +20,7 @@ import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 @Composable
 fun SystemUsageDebugScreen(
     viewModel: HomeViewModel,
-    innerPadding: PaddingValues,
-    @Suppress("UNUSED_PARAMETER") onBack: () -> Unit
+    innerPadding: PaddingValues
 ) {
     val historyData by viewModel.systemOnlyUsageHistory.collectAsState()
     
@@ -47,7 +45,7 @@ fun SystemUsageDebugScreen(
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     Text(
-                        "Fetching system usage events...",
+                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.fetchingSystemUsageEvents),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

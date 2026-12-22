@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.background
@@ -622,7 +623,7 @@ internal fun buildReelsHistory(preferences: UserPreferences): List<DailyUsage> {
 
     return (HISTORY_DAYS_SHOWN - 1 downTo 0).map { offset ->
         val dayStart = DateTimeUtils.getDayStartTime(
-            todayStart - offset * 86_400_000L,
+            todayStart - offset * 86_400_000L + 43_200_000L, // midday, so a 23 or 25 hour day can't skip or repeat one
             preferences.dayStartHour,
             preferences.dayStartMinute
         )
@@ -879,14 +880,7 @@ internal fun rememberAppLabels(packages: Set<String>): Map<String, String> {
         val missing = packages.filter { !reelsAppLabelCache.containsKey(it) }
         if (missing.isNotEmpty()) {
             val loaded = withContext(Dispatchers.IO) {
-                missing.associateWith { pkg ->
-                    try {
-                        val pm = context.packageManager
-                        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-                    } catch (_: Exception) {
-                        ReelsShieldDefaults.fallbackLabel(pkg)
-                    }
-                }
+                missing.associateWith { pkg -> context.appLabel(pkg, ReelsShieldDefaults.fallbackLabel(pkg)) }
             }
             reelsAppLabelCache.putAll(loaded)
         }

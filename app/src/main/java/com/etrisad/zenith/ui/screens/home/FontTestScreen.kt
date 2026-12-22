@@ -4,8 +4,6 @@ import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Edit
@@ -28,7 +26,6 @@ import com.etrisad.zenith.ui.screens.settings.VariableSlider
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FontTestScreen(
-    onBack: () -> Unit,
     innerPadding: PaddingValues
 ) {
     var settings by remember { mutableStateOf(GSFlexSettings(preset = GSFlexPreset.ZENITH)) }
@@ -43,9 +40,9 @@ fun FontTestScreen(
             .padding(top = innerPadding.calculateTopPadding())
     ) {
         PrimaryTabRow(selectedTabIndex = selectedTab) {
-            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Custom") })
-            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Scale") })
-            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("Presets") })
+            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.custom)) })
+            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.scale)) })
+            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.presets)) })
         }
 
         Column(
@@ -62,7 +59,7 @@ fun FontTestScreen(
                     OutlinedTextField(
                         value = customText,
                         onValueChange = { customText = it },
-                        label = { Text("Interactive Text") },
+                        label = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.interactiveText)) },
                         modifier = Modifier.fillMaxWidth(),
                         leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
                         shape = MaterialTheme.shapes.large
@@ -93,12 +90,12 @@ fun FontTestScreen(
                     }
                 }
                 1 -> {
-                    Text("Dynamic Typescale", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    TypescaleItem("Display Large", dynamicTypography.displayLarge)
-                    TypescaleItem("Headline Medium", dynamicTypography.headlineMedium)
-                    TypescaleItem("Title Large", dynamicTypography.titleLarge)
-                    TypescaleItem("Body Large", dynamicTypography.bodyLarge)
-                    TypescaleItem("Label Small", dynamicTypography.labelSmall)
+                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.dynamicTypescale), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    TypescaleItem(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.displayLarge), dynamicTypography.displayLarge)
+                    TypescaleItem(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.headlineMedium), dynamicTypography.headlineMedium)
+                    TypescaleItem(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.titleLarge), dynamicTypography.titleLarge)
+                    TypescaleItem(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.bodyLarge), dynamicTypography.bodyLarge)
+                    TypescaleItem(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.labelSmall), dynamicTypography.labelSmall)
                 }
                 2 -> {
                     ZenithProposeContent(
@@ -111,7 +108,7 @@ fun FontTestScreen(
 
             if (selectedTab != 2) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                Text("Global Axis Override (Simple Custom)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.globalAxisOverrideSimpleCustom), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                 
                 val currentAxes = settings.display
                 fun updateGlobal(newVal: (com.etrisad.zenith.ui.theme.FontAxes) -> com.etrisad.zenith.ui.theme.FontAxes) {
@@ -151,7 +148,7 @@ fun ZenithProposeContent(
 
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
-            Text("Pro Presets", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.proPresets), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(12.dp))
             ZenithToggleButtonGroup(
                 options = presetOptions.map { ZenithToggleOption(text = it.second) },
@@ -184,19 +181,19 @@ fun ZenithProposeContent(
         }
 
         ZenithProposeItem(
-            level = "Display (Impact)",
+            level = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.displayImpact),
             style = typography.displayLarge,
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.editorialHeroTreatments)
         )
 
         ZenithProposeItem(
-            level = "Headline (Expressive)",
+            level = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.headlineExpressive),
             style = typography.headlineMedium,
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.sectionHeadersAndNavigation)
         )
 
         ZenithProposeItem(
-            level = "Body (Optimized)",
+            level = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.bodyOptimized),
             style = typography.bodyMedium,
             description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.primaryReadingExperience)
         )

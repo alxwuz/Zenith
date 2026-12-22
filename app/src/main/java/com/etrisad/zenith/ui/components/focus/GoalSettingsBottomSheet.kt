@@ -3,12 +3,10 @@ package com.etrisad.zenith.ui.components.focus
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -18,8 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,7 +25,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.graphics.Color
-import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
@@ -38,8 +33,6 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
-import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
-import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -526,8 +519,9 @@ fun GoalSettingsBottomSheet(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             val isDefault = goalCallerSoundUri == null
-                                            val isSystem = goalCallerSoundUri != null && goalCallerSoundUri?.startsWith("content://media") == true
-                                            val isFile = goalCallerSoundUri != null && goalCallerSoundUri?.startsWith("content://media") == false
+                                            // "content://settings" is the phone's own default ringtone.
+                                            val isSystem = goalCallerSoundUri?.let { it.startsWith("content://media") || it.startsWith("content://settings") } == true
+                                            val isFile = !isDefault && !isSystem
 
                                             GroupedOptionButton(
                                                 label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.default),
@@ -605,12 +599,15 @@ fun GoalSettingsBottomSheet(
                     .padding(16.dp)
                     .navigationBarsPadding()
             ) {
+                val goalMinutes = ((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0))
+                    .coerceAtMost(if (selectedPeriod == LimitPeriod.DAILY) 1440 else 10080)
                 ZenithButton(
+                    enabled = goalMinutes > 0,
                     onClick = {
                         scope.launch {
                             sheetState.hide()
                             onSave(
-                                ((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0)).coerceAtMost(10080),
+                                goalMinutes,
                                 remindersEnabled,
                                 goalReminderPeriodMinutes,
                                 isGoalCallerEnabled,

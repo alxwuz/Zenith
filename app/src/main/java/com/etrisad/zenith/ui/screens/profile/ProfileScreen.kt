@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.profile
 
+import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
@@ -9,7 +10,6 @@ import androidx.compose.ui.graphics.luminance
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,7 +21,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -32,23 +31,18 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -56,44 +50,29 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.scale
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -112,16 +91,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -140,26 +115,19 @@ import com.etrisad.zenith.ui.components.LongTermSection
 import com.etrisad.zenith.ui.components.StreakCard
 import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedTransition
-import com.etrisad.zenith.ui.components.appContainerSharedKey
 import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
-import com.etrisad.zenith.ui.components.levelCardSharedKey
-import com.etrisad.zenith.ui.components.levelBadgeSharedKey
-import com.etrisad.zenith.ui.components.levelXpSharedKey
 import com.etrisad.zenith.ui.components.StaggeredItem
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
-import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.focus.PreferenceCategory
 import com.etrisad.zenith.ui.components.focus.SettingsToggle
 import com.etrisad.zenith.ui.components.focus.appIconShape
-import com.etrisad.zenith.ui.screens.home.GroupedCard
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.graphics.shapes.toPath
 import java.io.File
 import kotlin.math.sqrt
 private suspend fun deleteProfileImage(context: Context, prefix: String) =
@@ -253,7 +221,6 @@ fun ProfileScreen(
     var installedPackages by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingLifetimeRemoval by remember { mutableStateOf<LifetimeApp?>(null) }
     LaunchedEffect(Unit) {
-        profileViewModel.refresh()
         installedPackages = withContext(Dispatchers.IO) {
             runCatching {
                 val pm = context.packageManager
@@ -468,9 +435,6 @@ fun ProfileScreen(
                 staggerStage = staggerStage,
                 modifier = Modifier.padding(horizontal = 16.dp)
             ) {
-                val shareColors = MaterialTheme.colorScheme
-                val shareTypography = MaterialTheme.typography
-                val shareShapes = MaterialTheme.shapes
                 ZenithButton(
                     onClick = {
                         showExportRatioSheet = true
@@ -716,7 +680,7 @@ private fun EditRevealButton(
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.editalpha)
+        label = "editalpha"
     )
     val scale by animateFloatAsState(
         targetValue = if (visible) 1f else 0.6f,
@@ -724,7 +688,7 @@ private fun EditRevealButton(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Profile.editscale)
+        label = "editscale"
     )
     Box(
         modifier = modifier.graphicsLayer {
@@ -786,7 +750,7 @@ private fun ProfileHero(
             (sunTop + (sunSize / 2f - arcDrop.dp + ProfileHeroContentGap) * PROFILE_HERO_CONTENT_RISE - 26.dp).coerceAtLeast(0.dp)
         val bannerHeight = sunTop + sunSize / 2f
 
-        val sunAngle = rememberInfiniteTransition(label = "profileSunRotation").animateFloat(
+        val sunAngle = if (!rotationEnabled) null else rememberInfiniteTransition(label = "profileSunRotation").animateFloat(
             initialValue = 0f,
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
@@ -797,7 +761,6 @@ private fun ProfileHero(
             ),
             label = "profileSunAngle"
         )
-        val rotation = if (rotationEnabled) sunAngle.value else 0f
 
         Box(
             modifier = Modifier
@@ -865,7 +828,7 @@ private fun ProfileHero(
                     .align(Alignment.TopCenter)
                     .offset(y = sunTop)
                     .requiredSize(sunSize)
-                    .graphicsLayer { rotationZ = rotation }
+                    .graphicsLayer { rotationZ = sunAngle?.value ?: 0f } // read here, so only this layer is redrawn
                     .background(backgroundColor, heroShape)
             )
         }
@@ -1117,10 +1080,9 @@ private fun LifetimePodium(
     ) {
         slots.forEach { (rank, app) ->
             val isUninstalled = remember(app.packageName, installedPackages) {
-                if (installedPackages.isEmpty()) {
-                    if (app.packageName.startsWith("zenith-web:")) {
-                        false
-                    } else {
+                if (app.packageName.startsWith("zenith-web:")) {
+                    false // a website is never "installed"
+                } else if (installedPackages.isEmpty()) {
                         runCatching {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 context.packageManager.getPackageInfo(app.packageName, PackageManager.PackageInfoFlags.of(0L))
@@ -1129,7 +1091,6 @@ private fun LifetimePodium(
                                 context.packageManager.getPackageInfo(app.packageName, 0)
                             }
                         }.isFailure
-                    }
                 } else {
                     app.packageName !in installedPackages
                 }
@@ -1324,6 +1285,7 @@ private fun ProfileHeatmapCard(
     val dailyHistory by remember(selectedRange, offset) {
         homeViewModel.getLongTermDailyHistory(selectedRange, offset)
     }.collectAsState(initial = emptyList())
+    val context = LocalContext.current
 
     Card(
         shape = shape,
@@ -1352,32 +1314,12 @@ private fun ProfileHeatmapCard(
                 onAppClick(
                     AppClickTarget(
                         packageName = pkg,
-                        appName = pkg,
+                        appName = context.appLabel(pkg),
                         sharedOrigin = AppSharedTransition.ORIGIN_HEATMAP
                     )
                 )
             },
             dataNote = dataNote
         )
-    }
-}
-
-
-
-
-
-
-
-
-
-
-
-fun prettyProfileDate(raw: String): String {
-    return try {
-        val parsed = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ENGLISH).parse(raw)
-            ?: return raw
-        java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(parsed)
-    } catch (_: Exception) {
-        raw
     }
 }

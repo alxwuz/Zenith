@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.ui.screens.home.ZenithDashboard
+import com.etrisad.zenith.ui.screens.home.HourlyStatsContent
+import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
@@ -9,7 +12,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -19,15 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
@@ -194,7 +193,7 @@ fun RestoreConfirmationBottomSheet(
                                 0 -> HistoryDetail(preferences, metadata)
                                 1 -> SnapshotDetail(preferences, metadata)
                                 2 -> HourlyDetail(preferences, metadata)
-                                3 -> PiechartDetail(preferences, metadata)
+                                3 -> PiechartDetail(metadata)
                             }
                         }
                         
@@ -370,15 +369,7 @@ private fun SnapshotDetail(
             val topApp = metadata.topAppsHistory.find { it.first == dateStr }
             if (topApp != null) {
                 val pkg = topApp.second
-                var appName = pkg
-                if (WebsiteRepository.isWebsitePackageName(pkg)) {
-                    appName = WebsiteRepository.extractDomainFromPackageName(pkg)
-                } else {
-                    try {
-                        val appInfo = pm.getApplicationInfo(pkg, 0)
-                        appName = pm.getApplicationLabel(appInfo).toString()
-                    } catch (_: Exception) {}
-                }
+                val appName = context.appLabel(pkg)
 
                 AppUsageInfo(
                     packageName = pkg,
@@ -463,7 +454,7 @@ private fun HourlyDetail(preferences: UserPreferences, metadata: BackupUtils.Bac
 }
 
 @Composable
-private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.BackupMetadata) {
+private fun PiechartDetail(metadata: BackupUtils.BackupMetadata) {
     if (metadata.latestPiechartData.isEmpty() && metadata.latestShieldUsage == 0L) {
         Box(
             modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -475,17 +466,7 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
         val context = LocalContext.current
         val pm = remember { context.packageManager }
         val appLabels = remember(metadata.latestPiechartData) {
-            metadata.latestPiechartData.keys.associateWith { pkg ->
-                if (WebsiteRepository.isWebsitePackageName(pkg)) {
-                    WebsiteRepository.extractDomainFromPackageName(pkg)
-                } else {
-                    try {
-                        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-                    } catch (_: Exception) {
-                        pkg
-                    }
-                }
-            }
+            metadata.latestPiechartData.keys.associateWith { pkg -> context.appLabel(pkg) }
         }
         
         Column {
@@ -498,14 +479,9 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
             )
             ZenithDashboard(
                 totalTime = metadata.latestUsageMillis ?: 0L,
-                targetTime = 0L,
-                yesterdayTime = 0L,
                 shieldUsage = metadata.latestShieldUsage,
                 goalUsage = metadata.latestGoalUsage,
                 otherUsage = metadata.latestOtherUsage,
-                topApp = null,
-                activeGoalsCount = 0,
-                activeShieldsCount = 0,
                 formatDuration = { formatDuration(it) },
                 highlightedCategory = null,
                 onCategoryClick = {}
@@ -563,236 +539,7 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
 }
 
 @Composable
-fun HourlyStatsContent(
-    hourlyUsage: List<HourlyUsageInfo>,
-    selectedHour: Int?,
-    onHourClick: (Int) -> Unit,
-    formatDuration: (Long) -> String,
-    bedtimeEnabled: Boolean,
-    bedtimeStartTime: String,
-    bedtimeEndTime: String,
-    bedtimeDays: Set<Int>,
-    dateMillis: Long,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
-    showDatabaseIndicator: Boolean = false
-) {
-    val maxUsage = hourlyUsage.maxOfOrNull { it.usageTimeMillis }?.coerceAtLeast(1L) ?: 1L
-    
-    Column(modifier = Modifier.padding(16.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Schedule,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.hourlyUsage),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
-        ) {
-            hourlyUsage.forEach { hourInfo ->
-                val barHeight = (hourInfo.usageTimeMillis.toFloat() / maxUsage).coerceIn(0.01f, 1f)
-                val animatedHeight by animateFloatAsState(
-                    targetValue = barHeight,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessLow
-                    ),
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hourlybarheight)
-                )
-                
-                val barColor = accentColor.copy(alpha = if (hourInfo.usageTimeMillis > 0) 0.8f else 0.2f)
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 1.5.dp)
-                        .fillMaxHeight(animatedHeight)
-                        .clip(CircleShape)
-                        .background(barColor)
-                )
-            }
-        }
-        
-        if (showDatabaseIndicator) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                hourlyUsage.forEach { hourInfo ->
-                    val indicatorColor = when {
-                        hourInfo.usageTimeMillis == 0L && !hourInfo.isLive -> MaterialTheme.colorScheme.error
-                        hourInfo.isLive -> MaterialTheme.colorScheme.tertiary
-                        hourInfo.hasDatabaseRecord -> MaterialTheme.colorScheme.primary
-                        hourInfo.hasSystemData -> MaterialTheme.colorScheme.secondary
-                        else -> MaterialTheme.colorScheme.error
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 1.5.dp)
-                            .height(2.dp)
-                            .clip(CircleShape)
-                            .background(indicatorColor)
-                    )
-                }
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("00:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("12:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("23:59", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-fun ZenithDashboard(
-    totalTime: Long,
-    targetTime: Long,
-    yesterdayTime: Long,
-    shieldUsage: Long,
-    goalUsage: Long,
-    otherUsage: Long,
-    topApp: AppUsageInfo?,
-    activeGoalsCount: Int,
-    activeShieldsCount: Int,
-    formatDuration: (Long) -> String,
-    highlightedCategory: String?,
-    onCategoryClick: (String) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(160.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .weight(1.1f)
-                .fillMaxHeight()
-        ) {
-            val rawTotal = (shieldUsage + goalUsage + otherUsage).toFloat().coerceAtLeast(1f)
-            val minAngleThreshold = 20f
-
-            val shieldIsVisible = (shieldUsage.toFloat() / rawTotal) * 360f >= minAngleThreshold
-            val goalIsVisible = (goalUsage.toFloat() / rawTotal) * 360f >= minAngleThreshold
-            val otherIsVisible = (otherUsage.toFloat() / rawTotal) * 360f >= minAngleThreshold
-
-            val visibleTotal = (
-                (if (shieldIsVisible) shieldUsage else 0L) +
-                (if (goalIsVisible) goalUsage else 0L) +
-                (if (otherIsVisible) otherUsage else 0L)
-            ).toFloat().coerceAtLeast(1f)
-
-            val animShieldAngle by animateFloatAsState(
-                targetValue = if (shieldIsVisible) (shieldUsage.toFloat() / visibleTotal) * 360f else 0f,
-                animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.shieldangle)
-            )
-            val animGoalAngle by animateFloatAsState(
-                targetValue = if (goalIsVisible) (goalUsage.toFloat() / visibleTotal) * 360f else 0f,
-                animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.goalangle)
-            )
-            val animOtherAngle by animateFloatAsState(
-                targetValue = if (otherIsVisible) (otherUsage.toFloat() / visibleTotal) * 360f else 0f,
-                animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.otherangle)
-            )
-
-            val strokeWidth = 22.dp
-
-            val shieldColor = MaterialTheme.colorScheme.primary
-            val goalColor = MaterialTheme.colorScheme.tertiary
-            val otherColor = MaterialTheme.colorScheme.secondary
-
-            androidx.compose.foundation.Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(2.dp)
-            ) {
-                val radius = (size.minDimension - strokeWidth.toPx()) / 2
-                val center = androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2)
-                val arcSize = androidx.compose.ui.geometry.Size(radius * 2, radius * 2)
-                val topLeft = androidx.compose.ui.geometry.Offset(center.x - radius, center.y - radius)
-
-                var currentAngle = -90f
-                val totalVisibleCount = (if (shieldIsVisible) 1 else 0) + (if (goalIsVisible) 1 else 0) + (if (otherIsVisible) 1 else 0)
-                val gap = if (totalVisibleCount > 1) 22f else 0f
-
-                fun drawSegment(angle: Float, color: Color) {
-                    if (angle > 0.1f) {
-                        val sweep = (angle - gap).coerceAtLeast(0f)
-                        if (sweep > 2f) {
-                            drawArc(
-                                color = color,
-                                startAngle = currentAngle + gap / 2,
-                                sweepAngle = sweep,
-                                useCenter = false,
-                                topLeft = topLeft,
-                                size = arcSize,
-                                style = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round)
-                            )
-                        }
-                    }
-                    currentAngle += angle
-                }
-
-                drawSegment(animShieldAngle, shieldColor)
-                drawSegment(animGoalAngle, goalColor)
-                drawSegment(animOtherAngle, otherColor)
-            }
-
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = formatDuration(totalTime),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.Center
-        ) {
-            CategorySmallPreview(icon = Icons.Outlined.Shield, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.shield), value = formatDuration(shieldUsage), color = MaterialTheme.colorScheme.primary)
-            Spacer(modifier = Modifier.height(8.dp))
-            CategorySmallPreview(icon = Icons.Outlined.TrackChanges, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.goal), value = formatDuration(goalUsage), color = MaterialTheme.colorScheme.tertiary)
-            Spacer(modifier = Modifier.height(8.dp))
-            CategorySmallPreview(icon = Icons.Outlined.Android, label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.other), value = formatDuration(otherUsage), color = MaterialTheme.colorScheme.secondary)
-        }
-    }
-}
-
-@Composable
-private fun CategorySmallPreview(icon: ImageVector, label: String, value: String, color: Color) {
+private fun CategorySmallPreview(label: String, value: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
         Spacer(modifier = Modifier.width(8.dp))

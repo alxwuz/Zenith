@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings.pausepoint
 
+import kotlin.math.roundToInt
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
@@ -462,7 +463,7 @@ private fun AddVariantEditor(
                     title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.gridSize),
                     value = sliderValue,
                     valueRange = 3f..6f,
-                    steps = 3,
+                    steps = 2,
                     unit = "x",
                     onValueChange = { sliderValue = it }
                 )
@@ -471,7 +472,7 @@ private fun AddVariantEditor(
                         title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.PausePoint.leverCount),
                         value = sliderValue,
                         valueRange = 2f..8f,
-                        steps = 6,
+                        steps = 5,
                         unit = "levers",
                         onValueChange = { sliderValue = it }
                     )
@@ -550,7 +551,7 @@ private fun AddVariantEditor(
                         onValueChange = { label = it },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.exerciseNameOptional)) },
-                        placeholder = { Text("e.g. push-ups") },
+                        placeholder = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.eGPushUps)) },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -587,19 +588,19 @@ private fun AddVariantEditor(
                 onClick = {
                     onAdd(
                         when (taskType) {
-                            PausePointTaskType.WAITING -> PausePointVariant(seconds = sliderValue.toInt())
-                            PausePointTaskType.BREATHING -> PausePointVariant(rounds = sliderValue.toInt())
-                            PausePointTaskType.WALK -> PausePointVariant(steps = sliderValue.toInt())
-                            PausePointTaskType.NUMBER_SLIDE -> PausePointVariant(size = sliderValue.toInt())
+                            PausePointTaskType.WAITING -> PausePointVariant(seconds = sliderValue.roundToInt())
+                            PausePointTaskType.BREATHING -> PausePointVariant(rounds = sliderValue.roundToInt())
+                            PausePointTaskType.WALK -> PausePointVariant(steps = sliderValue.roundToInt())
+                            PausePointTaskType.NUMBER_SLIDE -> PausePointVariant(size = sliderValue.roundToInt())
                             PausePointTaskType.SWITCH -> PausePointVariant(
-                                levers = sliderValue.toInt(),
-                                seconds = if (switchTimeEnabled) switchTimeValue.toInt() else 0
+                                levers = sliderValue.roundToInt(),
+                                seconds = if (switchTimeEnabled) switchTimeValue.roundToInt() else 0
                             )
                             PausePointTaskType.MATH -> PausePointVariant(
-                                maxOperand = sliderValue.toInt(),
+                                maxOperand = sliderValue.roundToInt(),
                                 mathOperator = mathOperator.symbol
                             )
-                            PausePointTaskType.COUNTING -> PausePointVariant(target = sliderValue.toInt(), label = label.trim())
+                            PausePointTaskType.COUNTING -> PausePointVariant(target = sliderValue.roundToInt(), label = label.trim())
                             PausePointTaskType.TYPING -> PausePointVariant(text = text.trim())
                             else -> PausePointVariant()
                         }
@@ -681,7 +682,7 @@ private fun EditorSlider(
         modifier = Modifier.fillMaxWidth()
     )
     Text(
-        text = if (unit.isEmpty()) "${value.toInt()}" else "${value.toInt()} $unit",
+        text = if (unit.isEmpty()) "${value.roundToInt()}" else "${value.roundToInt()} $unit",
         style = MaterialTheme.typography.displaySmall,
         fontWeight = FontWeight.ExtraBold,
         color = MaterialTheme.colorScheme.primary,

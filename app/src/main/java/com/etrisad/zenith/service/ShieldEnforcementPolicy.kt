@@ -105,8 +105,8 @@ object ShieldEnforcementPolicy {
 
     /**
      * The decision both monitoring services share. [initialTarget] is "zenith-web:<domain>" when a
-     * browser shows a tracked site, otherwise [appPackage]; a site without its own shield falls back
-     * to the browser's shield.
+     * browser shows a tracked site, otherwise [appPackage]; a site without its own shield, or with one that
+     * is paused or off today, falls back to the browser's shield.
      */
     fun resolveTarget(
         appPackage: String,
@@ -119,18 +119,20 @@ object ShieldEnforcementPolicy {
         gatewayApplies: (String) -> Boolean,
         goalAlreadyReached: (String) -> Boolean,
     ): Target {
+        fun isOff(s: ShieldEntity) =
+            (s.isPaused && (s.pauseEndTimestamp == 0L || now < s.pauseEndTimestamp)) || dayOfWeek !in s.activeDays
+
         var target = initialTarget
         var shield = shieldOf(target)
         if (shield != null && isWebsite && target.startsWith("zenith-web:") && now < allowedUntil(target)) {
             return Target.Skip(websiteSession = target)
         }
-        if (shield == null && isWebsite) {
+        if (isWebsite && (shield == null || isOff(shield))) {
             if (now < allowedUntil(appPackage)) return Target.Skip()
             target = appPackage
             shield = shieldOf(appPackage)
         }
-        if (shield != null && shield.isPaused && (shield.pauseEndTimestamp == 0L || now < shield.pauseEndTimestamp)) return Target.Skip()
-        if (shield != null && dayOfWeek !in shield.activeDays) return Target.Skip()
+        if (shield != null && isOff(shield)) return Target.Skip()
         if (now < allowedUntil(target)) return Target.Skip()
         if (shield?.type == FocusType.GOAL && (goalAlreadyReached(target) || !shield.isGoalOverlayEnabled)) {
             return Target.Skip()

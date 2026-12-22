@@ -11,6 +11,7 @@ import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.data.website.WebsiteRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -50,45 +51,55 @@ class ShieldOperationsManager(
         onComplete: () -> Unit,
         isHUDEnabled: Boolean = true,
         isGoalOverlayEnabled: Boolean = true,
-        activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
+        activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
+        url: String? = null
     ) {
         scope.launch {
             try {
                 DbLogBuffer.d("ZenithGoalShield", "OPS_SAVE_START: pkg=$packageName type=$type appName=$appName timeLimit=${timeLimitMinutes}m")
                 val existing = shieldRepository.getShieldByPackageName(packageName)
                 DbLogBuffer.d("ZenithGoalShield", "OPS_SAVE_EXISTING: ${if (existing != null) "UPDATE existing ${existing.type}" else "NEW insert"}")
-                val periodChanged = existing != null && existing.limitPeriod != limitPeriod
-                val effectiveAutoQuit = isAutoQuitEnabled || !isEndOverlayEnabled
-                val newRemainingMillis = if (periodChanged) timeLimitMinutes * 60 * 1000L else (existing?.remainingTimeMillis ?: (timeLimitMinutes * 60 * 1000L))
-                val shield = existing?.copy(
+                val now = System.currentTimeMillis()
+                val isShield = type == FocusType.SHIELD
+                val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
+                val limitMillis = timeLimitMinutes * 60 * 1000L
+                val sameType = existing?.type == type
+                val sameLimit = sameType && existing.timeLimitMinutes == timeLimitMinutes && existing.limitPeriod == limitPeriod
+                // A looser limit starts the streak again; so does turning a limit into a goal or back.
+                val keepsStreak = sameType &&
+                    if (isShield) timeLimitMinutes <= existing.timeLimitMinutes else timeLimitMinutes >= existing.timeLimitMinutes
+                val maxEmergency = if (isShield) maxEmergencyUses else 0
+                val base = existing ?: ShieldEntity(
+                    packageName = packageName, appName = appName, timeLimitMinutes = timeLimitMinutes,
+                    lastUsedTimestamp = now, lastPeriodResetTimestamp = now, timeAdded = now
+                )
+                val shield = base.copy(
                     appName = appName,
                     type = type,
-                    timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
-                    remainingTimeMillis = newRemainingMillis, maxEmergencyUses = maxEmergencyUses,
-                    isRemindersEnabled = isRemindersEnabled, isStrictModeEnabled = isStrictModeEnabled,
-                    isAutoQuitEnabled = effectiveAutoQuit, isEndOverlayEnabled = isEndOverlayEnabled,
-                    isPausePointEnabled = isPausePointEnabled,
-                    maxUsesPerPeriod = maxUsesPerPeriod,
-                    refreshPeriodMinutes = refreshPeriodMinutes, goalReminderPeriodMinutes = goalReminderPeriodMinutes,
-                    isDelayAppEnabled = isDelayAppEnabled, isGoalCallerEnabled = isGoalCallerEnabled,
-                    isGoalCallerSoundEnabled = isGoalCallerSoundEnabled, goalCallerSoundUri = goalCallerSoundUri,
+                    timeLimitMinutes = timeLimitMinutes,
+                    limitPeriod = limitPeriod,
+                    remainingTimeMillis = if (sameLimit) existing.remainingTimeMillis else limitMillis,
+                    maxEmergencyUses = maxEmergency,
+                    emergencyUseCount = if (sameType) existing.emergencyUseCount.coerceAtMost(maxEmergency) else maxEmergency,
+                    lastEmergencyRechargeTimestamp = base.lastEmergencyRechargeTimestamp.takeIf { it > 0L } ?: now,
+                    isRemindersEnabled = isRemindersEnabled,
+                    isStrictModeEnabled = isShield && isStrictModeEnabled,
+                    isAutoQuitEnabled = isShield && (isAutoQuitEnabled || !isEndOverlayEnabled),
+                    isEndOverlayEnabled = !isShield || isEndOverlayEnabled,
+                    isPausePointEnabled = !isShield || isPausePointEnabled,
+                    maxUsesPerPeriod = if (isShield) maxUsesPerPeriod else 0,
+                    refreshPeriodMinutes = if (isShield) refreshPeriodMinutes else 0,
+                    goalReminderPeriodMinutes = goalReminderPeriodMinutes,
+                    isDelayAppEnabled = isShield && isDelayAppEnabled,
+                    isGoalCallerEnabled = isGoalCallerEnabled,
+                    isGoalCallerSoundEnabled = isGoalCallerSoundEnabled,
+                    goalCallerSoundUri = goalCallerSoundUri,
                     isHUDEnabled = isHUDEnabled,
                     isGoalOverlayEnabled = isGoalOverlayEnabled,
-                    activeDays = activeDays
-                ) ?: ShieldEntity(
-                    packageName = packageName, appName = appName, type = type,
-                    emergencyUseCount = if (type == FocusType.SHIELD) maxEmergencyUses else 0,
-                    timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
-                    remainingTimeMillis = newRemainingMillis, maxEmergencyUses = maxEmergencyUses,
-                    isRemindersEnabled = isRemindersEnabled, isStrictModeEnabled = isStrictModeEnabled,
-                    isAutoQuitEnabled = effectiveAutoQuit, isEndOverlayEnabled = isEndOverlayEnabled,
-                    isPausePointEnabled = isPausePointEnabled,
-                    maxUsesPerPeriod = maxUsesPerPeriod,
-                    refreshPeriodMinutes = refreshPeriodMinutes, goalReminderPeriodMinutes = goalReminderPeriodMinutes,
-                    isDelayAppEnabled = isDelayAppEnabled, isGoalCallerEnabled = isGoalCallerEnabled,
-                    isGoalCallerSoundEnabled = isGoalCallerSoundEnabled, goalCallerSoundUri = goalCallerSoundUri,
-                    isHUDEnabled = isHUDEnabled,
-                    isGoalOverlayEnabled = isGoalOverlayEnabled,
+                    currentStreak = if (keepsStreak) existing.currentStreak else 0,
+                    timeAdded = base.timeAdded.takeIf { it > 0L } ?: now,
+                    isWebsite = isWebsite,
+                    url = if (isWebsite) url ?: base.url ?: WebsiteRepository.extractDomainFromPackageName(packageName) else null,
                     activeDays = activeDays
                 )
                 shieldRepository.insertShield(shield)

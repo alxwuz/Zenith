@@ -231,15 +231,16 @@ private fun AodContent(
             now = System.currentTimeMillis()
         }
     }
+    val timerNow = prefs.pomodoroNow(now)
     val loaded = prefs.pomodoroSessionEndTimestamp > 0L
-    val active = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
+    val active = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > timerNow
     LaunchedEffect(loaded, active) { if (loaded && !active) onDismiss() }
 
     val session = prefs.pomodoroCurrentSessionNumber
-    val isBreak = prefs.pomodoroBreakEndTimestamp > now
+    val isBreak = prefs.pomodoroBreakEndTimestamp > timerNow
     val isLongBreak = isBreak && isLongBreakBefore(session, prefs.pomodoroSessionsBeforeLongBreak)
     val phase = when {
-        SharedMonitoringState.isPomodoroPaused -> AodPhase.PAUSED
+        prefs.pomodoroPausedAt > 0L -> AodPhase.PAUSED
         isLongBreak -> AodPhase.LONG_BREAK
         isBreak -> AodPhase.BREAK
         else -> AodPhase.FOCUS
@@ -277,7 +278,7 @@ private fun AodContent(
         if (loaded) {
             PomodoroAodFace(
                 now = now,
-                remainingMs = PomodoroNotificationHelper.remainingMillis(prefs, now),
+                remainingMs = PomodoroNotificationHelper.remainingMillis(prefs, timerNow),
                 totalMs = totalMinutes * 60_000L,
                 phase = phase,
                 session = session,
@@ -349,8 +350,9 @@ internal fun PomodoroAodFace(
         pulse
     } else 1f
     val tabular = "tnum"
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val timeFormat = android.text.format.DateFormat.getTimeFormat(context)
-    val datePattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM")
+    val datePattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEdMMM")
     val seconds = (remainingMs + 999L) / 1_000L
     val label = when (phase) {
         AodPhase.FOCUS -> strings.t(StringKey.Pomodoro.focus)
@@ -377,7 +379,7 @@ internal fun PomodoroAodFace(
             color = Color(0xFFF5F5F5),
         )
         Text(
-            text = java.text.SimpleDateFormat(datePattern, Locale.getDefault()).format(Date(now)),
+            text = java.text.SimpleDateFormat(datePattern, locale).format(Date(now)),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
             color = Color(0xFFBDBDBD),
         )
@@ -421,7 +423,7 @@ internal fun PomodoroAodFace(
                     Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = label.uppercase(Locale.getDefault()),
+                        text = label.uppercase(locale),
                         style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 2.sp),
                         color = accent,
                     )

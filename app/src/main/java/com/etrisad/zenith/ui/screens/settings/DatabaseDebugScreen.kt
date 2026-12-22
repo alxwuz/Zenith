@@ -3,16 +3,7 @@ package com.etrisad.zenith.ui.screens.settings
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.*
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,25 +12,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.SdStorage
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.UsageHistoryList
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.delay
-import com.etrisad.zenith.ui.viewmodel.UsageRecord
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import java.util.Locale
 
@@ -47,8 +33,7 @@ import java.util.Locale
 @Composable
 fun DatabaseDebugScreen(
     viewModel: HomeViewModel,
-    innerPadding: PaddingValues,
-    onBack: () -> Unit
+    innerPadding: PaddingValues
 ) {
     val historyData by viewModel.fullUsageHistory.collectAsState(initial = emptyList())
     val todayHourlyRaw by viewModel.todayHourlyUsage.collectAsState(initial = emptyList())
@@ -90,7 +75,7 @@ fun DatabaseDebugScreen(
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     Text(
-                        "Analysing database history...",
+                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.analysingDatabaseHistory),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -109,13 +94,13 @@ fun DatabaseDebugScreen(
                     modifier = Modifier.padding(24.dp)
                 ) {
                     Text(
-                        "No history data in the database.",
+                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.noHistoryDataInThe),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "Usage syncs here once tracking runs.",
+                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.usageSyncsHereOnceTracking),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -142,7 +127,7 @@ fun DatabaseDebugScreen(
                     end = 24.dp
                 ),
             icon = { Icon(Icons.Outlined.CleaningServices, contentDescription = null) },
-            text = { Text("Manage Carryover") },
+            text = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.manageCarryover)) },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
         )
@@ -162,12 +147,12 @@ fun DatabaseDebugScreen(
                         .navigationBarsPadding()
                 ) {
                     Text(
-                        "Hourly Carryover",
+                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.hourlyCarryover),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        "These records exist in the hourly breakdown for today. Delete entries that look incorrect.",
+                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.theseRecordsExistInThe),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -179,7 +164,7 @@ fun DatabaseDebugScreen(
                             modifier = Modifier.fillMaxWidth().height(200.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("No hourly records found for today.")
+                            Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.noHourlyRecordsFoundFor))
                         }
                     } else {
                         val scrollIndicatorState = rememberLazyListState()
@@ -191,7 +176,7 @@ fun DatabaseDebugScreen(
                             todayHourlyGrouped.forEach { (hour, entities) ->
                                 item(key = "hour_$hour") {
                                     Text(
-                                        text = String.format(Locale.getDefault(), "%02d:00 - %02d:59", hour, hour),
+                                        text = String.format(Locale.US, "%02d:00 - %02d:59", hour, hour),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Black,
@@ -231,7 +216,7 @@ fun DatabaseDebugScreen(
                     ) {
                         Icon(Icons.Outlined.Delete, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Reset All Hourly Data")
+                        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.resetAllHourlyData))
                     }
                 }
             }

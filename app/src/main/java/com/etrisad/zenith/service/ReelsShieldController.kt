@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.util.appLabel
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.graphics.Rect
@@ -1730,13 +1731,7 @@ class ReelsShieldController(
         appLabels[pkg]?.let { return it }
         if (requestedLabels.add(pkg)) {
             persistScope.launch {
-                val label = try {
-                    val pm = context.packageManager
-                    pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-                } catch (_: Exception) {
-                    ReelsShieldDefaults.fallbackLabel(pkg)
-                }
-                appLabels[pkg] = label
+                appLabels[pkg] = context.appLabel(pkg, ReelsShieldDefaults.fallbackLabel(pkg))
             }
         }
         return ReelsShieldDefaults.fallbackLabel(pkg)
@@ -1746,13 +1741,7 @@ class ReelsShieldController(
         packages.forEach { pkg ->
             if (appLabels.containsKey(pkg) || !requestedLabels.add(pkg)) return@forEach
             persistScope.launch {
-                val label = try {
-                    val pm = context.packageManager
-                    pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-                } catch (_: Exception) {
-                    ReelsShieldDefaults.fallbackLabel(pkg)
-                }
-                appLabels[pkg] = label
+                appLabels[pkg] = context.appLabel(pkg, ReelsShieldDefaults.fallbackLabel(pkg))
             }
         }
     }

@@ -3,7 +3,6 @@ package com.etrisad.zenith.ui.viewmodel
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.graphics.drawable.Drawable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.etrisad.zenith.data.website.TldSuggestions
@@ -24,7 +23,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -394,7 +392,7 @@ class FocusViewModel(
     fun confirmWebsite(domain: String) {
         val fullUrl = WebsiteRepository.normalizeUrl(domain)
         val domainOnly = WebsiteRepository.extractDomain(domain)
-        val displayName = WebsiteRepository.getDisplayName(domainOnly, fullUrl)
+        val displayName = WebsiteRepository.getDisplayName(domainOnly)
         val packageName = WebsiteRepository.createPackageName(domainOnly)
         val app = AppInfo(packageName = packageName, appName = displayName)
         _uiState.value = _uiState.value.copy(
@@ -605,73 +603,14 @@ class FocusViewModel(
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
         val type = _uiState.value.selectedFocusType
-        val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
-        val websiteUrl = if (isWebsite) (url ?: _uiState.value.selectedWebsiteUrl) else null
-        viewModelScope.launch {
-            try {
-                DbLogBuffer.d("ZenithGoalShield", "SAVE_START: pkg=$packageName type=$type isWebsite=$isWebsite appName=$appName timeLimit=${timeLimitMinutes}m")
-                val existing = allShields.find { it.packageName == packageName }
-                DbLogBuffer.d("ZenithGoalShield", "SAVE_EXISTING: ${if (existing != null) "UPDATE existing ${existing.type}" else "NEW insert"}")
-
-                val shouldResetStreak = existing?.let {
-                    if (it.type == type) {
-                        when (type) {
-                            FocusType.SHIELD -> timeLimitMinutes > it.timeLimitMinutes
-                            FocusType.GOAL -> timeLimitMinutes < it.timeLimitMinutes
-                        }
-                    } else true
-                } ?: false
-
-                val periodChanged = existing != null && existing.limitPeriod != limitPeriod
-                val shield = ShieldEntity(
-                    packageName = packageName,
-                    appName = appName,
-                    type = type,
-                    timeLimitMinutes = timeLimitMinutes,
-                    limitPeriod = limitPeriod,
-                    emergencyUseCount = existing?.emergencyUseCount ?: if (type == FocusType.SHIELD) maxEmergencyUses else 0,
-                    maxEmergencyUses = if (type == FocusType.SHIELD) maxEmergencyUses else 0,
-                    isRemindersEnabled = isRemindersEnabled,
-                    isStrictModeEnabled = if (type == FocusType.SHIELD) isStrictModeEnabled else false,
-                    isAutoQuitEnabled = if (type == FocusType.SHIELD) (isAutoQuitEnabled || !isEndOverlayEnabled) else false,
-                    isEndOverlayEnabled = if (type == FocusType.SHIELD) isEndOverlayEnabled else true,
-                    isPausePointEnabled = if (type == FocusType.SHIELD) isPausePointEnabled else true,
-                    remainingTimeMillis = if (periodChanged) timeLimitMinutes * 60 * 1000L else (existing?.remainingTimeMillis ?: (timeLimitMinutes * 60 * 1000L)),
-                    lastUsedTimestamp = System.currentTimeMillis(),
-                    maxUsesPerPeriod = if (type == FocusType.SHIELD) maxUsesPerPeriod else 0,
-                    refreshPeriodMinutes = if (type == FocusType.SHIELD) refreshPeriodMinutes else 0,
-                    currentPeriodUses = existing?.currentPeriodUses ?: 0,
-                    lastPeriodResetTimestamp = existing?.lastPeriodResetTimestamp ?: System.currentTimeMillis(),
-                    lastEmergencyRechargeTimestamp = existing?.lastEmergencyRechargeTimestamp ?: System.currentTimeMillis(),
-                    goalReminderPeriodMinutes = goalReminderPeriodMinutes,
-                    lastGoalReminderTimestamp = existing?.lastGoalReminderTimestamp ?: 0L,
-                    isDelayAppEnabled = if (type == FocusType.SHIELD) isDelayAppEnabled else false,
-                    isGoalCallerEnabled = isGoalCallerEnabled,
-                    isGoalCallerSoundEnabled = isGoalCallerSoundEnabled,
-                    goalCallerSoundUri = goalCallerSoundUri,
-                    isHUDEnabled = isHUDEnabled,
-                    isGoalOverlayEnabled = isGoalOverlayEnabled,
-                    currentStreak = if (shouldResetStreak) 0 else (existing?.currentStreak ?: 0),
-                    bestStreak = existing?.bestStreak ?: 0,
-                    lastStreakUpdateTimestamp = existing?.lastStreakUpdateTimestamp ?: 0L,
-                    lastSessionEndTimestamp = existing?.lastSessionEndTimestamp ?: 0L,
-                    isPaused = existing?.isPaused ?: false,
-                    pauseEndTimestamp = existing?.pauseEndTimestamp ?: 0L,
-                    lastDelayStartTimestamp = existing?.lastDelayStartTimestamp ?: 0L,
-                    timeAdded = existing?.timeAdded?.takeIf { it > 0L } ?: System.currentTimeMillis(),
-                    isWebsite = isWebsite,
-                    url = websiteUrl,
-                    activeDays = activeDays
-                )
-                shieldRepository.insertShield(shield); com.etrisad.zenith.service.SharedMonitoringState.notifiedGoals.remove(packageName)
-                DbLogBuffer.d("ZenithGoalShield", "SAVE_DONE: pkg=$packageName type=$type - insertShield called, cache will update via Flow")
-            } catch (e: Exception) {
-                DbLogBuffer.e("ZenithGoalShield", "SAVE_ERROR: pkg=$packageName type=$type error=${e.message}")
-                showSaveFailed(context)
-            } finally {
-                closeSettingsSheet()
-            }
-        }
+        ShieldOperationsManager(context, shieldRepository).saveFocus(
+            packageName, appName, timeLimitMinutes, maxEmergencyUses, isRemindersEnabled,
+            isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, isPausePointEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
+            goalReminderPeriodMinutes, isDelayAppEnabled, isGoalCallerEnabled, isGoalCallerSoundEnabled,
+            goalCallerSoundUri, limitPeriod, type, viewModelScope, ::closeSettingsSheet,
+            isHUDEnabled = isHUDEnabled, isGoalOverlayEnabled = isGoalOverlayEnabled, activeDays = activeDays,
+            url = url ?: _uiState.value.selectedWebsiteUrl
+        )
     }
 
     fun deleteShield(shield: ShieldEntity) {

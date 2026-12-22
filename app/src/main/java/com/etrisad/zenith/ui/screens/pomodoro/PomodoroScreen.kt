@@ -1,11 +1,11 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -37,11 +37,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.StreakCard
 import com.etrisad.zenith.ui.components.StreakGauge
-import com.etrisad.zenith.ui.viewmodel.PomodoroUiState
 import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.PomodoroStreak
 import com.etrisad.zenith.util.StreakBonus
@@ -61,7 +58,6 @@ import com.etrisad.zenith.ui.components.focus.SettingsToggle
 import com.etrisad.zenith.ui.components.focus.ZenithDropdown
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.viewmodel.PickerTab
-import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModel
 import kotlinx.coroutines.launch
 
@@ -69,8 +65,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun PomodoroScreen(
     viewModel: PomodoroViewModel,
-    innerPadding: PaddingValues,
-    preferencesRepository: UserPreferencesRepository
+    innerPadding: PaddingValues
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences by viewModel.userPreferences.collectAsState()
@@ -142,7 +137,7 @@ fun PomodoroScreen(
                         dampingRatio = Spring.DampingRatioNoBouncy,
                         stiffness = Spring.StiffnessLow
                     ),
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pomodoroherosize)
+                    label = "pomodoroherosize"
                 )
                 AnimatedVisibility(
                     visible = uiState.isSessionActive,
@@ -178,18 +173,18 @@ fun PomodoroScreen(
                                     )
                                 ) { -it / 6 })
                     },
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pomodorostatusmorph)
-                ) {
+                    label = "pomodorostatusmorph"
+                ) { isActive -> // the one fading out keeps showing its own state
                     PomodoroStatusProgress(
-                        remainingSessionMillis = if (uiState.isSessionActive) uiState.remainingSessionMillis else uiState.sessionDurationMinutes * 60000L,
-                        remainingBreakMillis = if (uiState.isSessionActive) uiState.remainingBreakMillis else uiState.breakDurationMinutes * 60000L,
+                        remainingSessionMillis = if (isActive) uiState.remainingSessionMillis else uiState.sessionDurationMinutes * 60000L,
+                        remainingBreakMillis = if (isActive) uiState.remainingBreakMillis else uiState.breakDurationMinutes * 60000L,
                         totalSessionMillis = uiState.sessionDurationMinutes * 60000L,
                         totalBreakMillis = (if (isLongBreak) uiState.longBreakDurationMinutes else uiState.breakDurationMinutes) * 60000L,
                         isBreakActive = uiState.isBreakActive,
                         isPaused = uiState.isPaused,
                         currentSession = uiState.currentSessionNumber,
                         totalSessions = uiState.sessionCount,
-                        isPreview = !uiState.isSessionActive,
+                        isPreview = !isActive,
                         isLongBreak = isLongBreak,
                         circleSize = heroSize
                     )
@@ -296,7 +291,7 @@ fun PomodoroScreen(
                     (fadeIn() + expandVertically()) togetherWith
                         (fadeOut() + shrinkVertically())
                 },
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pomodorobuttonsmorph)
+                label = "pomodorobuttonsmorph"
             ) { sessionActive ->
                 if (!sessionActive) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -317,7 +312,7 @@ fun PomodoroScreen(
                                     (fadeIn() + scaleIn(initialScale = 0.95f))
                                         .togetherWith(fadeOut() + scaleOut(targetScale = 0.95f))
                                 },
-                                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pomodoropauseswap)
+                                label = "pomodoropauseswap"
                             ) { paused ->
                                 ZenithButton(
                                     onClick = {
@@ -347,7 +342,7 @@ fun PomodoroScreen(
                     if (uiState.isBreakActive) {
                         ZenithButton(
                             onClick = { viewModel.skipBreak() },
-                            text = if (uiState.currentSessionNumber >= uiState.sessionCount) AppStringsHolder.current.t(StringKey.Text.skipToEnd) else AppStringsHolder.current.t(StringKey.Text.skipBreak),
+                            text = AppStringsHolder.current.t(StringKey.Text.skipBreak),
                             icon = Icons.Outlined.SkipNext,
                             type = ZenithButtonType.Text,
                             size = ZenithButtonSize.Large,
@@ -371,30 +366,12 @@ fun PomodoroScreen(
     }
 
     if (showAppPicker) {
-        val pm = LocalContext.current.packageManager
-        val installedApps = remember {
-            try {
-                val intent = Intent(Intent.ACTION_MAIN).apply {
-                    addCategory(Intent.CATEGORY_LAUNCHER)
-                }
-                val activities = pm.queryIntentActivities(intent, 0)
-                activities.map { resolveInfo ->
-                    AppInfo(
-                        packageName = resolveInfo.activityInfo.packageName,
-                        appName = resolveInfo.loadLabel(pm).toString()
-                    )
-                }
-                    .distinctBy { it.packageName }
-                    .sortedBy { it.appName }
-            } catch (_: Exception) { emptyList() }
-        }
-
         var searchQuery by remember { mutableStateOf("") }
         var tempSelection by remember { mutableStateOf(uiState.allowedPackages) }
 
-        val pickerUiState = remember(installedApps, searchQuery, tempSelection) {
+        val pickerUiState = remember(uiState.installedApps, searchQuery, tempSelection) {
             FocusUiState(
-                installedApps = installedApps,
+                installedApps = uiState.installedApps,
                 topApps = emptyList(),
                 searchQuery = searchQuery,
                 selectedAppsForSchedule = tempSelection,
@@ -892,13 +869,7 @@ fun AppSelectionCard(
                 }
             } else {
                 val topAppNames = remember(allowedPackages) {
-                    allowedPackages.take(2).map { pkg ->
-                        try {
-                            context.packageManager.getApplicationLabel(
-                                context.packageManager.getApplicationInfo(pkg, 0)
-                            ).toString()
-                        } catch (_: Exception) { pkg }
-                    }
+                    allowedPackages.take(2).map { pkg -> context.appLabel(pkg) }
                 }
                 
                 Row(
@@ -1059,12 +1030,12 @@ fun PomodoroStatusProgress(
     val animatedProgress by animateFloatAsState(
         targetValue = progressValue,
         animationSpec = tween(durationMillis = 1000, easing = LinearEasing),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pomodoroprogress)
+        label = "pomodoroprogress"
     )
     val waveAmplitude: Float
     val iconScale: Float
     if (!isPreview) {
-        val infiniteTransition = rememberInfiniteTransition(label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pomodoroWavy))
+        val infiniteTransition = rememberInfiniteTransition(label = "pomodoroWavy")
         val amp by infiniteTransition.animateFloat(
             initialValue = 0.8f,
             targetValue = 1.2f,
@@ -1117,8 +1088,8 @@ fun PomodoroStatusProgress(
                 (fadeIn() + scaleIn(initialScale = 0.85f))
                     .togetherWith(fadeOut() + scaleOut(targetScale = 0.85f))
             },
-            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pomodorocenterswap)
-        ) {
+            label = "pomodorocenterswap"
+        ) { (isBreakActive, isPaused, isPreview) ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
                     imageVector = when {

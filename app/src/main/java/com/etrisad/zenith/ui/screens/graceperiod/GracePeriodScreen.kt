@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.graceperiod
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
+import androidx.compose.foundation.rememberScrollState
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
@@ -14,14 +16,10 @@ import androidx.compose.material.icons.outlined.FreeBreakfast
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
@@ -43,7 +41,6 @@ fun GracePeriodScreen(
     val editError by viewModel.editError.collectAsState()
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndTimePicker by remember { mutableStateOf(false) }
-    var showPauseSheet by remember { mutableStateOf(false) }
     var showDisableLockSheet by remember { mutableStateOf(false) }
     var pendingDays by remember { mutableStateOf<Set<Int>?>(null) }
     var pendingStartTime by remember { mutableStateOf<String?>(null) }
@@ -75,6 +72,7 @@ fun GracePeriodScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScrollWithIndicator(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(
                     top = innerPadding.calculateTopPadding() + 16.dp,
@@ -95,13 +93,7 @@ fun GracePeriodScreen(
                         title = AppStringsHolder.current.t(StringKey.GracePeriod.gracePeriod),
                         enabledText = AppStringsHolder.current.t(StringKey.Text.allAppsAreTemporarilyUnblocked),
                         enabled = preferences.gracePeriodEnabled,
-                        onToggle = {
-                            if (preferences.gracePeriodEnabled) {
-                                showPauseSheet = true
-                            } else {
-                                viewModel.setGracePeriodEnabled(true)
-                            }
-                        }
+                        onToggle = { viewModel.setGracePeriodEnabled(true) } // switching off is in the page header
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                 }
@@ -109,8 +101,7 @@ fun GracePeriodScreen(
 
             if (preferences.gracePeriodEnabled) {
                 com.etrisad.zenith.ui.components.ScheduleRing(
-                    startTime = runCatching { LocalTime.parse(preferences.gracePeriodStartTime) }.getOrDefault(LocalTime.of(12, 0)),
-                    endTime = runCatching { LocalTime.parse(preferences.gracePeriodEndTime) }.getOrDefault(LocalTime.of(13, 0)),
+                    window = com.etrisad.zenith.util.TimeWindow.of(preferences.gracePeriodStartTime, preferences.gracePeriodEndTime, preferences.gracePeriodDays, 12 * 60, 13 * 60),
                     currentTime = currentTime,
                     activeIcon = Icons.Filled.FreeBreakfast,
                     endsInLabel = AppStringsHolder.current.t(StringKey.Text.gracePeriodEndsIn)
@@ -225,19 +216,6 @@ fun GracePeriodScreen(
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
-        )
-    }
-
-    if (showPauseSheet) {
-        ConfirmBottomSheet(
-            onDismiss = { showPauseSheet = false },
-            onConfirm = {
-                viewModel.setGracePeriodEnabled(false)
-                showPauseSheet = false
-            },
-            leverCount = 5,
-            puzzleTimeoutSeconds = 10,
-            showTimeSelection = false
         )
     }
 

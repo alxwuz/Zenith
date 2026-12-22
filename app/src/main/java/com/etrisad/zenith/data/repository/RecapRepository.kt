@@ -1,10 +1,9 @@
 package com.etrisad.zenith.data.repository
 
+import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import com.etrisad.zenith.data.local.dao.RecapDao
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
@@ -15,7 +14,6 @@ import com.etrisad.zenith.data.model.recap.RecapCategoryShare
 import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.model.recap.RecapStats
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.data.website.WebsiteRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -311,24 +309,7 @@ class RecapRepository(
         )
     }
 
-    private fun label(packageName: String): String {
-        appNames[packageName]?.let { return it }
-        val resolved = if (WebsiteRepository.isWebsitePackageName(packageName)) {
-            val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-            WebsiteRepository.getDisplayName(domain, "https://$domain")
-        } else try {
-            val pm = appContext.packageManager
-            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0L))
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getApplicationInfo(packageName, 0)
-            }
-            pm.getApplicationLabel(info).toString()
-        } catch (_: Exception) {
-            packageName.substringAfterLast('.').replaceFirstChar { it.uppercase() }
-        }
-        appNames[packageName] = resolved
-        return resolved
+    private fun label(packageName: String): String = appNames.getOrPut(packageName) {
+        appContext.appLabel(packageName, packageName.substringAfterLast('.').replaceFirstChar { it.uppercase() })
     }
 }

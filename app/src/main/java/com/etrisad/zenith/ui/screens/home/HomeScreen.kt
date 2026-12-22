@@ -7,33 +7,24 @@ import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -41,18 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -62,7 +44,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,12 +61,10 @@ import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.components.focus.AppTypeTab
-import com.etrisad.zenith.ui.components.focus.ShieldSectionContent
 import com.etrisad.zenith.ui.components.focus.AccessibilityWarningCard
 import com.etrisad.zenith.ui.components.focus.rememberAccessibilityServiceEnabled
 import com.etrisad.zenith.ui.components.focus.activeShieldSection
 import com.etrisad.zenith.ui.components.focus.activeTypeTabRow
-import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
@@ -108,15 +87,10 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.TrendingDown
 import androidx.compose.material.icons.automirrored.outlined.TrendingFlat
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import java.text.SimpleDateFormat
-import java.util.Locale
 import java.util.Calendar
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.roundToInt
 import kotlin.math.pow
 
 import androidx.compose.ui.text.PlatformTextStyle
@@ -125,6 +99,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.preferences.HomeQuickActionsDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.service.pomodoroNow
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import java.time.LocalDate
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -226,17 +201,11 @@ fun HomeScreenContent(
     onDismissUninstalled: (String) -> Unit = {}
 ) {
     val pullToRefreshState = rememberPullToRefreshState()
-    var isManualRefreshing by remember { mutableStateOf(false) }
-
-    LaunchedEffect(uiState.isLoading) {
-        if (!uiState.isLoading) isManualRefreshing = false
-    }
-
     val bedtimeStatus = rememberBedtimeStatus(preferences)
     val pomodoroStatus = rememberPomodoroStatus(preferences)
     val categoryCatalog = remember(preferences) { CategoryCatalog(preferences) }
     val todayCategoryUsage = remember(uiState.allAppsUsage, categoryCatalog) {
-        uiState.allAppsUsage.groupBy { categoryCatalog.resolve(it.packageName) }
+        uiState.allAppsUsage.groupBy { categoryCatalog.resolve(it.packageName, it.appName) }
             .mapValues { (_, apps) -> apps.sumOf { it.totalTimeVisible } }
             .filter { it.value > 0L }
     }
@@ -313,10 +282,7 @@ fun HomeScreenContent(
     Box(modifier = Modifier.fillMaxSize()) {
     PullToRefreshBox(
         isRefreshing = uiState.isLoading,
-        onRefresh = {
-            isManualRefreshing = true
-            onRefresh()
-        },
+        onRefresh = onRefresh,
         state = pullToRefreshState,
         indicator = {
             val isRefreshing = uiState.isLoading
@@ -788,9 +754,7 @@ fun HomeScreenContent(
             ) {
                 QuickActionDragLayer(
                     dragState = quickActionDrag,
-                    actions = quickActionDraft,
-                    bedtimeStatus = bedtimeStatus,
-                    pomodoroStatus = pomodoroStatus
+                    actions = quickActionDraft
                 )
             }
         }
@@ -1301,7 +1265,6 @@ fun ScreenTimeTargetBottomSheet(
     onDismiss: () -> Unit,
     onSave: (Int) -> Unit
 ) {
-    val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
 
@@ -1493,7 +1456,7 @@ fun ScreenTimeTargetBottomSheet(
                         onClick = {
                             scope.launch {
                                 sheetState.hide()
-                                onSave((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0))
+                                onSave(((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0)).coerceAtMost(1440))
                             }
                         },
                         text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.saveTarget),
@@ -1843,7 +1806,8 @@ data class PomodoroStatus(
 
 @Composable
 fun rememberPomodoroStatus(prefs: UserPreferences): PomodoroStatus {
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    var tick by remember { mutableStateOf(System.currentTimeMillis()) }
+    val now = prefs.pomodoroNow(tick)
     val sessionEnd = prefs.pomodoroSessionEndTimestamp
     val breakEnd = prefs.pomodoroBreakEndTimestamp
     val active = prefs.pomodoroEnabled && sessionEnd > now
@@ -1851,7 +1815,7 @@ fun rememberPomodoroStatus(prefs: UserPreferences): PomodoroStatus {
         if (!active) return@LaunchedEffect
         while (true) {
             delay(1000)
-            now = System.currentTimeMillis()
+            tick = System.currentTimeMillis()
         }
     }
     if (!active) return PomodoroStatus(false, false, 0f)
@@ -1867,68 +1831,25 @@ fun rememberPomodoroStatus(prefs: UserPreferences): PomodoroStatus {
 
 @Composable
 fun rememberBedtimeStatus(prefs: UserPreferences): BedtimeStatus {
-    var status by remember { mutableStateOf(BedtimeStatus(false, "", 1f)) }
-    var tick by remember { mutableStateOf(0L) }
-    
-    LaunchedEffect(Unit) {
+    val now by produceState(System.currentTimeMillis()) {
         while (true) {
-            tick = System.currentTimeMillis()
-            delay(60000)
+            delay(60_000)
+            value = System.currentTimeMillis()
         }
     }
-    
-    LaunchedEffect(prefs, tick) {
-        if (!prefs.bedtimeEnabled) {
-            status = BedtimeStatus(false, "", 1f)
-            return@LaunchedEffect
+    return remember(prefs, now) {
+        val bedtime = com.etrisad.zenith.util.TimeWindow.of(prefs.bedtimeStartTime, prefs.bedtimeEndTime, prefs.bedtimeDays, 22 * 60, 7 * 60)
+        val windDown = if (prefs.bedtimeWindDownEnabled) 30 else 0
+        // Looking half an hour ahead also finds a wind-down that starts the evening before.
+        if (!prefs.bedtimeEnabled || !(bedtime.isActiveNow(now) || bedtime.isActiveNow(now + windDown * 60_000L))) {
+            return@remember BedtimeStatus(false, "", 1f)
         }
-        val cal = Calendar.getInstance()
-        cal.timeInMillis = tick
-        val currentDay = cal.get(Calendar.DAY_OF_WEEK)
-        val currentMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-        cal.add(Calendar.DAY_OF_YEAR, -1)
-        val yesterdayDay = cal.get(Calendar.DAY_OF_WEEK)
-        
-        val startParts = prefs.bedtimeStartTime.split(":")
-        val endParts = prefs.bedtimeEndTime.split(":")
-        val startMinutes = (startParts.getOrNull(0)?.toIntOrNull() ?: 22) * 60 + (startParts.getOrNull(1)?.toIntOrNull() ?: 0)
-        val endMinutes = (endParts.getOrNull(0)?.toIntOrNull() ?: 7) * 60 + (endParts.getOrNull(1)?.toIntOrNull() ?: 0)
-
-        val effectiveStartMinutes = startMinutes - 30
-
-        var isActive = false
-        if (effectiveStartMinutes <= endMinutes) {
-            if (currentDay in prefs.bedtimeDays) {
-                isActive = currentMinutes in effectiveStartMinutes until endMinutes
-            }
-        } else {
-            if (currentDay in prefs.bedtimeDays && currentMinutes >= effectiveStartMinutes) {
-                isActive = true
-            } else if (yesterdayDay in prefs.bedtimeDays && currentMinutes < endMinutes) {
-                isActive = true
-            }
-        }
-
-        if (isActive) {
-            val nowAdj = if (currentMinutes < effectiveStartMinutes && effectiveStartMinutes > endMinutes) currentMinutes + 1440 else currentMinutes
-            val startAdj = effectiveStartMinutes
-            val endAdj = if (endMinutes < effectiveStartMinutes) endMinutes + 1440 else endMinutes
-            
-            val totalDuration = endAdj - startAdj
-            val elapsed = nowAdj - startAdj
-            val progress = (elapsed.toFloat() / totalDuration.toFloat()).coerceIn(0f, 1f)
-            
-            val remainingMinutes = (endAdj - nowAdj).coerceAtLeast(0)
-            val h = remainingMinutes / 60
-            val m = remainingMinutes % 60
-            val timeStr = if (h > 0) "${h}h ${m}m" else "${m}m"
-            
-            status = BedtimeStatus(true, timeStr, progress)
-        } else {
-            status = BedtimeStatus(false, "", 1f)
-        }
+        val dayMinutes = 24 * 60
+        val cal = Calendar.getInstance().apply { timeInMillis = now }
+        val left = Math.floorMod(bedtime.endMinutes - (cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)), dayMinutes)
+        val total = Math.floorMod(bedtime.endMinutes - bedtime.startMinutes, dayMinutes) + windDown
+        BedtimeStatus(true, if (left >= 60) "${left / 60}h ${left % 60}m" else "${left}m", (1f - left.toFloat() / total).coerceIn(0f, 1f))
     }
-    return status
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

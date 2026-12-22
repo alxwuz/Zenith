@@ -1,10 +1,11 @@
 package com.etrisad.zenith.data
 
-import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.StringKey
 
 data class CurrentCalendarEvent(
     val title: String,
@@ -52,7 +53,7 @@ object CalendarEventProvider {
                     val end = cursor.getLong(cursor.getColumnIndexOrThrow(CalendarContract.Instances.END))
 
                     bestEvent = CurrentCalendarEvent(
-                        title = title ?: "(No Title)",
+                        title = title ?: AppStringsHolder.current.t(StringKey.Text.eventWithoutTitle),
                         description = description,
                         eventStartMillis = begin,
                         eventEndMillis = end

@@ -38,7 +38,11 @@ class GracePeriodViewModel(
         if (remaining <= 0L) return null
         val days = remaining / (24 * 60 * 60 * 1000L)
         val hours = (remaining % (24 * 60 * 60 * 1000L)) / (60 * 60 * 1000L)
-        return if (days > 0) "${days}d ${hours}h" else "${hours}h"
+        return when {
+            days > 0 -> "${days}d ${hours}h"
+            hours > 0 -> "${hours}h"
+            else -> "${remaining / 60_000L + 1}m"
+        }
     }
 
     // Grace Period lifts every block, so turning it on or moving its window would get around Lockdown.

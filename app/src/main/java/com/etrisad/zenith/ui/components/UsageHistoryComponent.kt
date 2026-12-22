@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -62,7 +63,6 @@ fun UsageHistoryCard(
     val effectiveSelectedDate = selectedDateMillis ?: internalSelectedDate
     var olderDays by remember(loaderKey) { mutableStateOf(emptyList<DailyUsage>()) }
 
-    val dateFormat = remember { SimpleDateFormat("dd", Locale.getDefault()) }
 
     val selectedUsage = remember(history, olderDays, effectiveSelectedDate) {
         history.find { it.date == effectiveSelectedDate }
@@ -105,7 +105,7 @@ fun UsageHistoryCard(
                             .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
                                     slideOutVertically { -it / 2 })
                     },
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectedusageanim),
+                    label = "selectedusageanim",
                     modifier = Modifier.height(24.dp)
                 ) { usage ->
                     if (usage != null) {
@@ -159,12 +159,12 @@ fun WeekStepperIndicator(
     val prevAlpha by animateFloatAsState(
         targetValue = if (showPrevious) 1f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.weekprevalpha)
+        label = "weekprevalpha"
     )
     val nextAlpha by animateFloatAsState(
         targetValue = if (showNext) 1f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.weeknextalpha)
+        label = "weeknextalpha"
     )
     Surface(
         modifier = modifier,
@@ -220,7 +220,7 @@ fun WeekStepperIndicator(
                             .using(SizeTransform(clip = false))
                     },
                     contentAlignment = Alignment.Center,
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.weekrangelabel)
+                    label = "weekrangelabel"
                 ) { label ->
                     Text(
                         text = label.ifEmpty { " " },
@@ -405,7 +405,6 @@ fun UsageGraph(
         lastFollowDate = selectedDateMillis
     }
 
-    val dateFormat = remember { SimpleDateFormat("dd", Locale.getDefault()) }
     val dayFormat = remember { SimpleDateFormat("EEE", Locale.getDefault()) }
 
     var animateTrigger by remember { mutableStateOf(false) }
@@ -482,7 +481,7 @@ fun UsageGraph(
                                 currentMillis >= 3600000L -> {
                                     val hours = currentMillis.toFloat() / 3600000f
                                     if (hours % 1f == 0f) "${hours.toInt()}h"
-                                    else String.format(Locale.getDefault(), "%.1fh", hours)
+                                    else String.format(LocalConfiguration.current.locales[0], "%.1fh", hours)
                                 }
                                 else -> "${currentMillis / 60000L}m"
                             }
@@ -549,7 +548,8 @@ fun UsageGraph(
                             val isGoalAchieved = if (focusType == FocusType.GOAL) {
                                 targetMillis > 0 && usage.totalTime >= targetMillis
                             } else {
-                                targetMillis > 0 && usage.totalTime <= targetMillis
+                                targetMillis > 0 && usage.totalTime <= targetMillis &&
+                                    (usage.totalTime > 0L || usage.hasDatabaseRecord || usage.hasSystemData) // no data is no success
                             }
 
                             val isToday = usage.isLive
@@ -687,12 +687,12 @@ fun UsageGraph(
             val buttonAlpha by animateFloatAsState(
                 targetValue = if (showTodayButton) 1f else 0f,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.todaybuttonalpha)
+                label = "todaybuttonalpha"
             )
             val buttonScale by animateFloatAsState(
                 targetValue = if (showTodayButton) 1f else 0.8f,
                 animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.todaybuttonscale)
+                label = "todaybuttonscale"
             )
 
             if (buttonAlpha > 0.01f) {

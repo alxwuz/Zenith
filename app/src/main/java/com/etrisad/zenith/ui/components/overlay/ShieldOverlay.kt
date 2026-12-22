@@ -5,20 +5,13 @@ import com.etrisad.zenith.i18n.StringKey
 import android.content.res.Configuration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
@@ -27,14 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
@@ -54,8 +44,6 @@ import com.etrisad.zenith.ui.components.ZenithButtonType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -242,12 +230,11 @@ fun ShieldOverlaySheetContent(
     data class ShieldOverlayCombinedState(
         val shield: ShieldEntity?,
         val totalUsageToday: Long,
-        val totalGlobalUsageToday: Long,
-        val isRealShield: Boolean
+        val totalGlobalUsageToday: Long
     )
 
     val combinedStateState = produceState(
-        initialValue = ShieldOverlayCombinedState(shield, totalUsageToday, totalGlobalUsageToday, false),
+        initialValue = ShieldOverlayCombinedState(shield, totalUsageToday, totalGlobalUsageToday),
         packageName,
         shield
     ) {
@@ -301,8 +288,7 @@ fun ShieldOverlaySheetContent(
                 shield = shieldEntity,
                 // A week's use can be longer than today has lasted.
                 totalUsageToday = if (shieldEntity?.limitPeriod == LimitPeriod.WEEKLY) usage else usage.coerceAtMost(timeSinceMidnight),
-                totalGlobalUsageToday = detailedUsage.totalGlobalUsage.coerceAtMost(timeSinceMidnight),
-                isRealShield = s != null
+                totalGlobalUsageToday = app.usageTotals.globalApps(detailedUsage.appUsageMap)
             )
             delay(30000)
         }
@@ -351,10 +337,6 @@ fun ShieldOverlaySheetContent(
     }
     val maxUses = currentShield?.maxUsesPerPeriod ?: shield?.maxUsesPerPeriod ?: 5
     val isUsesExceeded = remember(currentUses, maxUses, isIncentiveBlocked) { isIncentiveBlocked || currentUses >= maxUses }
-    val isTimeLimitReached = remember(currentTotalUsageToday, currentShield) {
-        currentShield != null && currentShield.timeLimitMinutes > 0 && currentTotalUsageToday >= (currentShield.timeLimitMinutes * 60 * 1000L)
-    }
-
     val remainingMinutes = remember(currentTotalUsageToday, currentShield) {
         currentShield?.let {
             if (it.timeLimitMinutes <= 0) return@let null
@@ -362,11 +344,12 @@ fun ShieldOverlaySheetContent(
             ((limitMillis - currentTotalUsageToday) / (60 * 1000L)).toInt().coerceAtLeast(0)
         }
     }
+    // Less than a minute left counts as reached: there is no shorter session to offer.
+    val isTimeLimitReached = remainingMinutes == 0
 
     val isBlocked by remember(isUsesExceeded, isTimeLimitReached, remainingMinutes, isEmergencyUnlocked, currentShield?.type, isIncentiveBlocked) {
         derivedStateOf {
-            val effectivelyTimeReached = isTimeLimitReached || (remainingMinutes != null && remainingMinutes <= 0)
-            val baseBlocked = (isUsesExceeded || effectivelyTimeReached) && !isEmergencyUnlocked
+            val baseBlocked = (isUsesExceeded || isTimeLimitReached) && !isEmergencyUnlocked
             baseBlocked && (currentShield?.type == FocusType.SHIELD || (isIncentiveBlocked && currentShield == null))
         }
     }
@@ -546,8 +529,6 @@ fun ShieldOverlaySheetContent(
             isUsesExceeded = isUsesExceeded,
             isTimeLimitReached = isTimeLimitReached,
             refreshTimeLeftMillis = refreshTimeLeftMillis,
-            currentUses = currentUses,
-            maxUses = maxUses,
             incentiveTier = incentiveTier,
             bonusUsesLeft = bonusUsesLeft,
             incentiveProgress = incentiveProgress,
@@ -584,8 +565,6 @@ fun PortraitInterceptLayout(
     isUsesExceeded: Boolean,
     isTimeLimitReached: Boolean,
     refreshTimeLeftMillis: Long,
-    currentUses: Int,
-    maxUses: Int,
     incentiveTier: IncentiveTier? = null,
     bonusUsesLeft: Int = 0,
     incentiveProgress: Float = 0f,
@@ -674,7 +653,7 @@ fun PortraitInterceptLayout(
                 )
 
                 Text(
-                    text = if (shield != null) AppStringsHolder.current.t(StringKey.Text.zenithShieldIsActiveForThis) else AppStringsHolder.current.t(StringKey.Text.mindfulGatewayIsGuardingYourFocus),
+                    text = if (shield != null && shield.timeLimitMinutes >= 0) AppStringsHolder.current.t(StringKey.Text.zenithShieldIsActiveForThis) else AppStringsHolder.current.t(StringKey.Text.mindfulGatewayIsGuardingYourFocus),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -701,16 +680,13 @@ fun PortraitInterceptLayout(
                     bonusUsesLeft = bonusUsesLeft,
                     incentiveProgress = incentiveProgress,
                     isIncentiveBlocked = isIncentiveBlocked,
-                    bonusConsumedThisSession = bonusConsumedThisSession,
                     currentEvent = currentEvent,
-                    onConsumeBonusUse = onConsumeBonusUse,
                     onEmergencyClick = onEmergencyClick,
                     onEmergencyHoldingChange = onEmergencyHoldingChange
                 )
             } else {
                 if (incentiveTier != null && !incentiveTier.isUnlocked && incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft > 0 && !bonusConsumedThisSession) {
                     IncentiveBonusUseSection(
-                        incentiveTier = incentiveTier,
                         bonusUsesLeft = bonusUsesLeft,
                         incentiveProgress = incentiveProgress,
                         onConsumeBonusUse = onConsumeBonusUse
@@ -730,7 +706,7 @@ fun PortraitInterceptLayout(
                         if (delaying) {
                             DelayInProgressSection(randomMessage, delayProgressAnimatable, delayDurationSeconds, currentEvent)
                         } else {
-                            DurationSelectionSection(minutesToDisplay, isEmergencyUnlocked, onAllowUse, useExpressiveColors = userPrefs.expressiveColors)
+                            DurationSelectionSection(minutesToDisplay, isEmergencyUnlocked, onAllowUse)
                         }
                     }
                 }
@@ -824,7 +800,6 @@ fun LandscapeInterceptLayout(
                                 icon = icon,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Small,
-                                isDisableWeight = true,
                                 isDisableExpand = true,
                                 modifier = Modifier.widthIn(max = 110.dp),
                                 containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -837,7 +812,6 @@ fun LandscapeInterceptLayout(
                                 icon = Icons.Outlined.Timer,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Small,
-                                isDisableWeight = true,
                                 isDisableExpand = true,
                                 backgroundProgressProvider = { ((maxUses - currentUses).toFloat() / maxUses.toFloat()).coerceIn(0f, 1f) },
                                 modifier = Modifier.widthIn(max = 110.dp),
@@ -851,7 +825,6 @@ fun LandscapeInterceptLayout(
                             icon = Icons.Outlined.Bolt,
                             type = ZenithButtonType.Tonal,
                             size = ZenithButtonSize.Small,
-                            isDisableWeight = true,
                             isDisableExpand = true,
                             backgroundProgressProvider = { (shield.emergencyUseCount.toFloat() / 3f).coerceIn(0f, 1f) },
                             modifier = Modifier.widthIn(max = 110.dp),
@@ -903,7 +876,7 @@ fun LandscapeInterceptLayout(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = if (shield != null) AppStringsHolder.current.t(StringKey.Text.zenithShieldIsActiveForThis) else AppStringsHolder.current.t(StringKey.Text.mindfulGatewayIsGuardingYourFocus),
+                    text = if (shield != null && shield.timeLimitMinutes >= 0) AppStringsHolder.current.t(StringKey.Text.zenithShieldIsActiveForThis) else AppStringsHolder.current.t(StringKey.Text.mindfulGatewayIsGuardingYourFocus),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -944,8 +917,7 @@ fun LandscapeInterceptLayout(
                     onEmergencyHoldingChange = onEmergencyHoldingChange,
                     onAllowUse = onAllowUse,
                     onCloseApp = onCloseApp,
-                    packageName = packageName,
-                    useExpressiveColors = userPrefs.expressiveColors
+                    packageName = packageName
                 )
             }
         }
@@ -961,7 +933,7 @@ fun ShieldProgressSection(
     totalGlobalUsageToday: Long,
     userPrefs: UserPreferences
 ) {
-    val periodLabel = if (shield?.limitPeriod == LimitPeriod.WEEKLY) AppStringsHolder.current.t(StringKey.Text.thisWeek2) else "today"
+    val periodLabel = if (shield?.limitPeriod == LimitPeriod.WEEKLY) AppStringsHolder.current.t(StringKey.Text.thisWeek2) else AppStringsHolder.current.t(StringKey.Text.todayLower)
     val totalLimitMillis = shield?.let { it.timeLimitMinutes * 60 * 1000L } ?: 0L
     val remainingMillis = if (totalLimitMillis > 0) (totalLimitMillis - totalUsageToday).coerceAtLeast(0L) else 0L
     val progress = if (totalLimitMillis > 0) remainingMillis.toFloat() / totalLimitMillis else 0f
@@ -1208,8 +1180,7 @@ fun ShieldLandscapeContent(
     onEmergencyHoldingChange: (Boolean) -> Unit = {},
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit,
-    packageName: String = "",
-    useExpressiveColors: Boolean = false
+    packageName: String = ""
 ) {
     val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
     val displayRemainingMinutes = if (shield != null && shield.timeLimitMinutes > 0) {
@@ -1235,8 +1206,6 @@ fun ShieldLandscapeContent(
                 bonusUsesLeft = bonusUsesLeft,
                 incentiveProgress = incentiveProgress,
                 isIncentiveBlocked = isIncentiveBlocked,
-                bonusConsumedThisSession = bonusConsumedThisSession,
-                onConsumeBonusUse = onConsumeBonusUse,
                 limitPeriod = shield?.limitPeriod ?: LimitPeriod.DAILY
             )
             if (shield != null && shield.emergencyUseCount > 0) {
@@ -1248,12 +1217,19 @@ fun ShieldLandscapeContent(
         }
     } else {
         if (incentiveTier != null && !incentiveTier.isUnlocked && incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft > 0 && !bonusConsumedThisSession) {
-            IncentiveBonusUseSection(
-                incentiveTier = incentiveTier,
-                bonusUsesLeft = bonusUsesLeft,
-                incentiveProgress = incentiveProgress,
-                onConsumeBonusUse = onConsumeBonusUse
-            )
+            Column(
+                modifier = Modifier.fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.weight(1f))
+                IncentiveBonusUseSection(
+                    bonusUsesLeft = bonusUsesLeft,
+                    incentiveProgress = incentiveProgress,
+                    onConsumeBonusUse = onConsumeBonusUse
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
+            }
         } else if (isDelaying) {
             Column(
                 modifier = Modifier.fillMaxHeight(),
@@ -1277,7 +1253,7 @@ fun ShieldLandscapeContent(
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                DurationButtonsGrid(if (isEmergencyUnlocked) null else displayRemainingMinutes, onAllowUse, useExpressiveColors = useExpressiveColors)
+                DurationButtonsGrid(if (isEmergencyUnlocked) null else displayRemainingMinutes, onAllowUse)
                 Spacer(modifier = Modifier.weight(1f))
                 CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
             }
@@ -1295,9 +1271,7 @@ fun LimitReachedSection(
     bonusUsesLeft: Int = 0,
     incentiveProgress: Float = 0f,
     isIncentiveBlocked: Boolean = false,
-    bonusConsumedThisSession: Boolean = false,
     currentEvent: CurrentCalendarEvent? = null,
-    onConsumeBonusUse: () -> Unit = {},
     onEmergencyClick: () -> Unit,
     onEmergencyHoldingChange: (Boolean) -> Unit = {}
 ) {
@@ -1314,8 +1288,6 @@ fun LimitReachedSection(
         bonusUsesLeft = bonusUsesLeft,
         incentiveProgress = incentiveProgress,
         isIncentiveBlocked = isIncentiveBlocked,
-        bonusConsumedThisSession = bonusConsumedThisSession,
-        onConsumeBonusUse = onConsumeBonusUse,
         limitPeriod = shield?.limitPeriod ?: LimitPeriod.DAILY
     )
     if (shield != null && shield.emergencyUseCount > 0) {
@@ -1334,8 +1306,6 @@ fun LimitReachedContent(
     bonusUsesLeft: Int = 0,
     incentiveProgress: Float = 0f,
     isIncentiveBlocked: Boolean = false,
-    bonusConsumedThisSession: Boolean = false,
-    onConsumeBonusUse: () -> Unit = {},
     limitPeriod: LimitPeriod = LimitPeriod.DAILY
 ) {
     if (isIncentiveBlocked && incentiveTier != null) {
@@ -1425,7 +1395,6 @@ fun LimitReachedContent(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IncentiveBonusUseSection(
-    incentiveTier: IncentiveTier,
     bonusUsesLeft: Int,
     incentiveProgress: Float,
     onConsumeBonusUse: () -> Unit
@@ -1526,8 +1495,7 @@ fun DelayInProgressSection(
 fun DurationSelectionSection(
     remainingMinutes: Int?,
     isEmergencyUnlocked: Boolean,
-    onAllowUse: (Int) -> Unit,
-    useExpressiveColors: Boolean = false
+    onAllowUse: (Int) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1541,7 +1509,7 @@ fun DurationSelectionSection(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        DurationButtonsGrid(if (isEmergencyUnlocked) null else remainingMinutes, onAllowUse, useExpressiveColors = useExpressiveColors)
+        DurationButtonsGrid(if (isEmergencyUnlocked) null else remainingMinutes, onAllowUse)
     }
 }
 

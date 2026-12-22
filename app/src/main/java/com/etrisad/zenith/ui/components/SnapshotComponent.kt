@@ -4,7 +4,6 @@ import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,14 +27,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.etrisad.zenith.data.local.entity.FocusType
@@ -258,13 +254,13 @@ fun SnapshotInsightCard(
     val animatedAccentColor by animateColorAsState(
         targetValue = accentColor,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.insightaccentcolor)
+        label = "insightaccentcolor"
     )
 
     val animatedContainerColor by animateColorAsState(
         targetValue = accentColor.copy(alpha = 0.05f),
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.insightcontainercolor)
+        label = "insightcontainercolor"
     )
 
     Card(
@@ -301,7 +297,7 @@ fun SnapshotInsightCard(
                         .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + 
                                      slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 })
                 },
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.insightmessage),
+                label = "insightmessage",
                 modifier = Modifier.weight(1f)
             ) { msg ->
                 Text(
@@ -442,7 +438,7 @@ fun SnapshotCard(
                             .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + 
                                          slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 })
                     },
-                    label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.snapshotduration)
+                    label = "snapshotduration"
                 ) { app ->
                     if (app != null && app.totalTimeVisible > 0) {
                         val appType = remember(app.packageName) { getAppType(app.packageName) }
@@ -504,7 +500,7 @@ fun SnapshotCard(
                         val indicatorSize by animateDpAsState(
                             targetValue = targetIndicatorSize,
                             animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
-                            label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.snapshotindicatorsize)
+                            label = "snapshotindicatorsize"
                         )
 
                         val dayShape = when (streak) {

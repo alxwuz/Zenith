@@ -20,7 +20,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +38,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.model.recap.RecapStats
@@ -56,7 +54,6 @@ internal fun RecapCard(
     username: String,
     periodLabel: String,
     stats: RecapStats?,
-    time: RecapTime,
     modifier: Modifier = Modifier,
     avatarUri: String = "",
     bannerUri: String = "",
@@ -132,7 +129,7 @@ internal fun RecapCard(
                     (fadeIn(animationSpec = tween(300)) + slideInVertically { it / 2 })
                         .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutVertically { -it / 2 })
                 },
-                label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.recapcardmonthanimation),
+                label = "recapcardmonthanimation",
                 modifier = Modifier.align(Alignment.TopEnd)
             ) { targetMonth ->
                 Text(

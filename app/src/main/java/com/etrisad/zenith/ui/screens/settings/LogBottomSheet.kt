@@ -26,21 +26,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.etrisad.zenith.data.local.database.DbLogBuffer
-import com.etrisad.zenith.data.local.database.DbLogEntry
+import com.etrisad.zenith.data.local.database.LogBuffer
+import com.etrisad.zenith.data.local.database.LogEntry
 
+/** Shows the lines of [buffer]; a line with one of the [highlights] in it stands out. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DbLogBottomSheet(
+fun LogBottomSheet(
+    buffer: LogBuffer,
+    title: String,
+    highlights: List<String>,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    var entries by remember { mutableStateOf(DbLogBuffer.getAll()) }
+    var entries by remember { mutableStateOf(buffer.getAll()) }
     var selectedFilter by remember { mutableStateOf<String?>(null) }
     var autoRefresh by remember { mutableStateOf(true) }
 
@@ -49,9 +52,9 @@ fun DbLogBottomSheet(
             while (true) {
                 kotlinx.coroutines.delay(1000)
                 entries = if (selectedFilter != null) {
-                    DbLogBuffer.getFiltered(tag = selectedFilter)
+                    buffer.getFiltered(tag = selectedFilter)
                 } else {
-                    DbLogBuffer.getAll()
+                    buffer.getAll()
                 }
             }
         }
@@ -85,12 +88,12 @@ fun DbLogBottomSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.dbLogViewer),
+                        text = title,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.entries, entries.size, if (selectedFilter != null) " (filtered: $selectedFilter)" else ""),
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.entries, entries.size, if (selectedFilter != null) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.filtered, selectedFilter) else ""),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -99,7 +102,7 @@ fun DbLogBottomSheet(
                 FilterChip(
                     selected = autoRefresh,
                     onClick = { autoRefresh = !autoRefresh },
-                    label = { Text("Live", fontSize = 11.sp) },
+                    label = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.live), fontSize = 11.sp) },
                     leadingIcon = {
                         Box(
                             modifier = Modifier
@@ -121,7 +124,7 @@ fun DbLogBottomSheet(
                 ActionButton(
                     icon = Icons.Outlined.ContentCopy,
                     label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.all),
-                    onClick = { copyToClipboard(context, DbLogBuffer.copyAll()) },
+                    onClick = { copyToClipboard(context, buffer.copyAll()) },
                     modifier = Modifier.weight(1f)
                 )
                 ActionButton(
@@ -129,9 +132,9 @@ fun DbLogBottomSheet(
                     label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.refresh),
                     onClick = {
                         entries = if (selectedFilter != null) {
-                            DbLogBuffer.getFiltered(tag = selectedFilter)
+                            buffer.getFiltered(tag = selectedFilter)
                         } else {
-                            DbLogBuffer.getAll()
+                            buffer.getAll()
                         }
                     },
                     modifier = Modifier.weight(1f)
@@ -140,7 +143,7 @@ fun DbLogBottomSheet(
                     icon = Icons.Outlined.Delete,
                     label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DbLog.clear),
                     onClick = {
-                        DbLogBuffer.clear()
+                        buffer.clear()
                         entries = emptyList()
                     },
                     modifier = Modifier.weight(1f)
@@ -160,9 +163,9 @@ fun DbLogBottomSheet(
                         selected = selectedFilter == null,
                         onClick = {
                             selectedFilter = null
-                            entries = DbLogBuffer.getAll()
+                            entries = buffer.getAll()
                         },
-                        label = { Text("All tags", fontSize = 11.sp) },
+                        label = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.allTags), fontSize = 11.sp) },
                         shape = RoundedCornerShape(12.dp)
                     )
                     tags.forEach { tag ->
@@ -171,9 +174,9 @@ fun DbLogBottomSheet(
                             onClick = {
                                 selectedFilter = if (selectedFilter == tag) null else tag
                                 entries = if (selectedFilter != null) {
-                                    DbLogBuffer.getFiltered(tag = selectedFilter)
+                                    buffer.getFiltered(tag = selectedFilter)
                                 } else {
-                                    DbLogBuffer.getAll()
+                                    buffer.getAll()
                                 }
                             },
                             label = { Text(tag, fontSize = 11.sp) },
@@ -201,7 +204,7 @@ fun DbLogBottomSheet(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            "No log entries yet",
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.noLogEntriesYet),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -226,6 +229,7 @@ fun DbLogBottomSheet(
                             LogEntryRow(
                                 entry = entry,
                                 context = context,
+                                highlights = highlights,
                                 topRound = isFirst,
                                 bottomRound = isLast
                             )
@@ -238,18 +242,16 @@ fun DbLogBottomSheet(
 
 @Composable
 private fun LogEntryRow(
-    entry: DbLogEntry,
+    entry: LogEntry,
     context: Context,
+    highlights: List<String>,
     topRound: Boolean = false,
     bottomRound: Boolean = false
 ) {
-    val isWarning = entry.level == DbLogEntry.Level.W
-    val isError = entry.level == DbLogEntry.Level.E
+    val isWarning = entry.level == LogEntry.Level.W
+    val isError = entry.level == LogEntry.Level.E
     val msg = entry.message.lowercase()
-    val isSpecial = entry.level == DbLogEntry.Level.D && (
-        msg.contains("warning") || msg.contains("inconsistency") ||
-        msg.contains("failed") || msg.contains("error") || msg.contains("no_data") || msg.contains("skip")
-    )
+    val isSpecial = entry.level == LogEntry.Level.D && highlights.any { it in msg }
 
     val bgColor = when {
         isError -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
@@ -284,7 +286,7 @@ private fun LogEntryRow(
         onClick = {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("log", entry.format()))
-            Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.copied), Toast.LENGTH_SHORT).show()
         },
         shape = shape,
         color = bgColor
@@ -345,6 +347,6 @@ private fun ActionButton(
 
 private fun copyToClipboard(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText("zenith_db_logs", text))
-    Toast.makeText(context, "Logs copied to clipboard", Toast.LENGTH_SHORT).show()
+    clipboard.setPrimaryClip(ClipData.newPlainText("zenith_logs", text))
+    Toast.makeText(context, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Developer.logsCopiedToClipboard), Toast.LENGTH_SHORT).show()
 }

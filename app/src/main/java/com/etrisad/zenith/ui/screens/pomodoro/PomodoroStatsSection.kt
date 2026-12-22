@@ -23,9 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.components.LongTermSection
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModel
-import com.etrisad.zenith.ui.viewmodel.StatsRange
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 @Composable
@@ -68,9 +66,9 @@ fun PomodoroStatsSection(
             val todayKey = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
                 System.currentTimeMillis(), prefs.dayStartHour, prefs.dayStartMinute
             )
-            val weekKeys = mondayWeekKeys(keyFmt)
+            val weekStart = com.etrisad.zenith.util.DateTimeUtils.weekStartOf(todayKey)
             val today = statByKey[todayKey]
-            val weekStats = weekKeys.mapNotNull { statByKey[it] }
+            val weekStats = statByKey.filterKeys { it in weekStart..todayKey }.values
             val todaySessions = today?.sessions ?: 0
             val weekSessions = weekStats.sumOf { it.sessions }
             val weekMillis = weekStats.sumOf { it.focusMillis }
@@ -122,22 +120,6 @@ fun PomodoroStatsSection(
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
-    }
-}
-private fun mondayWeekKeys(keyFmt: SimpleDateFormat): Set<String> {
-    val cal = Calendar.getInstance().apply {
-        firstDayOfWeek = Calendar.MONDAY
-        set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
-    return buildSet {
-        repeat(7) {
-            add(keyFmt.format(cal.time))
-            cal.add(Calendar.DAY_OF_YEAR, 1)
-        }
     }
 }
 

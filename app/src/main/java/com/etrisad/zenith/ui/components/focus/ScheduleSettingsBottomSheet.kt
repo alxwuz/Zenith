@@ -5,7 +5,6 @@ import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -300,7 +298,7 @@ fun ScheduleSettingsBottomSheet(
 
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        val dayNames = listOf("S", "M", "T", "W", "T", "F", "S")
+                        val dayNames = com.etrisad.zenith.util.DateTimeUtils.weekdayLetters()
                         ZenithGroupedButton(size = ZenithButtonSize.Small) {
                             dayNames.forEachIndexed { index, dayLabel ->
                                 val dayNum = index + 1
@@ -520,12 +518,16 @@ fun ScheduleSettingsBottomSheet(
                                 endTimeState.minute
                             )
                             sheetState.hide()
-                            onSave(name, startStr, endStr, mode, maxEmergencyUses.toIntOrNull() ?: 3, interceptNotifications, linkedGoalPackageName.ifBlank { null }, activeDays)
+                            onSave(
+                                name.trim().ifEmpty { AppStringsHolder.current.t(StringKey.Text.mySchedule) }, startStr, endStr, mode, maxEmergencyUses.toIntOrNull() ?: 3,
+                                interceptNotifications && mode == ScheduleMode.BLOCK, linkedGoalPackageName.ifBlank { null }, activeDays)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     text = if (editingSchedule != null) AppStringsHolder.current.t(StringKey.Text.updateSchedule) else AppStringsHolder.current.t(StringKey.Text.saveSchedule),
-                    enabled = uiState.selectedAppsForSchedule.isNotEmpty()
+                    // A schedule that ends the minute it starts would never run.
+                    enabled = uiState.selectedAppsForSchedule.isNotEmpty() &&
+                        (startTimeState.hour != endTimeState.hour || startTimeState.minute != endTimeState.minute)
                 )
             }
         }

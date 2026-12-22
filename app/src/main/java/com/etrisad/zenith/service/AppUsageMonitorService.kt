@@ -9,7 +9,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -27,6 +26,7 @@ import com.etrisad.zenith.R
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.local.entity.isActiveToday
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.preferences.ForegroundNotificationStatusMode
@@ -35,8 +35,6 @@ import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.website.WebsiteStateHolder
-import com.etrisad.zenith.service.earlykick.EarlyKickHandler
-import com.etrisad.zenith.service.earlykick.EarlyKickManager
 import com.etrisad.zenith.ui.components.overlay.SessionUsageOverlayManager
 import com.etrisad.zenith.ui.components.overlay.UsageGlimpseOverlayManager
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
@@ -52,7 +50,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Calendar
-import java.util.concurrent.ConcurrentHashMap
 
 class AppUsageMonitorService : Service() {
 
@@ -64,7 +61,6 @@ class AppUsageMonitorService : Service() {
     private lateinit var sessionUsageOverlayManager: SessionUsageOverlayManager
     private lateinit var overlayActionHandler: OverlayActionHandler
     private val earlyKickManager get() = SharedMonitoringState.earlyKickManager
-    private val earlyKickHandler = EarlyKickHandler(SharedMonitoringState.earlyKickManager)
     private val usageStatsManager by lazy { getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager }
     private val powerManager by lazy { getSystemService(POWER_SERVICE) as android.os.PowerManager }
     private val foregroundTracker = ForegroundAppTracker(
@@ -89,7 +85,6 @@ class AppUsageMonitorService : Service() {
     @Volatile
     private var baseUsageAtSessionStart = 0L
     private val allowedApps get() = shieldRepository.allowedApps
-    private val lastAllowedRemainingTime = ConcurrentHashMap<String, Long>()
     private var lastLauncherRefreshTime = 0L
     private val usageTotals get() = (application as com.etrisad.zenith.ZenithApplication).usageTotals
     private val systemZone by lazy { ZoneId.systemDefault() }
@@ -288,8 +283,9 @@ class AppUsageMonitorService : Service() {
             if (prefs.eyeCareEnabled) return true
             if (prefs.usageGlimpseEnabled) return true
             if (prefs.reelsShieldEnabled) return true
+            if (prefs.mindfulGatewayEnabled) return true
             if (prefs.pomodoroEnabled &&
-                prefs.pomodoroSessionEndTimestamp > System.currentTimeMillis()
+                prefs.pomodoroSessionEndTimestamp > prefs.pomodoroNow()
             ) return true
         }
         return false
@@ -426,7 +422,6 @@ class AppUsageMonitorService : Service() {
             shieldRepository.resetDailyRemainingTimes()
             checkWeeklyReset()
             SharedMonitoringState.notifiedGoals.clear()
-            lastAllowedRemainingTime.clear()
             usageTotals.clear()
             refreshPeriodUsageCache()
             SharedMonitoringState.systemAppCache.clear()
@@ -576,11 +571,11 @@ class AppUsageMonitorService : Service() {
 
             goals.forEach { goal ->
                 if (goal.packageName == lastForegroundApp) return@forEach
-                if (isPaused(goal)) return@forEach
+                if (isPaused(goal) || !goal.isActiveToday()) return@forEach
 
                 val usageToday = SharedMonitoringState.dailyUsageCache[goal.packageName] ?: getTotalUsageToday(goal.packageName)
-                val limitMillis = goal.timeLimitMinutes * 60 * 1000L
-                if (usageToday >= limitMillis) return@forEach
+                // A weekly goal can be reached by earlier days, too.
+                if (shieldRepository.usageInPeriod(goal, usageToday) >= goal.timeLimitMinutes * 60_000L) return@forEach
 
                 val periodMillis = goal.goalReminderPeriodMinutes * 60 * 1000L
                 if (periodMillis > 0 && currentTime - goal.lastGoalReminderTimestamp >= periodMillis) {
@@ -616,7 +611,7 @@ class AppUsageMonitorService : Service() {
             val channelId = "zenith_goal_channel"
             val manager = getSystemService(NotificationManager::class.java)
 
-            val intent = packageManager.getLaunchIntentForPackage(goal.packageName)
+            val intent = WebsiteRepository.launchIntentFor(this, goal.packageName)
             val pendingIntent = PendingIntent.getActivity(
                 this,
                 goal.packageName.hashCode(),
@@ -765,10 +760,6 @@ class AppUsageMonitorService : Service() {
         }
     }
 
-
-
-    private var startMonitoringCount = 0
-
     private fun launchCollectors() {
         serviceScope.launch {
             shieldRepository.isShieldsLoaded.first { it }
@@ -843,7 +834,6 @@ class AppUsageMonitorService : Service() {
         if (!isScreenOn) {
             return
         }
-        startMonitoringCount++
         if (monitoringLoopActive && System.currentTimeMillis() - lastLoopTick < 60000) return
         monitoringLoopActive = true
         
@@ -967,23 +957,7 @@ class AppUsageMonitorService : Service() {
                 lastGlimpseShowTime = now
 
                 val totalUsage = getTotalGlobalUsageToday()
-                val isDark = when (prefs.themeConfig) {
-                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                    else -> {
-                        val nightModeFlags = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                        nightModeFlags == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                    }
-                }
-
-                usageGlimpseManager?.show(
-                    usageTodayMillis = totalUsage,
-                    isDark = isDark,
-                    fontOption = prefs.fontOption,
-                    dynamicColor = prefs.dynamicColor,
-                    expressiveColors = prefs.expressiveColors,
-                    gsFlexSettings = prefs.gsFlexSettings
-                )
+                usageGlimpseManager?.show(usageTodayMillis = totalUsage, prefs = prefs)
                 delay(GLIMPSE_DISPLAY_MS)
                 usageGlimpseManager?.hide()
             }
@@ -1318,16 +1292,39 @@ class AppUsageMonitorService : Service() {
             }
         }
 
+        // Counted here for both modes: with accessibility on, ZenithService blocks, but only this service counts.
+        updateUsageTime(currentApp)
+
+        val kickTarget = if (SharedMonitoringState.currentPreferences?.earlyKickEnabled == true && !InterceptOverlayManager.isShowing) {
+            earlyKickManager.targetToKick(
+                currentApp = currentApp,
+                websiteDomain = WebsiteStateHolder.currentWebsiteDomain.value.takeIf { WebsiteRepository.isKnownBrowser(currentApp) },
+                shields = SharedMonitoringState.allShieldsCache,
+                isPaused = this::isPaused,
+                usageOf = this::getTotalUsageToday,
+            )
+        } else null
+        if (kickTarget != null) {
+            allowedApps.remove(kickTarget)
+            withContext(Dispatchers.Main) {
+                sessionUsageOverlayManager.hideHUD(kickTarget)
+                Toast.makeText(this@AppUsageMonitorService, AppStringsHolder.current.t(StringKey.Text.earlyKick5MinutesRemaining), Toast.LENGTH_LONG).show()
+            }
+            goToHomeScreen()
+            lastForegroundApp = currentApp
+            return
+        }
+
         if (ZenithService.isServiceRunning && !InterceptOverlayManager.isShowing) {
             val shield = currentShieldCache?.takeIf { it.packageName == currentApp }
                 ?: SharedMonitoringState.allShieldsCache[currentApp]
-            val isAppPaused = shield != null && isPaused(shield)
+            val isAppPaused = shield != null && (isPaused(shield) || !shield.isActiveToday())
             val allowedUntilVal = allowedApps[currentApp]
             if (shield != null && shield.type != FocusType.GOAL && !isAppPaused) {
                 val limitMs = shield.timeLimitMinutes * 60 * 1000L
-                val remainingMs = (limitMs - cachedTotalUsage).coerceAtLeast(0L)
+                val isLimitUsed = limitMs > 0L && getTotalUsageToday(currentApp) >= limitMs
                 val isAllowedExpired = allowedUntilVal != null && allowedUntilVal > 0L && currentTime > allowedUntilVal
-                if (isAllowedExpired || (remainingMs <= 0L && (allowedUntilVal == null || currentTime > allowedUntilVal))) {
+                if (isAllowedExpired || (isLimitUsed && (allowedUntilVal == null || currentTime > allowedUntilVal))) {
                     if (shield.isAutoQuitEnabled && !earlyKickManager.wasKicked(currentApp)) {
                         earlyKickManager.markKicked(currentApp)
                         lastKickTime = System.currentTimeMillis()
@@ -1346,12 +1343,13 @@ class AppUsageMonitorService : Service() {
             }
             val wsDomain = WebsiteStateHolder.currentWebsiteDomain.value
             if (wsDomain != null && WebsiteRepository.isKnownBrowser(currentApp)) {
-                val wsPkg = "zenith-web:$wsDomain"
+                val wsPkg = WebsiteRepository.findMatchingWebsitePackage("zenith-web:$wsDomain", SharedMonitoringState.allShieldsCache.keys)
+                    ?: "zenith-web:$wsDomain"
                 val wsShield = SharedMonitoringState.allShieldsCache[wsPkg]
                 val wsGrant = allowedApps[wsPkg]
-                if (wsShield != null && wsShield.type != FocusType.GOAL && !isPaused(wsShield)) {
+                if (wsShield != null && wsShield.type != FocusType.GOAL && !isPaused(wsShield) && wsShield.isActiveToday()) {
                     val wsLimit = wsShield.timeLimitMinutes * 60 * 1000L
-                    val wsUsage = usageTotals.website(wsDomain)
+                    val wsUsage = usageTotals.today(wsPkg)
                     val wsRemaining = (wsLimit - wsUsage).coerceAtLeast(0L)
                     val wsAllowedExpired = wsGrant != null && wsGrant > 0L && currentTime > wsGrant
                     if (wsAllowedExpired || (wsRemaining <= 0L && (wsGrant == null || currentTime > wsGrant))) {
@@ -1367,37 +1365,6 @@ class AppUsageMonitorService : Service() {
                 }
             }
 
-            return
-        }
-
-        updateUsageTime(currentApp)
-
-        val prefs = SharedMonitoringState.currentPreferences
-        val isOverlayShowing = InterceptOverlayManager.isShowing
-        val kickDecision = earlyKickHandler.evaluate(
-            currentApp = currentApp,
-            currentTime = currentTime,
-            cachedTotalUsage = cachedTotalUsage,
-            shield = currentShieldCache,
-            allowedApps = allowedApps,
-            lastAllowedRemainingTime = lastAllowedRemainingTime,
-            prefs = prefs,
-            isOverlayShowing = isOverlayShowing,
-            isAppPaused = this::isPaused,
-            getWebsiteUsageToday = usageTotals::website,
-            websiteDomainProvider = { WebsiteStateHolder.currentWebsiteDomain.value },
-            isKnownBrowser = WebsiteRepository::isKnownBrowser,
-            allShieldsCache = SharedMonitoringState.allShieldsCache
-        )
-        if (kickDecision.shouldKick && kickDecision.targetPackage != null) {
-            val target = kickDecision.targetPackage
-            allowedApps.remove(target)
-            withContext(Dispatchers.Main) {
-                sessionUsageOverlayManager.hideHUD(target)
-                Toast.makeText(this@AppUsageMonitorService, AppStringsHolder.current.t(StringKey.Text.earlyKick5MinutesRemaining), Toast.LENGTH_LONG).show()
-            }
-            goToHomeScreen()
-            lastForegroundApp = currentApp
             return
         }
 
@@ -1580,7 +1547,6 @@ class AppUsageMonitorService : Service() {
                 checkWeeklyReset()
             }
             SharedMonitoringState.notifiedGoals.clear()
-            lastAllowedRemainingTime.clear()
             usageTotals.clear()
             refreshPeriodUsageCache()
             SharedMonitoringState.systemAppCache.clear()
@@ -1814,23 +1780,37 @@ class AppUsageMonitorService : Service() {
         val shouldUpdateDB = force || timeSinceLastUsed > cfg.shieldDbWriteMs || (isNearLimit && timeSinceLastUsed > cfg.shieldDbWriteNearMs) || updatedShield != shield
 
         if (shouldUpdateDB) {
-            val finalShield = updatedShield.copy(
-                remainingTimeMillis = remainingMillis,
-                lastUsedTimestamp = currentTime,
-                lastGoalReminderTimestamp = if (shield.type == FocusType.GOAL) currentTime else shield.lastGoalReminderTimestamp
-            )
+            // Only what this service counts, so a limit or use count changed meanwhile is not set back.
+            fun ShieldEntity.withCounts(): ShieldEntity {
+                var row = copy(
+                    remainingTimeMillis = remainingMillis,
+                    lastUsedTimestamp = currentTime,
+                    lastGoalReminderTimestamp = if (type == FocusType.GOAL) currentTime else lastGoalReminderTimestamp
+                )
+                if (updatedShield.lastEmergencyRechargeTimestamp != shield.lastEmergencyRechargeTimestamp) row = row.copy(
+                    emergencyUseCount = updatedShield.emergencyUseCount.coerceAtMost(maxEmergencyUses),
+                    lastEmergencyRechargeTimestamp = updatedShield.lastEmergencyRechargeTimestamp
+                )
+                if (updatedShield.lastStreakUpdateTimestamp != shield.lastStreakUpdateTimestamp) row = row.copy(
+                    currentStreak = updatedShield.currentStreak,
+                    bestStreak = updatedShield.bestStreak,
+                    lastStreakUpdateTimestamp = updatedShield.lastStreakUpdateTimestamp
+                )
+                return row
+            }
+            val finalShield = shield.withCounts()
 
             if (shield.packageName == currentSessionPackage) {
                 currentShieldCache = finalShield
             }
 
-            if (currentTime - lastDbUpdateTime > cfg.shieldDbWriteMs || force) {
+            if (currentTime - lastDbUpdateTime > cfg.shieldDbWriteMs || force || updatedShield != shield) {
                 lastDbUpdateTime = currentTime
                 serviceScope.launch {
                     try {
                         val exists = shieldRepository.getShieldByPackageName(finalShield.packageName)
                         if (exists != null) {
-                            shieldRepository.updateShield(finalShield)
+                            shieldRepository.updateShield(exists.withCounts())
                         } else {
                             if (currentSessionPackage == finalShield.packageName) {
                                 currentShieldCache = null
@@ -1916,9 +1896,6 @@ class AppUsageMonitorService : Service() {
         manager.notify(999, notification)
     }
 
-
-    private fun getMindfulShield(packageName: String, appName: String): ShieldEntity =
-        overlayActionHandler.getMindfulShield(packageName, appName)
 
     private var lastKickedPackage: String? = null
     private var lastKickTime = 0L
@@ -2022,12 +1999,7 @@ class AppUsageMonitorService : Service() {
                     SharedMonitoringState.lastDailyUsageFetchTime = 0L
                 }
             }
-            var totalUsageToday = if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
-                val domain = WebsiteRepository.extractDomainFromPackageName(actualTargetPackage)
-                usageTotals.website(domain)
-            } else {
-                getTotalUsageToday(targetPackageName)
-            }
+            var totalUsageToday = getTotalUsageToday(actualTargetPackage)
             val totalGlobalUsageToday = getTotalGlobalUsageToday()
             val delayDurationSeconds = if (isMindfulGateway) 0 else prefs.delayAppDurationSeconds
 
@@ -2085,8 +2057,7 @@ class AppUsageMonitorService : Service() {
                     if (effectiveShield.type == FocusType.GOAL && SharedMonitoringState.notifiedGoals.contains(actualTargetPackage)) {
                         Long.MAX_VALUE
                     } else if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
-                        val domain = WebsiteRepository.extractDomainFromPackageName(actualTargetPackage)
-                        usageTotals.website(domain)
+                        usageTotals.today(actualTargetPackage)
                     } else {
                         updateUsageTime(targetPackageName)
                         com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
@@ -2111,7 +2082,6 @@ class AppUsageMonitorService : Service() {
             SharedMonitoringState.notifiedGoals.clear()
             SharedMonitoringState.systemAppCache.clear()
             com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
-            lastAllowedRemainingTime.clear()
             usageTotals.clear()
         }
 
@@ -2208,14 +2178,7 @@ class AppUsageMonitorService : Service() {
     private fun updateBedtimeStatus(prefs: UserPreferences) {
         if (ModeStatus.updateBedtime(prefs) && prefs.bedtimeNotificationEnabled) sendWindDownNotification()
         val active = SharedMonitoringState.isBedtimeActive
-        updateDndAndWindDown(
-            active && prefs.bedtimeDndEnabled,
-            (active || SharedMonitoringState.isWindDownActive) && prefs.bedtimeWindDownEnabled
-        )
-    }
-
-    private fun updateDndAndWindDown(dnd: Boolean, windDown: Boolean) {
-        DndStateManager.applyBedtimeDnd(this, notificationManager, dnd)
+        DndStateManager.applyBedtimeDnd(this, notificationManager, active && prefs.bedtimeDndEnabled)
     }
 
     private fun updateGracePeriodStatus(prefs: UserPreferences) = ModeStatus.updateGracePeriod(prefs)
@@ -2230,27 +2193,6 @@ class AppUsageMonitorService : Service() {
         )
     }
 
-    private fun showBedtimeOverlay(packageName: String) {
-        overlayActionHandler.showBedtimeOverlay(packageName)
-    }
-
-    private fun showWindDownOverlay(packageName: String) {
-        val sessionUsed = SharedMonitoringState.windDownUsedPackages[packageName] ?: false
-        overlayActionHandler.showWindDownOverlay(
-            packageName = packageName,
-            sessionUsed = sessionUsed,
-            recheckSchedules = { pkg -> checkSchedules(pkg) },
-            onAllowUseExtra = { minutes ->
-                val shield = SharedMonitoringState.allShieldsCache[packageName]
-                if (shield != null) {
-                    val limitMillis = shield.timeLimitMinutes * 60 * 1000L
-                    lastAllowedRemainingTime[packageName] = (limitMillis - getTotalUsageToday(packageName)).coerceAtLeast(0L)
-                }
-            }
-        )
-    }
-
-
     private fun isPaused(shield: ShieldEntity): Boolean = overlayActionHandler.isPaused(shield)
 
     private fun shouldBypassBlocking(packageName: String): Boolean {
@@ -2262,25 +2204,6 @@ class AppUsageMonitorService : Service() {
         val result = overlayActionHandler.shouldBypassBlocking(packageName)
         cachedBypassPackage = packageName; cachedBypassResult = result; cachedBypassTime = now
         return result
-    }
-
-    private fun isKeyboardApp(packageName: String): Boolean = overlayActionHandler.isKeyboardApp(packageName)
-
-    private fun showScheduleOverlay(packageName: String, schedule: com.etrisad.zenith.data.local.entity.ScheduleEntity) {
-        val totalGlobalUsageToday = getTotalGlobalUsageToday()
-        overlayActionHandler.showScheduleOverlay(
-            packageName = packageName,
-            schedule = schedule,
-            totalGlobalUsageToday = totalGlobalUsageToday,
-            updateShieldCache = {},
-            onAllowUseExtra = { minutes ->
-                val shield = SharedMonitoringState.allShieldsCache[packageName]
-                if (shield != null) {
-                    val limitMillis = shield.timeLimitMinutes * 60 * 1000L
-                    lastAllowedRemainingTime[packageName] = (limitMillis - getTotalUsageToday(packageName)).coerceAtLeast(0L)
-                }
-            }
-        )
     }
 
     private fun isHomeLauncherPackage(pkg: String): Boolean = SharedMonitoringState.isLauncherPackage(pkg)
@@ -2552,7 +2475,7 @@ class AppUsageMonitorService : Service() {
         /** True when any saved setting needs this service; reads the database because no cache is loaded after a boot. */
         suspend fun isNeeded(context: Context, prefs: UserPreferences): Boolean {
             if (prefs.bedtimeEnabled || prefs.eyeCareEnabled || prefs.usageGlimpseEnabled ||
-                prefs.pomodoroEnabled || prefs.reelsShieldEnabled
+                prefs.pomodoroEnabled || prefs.reelsShieldEnabled || prefs.mindfulGatewayEnabled
             ) return true
             val database = ZenithDatabase.getDatabase(context)
             return database.shieldDao().getAllShields().first().isNotEmpty() ||

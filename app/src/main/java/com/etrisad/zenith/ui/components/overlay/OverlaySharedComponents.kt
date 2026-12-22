@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import android.annotation.SuppressLint
+import com.etrisad.zenith.ui.theme.expressive
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
@@ -7,7 +9,6 @@ import android.os.Build
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -37,14 +38,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,28 +56,27 @@ import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 
 data class OverlayColorPalette(
     val id: String,
     val seed: Color,
-    val label: String,
+    val labelKey: String,
     val isDynamic: Boolean = false
 )
 
 val PREDEFINED_PALETTES = listOf(
-    OverlayColorPalette("dynamic", Color.Transparent, "Dynamic", isDynamic = true),
-    OverlayColorPalette("custom", Color.Transparent, "Custom"),
-    OverlayColorPalette("monochrome", Color(0xFF616161), "Monochrome"),
-    OverlayColorPalette("zenith", Color(0xFF4D568D), "Zenith"),
-    OverlayColorPalette("ocean", Color(0xFF0061A4), "Ocean"),
-    OverlayColorPalette("forest", Color(0xFF386B01), "Forest"),
-    OverlayColorPalette("rose", Color(0xFF9C4146), "Rose"),
-    OverlayColorPalette("sunset", Color(0xFF825500), "Sunset"),
-    OverlayColorPalette("lavender", Color(0xFF6750A4), "Lavender"),
-    OverlayColorPalette("mint", Color(0xFF006B5D), "Mint")
+    OverlayColorPalette("dynamic", Color.Transparent, StringKey.OverlayAppearance.paletteDynamic, isDynamic = true),
+    OverlayColorPalette("custom", Color.Transparent, StringKey.OverlayAppearance.paletteCustom),
+    OverlayColorPalette("monochrome", Color(0xFF616161), StringKey.OverlayAppearance.paletteMonochrome),
+    OverlayColorPalette("zenith", Color(0xFF4D568D), StringKey.General.zenith),
+    OverlayColorPalette("ocean", Color(0xFF0061A4), StringKey.OverlayAppearance.paletteOcean),
+    OverlayColorPalette("forest", Color(0xFF386B01), StringKey.OverlayAppearance.paletteForest),
+    OverlayColorPalette("rose", Color(0xFF9C4146), StringKey.OverlayAppearance.paletteRose),
+    OverlayColorPalette("sunset", Color(0xFF825500), StringKey.OverlayAppearance.paletteSunset),
+    OverlayColorPalette("lavender", Color(0xFF6750A4), StringKey.OverlayAppearance.paletteLavender),
+    OverlayColorPalette("mint", Color(0xFF006B5D), StringKey.OverlayAppearance.paletteMint)
 )
 fun effectivePeriodUses(
     currentPeriodUses: Int,
@@ -120,8 +117,15 @@ internal fun hasSpentShieldBudget(
     return usesSpent || timeSpent || incentiveSpent
 }
 
+// shortcut: these colour classes are internal to the Material library; check them when its version (fixed in libs.versions.toml) changes.
+@SuppressLint("RestrictedApi")
 private val materialDynamicColors = MaterialDynamicColors()
 
+/** The seed colour for a hue of 0 to 360. */
+@SuppressLint("RestrictedApi")
+internal fun hueColor(hue: Float): Color = Color(Hct.from(hue.toDouble(), 48.0, 50.0).toInt())
+
+@SuppressLint("RestrictedApi")
 fun createM3ColorSchemeFromSeed(
     seed: Color,
     isDark: Boolean,
@@ -240,8 +244,7 @@ fun getOverlayColorScheme(
             }
         }
         "custom" -> {
-            val customHct = Hct.from(customHue.toDouble(), 48.0, 50.0)
-            createM3ColorSchemeFromSeed(Color(customHct.toInt()), isDark)
+            createM3ColorSchemeFromSeed(hueColor(customHue), isDark)
         }
         "monochrome" -> {
             createM3ColorSchemeFromSeed(Color(0xFF616161), isDark, forceMonochrome = true)
@@ -253,69 +256,7 @@ fun getOverlayColorScheme(
         }
     }
 
-    return if (expressiveColors) {
-        if (isDark) {
-            baseScheme.copy(
-                background = baseScheme.surfaceContainerLow,
-                surface = baseScheme.surfaceContainerLow,
-                surfaceContainer = baseScheme.surfaceContainerHigh,
-                surfaceContainerLow = baseScheme.surfaceContainerHigh,
-                surfaceContainerHigh = baseScheme.surfaceContainerHigh,
-                surfaceContainerHighest = baseScheme.surfaceContainerHigh,
-                surfaceContainerLowest = baseScheme.surfaceContainerHigh
-            )
-        } else {
-            baseScheme.copy(
-                background = baseScheme.surfaceContainerLow,
-                surface = baseScheme.surfaceContainerLow,
-                surfaceContainer = Color.White,
-                surfaceContainerLow = Color.White,
-                surfaceContainerHigh = Color.White,
-                surfaceContainerHighest = Color.White,
-                surfaceContainerLowest = Color.White
-            )
-        }
-    } else {
-        baseScheme
-    }
-}
-
-fun generateDynamicColorScheme(
-    seed: Color,
-    isDark: Boolean,
-    currentScheme: ColorScheme,
-    isForPreview: Boolean = false,
-    expressiveColors: Boolean = false
-): ColorScheme {
-    if (seed == Color.Transparent || seed.alpha == 0f) {
-        return currentScheme
-    }
-    val scheme = createM3ColorSchemeFromSeed(seed, isDark)
-    return if (expressiveColors) {
-        if (isDark) {
-            scheme.copy(
-                background = scheme.surfaceContainerLow,
-                surface = scheme.surfaceContainerLow,
-                surfaceContainer = scheme.surfaceContainerHigh,
-                surfaceContainerLow = scheme.surfaceContainerHigh,
-                surfaceContainerHigh = scheme.surfaceContainerHigh,
-                surfaceContainerHighest = scheme.surfaceContainerHigh,
-                surfaceContainerLowest = scheme.surfaceContainerHigh
-            )
-        } else {
-            scheme.copy(
-                background = scheme.surfaceContainerLow,
-                surface = scheme.surfaceContainerLow,
-                surfaceContainer = Color.White,
-                surfaceContainerLow = Color.White,
-                surfaceContainerHigh = Color.White,
-                surfaceContainerHighest = Color.White,
-                surfaceContainerLowest = Color.White
-            )
-        }
-    } else {
-        scheme
-    }
+    return if (expressiveColors) baseScheme.expressive(isDark) else baseScheme
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -459,7 +400,6 @@ fun OverlayDragHandleWithIndicators(
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Small,
                     modifier = Modifier.padding(start = 16.dp).widthIn(max = 110.dp),
-                    isDisableWeight = true,
                     isDisableExpand = true,
                     backgroundProgressProvider = { ((maxUses - currentUses).toFloat() / maxUses.toFloat()).coerceIn(0f, 1f) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -497,7 +437,6 @@ fun OverlayDragHandleWithIndicators(
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Small,
                     modifier = Modifier.padding(start = 16.dp).widthIn(max = 110.dp),
-                    isDisableWeight = true,
                     isDisableExpand = true,
                     containerColor = container,
                     contentColor = content
@@ -522,7 +461,6 @@ fun OverlayDragHandleWithIndicators(
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Small,
                     modifier = Modifier.padding(end = 16.dp).widthIn(max = 110.dp),
-                    isDisableWeight = true,
                     isDisableExpand = true,
                     backgroundProgressProvider = { (emergencyCount.toFloat() / 3f).coerceIn(0f, 1f) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -688,9 +626,10 @@ fun CloseAppTextButton(
 @Composable
 fun DurationButtonsGrid(
     remainingMinutes: Int?,
-    onAllowUse: (Int) -> Unit,
-    useExpressiveColors: Boolean = false
+    onAllowUse: (Int) -> Unit
 ) {
+    @Suppress("NAME_SHADOWING")
+    val remainingMinutes = remainingMinutes?.coerceAtLeast(1) // never offer "0 minutes"
     val b20 = if (remainingMinutes != null && remainingMinutes < 20) remainingMinutes else 20
     val b10 = if (remainingMinutes != null && remainingMinutes < 10) (remainingMinutes * 0.5).toInt().coerceAtLeast(1) else 10
     val b5 = if (remainingMinutes != null && remainingMinutes < 5) {
@@ -708,16 +647,14 @@ fun DurationButtonsGrid(
                 delaySeconds = 0,
                 onAllowUse = onAllowUse,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = outerRadius, topEnd = innerRadius, bottomStart = innerRadius, bottomEnd = innerRadius),
-                useExpressiveColors = useExpressiveColors
+                shape = RoundedCornerShape(topStart = outerRadius, topEnd = innerRadius, bottomStart = innerRadius, bottomEnd = innerRadius)
             )
             DurationButton(
                 minutes = b5,
                 delaySeconds = 3,
                 onAllowUse = onAllowUse,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = innerRadius, topEnd = outerRadius, bottomStart = innerRadius, bottomEnd = innerRadius),
-                useExpressiveColors = useExpressiveColors
+                shape = RoundedCornerShape(topStart = innerRadius, topEnd = outerRadius, bottomStart = innerRadius, bottomEnd = innerRadius)
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -726,16 +663,14 @@ fun DurationButtonsGrid(
                 delaySeconds = 6,
                 onAllowUse = onAllowUse,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = innerRadius, topEnd = innerRadius, bottomStart = outerRadius, bottomEnd = innerRadius),
-                useExpressiveColors = useExpressiveColors
+                shape = RoundedCornerShape(topStart = innerRadius, topEnd = innerRadius, bottomStart = outerRadius, bottomEnd = innerRadius)
             )
             DurationButton(
                 minutes = b20,
                 delaySeconds = 10,
                 onAllowUse = onAllowUse,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = innerRadius, topEnd = innerRadius, bottomStart = innerRadius, bottomEnd = outerRadius),
-                useExpressiveColors = useExpressiveColors
+                shape = RoundedCornerShape(topStart = innerRadius, topEnd = innerRadius, bottomStart = innerRadius, bottomEnd = outerRadius)
             )
         }
     }
@@ -748,8 +683,7 @@ fun DurationButton(
     delaySeconds: Int,
     onAllowUse: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
-    useExpressiveColors: Boolean = false
+    shape: Shape = MaterialTheme.shapes.large
 ) {
     var startAnimation by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { startAnimation = true }

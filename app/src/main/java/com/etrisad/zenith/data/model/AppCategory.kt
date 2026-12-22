@@ -61,4 +61,4 @@ data class AppCategory(
         fun fromStorage(raw: String?): AppCategory =
             builtIns.firstOrNull { it.id == raw } ?: UNCATEGORIZED
     }
-}
+}

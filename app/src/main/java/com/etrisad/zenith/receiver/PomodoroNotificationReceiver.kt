@@ -3,13 +3,10 @@ package com.etrisad.zenith.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.PomodoroNotificationHelper
 import com.etrisad.zenith.service.PomodoroRunner
-import com.etrisad.zenith.service.SharedMonitoringState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class PomodoroNotificationReceiver : BroadcastReceiver() {
@@ -20,58 +17,12 @@ class PomodoroNotificationReceiver : BroadcastReceiver() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val prefsRepo = UserPreferencesRepository(appContext)
                 when (action) {
-                    PomodoroNotificationHelper.ACTION_PAUSE -> {
-                        val prefs = prefsRepo.userPreferencesFlow.first()
-                        val now = System.currentTimeMillis()
-                        if (prefs.pomodoroEnabled &&
-                            prefs.pomodoroSessionEndTimestamp > now &&
-                            prefs.pomodoroPauseable &&
-                            !SharedMonitoringState.isPomodoroPaused
-                        ) {
-                            SharedMonitoringState.isPomodoroPaused = true
-                            SharedMonitoringState.pomodoroPauseTimestamp = now
-                            SharedMonitoringState.isPomodoroBlockingActive = false
-                        }
-                    }
-                    PomodoroNotificationHelper.ACTION_RESUME -> {
-                        if (SharedMonitoringState.isPomodoroPaused) {
-                            val prefs = prefsRepo.userPreferencesFlow.first()
-                            val now = System.currentTimeMillis()
-                            val pausedAt = SharedMonitoringState.pomodoroPauseTimestamp
-                            val pauseDuration = if (pausedAt > 0L) (now - pausedAt).coerceAtLeast(0L) else 0L
-                            if (pauseDuration > 0L) {
-                                if (prefs.pomodoroSessionEndTimestamp > 0L) {
-                                    prefsRepo.setPomodoroSessionEndTimestamp(
-                                        prefs.pomodoroSessionEndTimestamp + pauseDuration
-                                    )
-                                }
-                                if (prefs.pomodoroBreakEndTimestamp > 0L) {
-                                    prefsRepo.setPomodoroBreakEndTimestamp(
-                                        prefs.pomodoroBreakEndTimestamp + pauseDuration
-                                    )
-                                }
-                            }
-                            SharedMonitoringState.isPomodoroPaused = false
-                            SharedMonitoringState.pomodoroPauseTimestamp = 0L
-                            SharedMonitoringState.isPomodoroBlockingActive =
-                                !SharedMonitoringState.isPomodoroRelaxedMode
-                        }
-                    }
-                    PomodoroNotificationHelper.ACTION_STOP -> {
-                        PomodoroRunner.end(appContext)
-                        return@launch
-                    }
-                    PomodoroNotificationHelper.ACTION_ADVANCE -> {
-                        PomodoroRunner.advance(appContext)
-                        return@launch
-                    }
+                    PomodoroNotificationHelper.ACTION_PAUSE -> PomodoroRunner.pause(appContext)
+                    PomodoroNotificationHelper.ACTION_RESUME -> PomodoroRunner.resume(appContext)
+                    PomodoroNotificationHelper.ACTION_STOP -> PomodoroRunner.end(appContext)
+                    PomodoroNotificationHelper.ACTION_ADVANCE -> PomodoroRunner.advance(appContext)
                 }
-
-                val prefs = prefsRepo.userPreferencesFlow.first()
-                PomodoroNotificationHelper.updateFromPreferences(appContext, prefs)
-                PomodoroRunner.schedule(appContext, prefs)
             } finally {
                 pendingResult.finish()
             }

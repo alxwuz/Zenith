@@ -123,8 +123,7 @@ class ThemeScreenshotTest(private val dark: Boolean) {
                         currentRoute = Screen.Home.route,
                         scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
                         onBack = {},
-                        info = info,
-                        infoNextToAction = true
+                        info = info
                     )
                     // Same place as on the tabs, where the profile button sits on the right.
                     Row(Modifier.fillMaxWidth().padding(end = 60.dp), horizontalArrangement = Arrangement.End) {
@@ -151,7 +150,7 @@ class ThemeScreenshotTest(private val dark: Boolean) {
                             icon = Icons.Outlined.Bedtime, title = "Bedtime", enabledText = "Active based on schedule", enabled = on, onToggle = {}
                         )
                         com.etrisad.zenith.ui.components.ScheduleRing(
-                            startTime = java.time.LocalTime.of(22, 0), endTime = java.time.LocalTime.of(7, 0),
+                            window = com.etrisad.zenith.util.TimeWindow(22 * 60, 7 * 60),
                             currentTime = java.time.LocalTime.of(if (on) 23 else 20, 30),
                             activeIcon = Icons.Outlined.Bedtime, endsInLabel = "Bedtime ends in"
                         )
@@ -246,16 +245,16 @@ class ThemeScreenshotTest(private val dark: Boolean) {
                     PreferenceCategory(title = "Credits")
                     com.etrisad.zenith.ui.screens.settings.DeveloperCard(
                         name = "Forked by alxwuz", role = "Maintainer of this fork", icon = Icons.Outlined.Person,
-                        links = listOf(Icons.Outlined.Code to {}), shape = RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp)
+                        links = listOf(Icons.Outlined.Code to "https://github.com"), shape = RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp)
                     )
                     com.etrisad.zenith.ui.screens.settings.DeveloperCard(
                         name = "Created by 1372Slash", role = "Original author", icon = Icons.Outlined.Person,
-                        links = listOf(Icons.Outlined.Code to {}, Icons.Outlined.Language to {}, Icons.Outlined.Chat to {}),
+                        links = listOf(Icons.Outlined.Code to "https://github.com", Icons.Outlined.Language to "https://github.com", Icons.Outlined.Chat to "https://github.com"),
                         shape = RoundedCornerShape(8.dp)
                     )
                     com.etrisad.zenith.ui.screens.settings.DeveloperCard(
                         name = "Claude (Anthropic)", role = "Development assistant", icon = Icons.Outlined.AutoAwesome,
-                        links = listOf(Icons.Outlined.Language to {}), shape = RoundedCornerShape(8.dp, 8.dp, 24.dp, 24.dp)
+                        links = listOf(Icons.Outlined.Language to "https://github.com"), shape = RoundedCornerShape(8.dp, 8.dp, 24.dp, 24.dp)
                     )
                 }
             }

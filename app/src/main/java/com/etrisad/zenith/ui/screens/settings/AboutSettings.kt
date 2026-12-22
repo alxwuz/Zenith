@@ -1,12 +1,12 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.widget.Toast
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -97,9 +97,9 @@ fun AboutSettings(
             role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditOriginalAuthor),
             icon = Icons.Outlined.Person,
             links = listOf(
-                Icons.Outlined.Code to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.etrisad.zenith.util.ForkLinks.UPSTREAM_AUTHOR))) },
-                Icons.Outlined.Language to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://1372slash.vercel.app"))) },
-                Icons.Outlined.Chat to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"))) }
+                Icons.Outlined.Code to com.etrisad.zenith.util.ForkLinks.UPSTREAM_AUTHOR,
+                Icons.Outlined.Language to "https://1372slash.vercel.app",
+                Icons.Outlined.Chat to "https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"
             ),
             shape = RoundedCornerShape(8.dp)
         )
@@ -109,7 +109,7 @@ fun AboutSettings(
             name = strings.t(com.etrisad.zenith.i18n.StringKey.About.forkedBy, "alxwuz"),
             role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditMaintainer),
             icon = Icons.Outlined.Person,
-            links = listOf(Icons.Outlined.Code to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.etrisad.zenith.util.ForkLinks.MAINTAINER))) }),
+            links = listOf(Icons.Outlined.Code to com.etrisad.zenith.util.ForkLinks.MAINTAINER),
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -118,7 +118,7 @@ fun AboutSettings(
             name = "Claude (Anthropic)",
             role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditAssistant),
             icon = Icons.Outlined.AutoAwesome,
-            links = listOf(Icons.Outlined.Language to { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://claude.ai"))) }),
+            links = listOf(Icons.Outlined.Language to "https://claude.ai"),
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -135,10 +135,7 @@ fun AboutSettings(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewRepository),
             icon = Icons.Outlined.Code,
             shape = RoundedCornerShape(8.dp),
-            onClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.etrisad.zenith.util.ForkLinks.REPO))
-                context.startActivity(intent)
-            }
+            onClick = { context.openUrl(com.etrisad.zenith.util.ForkLinks.REPO) }
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -154,10 +151,7 @@ fun AboutSettings(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.license),
             icon = Icons.Outlined.Description,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
-            onClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.etrisad.zenith.util.ForkLinks.LICENSE))
-                context.startActivity(intent)
-            }
+            onClick = { context.openUrl(com.etrisad.zenith.util.ForkLinks.LICENSE) }
         )
     }
 }
@@ -281,9 +275,10 @@ fun DeveloperCard(
     name: String,
     role: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    links: List<Pair<androidx.compose.ui.graphics.vector.ImageVector, () -> Unit>>,
+    links: List<Pair<androidx.compose.ui.graphics.vector.ImageVector, String>>,
     shape: Shape
 ) {
+    val context = LocalContext.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
@@ -317,16 +312,17 @@ fun DeveloperCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                links.forEachIndexed { i, (linkIcon, onClick) ->
+                links.forEachIndexed { i, (linkIcon, url) ->
                     val first = i == 0
                     val last = i == links.lastIndex
                     QuickLinkButton(
                         icon = linkIcon,
+                        name = android.net.Uri.parse(url).host.orEmpty(),
                         shape = RoundedCornerShape(
                             topStart = if (first) 20.dp else 6.dp, bottomStart = if (first) 20.dp else 6.dp,
                             topEnd = if (last) 20.dp else 6.dp, bottomEnd = if (last) 20.dp else 6.dp
                         ),
-                        onClick = onClick
+                        onClick = { context.openUrl(url) }
                     )
                 }
             }
@@ -337,6 +333,7 @@ fun DeveloperCard(
 @Composable
 private fun QuickLinkButton(
     icon: ImageVector,
+    name: String,
     shape: Shape,
     onClick: () -> Unit
 ) {
@@ -366,7 +363,7 @@ private fun QuickLinkButton(
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
-                contentDescription = null,
+                contentDescription = name,
                 modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )

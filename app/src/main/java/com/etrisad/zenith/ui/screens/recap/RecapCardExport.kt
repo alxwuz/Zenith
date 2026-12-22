@@ -45,14 +45,11 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.etrisad.zenith.R
 import com.etrisad.zenith.data.model.recap.RecapStats
@@ -64,7 +61,6 @@ import com.etrisad.zenith.ui.screens.profile.PROFILE_SHAPES
 import com.etrisad.zenith.ui.screens.profile.avatarRing
 import com.etrisad.zenith.ui.screens.profile.resolveShape
 import java.io.File
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -117,35 +113,20 @@ internal suspend fun shareRecapCardImage(
             ) {
                 val recapColors = rememberRecapColors()
                 RecapTheme(recapColors) {
-                    if (story) {
-                        RecapStoryCard(
-                            username = username,
-                            avatarUri = avatarUri,
-                            bannerUri = bannerUri,
-                            profileShapeId = profileShapeId,
-                            avatarBorderId = avatarBorderId,
-                            periodLabel = periodLabel,
-                            stats = stats,
-                            periodHeatmap = periodHeatmap,
-                            yearlyHeatmap = yearlyHeatmap,
-                            isInProgress = isInProgress,
-                            showDecorShapes = showDecorShapes
-                        )
-                    } else {
-                        RecapClassicCard(
-                            username = username,
-                            avatarUri = avatarUri,
-                            bannerUri = bannerUri,
-                            profileShapeId = profileShapeId,
-                            avatarBorderId = avatarBorderId,
-                            periodLabel = periodLabel,
-                            stats = stats,
-                            periodHeatmap = periodHeatmap,
-                            yearlyHeatmap = yearlyHeatmap,
-                            isInProgress = isInProgress,
-                            showDecorShapes = showDecorShapes
-                        )
-                    }
+                    RecapReportCard(
+                        story = story,
+                        username = username,
+                        avatarUri = avatarUri,
+                        bannerUri = bannerUri,
+                        profileShapeId = profileShapeId,
+                        avatarBorderId = avatarBorderId,
+                        periodLabel = periodLabel,
+                        stats = stats,
+                        periodHeatmap = periodHeatmap,
+                        yearlyHeatmap = yearlyHeatmap,
+                        isInProgress = isInProgress,
+                        showDecorShapes = showDecorShapes
+                    )
                 }
             }
         }
@@ -162,7 +143,8 @@ internal suspend fun shareRecapCardImage(
 }
 
 @Composable
-private fun RecapClassicCard(
+private fun RecapReportCard(
+    story: Boolean,
     username: String,
     avatarUri: String,
     bannerUri: String,
@@ -209,6 +191,7 @@ private fun RecapClassicCard(
         ReportReceipt(
             period = period,
             stats = stats,
+            maxHeight = if (story) 599.dp else 1000.dp,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset(x = 40.dp, y = (-40).dp)
@@ -217,10 +200,10 @@ private fun RecapClassicCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 22.dp, vertical = 22.dp)
+                .padding(if (story) 24.dp else 22.dp)
                 .padding(bottom = ReportFooterDp.dp)
         ) {
-            Row(modifier = Modifier.fillMaxWidth().height(116.dp)) {
+            Row(modifier = Modifier.fillMaxWidth().height(if (story) 100.dp else 116.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = formatHoursMinutes(stats?.totalMs ?: 0L),
@@ -285,223 +268,46 @@ private fun RecapClassicCard(
 
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(if (story) 10.dp else 12.dp))
             ReportStatsRow(stats)
-            Spacer(Modifier.height(16.dp))
-            ReportApps(stats)
-            Spacer(Modifier.height(12.dp))
-            ReportCategories(stats)
-            Spacer(Modifier.height(14.dp))
-            val yearlyHasManyMore = yearlyHeatmap.size > periodHeatmap.size * 1.5
-            val rightWeight = if (yearlyHasManyMore) 2f else 1f
-
-            Row(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = period,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = cs.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    ShareYearHeatmap(
-                        days = periodHeatmap,
-                        modifier = Modifier.fillMaxWidth().weight(1f)
-                    )
-                }
-                Column(modifier = Modifier.weight(rightWeight)) {
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.yearly),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = cs.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    ShareYearHeatmap(
-                        days = yearlyHeatmap,
-                        modifier = Modifier.fillMaxWidth().weight(1f)
-                    )
-                }
-            }
-        }
-
-        ReportFooter(
-            period = period,
-            periodDates = dates,
-            username = username,
-            avatarUri = avatarUri,
-            bannerUri = bannerUri,
-            profileShapeId = profileShapeId,
-            avatarBorderId = avatarBorderId,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
-    }
-}
-
-@Composable
-private fun RecapStoryCard(
-    username: String,
-    avatarUri: String,
-    bannerUri: String,
-    profileShapeId: String,
-    avatarBorderId: String,
-    periodLabel: String,
-    stats: RecapStats?,
-    periodHeatmap: List<ShareHeatmapDay>,
-    yearlyHeatmap: List<ShareHeatmapDay>,
-    isInProgress: Boolean,
-    showDecorShapes: Boolean
-) {
-    val cs = MaterialTheme.colorScheme
-    val range = stats?.range
-    val period = range?.label ?: periodLabel
-    val dates = remember(range) {
-        range?.let {
-            val format = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
-            "${it.start.format(format)} - ${it.endExclusive.minusDays(1).format(format)}"
-        }.orEmpty()
-    }
-
-    val decorSeed = remember { System.nanoTime() }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(cs.background)
-            .clipToBounds()
-    ) {
-        if (showDecorShapes) {
-            ShareDecor(
-                layer = ShareDecorLayer.Background,
-                seed = decorSeed,
-                modifier = Modifier.fillMaxSize()
-            )
-            ShareDecor(
-                layer = ShareDecorLayer.Midground,
-                seed = decorSeed,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-
-        ReportReceipt(
-            period = period,
-            stats = stats,
-            maxHeight = 599.dp,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 40.dp, y = (-40).dp)
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-                .padding(bottom = ReportFooterDp.dp)
-        ) {
-            Row(modifier = Modifier.fillMaxWidth().height(100.dp)) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = formatHoursMinutes(stats?.totalMs ?: 0L),
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontWeight = FontWeight.Black
-                        ),
-                        color = cs.onSurface,
-                        maxLines = 1
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = if (isInProgress) {
-                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.screenTimeSoFar)
-                        } else {
-                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.screenTimeAcross, daysLabel(stats?.daysActive ?: 0))
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = cs.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    stats?.let { s ->
-                        val persona = resolveFocusPersona(s)
-                        val shapes = recapShapeFamily()
-                        val personaShape = shapes.getOrElse(persona.shapeIndex) { shapes.first() }
-                        Spacer(Modifier.height(6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .aspectRatio(1f)
-                                    .clip(personaShape)
-                                    .background(cs.primaryContainer),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = persona.icon,
-                                    contentDescription = null,
-                                    tint = cs.onPrimaryContainer,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = persona.title,
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = cs.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = persona.subtitle,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = cs.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-
-            }
-
-            Spacer(Modifier.height(10.dp))
-            ReportStatsRow(stats)
-            Spacer(Modifier.height(14.dp))
-
-            val baseDensity = LocalDensity.current
-            CompositionLocalProvider(
-                LocalDensity provides Density(baseDensity.density, fontScale = ReportStoryListFontScale)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+            if (story) {
+                Spacer(Modifier.height(14.dp))
+                val baseDensity = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(baseDensity.density, fontScale = ReportStoryListFontScale)
                 ) {
-                    ReportApps(
-                        stats = stats,
-                        limit = 5,
-                        rowHeight = ReportStoryListRowHeight,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ReportCategories(
-                        stats = stats,
-                        limit = 5,
-                        rowHeight = ReportStoryListRowHeight,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ReportApps(
+                            stats = stats,
+                            limit = 5,
+                            rowHeight = ReportStoryListRowHeight,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ReportCategories(
+                            stats = stats,
+                            limit = 5,
+                            rowHeight = ReportStoryListRowHeight,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
+                Spacer(Modifier.height(12.dp))
+            } else {
+                Spacer(Modifier.height(16.dp))
+                ReportApps(stats)
+                Spacer(Modifier.height(12.dp))
+                ReportCategories(stats)
+                Spacer(Modifier.height(14.dp))
             }
-            Spacer(Modifier.height(12.dp))
-
             val yearlyHasManyMore = yearlyHeatmap.size > periodHeatmap.size * 1.5
             val rightWeight = if (yearlyHasManyMore) 2f else 1f
 
             Row(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (story) 16.dp else 18.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -619,7 +425,7 @@ private fun ReportFooter(
 private fun ReportReceipt(
     period: String,
     stats: RecapStats?,
-    maxHeight: Dp = 1000.dp,
+    maxHeight: Dp,
     modifier: Modifier = Modifier
 ) {
     val recap = LocalRecapColors.current

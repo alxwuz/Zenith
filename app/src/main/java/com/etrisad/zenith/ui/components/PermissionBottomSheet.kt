@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -49,7 +48,6 @@ import com.etrisad.zenith.ui.components.nfc.isNfcEnabled
 import com.etrisad.zenith.ui.components.nfc.isNfcSupported
 import com.etrisad.zenith.ui.components.nfc.openNfcSettings
 import com.etrisad.zenith.service.AppUsageMonitorService
-import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.util.canScheduleExactAlarms
 import com.etrisad.zenith.util.hasCalendarPermission
 import com.etrisad.zenith.util.hasNotificationPermission
@@ -96,6 +94,7 @@ fun PermissionBottomSheet(
                 PackageManager.PERMISSION_GRANTED
         )
     }
+    var notificationsAsked by remember { mutableStateOf(false) }
     var cameraAsked by remember { mutableStateOf(false) }
     var isBatteryOptimized by remember { mutableStateOf(!isIgnoringBatteryOptimizations(context)) }
     var canExactAlarm by remember { mutableStateOf(canScheduleExactAlarms(context)) }
@@ -108,13 +107,6 @@ fun PermissionBottomSheet(
     var optionalExpanded by remember { mutableStateOf(false) }
     var showBankingWarning by remember { mutableStateOf(false) }
     var showInterceptWarning by remember { mutableStateOf(false) }
-
-    val installedBankingApps = remember {
-        val allInstalled = context.packageManager.getInstalledApplications(0)
-            .map { it.packageName }
-            .toSet()
-        SharedMonitoringState.FINANCIAL_APPS.filter { it in allInstalled }
-    }
 
     val optionalAllGranted = if (preferences.accessibilityRequired) hasNotificationListener else (hasAccessibility && hasNotificationListener)
     val stabilityAllGranted = !isBatteryOptimized && canExactAlarm && canFullScreenIntent
@@ -149,29 +141,21 @@ fun PermissionBottomSheet(
             if (!isGranted) calendarAsked = true
         }
     )
+    /** Asks for [permission], or opens the app's settings page once Android no longer shows the question. */
+    fun ask(permission: String, askedBefore: Boolean, launcher: androidx.activity.result.ActivityResultLauncher<String>) {
+        val activity = context as? Activity
+        val isRefused = askedBefore && activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+        try {
+            if (!isRefused) return launcher.launch(permission)
+        } catch (_: Exception) { }
+        context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
     fun openCalendarPermission() {
-        val permanentlyDenied = !hasCalendar && calendarAsked &&
-            (context as? Activity)?.let {
-                !ActivityCompat.shouldShowRequestPermissionRationale(it, android.Manifest.permission.READ_CALENDAR)
-            } == true
-        if (permanentlyDenied) {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-        } else {
-            try {
-                calendarAsked = true
-                calendarPermissionLauncher.launch(android.Manifest.permission.READ_CALENDAR)
-            } catch (_: Exception) {
-                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = Uri.fromParts("package", context.packageName, null)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(intent)
-            }
-        }
+        ask(android.Manifest.permission.READ_CALENDAR, calendarAsked, calendarPermissionLauncher)
+        calendarAsked = true
     }
     val cameraPermanentlyDenied = !hasCamera && cameraAsked &&
         (context as? Activity)?.let {
@@ -179,16 +163,8 @@ fun PermissionBottomSheet(
         } == true
 
     fun openCameraPermission() {
-        if (cameraPermanentlyDenied) {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-        } else {
-            cameraAsked = true
-            cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
-        }
+        ask(android.Manifest.permission.CAMERA, cameraAsked, cameraPermissionLauncher)
+        cameraAsked = true
     }
 
     fun openAccessibilitySettings(ctx: android.content.Context) {
@@ -313,7 +289,8 @@ fun PermissionBottomSheet(
                 isGranted = hasNotifications,
                 onClick = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        ask(android.Manifest.permission.POST_NOTIFICATIONS, notificationsAsked, notificationLauncher)
+                        notificationsAsked = true
                     } else {
                         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                             putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -585,7 +562,7 @@ fun PermissionBottomSheet(
             ) {
                 if (!allGranted) {
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.missingPerms, missingRequiredCount, if (missingRequiredCount == 1) "" else "s"),
+                        text = AppStringsHolder.current.count(missingRequiredCount, StringKey.Text.permissionMissing, StringKey.Text.permissionsMissing),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -739,7 +716,7 @@ private fun CollapsibleSection(
 }
 
 @Composable
-private fun PermissionItemRow(
+internal fun PermissionItemRow(
     title: String,
     description: String,
     isGranted: Boolean,

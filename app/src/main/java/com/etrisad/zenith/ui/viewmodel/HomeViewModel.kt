@@ -1,14 +1,12 @@
 package com.etrisad.zenith.ui.viewmodel
 
+import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.app.usage.UsageStatsManager
-import android.app.usage.UsageEvents
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.etrisad.zenith.data.local.entity.ShieldEntity
@@ -154,83 +152,9 @@ class HomeViewModel(
     fun selectPerAppRange(range: StatsRange) { _perAppStatsRange.value = range; _perAppPeriodOffset.value = 0 }
     fun prevPerAppPeriod() { _perAppPeriodOffset.value = _perAppPeriodOffset.value + 1 }
     fun nextPerAppPeriod() { if (_perAppPeriodOffset.value > 0) _perAppPeriodOffset.value = _perAppPeriodOffset.value - 1 }
-    fun getPeriodRangeLabel(range: StatsRange, offset: Int): String {
-        val (startStr, endStr) = getDateRangeForPeriod(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-        val start = try { parser.parse(startStr)?.time ?: 0L } catch (_: Exception) { 0L }
-        val end = try { parser.parse(endStr)?.time ?: 0L } catch (_: Exception) { 0L }
-        if (start == 0L || end == 0L) return getPeriodLabel(range, offset)
-        return com.etrisad.zenith.util.DateTimeUtils.formatDateRange(start, end)
-    }
+    fun getPeriodRangeLabel(range: StatsRange, offset: Int): String = range.label(offset)
 
-    fun getPeriodLabel(range: StatsRange, offset: Int): String {
-        val cal = java.util.Calendar.getInstance()
-        return when (range) {
-            StatsRange.MONTHLY -> {
-                cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
-                cal.add(java.util.Calendar.MONTH, -offset)
-                val fmt = java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault())
-                if (offset == 0) AppStringsHolder.current.t(StringKey.Text.thisMonth) else fmt.format(cal.time)
-            }
-            StatsRange.YEARLY -> {
-                cal.set(java.util.Calendar.DAY_OF_YEAR, 1)
-                cal.add(java.util.Calendar.YEAR, -offset)
-                val fmt = java.text.SimpleDateFormat("yyyy", java.util.Locale.getDefault())
-                fmt.format(cal.time)
-            }
-        }
-    }
-
-    private fun getDateRangeForPeriod(range: StatsRange, offset: Int): Pair<String, String> {
-        val cal = java.util.Calendar.getInstance()
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-        return when (range) {
-            StatsRange.MONTHLY -> {
-                cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
-                cal.add(java.util.Calendar.MONTH, -offset)
-                val start = fmt.format(cal.time)
-                cal.set(java.util.Calendar.DAY_OF_MONTH, cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
-                val end = fmt.format(cal.time)
-                start to end
-            }
-            StatsRange.YEARLY -> {
-                cal.set(java.util.Calendar.DAY_OF_YEAR, 1)
-                cal.add(java.util.Calendar.YEAR, -offset)
-                val start = fmt.format(cal.time)
-                cal.set(java.util.Calendar.MONTH, 11)
-                cal.set(java.util.Calendar.DAY_OF_MONTH, 31)
-                val end = fmt.format(cal.time)
-                start to end
-            }
-        }
-    }
-    fun getPeriodDayMillis(range: StatsRange, offset: Int): List<Long> {
-        val (startStr, endStr) = getDateRangeForPeriod(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-        val startDate = try { parser.parse(startStr) } catch (_: Exception) { null } ?: return emptyList()
-        val endDate = try { parser.parse(endStr) } catch (_: Exception) { null } ?: return emptyList()
-        if (endDate.before(startDate)) return emptyList()
-        val cal = java.util.Calendar.getInstance().apply {
-            time = startDate
-            set(java.util.Calendar.HOUR_OF_DAY, 0)
-            set(java.util.Calendar.MINUTE, 0)
-            set(java.util.Calendar.SECOND, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
-        }
-        val endCal = java.util.Calendar.getInstance().apply {
-            time = endDate
-            set(java.util.Calendar.HOUR_OF_DAY, 0)
-            set(java.util.Calendar.MINUTE, 0)
-            set(java.util.Calendar.SECOND, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
-        }
-        return buildList {
-            while (!cal.time.after(endCal.time)) {
-                add(cal.timeInMillis)
-                cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
-            }
-        }
-    }
+    fun getPeriodDayMillis(range: StatsRange, offset: Int): List<Long> = range.dayMillis(offset)
 
     fun getLongTermAppUsage(range: StatsRange): Flow<List<AppUsageInfo>> {
         return getLongTermAppUsage(range, 0)
@@ -247,36 +171,25 @@ class HomeViewModel(
         val keyFmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ENGLISH)
         if (keyFmt.format(java.util.Date(periodDays.first())) < earliest) {
             val parsed = try { keyFmt.parse(earliest) } catch (_: Exception) { null } ?: return null
-            val pretty = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH)
+            val pretty = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault())
             return AppStringsHolder.current.t(StringKey.Text.dataAvailableSince, pretty.format(parsed))
         }
         return null
     }
 
     fun getLongTermAppUsage(range: StatsRange, offset: Int): Flow<List<AppUsageInfo>> {
-        val (startDate, endDate) = getDateRangeForPeriod(range, offset)
+        val (startDate, endDate) = range.dateKeys(offset)
         return shieldRepository.getUsageBetween(startDate, endDate).map { entities ->
             val filtered = entities.filter { it.date in startDate..endDate && it.packageName !in setOf("TOTAL", "SHIELD_TOTAL", "GOAL_TOTAL", "OTHER_TOTAL") }
             val grouped = filtered.groupBy { it.packageName }.mapValues { (_, list) -> list.sumOf { it.usageTimeMillis } }
             grouped.entries.sortedByDescending { it.value }.map { (pkg, total) ->
-                val label = appInfoCache[pkg] ?: try {
-                    val info = context.packageManager.getApplicationInfo(pkg, 0)
-                    val name = context.packageManager.getApplicationLabel(info).toString()
-                    appInfoCache[pkg] = name
-                    name
-                } catch (_: Exception) {
-                    if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(pkg)) {
-                        val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(pkg)
-                        com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
-                    } else pkg
-                }
-                AppUsageInfo(pkg, label, total)
+                AppUsageInfo(pkg, appDisplayName(pkg), total)
             }
         }.flowOn(Dispatchers.Default)
     }
 
     fun getLongTermDailyHistory(range: StatsRange, offset: Int): Flow<List<DailyUsage>> {
-        val (startDate, endDate) = getDateRangeForPeriod(range, offset)
+        val (startDate, endDate) = range.dateKeys(offset)
         return shieldRepository.getUsageBetween(startDate, endDate).map { entities ->
             val totals = entities.filter { it.date in startDate..endDate && it.packageName == "TOTAL" }.associate { it.date to it.usageTimeMillis }.toMutableMap()
             if (totals.isEmpty()) {
@@ -293,7 +206,7 @@ class HomeViewModel(
     }
 
     fun getPerAppDailyHistory(packageName: String, range: StatsRange, offset: Int): Flow<List<DailyUsage>> {
-        val (startDate, endDate) = getDateRangeForPeriod(range, offset)
+        val (startDate, endDate) = range.dateKeys(offset)
         return shieldRepository.getUsageBetween(startDate, endDate).map { entities ->
             val filtered = entities.filter { it.date in startDate..endDate && it.packageName == packageName }
             val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
@@ -306,26 +219,13 @@ class HomeViewModel(
     }
 
     fun getPerAppTotalForPeriod(packageName: String, range: StatsRange, offset: Int): Flow<Long> {
-        val (startDate, endDate) = getDateRangeForPeriod(range, offset)
+        val (startDate, endDate) = range.dateKeys(offset)
         return shieldRepository.getUsageBetween(startDate, endDate).map { entities ->
             entities.filter { it.date in startDate..endDate && it.packageName == packageName }.sumOf { it.usageTimeMillis }
         }.flowOn(Dispatchers.Default)
     }
 
-    private fun appDisplayName(pkg: String): String {
-        appInfoCache[pkg]?.let { return it }
-        return try {
-            val info = context.packageManager.getApplicationInfo(pkg, 0)
-            val name = context.packageManager.getApplicationLabel(info).toString()
-            appInfoCache[pkg] = name
-            name
-        } catch (_: Exception) {
-            if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(pkg)) {
-                val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(pkg)
-                com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
-            } else pkg
-        }
-    }
+    private fun appDisplayName(pkg: String): String = appInfoCache.getOrPut(pkg) { context.appLabel(pkg) }
 
     private fun graphDay(dateStr: String, shownTotal: Long, dbTotal: Long?, sysTotal: Long?): String {
         val base = "$dateStr:t=$shownTotal,db=${dbTotal ?: "-"},sys=${sysTotal ?: "-"}"
@@ -669,7 +569,7 @@ class HomeViewModel(
                         .collect { entities ->
                             val usage = entities.map { entity ->
                                 val domain = entity.domain
-                                val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
+                                val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain)
                                 val pkgName = com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(domain)
                                 AppUsageInfo(
                                     packageName = pkgName,
@@ -1011,13 +911,7 @@ class HomeViewModel(
             withContext(Dispatchers.IO) {
                 coroutineScope {
                     missingPkgs.map { pkg ->
-                        async {
-                            try {
-                                val appInfo = pm.getApplicationInfo(pkg, 0)
-                                val label = pm.getApplicationLabel(appInfo).toString()
-                                appInfoCache[pkg] = label
-                            } catch (_: Exception) {}
-                        }
+                        async { appDisplayName(pkg) }
                     }.awaitAll()
                 }
             }
@@ -1027,23 +921,7 @@ class HomeViewModel(
             val existing = _uiState.value.allAppsUsage.find { it.packageName == pkg }
             val sessions = appSessionCounts[pkg] ?: existing?.sessionCount ?: (if (time > 4000) 1 else 0)
             val lastUsed = lastUsedMap[pkg] ?: existing?.lastTimeUsed ?: 0L
-            val cached = appInfoCache[pkg]
-            if (cached != null) {
-                AppUsageInfo(pkg, cached, time, sessionCount = sessions, lastTimeUsed = lastUsed)
-            } else {
-                try {
-                    val appInfo = pm.getApplicationInfo(pkg, 0)
-                    val label = pm.getApplicationLabel(appInfo).toString()
-                    appInfoCache[pkg] = label
-                    AppUsageInfo(pkg, label, time, sessionCount = sessions, lastTimeUsed = lastUsed)
-                } catch (_: Exception) {
-                    val label = if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(pkg)) {
-                        val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(pkg)
-                        com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
-                    } else pkg
-                    AppUsageInfo(pkg, label, time, sessionCount = sessions, lastTimeUsed = lastUsed)
-                }
-            }
+            AppUsageInfo(pkg, appDisplayName(pkg), time, sessionCount = sessions, lastTimeUsed = lastUsed)
         }
 
         DbLogBuffer.d("ZenithDB", "REFRESH[$refreshId]: appList=${appList.size} appTotals=${appTotals.size} filteredToday=${filteredTodayUsage.size} selectedDayHistory=${allHistory.filter { it.date == dateFormat.format(Date(if (selectedDate == 0L) todayStart else selectedDate)) }.size}")
@@ -1059,7 +937,7 @@ class HomeViewModel(
             }
             websiteEntities.map { entity ->
                 val domain = entity.domain
-                val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
+                val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain)
                 val pkgName = com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(domain)
                 AppUsageInfo(
                     packageName = pkgName,
@@ -1148,7 +1026,7 @@ class HomeViewModel(
                         val cached = appInfoCache[pkg]
                         val label = cached ?: if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(pkg)) {
                             val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(pkg)
-                            com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
+                            com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain)
                         } else pkg
                         AppUsageInfo(pkg, label, duration, lastTimeUsed = lastUsedMap[pkg] ?: 0L)
                     } else null
@@ -1181,7 +1059,7 @@ class HomeViewModel(
                         val cached = appInfoCache[pkg]
                         val label = cached ?: if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(pkg)) {
                             val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(pkg)
-                            com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
+                            com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain)
                         } else pkg
                         AppUsageInfo(pkg, label, durationForThisHour, lastTimeUsed = lastUsedMap[pkg] ?: 0L)
                     } else null
@@ -1293,8 +1171,7 @@ class HomeViewModel(
             val hasSys = usageHistoryManager.globalFallbackMap.value[dStr]?.isNotEmpty() == true && preferSystemUsageHistory
 
             if (topPkg != null && (i == 0 || hasDb || (preferSystemUsageHistory && hasSys))) {
-                val cached = appInfoCache[topPkg]
-                snapshotStamps.add(AppUsageInfo(topPkg, cached ?: topPkg, usageT, hasDatabaseRecord = hasDb, hasSystemData = hasSys, isLive = i == 0))
+                snapshotStamps.add(AppUsageInfo(topPkg, appDisplayName(topPkg), usageT, hasDatabaseRecord = hasDb, hasSystemData = hasSys, isLive = i == 0))
             } else {
                 snapshotStamps.add(AppUsageInfo("", "", 0L, hasDatabaseRecord = hasDb, hasSystemData = hasSys, isLive = i == 0))
             }
@@ -1302,56 +1179,33 @@ class HomeViewModel(
         val (liveStreak, finalBestStreak) = userPreferencesRepository.refreshGlobalStreak(shieldRepository)
 
         val prevState = _uiState.value
-        val todayChanged = kotlin.math.abs(prevState.totalScreenTime - selectedDayTotal) >= 2000L
-        val prevToday = prevState.dailyUsageHistory.firstOrNull()
-        val curToday = history.reversed().firstOrNull()
-        val todayBarChanged = prevToday?.totalTime != curToday?.totalTime
-        val wasEmpty = prevState.allAppsUsage.isEmpty() || prevState.dailyUsageHistory.isEmpty()
-
-        DbLogBuffer.d("ZenithDB", "REFRESH[$refreshId]: UI_UPDATE prevTotal=${prevState.totalScreenTime} selectedDayTotal=$selectedDayTotal todayChanged=$todayChanged todayBarChanged=$todayBarChanged wasEmpty=$wasEmpty appListSize=${allAppsUsage.size} hourlySize=${hourlyUsage.size} shields=${liveShields.size} websiteSize=${websiteUsage.size}")
-
-        val keepHeadline = !todayChanged && !todayBarChanged && !wasEmpty
         val barsLostAllData = history.all { it.totalTime == 0L } &&
                 prevState.dailyUsageHistory.any { it.totalTime > 0L } &&
                 allHistory.isEmpty() && globalHistory.isEmpty()
-        UsageGraphLogBuffer.d("GRAPH_UI", "DECIDE[$refreshId]: keepHeadline=$keepHeadline todayChanged=$todayChanged todayBarChanged=$todayBarChanged wasEmpty=$wasEmpty barsLostAllData=$barsLostAllData prevTodayTotal=${prevToday?.totalTime} newTodayTotal=${curToday?.totalTime} selectedDayTotal=$selectedDayTotal headline=${if (keepHeadline) "KEPT" else "REWRITTEN"} bars=${if (barsLostAllData) "KEPT" else "PUBLISHED"}")
-        if (keepHeadline) {
-            _uiState.update { state -> state.copy(
-                dailyUsageHistory = if (barsLostAllData) state.dailyUsageHistory else history.reversed(),
-                snapshotStamps    = if (barsLostAllData) state.snapshotStamps else snapshotStamps.reversed(),
-                hourlyUsage      = hourlyUsage,
-                activeShields    = sortShields(liveShields.filter { it.type == FocusType.SHIELD }, state.shieldSortType),
-                activeGoals      = sortShields(liveShields.filter { it.type == FocusType.GOAL }, state.goalSortType),
-                globalCurrentStreak = liveStreak,
-                globalBestStreak = finalBestStreak,
-                isLoading        = false
-            ) }
-        } else {
-            val freshIsTransientlyEmpty = isSelectedToday && allAppsUsage.isEmpty() &&
-                    timeSinceMidnight > 300_000L &&
-                    (prevState.totalScreenTime > 0L || prevState.allAppsUsage.isNotEmpty())
-            UsageGraphLogBuffer.d("GRAPH_UI", "COMMIT[$refreshId]: transientEmptyGuard=$freshIsTransientlyEmpty prevBars=${prevState.dailyUsageHistory.size} newBars=${history.size} prevTotal=${prevState.totalScreenTime} newTotal=$selectedDayTotal")
-            _uiState.update { state -> state.copy(
-                totalScreenTime      = if (freshIsTransientlyEmpty) state.totalScreenTime else selectedDayTotal,
-                yesterdayScreenTime  = totalYesterday,
-                percentageChange     = if (freshIsTransientlyEmpty) state.percentageChange else percentageChange,
-                dailyUsageHistory    = if (freshIsTransientlyEmpty) state.dailyUsageHistory else history.reversed(),
-                hourlyUsage          = hourlyUsage,
-                snapshotStamps       = if (freshIsTransientlyEmpty) state.snapshotStamps else snapshotStamps.reversed(),
-                topApps              = if (topApps.isEmpty() && isSelectedToday) state.topApps else topApps,
-                allAppsUsage         = if (allAppsUsage.isEmpty() && isSelectedToday) state.allAppsUsage else allAppsUsage,
-                websiteUsage         = websiteUsage,
-                shieldUsage          = if (freshIsTransientlyEmpty) state.shieldUsage else finalShieldUsage,
-                goalUsage            = if (freshIsTransientlyEmpty) state.goalUsage else finalGoalUsage,
-                otherUsage           = if (freshIsTransientlyEmpty) state.otherUsage else finalOtherUsage,
-                activeShields = sortShields(liveShields.filter { it.type == FocusType.SHIELD }, state.shieldSortType),
-                activeGoals   = sortShields(liveShields.filter { it.type == FocusType.GOAL }, state.goalSortType),
-                globalCurrentStreak = liveStreak,
-                globalBestStreak = finalBestStreak,
-                targetMillis = currentTargetMinutes * 60 * 1000L,
-                isLoading = false
-            ) }
-        }
+        val freshIsTransientlyEmpty = isSelectedToday && allAppsUsage.isEmpty() &&
+                timeSinceMidnight > 300_000L &&
+                (prevState.totalScreenTime > 0L || prevState.allAppsUsage.isNotEmpty())
+        UsageGraphLogBuffer.d("GRAPH_UI", "COMMIT[$refreshId]: transientEmptyGuard=$freshIsTransientlyEmpty prevBars=${prevState.dailyUsageHistory.size} newBars=${history.size} prevTotal=${prevState.totalScreenTime} newTotal=$selectedDayTotal")
+        _uiState.update { state -> state.copy(
+            totalScreenTime      = if (freshIsTransientlyEmpty) state.totalScreenTime else selectedDayTotal,
+            yesterdayScreenTime  = totalYesterday,
+            percentageChange     = if (freshIsTransientlyEmpty) state.percentageChange else percentageChange,
+            dailyUsageHistory    = if (freshIsTransientlyEmpty || barsLostAllData) state.dailyUsageHistory else history.reversed(),
+            hourlyUsage          = hourlyUsage,
+            snapshotStamps       = if (freshIsTransientlyEmpty || barsLostAllData) state.snapshotStamps else snapshotStamps.reversed(),
+            topApps              = if (topApps.isEmpty() && isSelectedToday) state.topApps else topApps,
+            allAppsUsage         = if (allAppsUsage.isEmpty() && isSelectedToday) state.allAppsUsage else allAppsUsage,
+            websiteUsage         = websiteUsage,
+            shieldUsage          = if (freshIsTransientlyEmpty) state.shieldUsage else finalShieldUsage,
+            goalUsage            = if (freshIsTransientlyEmpty) state.goalUsage else finalGoalUsage,
+            otherUsage           = if (freshIsTransientlyEmpty) state.otherUsage else finalOtherUsage,
+            activeShields = sortShields(liveShields.filter { it.type == FocusType.SHIELD }, state.shieldSortType),
+            activeGoals   = sortShields(liveShields.filter { it.type == FocusType.GOAL }, state.goalSortType),
+            globalCurrentStreak = liveStreak,
+            globalBestStreak = finalBestStreak,
+            targetMillis = currentTargetMinutes * 60 * 1000L,
+            isLoading = false
+        ) }
 
         DbLogBuffer.d("ZenithDB", "REFRESH_DONE[$refreshId]: totalScreenTime=${_uiState.value.totalScreenTime} appListSize=${_uiState.value.allAppsUsage.size} hourlySize=${_uiState.value.hourlyUsage.size} shields=${_uiState.value.activeShields.size} websiteSize=${_uiState.value.websiteUsage.size}")
 
@@ -1380,17 +1234,7 @@ class HomeViewModel(
             try {
                 val usm = this@HomeViewModel.context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
                 val pm = this@HomeViewModel.context.packageManager; val dateFormat = usageHistoryManager.getDateFormat()
-                var appName = packageName
-                if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(packageName)) {
-                    val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(packageName)
-                    appName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
-                } else {
-                    try {
-                        val appInfo = pm.getApplicationInfo(packageName, 0)
-                        appName = pm.getApplicationLabel(appInfo).toString()
-                        appInfoCache[packageName] = appName
-                    } catch (_: Exception) {}
-                }
+                val appName = appDisplayName(packageName)
 
                 _appDetailUiState.update { it.copy(appName = appName) }
                 if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(packageName)) {
@@ -1786,7 +1630,7 @@ class HomeViewModel(
         val websites = try {
             shieldRepository.getWebsiteUsageListForDate(dateStr).map {
                 val pkg = com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(it.domain)
-                val label = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(it.domain, "https://${it.domain}")
+                val label = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(it.domain)
                 AppUsageInfo(pkg, label, it.usageTimeMillis)
             }
         } catch (_: Exception) { emptyList() }
@@ -1819,8 +1663,7 @@ class HomeViewModel(
                     dayMap.forEach { (pkg, time) -> appUsageMap.merge(pkg, time, Long::plus) }
                 }
                 val topApps = appUsageMap.entries.sortedByDescending { it.value }.take(3).map { (pkg, time) ->
-                    val cached = appInfoCache[pkg]
-                    AppUsageInfo(pkg, cached ?: pkg, time)
+                    AppUsageInfo(pkg, appDisplayName(pkg), time)
                 }
                 _uiState.update { it.copy(weeklyAvgTime = avg, weeklyTopApps = topApps) }
                 DbLogBuffer.d("ZenithDB", "VISIBLE_WEEK_DONE: offset=$chunkOffset avg=${avg}ms topApps=${topApps.size}")
@@ -1842,7 +1685,7 @@ class HomeViewModel(
                 }
                 val avg = total / 7
                 val topApps = appUsageMap.entries.sortedByDescending { it.value }.take(3).map { (pkg, time) ->
-                    AppUsageInfo(pkg, appInfoCache[pkg] ?: pkg, time)
+                    AppUsageInfo(pkg, appDisplayName(pkg), time)
                 }
                 _uiState.update { it.copy(weeklyAvgTime = avg, weeklyTopApps = topApps) }
                 DbLogBuffer.d("ZenithDB", "VISIBLE_WEEK_DONE: offset=$chunkOffset avg=${avg}ms apps=${appUsageMap.size} total=${total}ms")

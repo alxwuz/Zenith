@@ -6,10 +6,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -31,7 +29,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -99,10 +96,12 @@ fun TranslationStringListScreen(
     }
 
     val query = search.trim().lowercase()
-    val nextEmpty = BaseStrings.keys.firstOrNull { rowStatus(catalog, it) != RowStatus.TRANSLATED }
+    // Checking two thousand texts is too slow for every key press; they only change with the catalog.
+    val statuses = remember(catalog) { BaseStrings.keys.associateWith { rowStatus(catalog, it) } }
+    val nextEmpty = statuses.entries.firstOrNull { it.value != RowStatus.TRANSLATED }?.key
 
     fun matches(key: String): Boolean {
-        val status = rowStatus(catalog, key)
+        val status = statuses.getValue(key)
         val statusMatch = when (filter) {
             StatusFilter.ALL -> true
             StatusFilter.MISSING -> status == RowStatus.MISSING
@@ -281,7 +280,7 @@ fun TranslationStringListScreen(
             val group = section.group
             val groupKeys = section.keys
             val visibleKeys = section.visibleKeys
-            val translated = groupKeys.count { rowStatus(catalog, it) == RowStatus.TRANSLATED }
+            val translated = groupKeys.count { statuses[it] == RowStatus.TRANSLATED }
             val isExpanded = filtered || group.id in expandedGroups
             val isDone = groupKeys.isNotEmpty() && translated == groupKeys.size
 

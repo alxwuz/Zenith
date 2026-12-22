@@ -4,18 +4,9 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import coil.ImageLoader
-import coil.decode.DataSource
-import coil.fetch.DrawableResult
-import coil.fetch.FetchResult
-import coil.fetch.Fetcher
-import coil.map.Mapper
-import coil.request.Options
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
-
-data class FaviconData(val domain: String)
 
 internal val sharedFaviconHttpClient: OkHttpClient by lazy {
     OkHttpClient.Builder()
@@ -56,34 +47,5 @@ internal object FaviconLoader {
             }
         }
         return null
-    }
-}
-
-class FaviconFetcher(
-    private val data: FaviconData,
-    private val context: Context
-) : Fetcher {
-
-    override suspend fun fetch(): FetchResult? {
-        val drawable = FaviconLoader.load(context, data.domain) ?: return null
-        return DrawableResult(
-            drawable = drawable,
-            isSampled = false,
-            dataSource = DataSource.NETWORK
-        )
-    }
-
-    class Factory(private val context: Context) : Fetcher.Factory<FaviconData> {
-        override fun create(data: FaviconData, options: Options, imageLoader: ImageLoader): Fetcher {
-            return FaviconFetcher(data, context)
-        }
-    }
-}
-
-class FaviconMapper : Mapper<String, FaviconData> {
-    override fun map(data: String, options: Options): FaviconData? {
-        if (!data.startsWith("favicon://")) return null
-        val domain = data.substringAfter("favicon://")
-        return if (domain.isNotEmpty()) FaviconData(domain) else null
     }
 }

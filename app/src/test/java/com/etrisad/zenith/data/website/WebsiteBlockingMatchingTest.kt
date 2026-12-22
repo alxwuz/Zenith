@@ -125,4 +125,13 @@ class WebsiteBlockingMatchingTest {
         assertEquals("zenith-web:bbc.co", WebsiteRepository.findMatchingWebsitePackage("zenith-web:bbc.co.uk", setOf("zenith-web:bbc.co")))
         assertEquals("zenith-web:old.reddit", WebsiteRepository.findMatchingWebsitePackage("zenith-web:old.reddit.com", setOf("zenith-web:old.reddit")))
     }
+
+    @Test
+    fun displayNameSkipsShortPrefixes() {
+        assertEquals("Wikipedia", WebsiteRepository.getDisplayName("en.wikipedia.org"))
+        assertEquals("Reddit", WebsiteRepository.getDisplayName("m.reddit.com"))
+        assertEquals("T", WebsiteRepository.getDisplayName("t.me"))
+        assertEquals("X", WebsiteRepository.getDisplayName("x.com.au"))
+        assertEquals("Docs", WebsiteRepository.getDisplayName("docs.google.com"))
+    }
 }

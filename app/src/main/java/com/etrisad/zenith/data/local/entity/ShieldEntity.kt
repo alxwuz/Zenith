@@ -75,3 +75,6 @@ data class ShieldEntity(
     @androidx.room.ColumnInfo(defaultValue = "1")
     val isGoalOverlayEnabled: Boolean = true
 )
+
+fun ShieldEntity.isActiveToday(): Boolean =
+    java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) in activeDays

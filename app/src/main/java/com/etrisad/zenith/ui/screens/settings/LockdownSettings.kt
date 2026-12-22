@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
+import androidx.compose.foundation.rememberScrollState
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
@@ -13,7 +15,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -29,9 +30,9 @@ import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalTime
 
-/** Runs [action], or tells the user why not while Lockdown hours are running. */
-fun UserPreferences.unlessLockdown(context: android.content.Context, action: () -> Unit) {
-    if (isInLockdown()) {
+/** Runs [action], or tells the user why not while Lockdown hours are running. A change that does not [loosens] anything is always fine. */
+fun UserPreferences.unlessLockdown(context: android.content.Context, loosens: Boolean = true, action: () -> Unit) {
+    if (loosens && isInLockdown()) {
         android.widget.Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.lockedDuringLockdownHours), android.widget.Toast.LENGTH_SHORT).show()
     } else action()
 }
@@ -67,6 +68,7 @@ fun LockdownSettings(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScrollWithIndicator(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(
                     top = innerPadding.calculateTopPadding() + 16.dp,
@@ -102,11 +104,13 @@ fun LockdownSettings(
                 val inLockdownNow = remember(preferences, currentTime) {
                     preferences.isInLockdown()
                 }
-                LockdownStatus(
-                    startTimeStr = preferences.lockdownStartTime,
-                    endTimeStr = preferences.lockdownEndTime,
+                com.etrisad.zenith.ui.components.ScheduleRing(
+                    window = com.etrisad.zenith.util.TimeWindow.of(preferences.lockdownStartTime, preferences.lockdownEndTime, preferences.lockdownDays, 22 * 60, 7 * 60),
                     currentTime = currentTime,
-                    selectedDays = preferences.lockdownDays
+                    activeIcon = Icons.Outlined.Lock,
+                    endsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownEndsIn),
+                    startsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownStartsIn),
+                    activeColor = MaterialTheme.colorScheme.error
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -249,52 +253,4 @@ fun LockdownSettings(
             }
         )
     }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun LockdownStatus(
-    startTimeStr: String,
-    endTimeStr: String,
-    currentTime: LocalTime,
-    selectedDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
-) {
-    val startTime = try { LocalTime.parse(startTimeStr) } catch (_: Exception) { LocalTime.of(22, 0) }
-    val endTime = try { LocalTime.parse(endTimeStr) } catch (_: Exception) { LocalTime.of(7, 0) }
-
-    val todayCalDay = remember(currentTime) {
-        java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
-    }
-    val yesterdayCalDay = remember(currentTime) {
-        val c = java.util.Calendar.getInstance()
-        c.add(java.util.Calendar.DATE, -1)
-        c.get(java.util.Calendar.DAY_OF_WEEK)
-    }
-    val inTimeWindow = if (endTime.isAfter(startTime)) {
-        currentTime.isAfter(startTime) && currentTime.isBefore(endTime)
-    } else {
-        currentTime.isAfter(startTime) || currentTime.isBefore(endTime)
-    }
-    val isLockdown = if (endTime.isAfter(startTime)) {
-        todayCalDay in selectedDays && inTimeWindow
-    } else {
-        if (currentTime.isAfter(startTime)) {
-            todayCalDay in selectedDays
-        } else if (currentTime.isBefore(endTime)) {
-            yesterdayCalDay in selectedDays
-        } else {
-            false
-        }
-    }
-
-    com.etrisad.zenith.ui.components.ScheduleRing(
-        startTime = startTime,
-        endTime = endTime,
-        currentTime = currentTime,
-        isActive = isLockdown,
-        activeIcon = Icons.Outlined.Lock,
-        endsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownEndsIn),
-        startsInLabel = AppStringsHolder.current.t(StringKey.Text.lockdownStartsIn),
-        activeColor = MaterialTheme.colorScheme.error
-    )
 }

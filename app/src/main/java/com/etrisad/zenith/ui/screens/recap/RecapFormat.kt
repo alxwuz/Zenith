@@ -22,16 +22,7 @@ internal fun formatShort(ms: Long): String {
     return if (minutes >= 60) "${minutes / 60}h ${(minutes % 60).toString().padStart(2, '0')}m" else "${minutes}m"
 }
 
-internal fun hourLabel(hour: Int): String {
-    val h = ((hour % 24) + 24) % 24
-    val suffix = if (h < 12) "AM" else "PM"
-    val display = when {
-        h == 0 -> 12
-        h > 12 -> h - 12
-        else -> h
-    }
-    return "$display $suffix"
-}
+internal fun hourLabel(hour: Int): String = "%02d:00".format(Locale.US, Math.floorMod(hour, 24))
 
 internal fun weekdayName(index: Int): String =
     DayOfWeek.of(((index % 7) + 7) % 7 + 1).getDisplayName(TextStyle.FULL, Locale.getDefault())

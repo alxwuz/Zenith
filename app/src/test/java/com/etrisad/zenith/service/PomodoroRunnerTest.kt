@@ -32,10 +32,9 @@ class PomodoroRunnerTest {
     private suspend fun savedSessions() = ZenithDatabase.getDatabase(context).pomodoroSessionDao().getBetween("2000-01-01", "2100-01-01").first().size
 
     @Before
-    fun setUp() = runBlocking {
+    fun setUp(): Unit = runBlocking {
         context.dataStore.edit { it.clear() }
         context.runtimeDataStore.edit { it.clear() }
-        SharedMonitoringState.isPomodoroPaused = false
     }
 
     @After
@@ -79,5 +78,42 @@ class PomodoroRunnerTest {
         assertFalse(state().pomodoroEnabled)
         assertNull(nextPomodoroStep(state().copy(pomodoroCurrentSessionNumber = 4, pomodoroSessionCount = 4), 0L))
         assertEquals(0L, PomodoroRunner.nextAlarm(state(), System.currentTimeMillis()))
+    }
+
+    @Test
+    fun aPauseLongerThanTheTimeLeftKeepsTheRun() = runBlocking {
+        val start = System.currentTimeMillis()
+        prefs.setPomodoroPauseable(true)
+        prefs.setPomodoroStep(session = 2, breakEnd = 0L, sessionEnd = start + 5 * minute)
+        prefs.setPomodoroEnabled(true)
+        prefs.setPomodoroPausedAt(start - 20 * minute) // 25 minutes were left when it was paused
+
+        PomodoroRunner.advance(context)
+        assertTrue(SharedMonitoringState.isPomodoroActive)
+        assertTrue(SharedMonitoringState.isPomodoroPaused)
+
+        PomodoroRunner.resume(context)
+        assertFalse(SharedMonitoringState.isPomodoroPaused)
+        assertEquals(2, state().pomodoroCurrentSessionNumber)
+        assertEquals(25.0, (state().pomodoroSessionEndTimestamp - System.currentTimeMillis()) / minute.toDouble(), 0.5)
+    }
+
+    @Test
+    fun skippingABreakAlwaysLeadsToTheFocus() = runBlocking {
+        val now = System.currentTimeMillis()
+        val focus = state().pomodoroSessionDurationMinutes * minute
+        prefs.setPomodoroEnabled(true)
+        fun minutesLeft(end: Long) = (end - System.currentTimeMillis()) / minute.toDouble()
+
+        // The break before the last focus: the focus still has to be done.
+        prefs.setPomodoroStep(state().pomodoroSessionCount, breakEnd = now + 5 * minute, sessionEnd = now + 5 * minute + focus)
+        PomodoroRunner.skipBreak(context)
+        assertTrue(state().pomodoroEnabled)
+        assertEquals(focus / minute.toDouble(), minutesLeft(state().pomodoroSessionEndTimestamp), 0.5)
+
+        // A break taken in the middle of a focus: the rest of that focus, not a whole new one.
+        prefs.setPomodoroStep(1, breakEnd = now + 5 * minute, sessionEnd = now + 10 * minute)
+        PomodoroRunner.skipBreak(context)
+        assertEquals(10.0, minutesLeft(state().pomodoroSessionEndTimestamp), 0.5)
     }
 }

@@ -54,6 +54,7 @@ object LauncherAppsRegistry {
         synchronized(lock) {
             snapshot?.let { if (now - it.loadedAt < SNAPSHOT_TTL_MS) return it }
             return load(context.applicationContext, now).also {
+                if (it.launchableApps.isEmpty()) return it // the package manager failed; ask again next time
                 snapshot = it
                 defaultHomeResolvedAt = now
             }

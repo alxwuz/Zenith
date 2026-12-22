@@ -38,8 +38,8 @@ internal fun appExclusionSummary(
     val usageOnlyCount = (usageOnlyApps - privateApps).size
     return when {
         privateCount == 0 && usageOnlyCount == 0 -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppExclusions.allAppsTrackedNormally)
-        usageOnlyCount == 0 -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppExclusions.privateAppsFullyIgnored, privateCount, if (privateCount == 1) "app" else "apps")
-        privateCount == 0 -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppExclusions.appsHiddenStillMonitored, usageOnlyCount, if (usageOnlyCount == 1) "app" else "apps")
+        usageOnlyCount == 0 -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppExclusions.privateAppsIgnored, com.etrisad.zenith.i18n.AppStringsHolder.current.count(privateCount, com.etrisad.zenith.i18n.StringKey.Text.oneApp, com.etrisad.zenith.i18n.StringKey.Text.manyApps))
+        privateCount == 0 -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppExclusions.hiddenAppsMonitored, com.etrisad.zenith.i18n.AppStringsHolder.current.count(usageOnlyCount, com.etrisad.zenith.i18n.StringKey.Text.oneApp, com.etrisad.zenith.i18n.StringKey.Text.manyApps))
         else -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.AppExclusions.privateHidden, privateCount, usageOnlyCount)
     }
 }

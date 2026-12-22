@@ -31,8 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.toPath
 
-private const val MAX_USER_NAME_LENGTH = 20
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StreakCard(

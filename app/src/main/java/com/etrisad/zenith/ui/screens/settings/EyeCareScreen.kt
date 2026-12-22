@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
+import androidx.compose.foundation.rememberScrollState
+import kotlin.math.roundToInt
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
@@ -17,7 +20,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
@@ -43,6 +45,7 @@ fun EyeCareScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScrollWithIndicator(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(
                     top = innerPadding.calculateTopPadding() + 16.dp,
@@ -113,7 +116,7 @@ fun EyeCareScreen(
                             onValueChange = { localWorkMinutes = it },
                             onValueChangeFinished = {
                                 coroutineScope.launch {
-                                    preferencesRepository.setEyeCareWorkMinutes(localWorkMinutes.toInt())
+                                    preferencesRepository.setEyeCareWorkMinutes(localWorkMinutes.roundToInt())
                                 }
                             },
                             valueRange = 1f..60f,
@@ -121,7 +124,7 @@ fun EyeCareScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            AppStringsHolder.current.t(StringKey.Text.minutesValue, localWorkMinutes.toInt()),
+                            AppStringsHolder.current.t(StringKey.Text.minutesValue, localWorkMinutes.roundToInt()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -172,7 +175,7 @@ fun EyeCareScreen(
                             onValueChange = { localRestSeconds = it },
                             onValueChangeFinished = {
                                 coroutineScope.launch {
-                                    preferencesRepository.setEyeCareRestSeconds(localRestSeconds.toInt())
+                                    preferencesRepository.setEyeCareRestSeconds(localRestSeconds.roundToInt())
                                 }
                             },
                             valueRange = 5f..60f,
@@ -180,7 +183,7 @@ fun EyeCareScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            AppStringsHolder.current.t(StringKey.Text.secondsValue, localRestSeconds.toInt()),
+                            AppStringsHolder.current.t(StringKey.Text.secondsValue, localRestSeconds.roundToInt()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,

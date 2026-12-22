@@ -114,7 +114,7 @@ fun RecordedWebsitesBottomSheet(
                             ListItem(
                                 headlineContent = {
                                     Text(
-                                        text = WebsiteRepository.getDisplayName(domain, "https://$domain"),
+                                        text = WebsiteRepository.getDisplayName(domain),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )

@@ -31,24 +31,38 @@ class FailedReadTest {
         ZenithDatabase.closeDatabase()
     }
 
-    @Test
-    fun givingBackNotificationsSurvivesIt() {
-        db.openHelper.writableDatabase.execSQL("DROP TABLE intercepted_notifications")
+    private fun repository() = ShieldRepository(
+        db.shieldDao(), db.scheduleDao(), db.dailyUsageDao(), db.hourlyUsageDao(), db.websiteUsageDao(), db, UserPreferencesRepository(context)
+    )
+
+    /** Runs [work] and waits until the log says [text]; nothing may reach the crash handler. */
+    private fun survives(text: String, work: () -> Unit) {
+        DbLogBuffer.clear()
         var crash: Throwable? = null
         Thread.setDefaultUncaughtExceptionHandler { _, e -> crash = e }
-        ZenithNotificationListener.restorePomodoroNotifications(context)
+        work()
         val end = System.currentTimeMillis() + 10_000
-        fun logged() = DbLogBuffer.copyAll().contains("Background work failed")
+        fun logged() = DbLogBuffer.copyAll().contains(text)
         while (crash == null && !logged() && System.currentTimeMillis() < end) Thread.sleep(20)
         assertNull(crash)
         assertTrue(logged())
     }
 
     @Test
+    fun givingBackNotificationsSurvivesIt() {
+        db.openHelper.writableDatabase.execSQL("DROP TABLE intercepted_notifications")
+        survives("Background work failed") { ZenithNotificationListener.restorePomodoroNotifications(context) }
+    }
+
+    @Test
+    fun loadingTheLimitsSurvivesAClosedDatabase() {
+        ZenithDatabase.closeDatabase()
+        survives("Reading the database failed") { repository() }
+    }
+
+    @Test
     fun theScheduleListKeepsTryingInstead() = runBlocking {
-        val repository = ShieldRepository(
-            db.shieldDao(), db.scheduleDao(), db.dailyUsageDao(), db.hourlyUsageDao(), db.websiteUsageDao(), db, UserPreferencesRepository(context)
-        )
+        val repository = repository()
         db.openHelper.writableDatabase.execSQL("DROP TABLE schedules")
         assertNull(withTimeoutOrNull(1_000) { repository.allSchedules.first() })
     }

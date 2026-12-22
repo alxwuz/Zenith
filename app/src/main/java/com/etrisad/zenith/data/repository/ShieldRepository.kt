@@ -1,5 +1,6 @@
 package com.etrisad.zenith.data.repository
 
+import com.etrisad.zenith.data.local.database.logFailedWork
 import com.etrisad.zenith.data.local.dao.DailyUsageDao
 import com.etrisad.zenith.data.local.dao.HourlyUsageDao
 import com.etrisad.zenith.data.local.dao.ScheduleDao
@@ -68,7 +69,7 @@ class ShieldRepository(
         }
     }
 
-    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + logFailedWork)
 
     private val _allShieldsCache = MutableStateFlow<List<ShieldEntity>>(emptyList())
     val allShields: Flow<List<ShieldEntity>> = _allShieldsCache.asStateFlow()
@@ -98,7 +99,7 @@ class ShieldRepository(
     private fun startShieldCollectors() {
         collectorJob?.cancel()
         collectorJob = repositoryScope.launch {
-            shieldDao.getAllShields().retryAfterFailure().collect {
+            flow { emitAll(shieldDao.getAllShields()) }.retryAfterFailure().collect {
                 _allShieldsCache.value = it
                 _isShieldsLoaded.value = true
                 DbLogBuffer.d("ZenithGoalShield", "DB_LOADED: ${it.size} shields from DB [${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.SHIELD }.size} shields, ${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL }.size} goals]")

@@ -22,6 +22,7 @@ object CrashHandler {
         val app = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            throwable.printStackTrace() // to the log; the crash screen alone leaves no trace there
             var handled = false
             try {
                 val record = CrashStore.record(app, thread, throwable)

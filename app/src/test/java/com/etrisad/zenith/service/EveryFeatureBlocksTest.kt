@@ -7,19 +7,24 @@ import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.website.WebsiteStateHolder
 import com.etrisad.zenith.ui.components.overlay.SessionUsageOverlayManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 
 /** Holding the gesture bar after "Close App" once let Bedtime apps through, because only limits were checked again. */
 @RunWith(RobolectricTestRunner::class)
@@ -56,6 +61,9 @@ class EveryFeatureBlocksTest {
         state.isPomodoroActive = false
         state.isGracePeriodActive = false
         state.bedtimeWhitelistedPackages = emptySet()
+        state.whitelistedPackages = emptySet()
+        state.pomodoroAllowedPackages = emptySet()
+        state.pomodoroBlockAllowedApps = true
         state.allShieldsCache = emptyMap()
         state.setSchedules(emptyList())
     }
@@ -88,7 +96,7 @@ class EveryFeatureBlocksTest {
             assertFalse("$name is off", blocked())
             turnOn()
             assertTrue("$name must block", blocked())
-            if (name != "pomodoro") {
+            if (name != "pomodoro" && name != "bedtime") { // these two don't care about minutes granted elsewhere
                 allow(pkg)
                 assertFalse("$name must respect allowed time", blocked())
             }
@@ -123,6 +131,71 @@ class EveryFeatureBlocksTest {
         assertFalse(blocked())
         WebsiteStateHolder.currentWebsiteDomain.value = "reddit.com"
         assertFalse(blocked(browser))
+    }
+
+    @Test
+    fun anAllowedBrowserMayOpenAnySite() {
+        val ways = mapOf<String, () -> Unit>(
+            "bedtime" to { state.isBedtimeActive = true; state.bedtimeWhitelistedPackages = setOf(browser) },
+            "always allowed" to { state.isBedtimeActive = true; state.whitelistedPackages = setOf(browser) },
+            "pomodoro" to { state.isPomodoroActive = true; state.pomodoroBlockAllowedApps = false; state.pomodoroAllowedPackages = setOf(browser) },
+            "allow-only schedule" to { state.setSchedules(listOf(schedule(ScheduleMode.ALLOW, browser))) },
+        )
+        for ((name, turnOn) in ways) {
+            reset()
+            turnOn()
+            WebsiteStateHolder.currentWebsiteDomain.value = "wikipedia.org"
+            assertFalse(name, blocked(browser))
+            if (!state.isPomodoroActive) {
+                limits(limit("zenith-web:wikipedia.org"))
+                assertTrue("$name: the site's own limit still counts", blocked(browser))
+            }
+        }
+    }
+
+    @Test
+    fun preinstalledBrowsersAreNotFreeAtNight() {
+        val preinstalled = "com.sec.android.app.sbrowser"
+        shadowOf(app.packageManager).installPackage(android.content.pm.PackageInfo().apply {
+            packageName = preinstalled
+            applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = preinstalled; flags = android.content.pm.ApplicationInfo.FLAG_SYSTEM }
+        })
+        state.systemAppCache.clear()
+        state.isBedtimeActive = true
+        assertTrue(blocked(preinstalled))
+        reset()
+        state.isPomodoroActive = true
+        assertTrue(blocked(preinstalled))
+    }
+
+    /** Swiping home from the lock screen left the always-on screen alive in the background, and with it nothing was blocked. */
+    @Test
+    fun leavingTheAlwaysOnScreenBringsBlockingBack() {
+        state.isPomodoroActive = true
+        val aod = Robolectric.buildActivity(PomodoroAodActivity::class.java).create().start().resume()
+        assertFalse(blocked())
+        shadowOf(app.getSystemService(android.app.KeyguardManager::class.java)).setKeyguardLocked(true)
+        aod.pause().stop()
+        assertTrue(blocked())
+        aod.destroy()
+    }
+
+    /** The monitor used to stop at screen-off when only the block list was in use, and nothing was blocked after unlocking. */
+    @Test
+    fun theMonitorStaysForTheBlockList() {
+        runBlocking {
+            app.userPreferencesRepository.setBlockingMode(BlockingMode.BLACKLIST)
+            app.userPreferencesRepository.setBlacklistedPackages(setOf(pkg))
+        }
+        val service = Robolectric.buildService(AppUsageMonitorService::class.java).create()
+        repeat(100) { if (state.currentPreferences?.blacklistedPackages != setOf(pkg)) { Thread.sleep(20); ShadowLooper.idleMainLooper() } }
+        app.sendBroadcast(android.content.Intent(android.content.Intent.ACTION_SCREEN_OFF))
+        ShadowLooper.idleMainLooper()
+        assertFalse(shadowOf(service.get()).isStoppedBySelf)
+        service.destroy()
+        assertTrue("blocking may not wait for a monitor that is gone", AppStateHolder.isScreenOn.value)
+        state.blockingMode = BlockingMode.WHITELIST
+        state.blacklistedPackages = emptySet()
     }
 
     private fun schedule(mode: ScheduleMode, name: String) =

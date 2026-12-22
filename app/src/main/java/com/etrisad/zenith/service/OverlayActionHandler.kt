@@ -785,7 +785,7 @@ class OverlayActionHandler(
 
     fun shouldBypassBlocking(packageName: String): Boolean {
         if (packageName == contextPkg) return true
-        if (PomodoroAodActivity.isShowing) return true
+        if (PomodoroAodActivity.isInFront) return true
         if (SharedMonitoringState.isPrivatePackage(packageName)) return true
 
         if (SharedMonitoringState.isPomodoroActive && !SharedMonitoringState.isPomodoroRelaxedMode) {
@@ -816,9 +816,8 @@ class OverlayActionHandler(
                     (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
                 } catch (_: Exception) { false }
             }
-            return if (isSystem) {
-                packageName !in SharedMonitoringState.restrictedPackages
-            } else false
+            // Preinstalled apps stay open (phone, clock), but a preinstalled browser is the whole web.
+            return isSystem && packageName !in SharedMonitoringState.restrictedPackages && !WebsiteRepository.isKnownBrowser(packageName)
         }
 
         if (SharedMonitoringState.isGracePeriodActive) return true
@@ -848,7 +847,7 @@ class OverlayActionHandler(
 
         return if (isSystem) {
             if (packageName.contains("car.mode", ignoreCase = true)) true
-            else if (isBedtimeOrWindDown) packageName !in SharedMonitoringState.restrictedPackages
+            else if (isBedtimeOrWindDown) packageName !in SharedMonitoringState.restrictedPackages && !WebsiteRepository.isKnownBrowser(packageName)
             else !(packageName in SharedMonitoringState.restrictedPackages || SharedMonitoringState.hasGlobalAllowSchedule)
         } else false
     }
@@ -934,19 +933,30 @@ class OverlayActionHandler(
         data class Schedule(val packageName: String, val schedule: ScheduleEntity) : ModeBlock
     }
 
-    /** Which mode covers [packageName] now. The only place that decides it: for showing the screen and for noticing it is missing. */
-    private fun modeBlockFor(packageName: String): ModeBlock? {
+    /**
+     * Which mode covers [packageName] now. The only place that decides it: for showing the screen and
+     * for noticing it is missing. A website goes by the allowance of the [browser] it is open in.
+     */
+    private fun modeBlockFor(packageName: String, browser: String? = null): ModeBlock? {
         if (shouldBypassBlocking(packageName)) return null
+        val holder = browser ?: packageName
+        val holderIsFree = browser != null && shouldBypassBlocking(browser)
 
         if (SharedMonitoringState.isPomodoroActive && !SharedMonitoringState.isPomodoroRelaxedMode) {
             return when {
-                packageName !in SharedMonitoringState.pomodoroAllowedPackages -> ModeBlock.Pomodoro(isBlocked = true)
+                holderIsFree -> null
+                holder !in SharedMonitoringState.pomodoroAllowedPackages -> ModeBlock.Pomodoro(isBlocked = true)
                 !SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps -> ModeBlock.Pomodoro(isBlocked = false)
                 else -> null
             }
         }
 
         if (SharedMonitoringState.isGracePeriodActive) return null
+
+        val prefs = SharedMonitoringState.currentPreferences ?: return null
+        val sleepCanBlock = !holderIsFree && holder !in SharedMonitoringState.bedtimeWhitelistedPackages
+        // Before the allowed time: minutes granted by a limit or goal in the evening must not run on into the night.
+        if (sleepCanBlock && SharedMonitoringState.isBedtimeActive) return ModeBlock.Bedtime
 
         val now = System.currentTimeMillis()
         if (now < (allowedApps[packageName] ?: 0L)) return null
@@ -955,11 +965,7 @@ class OverlayActionHandler(
             if (allowedSite != null && now < (allowedApps[allowedSite] ?: 0L)) return null
         }
 
-        val prefs = SharedMonitoringState.currentPreferences ?: return null
-        if (packageName !in SharedMonitoringState.bedtimeWhitelistedPackages) {
-            if (SharedMonitoringState.isBedtimeActive) return ModeBlock.Bedtime
-            if (SharedMonitoringState.isWindDownActive && prefs.bedtimeWindDownEnabled) return ModeBlock.WindDown
-        }
+        if (sleepCanBlock && SharedMonitoringState.isWindDownActive && prefs.bedtimeWindDownEnabled) return ModeBlock.WindDown
 
         val schedules = SharedMonitoringState.parsedSchedulesCache
         if (schedules.isEmpty()) return null
@@ -985,7 +991,12 @@ class OverlayActionHandler(
             val listed = WebsiteRepository.findMatchingWebsitePackage(packageName, ps.packageNames)
             when (ps.mode) {
                 ScheduleMode.BLOCK -> if (listed != null) return ModeBlock.Schedule(listed, schedule)
-                ScheduleMode.ALLOW -> if (listed == null) return ModeBlock.Schedule(packageName, schedule)
+                ScheduleMode.ALLOW -> {
+                    // An allowed browser may open any site, unless the schedule names the sites itself.
+                    val allowedByBrowser = browser != null && (holderIsFree || browser in ps.packageNames) &&
+                        ps.packageNames.none { WebsiteRepository.isWebsitePackageName(it) }
+                    if (listed == null && !allowedByBrowser) return ModeBlock.Schedule(packageName, schedule)
+                }
             }
         }
         return null
@@ -996,8 +1007,9 @@ class OverlayActionHandler(
         packageName: String,
         updateShieldCache: (ShieldEntity?) -> Unit,
         recheckSchedules: (String) -> Unit,
+        browser: String? = WebsiteStateHolder.lastBrowserPackage.takeIf { WebsiteRepository.isWebsitePackageName(packageName) },
     ): Boolean {
-        when (val block = modeBlockFor(packageName) ?: return false) {
+        when (val block = modeBlockFor(packageName, browser) ?: return false) {
             is ModeBlock.Pomodoro -> showPomodoroPuzzle(packageName, isBlocked = block.isBlocked)
             ModeBlock.Bedtime -> showBedtimeOverlay(packageName)
             ModeBlock.WindDown ->
@@ -1041,7 +1053,7 @@ class OverlayActionHandler(
         websiteDomain: String? = WebsiteStateHolder.currentWebsiteDomain.value,
     ): Boolean {
         val domain = websiteDomain?.takeIf { WebsiteRepository.isKnownBrowser(appPackage) }
-        if (modeBlockFor(appPackage) != null || (domain != null && modeBlockFor("zenith-web:$domain") != null)) return true
+        if (modeBlockFor(appPackage) != null || (domain != null && modeBlockFor("zenith-web:$domain", browser = appPackage) != null)) return true
         val target = limitTargetFor(appPackage, domain, currentShield = null) as? ShieldEnforcementPolicy.Target.Show ?: return false
         return !strict || (target.shield?.type != FocusType.GOAL && !pausedBrowserSessions.containsKey(target.pkg))
     }

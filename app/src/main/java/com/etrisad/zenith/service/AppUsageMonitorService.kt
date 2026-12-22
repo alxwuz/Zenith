@@ -273,6 +273,9 @@ class AppUsageMonitorService : Service() {
 
     private fun hasActiveMonitoringWork(): Boolean {
         val prefs = SharedMonitoringState.currentPreferences
+        // The accessibility service learns from here when the screen is on; without that it stops blocking.
+        if (ZenithService.isServiceRunning) return true
+        if (prefs != null && blocksByList(prefs)) return true
         if (SharedMonitoringState.allShieldsCache.isNotEmpty()) return true
         if (SharedMonitoringState.activeSchedules.isNotEmpty()) return true
         if (SharedMonitoringState.goalShieldsCache.any { it.isGoalCallerEnabled }) return true
@@ -520,6 +523,7 @@ class AppUsageMonitorService : Service() {
             registerReceiver(screenStateReceiver, filter)
         }
         isScreenOn = powerManager.isInteractive
+        AppStateHolder.isScreenOn.value = isScreenOn
         AppStateHolder.isPowerSaveMode.value = powerManager.isPowerSaveMode
 
         lastCheckedDayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(System.currentTimeMillis(), 0, 0)
@@ -1125,7 +1129,7 @@ class AppUsageMonitorService : Service() {
                 if (!ZenithService.isServiceRunning && activeDomain != null) {
                     val websitePkg = "zenith-web:$activeDomain"
                     if (!InterceptOverlayManager.isShowing) {
-                        if (!checkSchedules(websitePkg)) {
+                        if (!checkSchedules(websitePkg, currentApp)) {
                             checkIfAppIsShielded(currentApp)
                         }
                     }
@@ -1577,7 +1581,7 @@ class AppUsageMonitorService : Service() {
             val websiteDomain = WebsiteStateHolder.currentWebsiteDomain.value
             val isBrowserWithDomain = WebsiteRepository.isKnownBrowser(currentApp) && websiteDomain != null
             if (!isScheduled && isBrowserWithDomain) {
-                isScheduled = checkSchedules("zenith-web:$websiteDomain")
+                isScheduled = checkSchedules("zenith-web:$websiteDomain", currentApp)
             }
             if (isScheduled) return
 
@@ -1599,7 +1603,7 @@ class AppUsageMonitorService : Service() {
             val websiteGrant = allowedApps[websitePkg]
             val hasActiveGrant = websiteGrant != null && System.currentTimeMillis() < websiteGrant
             if (!hasActiveGrant) {
-                if (!checkSchedules("zenith-web:$wd")) {
+                if (!checkSchedules("zenith-web:$wd", currentApp)) {
                     checkIfAppIsShielded(currentApp)
                 }
             }
@@ -2151,11 +2155,12 @@ class AppUsageMonitorService : Service() {
 
     private fun updatePomodoroStatus(prefs: UserPreferences) = ModeStatus.updatePomodoro(prefs)
 
-    private fun checkSchedules(packageName: String): Boolean {
+    private fun checkSchedules(packageName: String, browser: String? = null): Boolean {
         return overlayActionHandler.checkSchedules(
             packageName = packageName,
             updateShieldCache = { updated -> currentShieldCache = updated },
-            recheckSchedules = { pkg -> checkSchedules(pkg) }
+            recheckSchedules = { pkg -> checkSchedules(pkg, browser) },
+            browser = browser,
         )
     }
 
@@ -2362,6 +2367,7 @@ class AppUsageMonitorService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         serviceInstanceRunning = false
+        AppStateHolder.isScreenOn.value = true // nobody updates it from here on, and "off" would switch blocking off
         monitoringLoopActive = false
         try {
             launcherRecheckJob?.cancel()
@@ -2389,10 +2395,13 @@ class AppUsageMonitorService : Service() {
         @Volatile
         private var serviceInstanceRunning = false
 
+        private fun blocksByList(prefs: UserPreferences) =
+            prefs.blockingMode == com.etrisad.zenith.data.preferences.BlockingMode.BLACKLIST && prefs.blacklistedPackages.isNotEmpty()
+
         /** True when any saved setting needs this service; reads the database because no cache is loaded after a boot. */
         suspend fun isNeeded(context: Context, prefs: UserPreferences): Boolean {
             if (prefs.bedtimeEnabled || prefs.eyeCareEnabled || prefs.usageGlimpseEnabled ||
-                prefs.pomodoroEnabled || prefs.reelsShieldEnabled || prefs.mindfulGatewayEnabled
+                prefs.pomodoroEnabled || prefs.reelsShieldEnabled || prefs.mindfulGatewayEnabled || blocksByList(prefs)
             ) return true
             val database = ZenithDatabase.getDatabase(context)
             return database.shieldDao().getAllShields().first().isNotEmpty() ||

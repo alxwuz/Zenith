@@ -1280,7 +1280,7 @@ class ZenithService : AccessibilityService() {
 
         if (isBrowserWithDomain && !isOverlayCheckInProgress) {
             val websitePkg = "zenith-web:$wd"
-            isScheduled = checkSchedules(websitePkg)
+            isScheduled = checkSchedules(websitePkg, currentApp)
             if (isScheduled) return
 
             val matchedWebsiteGrantKey = WebsiteRepository.findMatchingWebsitePackage(websitePkg, allowedApps.keys)
@@ -1742,11 +1742,12 @@ class ZenithService : AccessibilityService() {
         notificationManager.notify(WIND_DOWN_NOTIFICATION_ID, notification)
     }
 
-    private fun checkSchedules(packageName: String): Boolean {
+    private fun checkSchedules(packageName: String, browser: String? = null): Boolean {
         return overlayActionHandler.checkSchedules(
             packageName = packageName,
             updateShieldCache = { updated -> currentShieldCache = updated },
-            recheckSchedules = { pkg -> checkSchedules(pkg) }
+            recheckSchedules = { pkg -> checkSchedules(pkg, browser) },
+            browser = browser,
         )
     }
 

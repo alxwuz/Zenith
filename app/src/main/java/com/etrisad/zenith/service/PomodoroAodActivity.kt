@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -162,7 +163,10 @@ class PomodoroAodActivity : ComponentActivity() {
         private var current: WeakReference<PomodoroAodActivity>? = null
 
         /** True while the AOD covers the screen: the app "in front" under it is stale, so nothing gets blocked. */
-        val isShowing: Boolean get() = current?.get()?.let { !it.isFinishing && !it.isDestroyed } == true
+        val isInFront: Boolean get() = isShowing && current?.get()?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true
+
+        /** True until it is closed, also while it waits behind the lock screen. */
+        private val isShowing: Boolean get() = current?.get()?.let { !it.isFinishing && !it.isDestroyed } == true
 
         /** Opened from the Pomodoro screen's button: Zenith is in front, so nothing can block it. */
         fun open(context: Context) {

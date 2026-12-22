@@ -74,7 +74,7 @@ fun PermissionBottomSheet(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(

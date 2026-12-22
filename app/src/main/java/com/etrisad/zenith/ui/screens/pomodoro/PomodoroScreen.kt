@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import androidx.core.net.toUri
 import com.etrisad.zenith.util.appLabel
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -429,7 +430,7 @@ fun PomodoroScreen(
     }
 
     if (showPresetSaveSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetState = rememberFullSheetState()
         ModalBottomSheet(
             onDismissRequest = { showPresetSaveSheet = false },
             sheetState = sheetState,

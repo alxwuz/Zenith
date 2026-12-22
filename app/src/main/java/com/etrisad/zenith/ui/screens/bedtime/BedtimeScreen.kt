@@ -2,6 +2,7 @@
 
 package com.etrisad.zenith.ui.screens.bedtime
 
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import com.etrisad.zenith.ui.screens.settings.unlessLockdown
 import com.etrisad.zenith.ui.screens.home.UsageItem
 import com.etrisad.zenith.ui.screens.home.GroupedCard
@@ -287,7 +288,7 @@ fun BedtimeScreen(
                                 )
                                 ZenithToggleButtonGroup(
                                     options = listOf(
-                                        ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.usage), icon = Icons.Outlined.Sort),
+                                        ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.usage), icon = Icons.AutoMirrored.Outlined.Sort),
                                         ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.recent), icon = Icons.Outlined.Schedule)
                                     ),
                                     selectedIndices = setOf(if (hourlySortType == HourlySortType.USAGE_TIME) 0 else 1),

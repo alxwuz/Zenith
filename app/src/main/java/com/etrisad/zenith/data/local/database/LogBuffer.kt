@@ -3,7 +3,6 @@ package com.etrisad.zenith.data.local.database
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.CopyOnWriteArrayList
 
 data class LogEntry(
     val timestamp: Long = System.currentTimeMillis(),
@@ -19,25 +18,26 @@ data class LogEntry(
 
 /** The newest [maxEntries] log lines, kept in memory for the developer pages and the diagnostic report. */
 sealed class LogBuffer(private val name: String, private val maxEntries: Int, private val legend: String? = null) {
-    private val entries = CopyOnWriteArrayList<LogEntry>()
+    private val entries = ArrayDeque<LogEntry>() // written on every screen event, read only by the log pages: lock it instead of copying it
 
     fun d(tag: String, message: String) = add(LogEntry(level = LogEntry.Level.D, tag = tag, message = message))
     fun w(tag: String, message: String) = add(LogEntry(level = LogEntry.Level.W, tag = tag, message = message))
     fun e(tag: String, message: String) = add(LogEntry(level = LogEntry.Level.E, tag = tag, message = message))
 
-    private fun add(entry: LogEntry) {
-        entries.add(entry)
-        repeat(entries.size - maxEntries) { entries.removeAt(0) }
+    private fun add(entry: LogEntry): Unit = synchronized(entries) {
+        entries.addLast(entry)
+        if (entries.size > maxEntries) entries.removeFirst()
     }
 
-    fun getAll(): List<LogEntry> = entries.toList()
+    fun getAll(): List<LogEntry> = synchronized(entries) { entries.toList() }
 
     fun getFiltered(tag: String? = null, level: LogEntry.Level? = null): List<LogEntry> =
-        entries.filter { (tag == null || it.tag == tag) && (level == null || it.level == level) }
+        getAll().filter { (tag == null || it.tag == tag) && (level == null || it.level == level) }
 
-    fun clear() = entries.clear()
+    fun clear() = synchronized(entries) { entries.clear() }
 
     fun copyAll(): String = buildString {
+        val entries = getAll()
         appendLine("=== Zenith $name Log Dump ===")
         appendLine("Date: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())}")
         appendLine("Entries: ${entries.size}")

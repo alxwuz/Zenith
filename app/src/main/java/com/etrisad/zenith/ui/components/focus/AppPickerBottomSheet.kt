@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -50,7 +51,7 @@ fun AppPickerBottomSheet(
 ) {
     val screenHeight = windowHeight()
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -84,7 +85,7 @@ fun AppPickerBottomSheet(
                     )
 
                     if (onTabChange != null) {
-                        TabRow(
+                        SecondaryTabRow(
                             selectedTabIndex = if (uiState.pickerTab == PickerTab.APPS) 0 else 1,
                             containerColor = Color.Transparent,
                             contentColor = MaterialTheme.colorScheme.primary,

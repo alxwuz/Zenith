@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings.pausepoint
 
+import com.etrisad.zenith.util.copyText
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.background
@@ -43,9 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -378,7 +377,7 @@ private fun NfcTagRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val clipboard = LocalClipboardManager.current
+    val clipContext = androidx.compose.ui.platform.LocalContext.current
     val shape = when {
         total == 1 -> RoundedCornerShape(24.dp)
         index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -426,7 +425,7 @@ private fun NfcTagRow(
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = {
-                clipboard.setText(AnnotatedString(tag))
+                clipContext.copyText(tag)
             }) {
                 Icon(
                     imageVector = Icons.Outlined.ContentCopy,

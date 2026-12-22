@@ -40,7 +40,7 @@ fun BankingWarningBottomSheet(
     onDontShowAgain: () -> Unit
 ) {
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     val screenHeight = windowHeight()
 
     var understandChecked by remember { mutableStateOf(false) }

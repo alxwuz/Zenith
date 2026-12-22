@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -251,9 +252,7 @@ fun MainScreen(
     ) { showExitSheet = true }
 
     if (showExitSheet) {
-        val exitSheetState = androidx.compose.material3.rememberModalBottomSheetState(
-            skipPartiallyExpanded = true
-        )
+        val exitSheetState = rememberFullSheetState()
         androidx.compose.material3.ModalBottomSheet(
             onDismissRequest = { showExitSheet = false },
             sheetState = exitSheetState,

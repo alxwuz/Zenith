@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.foundation.rememberScrollState
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -450,7 +451,7 @@ private fun TamperPinSheet(
     onDismiss: () -> Unit,
     onSubmit: suspend (String) -> String?
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     var pin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }

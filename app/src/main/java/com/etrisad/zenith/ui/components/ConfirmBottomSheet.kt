@@ -45,7 +45,7 @@ fun ConfirmBottomSheet(
     successDisplayMillis: Long = 2000L,
     showTimeSelection: Boolean = true
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     var currentPhase by remember { mutableIntStateOf(1) }
 

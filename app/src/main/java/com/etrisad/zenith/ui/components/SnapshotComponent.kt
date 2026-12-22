@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
@@ -17,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Camera
-import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -232,7 +232,7 @@ fun SnapshotInsightCard(
             MaterialTheme.colorScheme.primary
         )
         FocusType.GOAL -> Triple(
-            Icons.Outlined.TrendingUp,
+            Icons.AutoMirrored.Outlined.TrendingUp,
             AppStringsHolder.current.t(StringKey.Text.fantasticYoureConsistentlyStayingFocusedOn, dominantApp?.appName),
             MaterialTheme.colorScheme.tertiary
         )

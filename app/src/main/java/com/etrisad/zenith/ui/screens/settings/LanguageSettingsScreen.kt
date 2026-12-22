@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
@@ -174,7 +174,7 @@ fun LanguageSettingsScreen(
         }
         val selectedTag = pendingTag.ifBlank { "en" }
 
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetState = rememberFullSheetState()
         ModalBottomSheet(
             onDismissRequest = { showPicker = false },
             sheetState = sheetState,

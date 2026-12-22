@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.core.net.toUri
 import com.etrisad.zenith.util.openUrl
 import com.etrisad.zenith.i18n.AppStringsHolder
@@ -100,7 +101,7 @@ fun AboutSettings(
             links = listOf(
                 Icons.Outlined.Code to com.etrisad.zenith.util.ForkLinks.UPSTREAM_AUTHOR,
                 Icons.Outlined.Language to "https://1372slash.vercel.app",
-                Icons.Outlined.Chat to "https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"
+                Icons.AutoMirrored.Outlined.Chat to "https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"
             ),
             shape = RoundedCornerShape(8.dp)
         )

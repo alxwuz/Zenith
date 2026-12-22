@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings.pausepoint
 
+import com.etrisad.zenith.util.copyText
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.provider.Settings
@@ -23,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -235,7 +234,7 @@ private fun QrCodeRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val clipboard = LocalClipboardManager.current
+    val clipContext = androidx.compose.ui.platform.LocalContext.current
     val shape: Shape = when {
         total == 1 -> RoundedCornerShape(24.dp)
         index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -283,7 +282,7 @@ private fun QrCodeRow(
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = {
-                clipboard.setText(androidx.compose.ui.text.AnnotatedString(code))
+                clipContext.copyText(code)
             }) {
                 Icon(
                     imageVector = Icons.Outlined.ContentCopy,

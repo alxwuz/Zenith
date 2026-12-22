@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import com.etrisad.zenith.ui.components.scrollIndicator
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.AnimatedContent
@@ -19,7 +20,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -243,7 +243,7 @@ fun TranslationStringListScreen(
                             StatusFilter.INVALID -> strings.t(StringKey.Language.filterInvalid)
                         },
                         icon = when (option) {
-                            StatusFilter.ALL -> Icons.Outlined.FormatListBulleted
+                            StatusFilter.ALL -> Icons.AutoMirrored.Outlined.FormatListBulleted
                             StatusFilter.MISSING -> Icons.Outlined.ErrorOutline
                             StatusFilter.TRANSLATED -> Icons.Outlined.CheckCircle
                             StatusFilter.INVALID -> Icons.Outlined.WarningAmber

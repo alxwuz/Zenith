@@ -1,5 +1,7 @@
 package com.etrisad.zenith.util
 
+import android.content.ClipboardManager
+import android.content.ClipData
 import androidx.core.net.toUri
 import android.content.Context
 import android.content.Intent
@@ -26,3 +28,6 @@ fun Context.openUrl(url: String) {
         Toast.makeText(this, AppStringsHolder.current.t(StringKey.Text.noBrowserFound), Toast.LENGTH_LONG).show()
     }
 }
+
+fun Context.copyText(text: String) =
+    getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Zenith", text))

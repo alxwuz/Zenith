@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -57,7 +58,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
 ) {
     val screenHeight = windowHeight()
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
 
     var keywords by remember { mutableStateOf(initialKeywords) }
     var customInput by remember { mutableStateOf("") }

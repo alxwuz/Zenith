@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import android.content.Intent
@@ -839,7 +840,7 @@ private fun BatteryWarningBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     val iconScale = remember { Animatable(0f) }
     val contentAlpha = remember { Animatable(0f) }

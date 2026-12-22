@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.home
 
+import androidx.compose.material.icons.automirrored.outlined.Launch
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.scrollIndicator
@@ -15,9 +16,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TrendingDown
-import androidx.compose.material.icons.automirrored.outlined.TrendingFlat
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.material3.MaterialShapes
@@ -31,7 +29,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
@@ -330,10 +327,10 @@ fun AppDetailScreen(
                     item {
                         StaggeredItem(index = 1, staggerStage = staggerStage) {
                             UsageTrendsRow(
-                                yesterdayUsage = uiState.yesterdayUsage,
-                                yesterdayTime = formatDuration(uiState.yesterdayUsage),
+                                yesterdayScreenTime = uiState.yesterdayUsage,
                                 percentageChange = uiState.percentageChange,
-                                focusType = uiState.type
+                                formatDuration = formatDuration,
+                                moreIsBetter = uiState.type == FocusType.GOAL
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                         }
@@ -946,87 +943,6 @@ fun UsageCard(
     }
 }
 
-@Composable
-fun UsageTrendsRow(
-    yesterdayUsage: Long,
-    yesterdayTime: String,
-    percentageChange: Float,
-    focusType: FocusType?
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Card(
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.yesterday),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    if (yesterdayUsage > 0) yesterdayTime else "-",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.trend),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (yesterdayUsage > 0) {
-                        val isUp = percentageChange >= 0
-                        val isPositiveTrend = if (focusType == FocusType.GOAL) isUp else !isUp
-                        // Under 1% reads as "0%": show it as flat, not as a rise or drop.
-                        val flat = kotlin.math.abs(percentageChange) < 1f
-                        val trendColor = if (flat) MaterialTheme.colorScheme.onSurfaceVariant else if (isPositiveTrend) Color(0xFF4CAF50) else MaterialTheme.colorScheme.error
-
-                        Icon(
-                            imageVector = if (flat) Icons.AutoMirrored.Outlined.TrendingFlat else if (isUp) Icons.AutoMirrored.Outlined.TrendingUp else Icons.AutoMirrored.Outlined.TrendingDown,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = trendColor
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        val absPercentage = kotlin.math.abs(percentageChange).toInt()
-                        Text(
-                            text = if (absPercentage > 100) "100%+" else "$absPercentage%",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = trendColor
-                        )
-                    } else {
-                        Text(
-                            "-",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StreakCard(
@@ -1318,7 +1234,7 @@ fun SecondaryStatsRow(
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Outlined.Launch,
+                        imageVector = Icons.AutoMirrored.Outlined.Launch,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.primary

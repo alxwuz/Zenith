@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.components.rememberFullSheetState
 import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.i18n.AppStringsHolder
 import com.etrisad.zenith.i18n.StringKey
@@ -340,7 +341,7 @@ fun HomeScreenContent(
                     dataReady = !uiState.isLoading,
                     todayCategoryUsage = todayCategoryUsage
                 )
-                val today = remember { LocalDate.now() }
+                val today = remember(nowMillis) { LocalDate.now() } // Home can stay open past midnight
                 val lastDayOfMonth = today.lengthOfMonth()
                 val isInLastWeekOfMonth = today.dayOfMonth > (lastDayOfMonth - 7)
                 val currentMonthKey = remember(today) { RecapRange.monthOf(today).key }
@@ -1268,7 +1269,7 @@ fun ScreenTimeTargetBottomSheet(
     val screenHeight = windowHeight()
 
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     var hourText by remember { mutableStateOf((initialMinutes / 60).toString()) }
     var minuteText by remember { mutableStateOf((initialMinutes % 60).toString()) }
 
@@ -1473,7 +1474,8 @@ fun ScreenTimeTargetBottomSheet(
 fun UsageTrendsRow(
     yesterdayScreenTime: Long,
     percentageChange: Float,
-    formatDuration: (Long) -> String
+    formatDuration: (Long) -> String,
+    moreIsBetter: Boolean = false
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1515,12 +1517,12 @@ fun UsageTrendsRow(
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (yesterdayScreenTime > 0) {
-                        // Under 1% reads as "0%": show it as flat, not as a green drop.
+                        // Under 1% reads as "0%": show it as flat, not as a rise or drop.
                         val flat = abs(percentageChange) < 1f
                         val trendColor = when {
                             flat -> MaterialTheme.colorScheme.onSurfaceVariant
-                            percentageChange > 0 -> MaterialTheme.colorScheme.error
-                            else -> Color(0xFF4CAF50)
+                            (percentageChange > 0) == moreIsBetter -> Color(0xFF4CAF50)
+                            else -> MaterialTheme.colorScheme.error
                         }
                         Icon(
                             imageVector = when {

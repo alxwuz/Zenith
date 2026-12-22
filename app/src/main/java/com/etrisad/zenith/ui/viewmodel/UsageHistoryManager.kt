@@ -260,7 +260,7 @@ class UsageHistoryManager(
                                 activeStartTime = 0L
                             }
                             UsageEvents.Event.ACTIVITY_RESUMED,
-                            UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                            UsageEvents.Event.ACTIVITY_RESUMED -> {
                                 if (isScreenOn) {
                                     if (activePkg != null) {
                                         val pkg2 = activePkg
@@ -275,7 +275,7 @@ class UsageHistoryManager(
                                 }
                             }
                             UsageEvents.Event.ACTIVITY_PAUSED,
-                            UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                            UsageEvents.Event.ACTIVITY_PAUSED -> {
                                 if (activePkg == pkg) {
                                     val segmentStart = maxOf(activeStartTime, start)
                                     val segmentEnd = minOf(time, end)
@@ -574,7 +574,7 @@ class UsageHistoryManager(
                             }
                             activePkg = null
                         }
-                        UsageEvents.Event.ACTIVITY_RESUMED, UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                        UsageEvents.Event.ACTIVITY_RESUMED -> {
                             if (isScreenOn) {
                                 if (activePkg != null) {
                                     val segmentStart = maxOf(activeStartTime, start)
@@ -585,7 +585,7 @@ class UsageHistoryManager(
                                 activeStartTime = time
                             }
                         }
-                        UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                        UsageEvents.Event.ACTIVITY_PAUSED -> {
                             if (activePkg == pkg) {
                                 val segmentStart = maxOf(activeStartTime, start)
                                 val segmentEnd = minOf(time, end)
@@ -638,10 +638,10 @@ class UsageHistoryManager(
                         isScreenOn = false; activePkg?.let { p -> if (p == packageName) { val sS = maxOf(activeStartTime, start); val sE = minOf(time, end); if (sS < sE) dayUsage += (sE - sS) } }
                         activePkg = null
                     }
-                    UsageEvents.Event.ACTIVITY_RESUMED, UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                    UsageEvents.Event.ACTIVITY_RESUMED -> {
                         if (isScreenOn) { if (activePkg == packageName) { val sS = maxOf(activeStartTime, start); val sE = minOf(time, end); if (sS < sE) dayUsage += (sE - sS) }; activePkg = pkg; activeStartTime = time }
                     }
-                    UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                    UsageEvents.Event.ACTIVITY_PAUSED -> {
                         if (activePkg == pkg) { if (pkg == packageName) { val sS = maxOf(activeStartTime, start); val sE = minOf(time, end); if (sS < sE) dayUsage += (sE - sS) }; activePkg = null }
                     }
                 }

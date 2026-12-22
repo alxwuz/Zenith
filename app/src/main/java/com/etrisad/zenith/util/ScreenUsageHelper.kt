@@ -151,13 +151,9 @@ object ScreenUsageHelper {
             currentActiveStartTime = 0L
         }
         val isAppTransition = event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
-            event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND ||
-            event.eventType == UsageEvents.Event.ACTIVITY_PAUSED ||
-            event.eventType == UsageEvents.Event.MOVE_TO_BACKGROUND
+            event.eventType == UsageEvents.Event.ACTIVITY_PAUSED
         if (isAppTransition && pkg != null && SharedMonitoringState.isPrivatePackage(pkg)) {
-            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
-                event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
-            ) {
+            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
                 currentActivePkg?.let { active ->
                     commitSegment(active, currentActiveStartTime, time, todayStart, endQuery, zoneId, includeHourly)
                 }
@@ -185,7 +181,7 @@ object ScreenUsageHelper {
                 currentActiveStartTime = 0L
             }
             UsageEvents.Event.ACTIVITY_RESUMED,
-            UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+            UsageEvents.Event.ACTIVITY_RESUMED -> {
                 if (currentIsScreenOn && pkg != null) {
                     val className = event.className
                     if (className != null && (className.contains("Notification") ||
@@ -203,7 +199,7 @@ object ScreenUsageHelper {
                 }
             }
             UsageEvents.Event.ACTIVITY_PAUSED,
-            UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+            UsageEvents.Event.ACTIVITY_PAUSED -> {
                 if (pkg != null && currentActivePkg == pkg) {
                     commitSegment(pkg, currentActiveStartTime, time, todayStart, endQuery, zoneId, includeHourly)
                     currentActivePkg = null
@@ -412,7 +408,7 @@ object ScreenUsageHelper {
                     activeStartTime = 0L
                 }
                 UsageEvents.Event.ACTIVITY_RESUMED,
-                UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                UsageEvents.Event.ACTIVITY_RESUMED -> {
                     if (isScreenOn) {
                         if (activePkg != null) {
                             val pkg = activePkg
@@ -427,7 +423,7 @@ object ScreenUsageHelper {
                     }
                 }
                 UsageEvents.Event.ACTIVITY_PAUSED,
-                UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                UsageEvents.Event.ACTIVITY_PAUSED -> {
                     if (activePkg == pkg) {
                         val segmentStart = maxOf(activeStartTime, startTime)
                         val segmentEnd = minOf(time, currentTime)

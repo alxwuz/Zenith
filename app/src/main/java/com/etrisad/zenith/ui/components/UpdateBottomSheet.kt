@@ -52,7 +52,7 @@ fun UpdateBottomSheet(
     onUpdate: () -> Unit
 ) {
     val screenHeight = windowHeight()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -79,10 +79,8 @@ fun UpdateBottomSheet(
             val result = loader.execute(request)
             if (result is coil.request.SuccessResult) {
                 val bitmap = result.drawable.toBitmap()
-                Palette.from(bitmap).generate { palette ->
-                    seedColor = palette?.vibrantSwatch?.rgb?.let { Color(it) }
-                        ?: palette?.dominantSwatch?.rgb?.let { Color(it) }
-                }
+                val palette = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Palette.from(bitmap).generate() }
+                seedColor = (palette.vibrantSwatch ?: palette.dominantSwatch)?.rgb?.let { Color(it) }
             }
         }
     }
@@ -151,7 +149,7 @@ fun ChangelogBottomSheet(
     onDismiss: () -> Unit
 ) {
     val screenHeight = windowHeight()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
 
     var displayCount by remember { mutableIntStateOf(minOf(5, releases.size)) }
@@ -285,10 +283,8 @@ fun ChangelogVersionCard(
             val result = try { loader.execute(request) } catch (e: Exception) { null }
             if (result is coil.request.SuccessResult) {
                 val bitmap = result.drawable.toBitmap()
-                Palette.from(bitmap).generate { palette ->
-                    seedColor = palette?.vibrantSwatch?.rgb?.let { Color(it) }
-                        ?: palette?.dominantSwatch?.rgb?.let { Color(it) }
-                }
+                val palette = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Palette.from(bitmap).generate() }
+                seedColor = (palette.vibrantSwatch ?: palette.dominantSwatch)?.rgb?.let { Color(it) }
             }
         }
     }

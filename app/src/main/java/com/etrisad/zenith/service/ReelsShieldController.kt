@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // recycle(), obtain() and isChecked: Android 12 and older still need them
+
 package com.etrisad.zenith.service
 
 import com.etrisad.zenith.util.appLabel

@@ -676,6 +676,7 @@ object StringKey {
     }
 
     object Overlay {
+        const val readyIn = "overlay.ready_in"
         const val finishUpSoon = "overlay.finish_up_soon"
         const val noMoreSessionsTonight = "overlay.no_more_sessions_tonight"
         const val mindfulPause = "overlay.mindful_pause"

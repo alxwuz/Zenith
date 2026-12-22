@@ -1,5 +1,20 @@
 package com.etrisad.zenith.ui
 
+import kotlinx.coroutines.flow.first
+import com.etrisad.zenith.ui.components.overlay.WindDownOverlayContent
+import com.etrisad.zenith.ui.components.overlay.ScheduleOverlayContent
+import com.etrisad.zenith.ui.components.overlay.PomodoroPuzzleContent
+import com.etrisad.zenith.ui.components.overlay.InterceptOverlayContent
+import com.etrisad.zenith.ui.components.overlay.BedtimeOverlayContent
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import android.app.AppOpsManager
 import android.app.NotificationManager
 import android.app.usage.UsageEvents
@@ -179,7 +194,6 @@ class AppTourScreenshotTest(private val dark: Boolean) {
             }
         }
         settle(60)
-        File(System.getProperty("screenshot.dir") ?: "build/screenshots", "tour-log.txt").writeText(com.etrisad.zenith.data.local.database.DbLogBuffer.copyAll())
         val only = System.getProperty("tour.only")?.split(",")
         pages.filter { only == null || it.first in only }.forEach { (name, route) ->
             if (name != "home") compose.runOnUiThread { nav.navigate(route) { launchSingleTop = true } }
@@ -194,6 +208,65 @@ class AppTourScreenshotTest(private val dark: Boolean) {
             }
             if (name != "home") compose.runOnUiThread { nav.popBackStack(Screen.Home.route, false) } else scrollDown(-20)
             settle(12)
+        }
+    }
+
+    /** Frame by frame: opening a page and coming back, and tapping an hour on Home. */
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+    @Test
+    fun motion() {
+        if (System.getProperty("tour.only")?.contains("motion") != true) return
+        seed()
+        val home = HomeViewModel(app, app.shieldRepository, app.userPreferencesRepository)
+        val focus = FocusViewModel(app, app.shieldRepository, app.userPreferencesRepository)
+        home.setActive(true); focus.setActive(true)
+        lateinit var nav: NavHostController
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            nav = rememberNavController()
+            ZenithTheme(darkTheme = dark, dynamicColor = false) {
+                MainScreen(home, focus, app.shieldRepository, app.userPreferencesRepository, WindowSizeClass.calculateFromSize(DpSize(411.dp, 891.dp)), navController = nav)
+            }
+        }
+        settle(60)
+        fun frames(name: String) = repeat(16) { i -> compose.mainClock.advanceTimeBy(32); shadowOf(android.os.Looper.getMainLooper()).idle(); save("motion-$name-${10 + i}") }
+        compose.runOnUiThread { nav.navigate(Screen.Bedtime.route) }; frames("open"); settle(20)
+        compose.runOnUiThread { nav.popBackStack() }; frames("back"); settle(20)
+        compose.runOnUiThread { nav.navigate(Screen.Focus.route) }; frames("tab")
+    }
+
+    /** Every block screen, over a plain app-coloured page. */
+    @Test
+    fun blockScreens() {
+        seed()
+        val only = System.getProperty("tour.only")?.split(",")
+        val prefs = runBlocking { app.userPreferencesRepository.userPreferencesFlow.first() }
+        val shields = runBlocking { app.shieldRepository.allShields.first() }
+        val schedule = runBlocking { app.shieldRepository.allSchedules.first() }.first()
+        val youtube = shields.first { it.appName == "YouTube" }
+        val goal = shields.first { it.type == FocusType.GOAL }
+        val minute = 60_000L
+        val screens = listOf<Pair<String, @Composable () -> Unit>>(
+            "limit" to { InterceptOverlayContent(youtube.packageName, "YouTube", youtube, 41 * minute, 158 * minute, onAllowUse = { _, _ -> }, onCloseApp = {}) },
+            "limit-wait" to { InterceptOverlayContent(youtube.packageName, "YouTube", youtube, 41 * minute, 158 * minute, delayDurationSeconds = 9, onAllowUse = { _, _ -> }, onCloseApp = {}) },
+            "limit-over" to { InterceptOverlayContent(youtube.packageName, "YouTube", youtube.copy(currentPeriodUses = 99, lastPeriodResetTimestamp = System.currentTimeMillis()), 61 * minute, 178 * minute, onAllowUse = { _, _ -> }, onCloseApp = {}) },
+            "goal" to { InterceptOverlayContent(goal.packageName, goal.appName, goal, 8 * minute, 158 * minute, onAllowUse = { _, _ -> }, onCloseApp = {}) },
+            "schedule" to { ScheduleOverlayContent(youtube.packageName, "YouTube", schedule, 158 * minute, onAllowUse = { _, _ -> }, onCloseApp = {}) },
+            "bedtime" to { BedtimeOverlayContent(youtube.packageName, "YouTube", prefs, onCloseApp = {}) },
+            "winddown" to { WindDownOverlayContent(youtube.packageName, "YouTube", sessionUsed = false, userPreferences = prefs, onAllowUse = {}, onCloseApp = {}) },
+            "pomodoro" to { PomodoroPuzzleContent(prefs, packageName = youtube.packageName, appName = "YouTube", onComplete = {}, onCloseApp = {}) },
+        ).filter { only == null || "block-${it.first}" in only }
+        var shown by mutableStateOf<(@Composable () -> Unit)?>(null)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ZenithTheme(darkTheme = dark, dynamicColor = false) {
+                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFB0453F))) { shown?.let { key(it) { it() } } }
+            }
+        }
+        screens.forEach { (name, screen) ->
+            compose.runOnUiThread { shown = screen }
+            settle(30)
+            save("block-$name")
         }
     }
 

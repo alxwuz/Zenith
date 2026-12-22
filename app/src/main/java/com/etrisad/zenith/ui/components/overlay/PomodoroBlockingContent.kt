@@ -12,7 +12,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Check
@@ -294,9 +293,7 @@ private fun ShieldAfterContent(
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .size(64.dp),
             contentAlignment = Alignment.Center
         ) {
             SubcomposeAsyncImage(
@@ -373,7 +370,7 @@ private fun ShieldAfterContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        CloseAppTextButton(onCloseApp, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
+        CloseAppButton(onCloseApp, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
     }
 }
 
@@ -399,9 +396,7 @@ private fun GoalAfterContent(
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .size(64.dp),
             contentAlignment = Alignment.Center
         ) {
             SubcomposeAsyncImage(
@@ -462,7 +457,7 @@ private fun GoalAfterContent(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        CloseAppTextButton(onCloseApp, size = ZenithButtonSize.Large, isWebsite = isWebsite)
+        CloseAppButton(onCloseApp, size = ZenithButtonSize.Large, isWebsite = isWebsite)
     }
 }
 
@@ -543,7 +538,7 @@ private fun BlockedAfterContent(appName: String, onCloseApp: () -> Unit) {
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         Spacer(modifier = Modifier.height(24.dp))
-        CloseAppTextButton(
+        CloseAppButton(
             onCloseApp = onCloseApp,
             autoKickProgress = { autoKickProgress.value },
             size = ZenithButtonSize.ExtraLarge

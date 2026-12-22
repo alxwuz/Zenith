@@ -6,7 +6,6 @@ import android.content.res.Configuration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -242,7 +241,7 @@ fun PortraitWindDownLayout(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        CloseAppTextButton(
+        CloseAppButton(
             onCloseApp = onCloseApp,
             autoKickProgress = { autoKickProgress },
             size = ZenithButtonSize.ExtraLarge
@@ -303,7 +302,7 @@ fun LandscapeWindDownLayout(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                CloseAppTextButton(
+                CloseAppButton(
                     onCloseApp = onCloseApp,
                     autoKickProgress = { autoKickProgress },
                     size = ZenithButtonSize.Large
@@ -324,9 +323,7 @@ private fun WindDownHeader(
 ) {
     Box(
         modifier = Modifier
-            .size(if (isSmall) 64.dp else 80.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .size(if (isSmall) 64.dp else 80.dp),
         contentAlignment = Alignment.Center
     ) {
         if (isWebsite) {
@@ -336,7 +333,7 @@ private fun WindDownHeader(
                     .crossfade(500)
                     .build(),
                 contentDescription = null,
-                modifier = Modifier.size(if (isSmall) 48.dp else 60.dp).clip(CircleShape),
+                modifier = Modifier.size(if (isSmall) 56.dp else 72.dp).clip(CircleShape),
                 contentScale = ContentScale.Crop,
                 error = {
                     Icon(Icons.Outlined.Language, null, modifier = Modifier.size(if (isSmall) 36.dp else 48.dp), tint = MaterialTheme.colorScheme.primary)
@@ -346,7 +343,7 @@ private fun WindDownHeader(
             Image(
                 bitmap = appIcon,
                 contentDescription = null,
-                modifier = Modifier.size(if (isSmall) 48.dp else 60.dp).clip(CircleShape),
+                modifier = Modifier.size(if (isSmall) 56.dp else 72.dp).clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
         } else {
@@ -441,8 +438,6 @@ fun WindDownDelaySection(
     durationSeconds: Int,
     isFullScreen: Boolean = false
 ) {
-    val circleSize = if (isFullScreen) 160.dp else 100.dp
-    val waveLength = if (isFullScreen) 40.dp else 30.dp
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -457,23 +452,15 @@ fun WindDownDelaySection(
         )
         Spacer(modifier = Modifier.height(24.dp))
         
-        Box(contentAlignment = Alignment.Center) {
-            CircularWavyProgressIndicator(
-                progress = { progressAnimatable.value },
-                modifier = Modifier.size(circleSize),
-                color = MaterialTheme.colorScheme.tertiary,
-                amplitude = { 1f },
-                wavelength = waveLength,
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
-            )
-            val secondsLeft by remember(durationSeconds) {
-                derivedStateOf { ceil((1f - progressAnimatable.value) * durationSeconds).toInt() }
-            }
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.secondsLeftS, secondsLeft),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.tertiary
-            )
+        val secondsLeft by remember(durationSeconds) {
+            derivedStateOf { ceil((1f - progressAnimatable.value) * durationSeconds).toInt() }
+        }
+        com.etrisad.zenith.ui.components.SkyArc(
+            progress = progressAnimatable.value,
+            maxRadius = if (isFullScreen) 140.dp else 110.dp,
+            bodySize = 26.dp,
+        ) {
+            Text("$secondsLeft", style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"), modifier = Modifier.padding(bottom = 8.dp))
         }
     }
 }

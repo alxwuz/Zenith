@@ -3,6 +3,7 @@ package com.etrisad.zenith.i18n
 object BaseStrings {
 
     val values: Map<String, String> = linkedMapOf(
+        StringKey.Overlay.readyIn to "in %1\$ds",
         StringKey.Home.scheduleLine to "%1\$s list of %2\$d  ·  %3\$d emergency uses left",
         StringKey.Home.untilReset to "until reset",
         StringKey.Home.toGo to "to go",

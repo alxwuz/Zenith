@@ -525,9 +525,7 @@ fun PortraitInterceptLayout(
         ) {
             Box(
                 modifier = Modifier
-                    .size(80.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    .size(80.dp),
                 contentAlignment = Alignment.Center
             ) {
                 SubcomposeAsyncImage(
@@ -537,7 +535,7 @@ fun PortraitInterceptLayout(
                         .build(),
                     contentDescription = null,
                     modifier = Modifier
-                        .size(60.dp)
+                        .size(72.dp)
                         .clip(CircleShape),
                     contentScale = ContentScale.Crop,
                     error = {
@@ -617,7 +615,7 @@ fun PortraitInterceptLayout(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
+            CloseAppButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
         }
     }
 }
@@ -923,7 +921,7 @@ fun ShieldLandscapeContent(
                 EmergencyButton(onEmergencyUse = onEmergencyClick, onHoldingChange = onEmergencyHoldingChange)
             }
             Spacer(modifier = Modifier.height(24.dp))
-            CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
+            CloseAppButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
         }
     } else {
         if (isDelaying) {
@@ -934,7 +932,7 @@ fun ShieldLandscapeContent(
                 Spacer(modifier = Modifier.weight(1f))
                 DelayInProgressSection(randomMessage, delayProgressAnimatable, delayDurationSeconds)
                 Spacer(modifier = Modifier.weight(1f))
-                CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
+                CloseAppButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
             }
         } else {
             Column(
@@ -950,7 +948,7 @@ fun ShieldLandscapeContent(
                 Spacer(modifier = Modifier.height(12.dp))
                 DurationButtonsGrid(if (isEmergencyUnlocked) null else displayRemainingMinutes, onAllowUse)
                 Spacer(modifier = Modifier.weight(1f))
-                CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
+                CloseAppButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
             }
         }
     }
@@ -1035,23 +1033,15 @@ fun DelayInProgressSection(
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        Box(contentAlignment = Alignment.Center) {
-            CircularWavyProgressIndicator(
-                progress = { delayProgressAnimatable.value },
-                modifier = Modifier.size(100.dp),
-                color = MaterialTheme.colorScheme.tertiary,
-                amplitude = { 1f },
-                wavelength = 30.dp,
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
-            )
-            val secondsLeft by remember(delayDurationSeconds) {
-                derivedStateOf { kotlin.math.ceil((1f - delayProgressAnimatable.value) * delayDurationSeconds).toInt() }
-            }
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.secondsLeft, secondsLeft),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.tertiary
-            )
+        val secondsLeft by remember(delayDurationSeconds) {
+            derivedStateOf { kotlin.math.ceil((1f - delayProgressAnimatable.value) * delayDurationSeconds).toInt() }
+        }
+        com.etrisad.zenith.ui.components.SkyArc(
+            progress = delayProgressAnimatable.value,
+            maxRadius = 110.dp,
+            bodySize = 26.dp,
+        ) {
+            Text("$secondsLeft", style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"), modifier = Modifier.padding(bottom = 8.dp))
         }
     }
 }

@@ -109,7 +109,7 @@ fun SkyArc(
                     arc(0f, 1f, faint, 2.dp)
                 } else {
                     if (at - gap > 0.03f) arc(0f, at - gap, faint, 2.dp) // a tiny stub under the sun looks like dirt
-                    arc(at + gap, 1f, if (bars.isEmpty()) color.copy(alpha = 0.85f) else faint, if (bars.isEmpty()) 4.dp else 2.dp)
+                    if (at + gap < 0.97f) arc(at + gap, 1f, if (bars.isEmpty()) color.copy(alpha = 0.85f) else faint, if (bars.isEmpty()) 4.dp else 2.dp)
                     val glow = bodySize.toPx() * 1.6f
                     val centre = point(at, r)
                     drawCircle(Brush.radialGradient(listOf(bodyColor.copy(alpha = 0.3f), Color.Transparent), centre, glow), glow, centre)

@@ -226,9 +226,7 @@ fun PortraitGoalLayout(
         ) {
             Box(
                 modifier = Modifier
-                    .size(80.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    .size(80.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (isWebsite) {

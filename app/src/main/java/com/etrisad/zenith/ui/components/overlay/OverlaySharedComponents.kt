@@ -404,7 +404,7 @@ fun EmergencyButton(onEmergencyUse: () -> Unit, onHoldingChange: (Boolean) -> Un
 }
 
 @Composable
-fun CloseAppTextButton(
+fun CloseAppButton(
     onCloseApp: () -> Unit,
     autoKickProgress: () -> Float = { 0f },
     size: ZenithButtonSize = ZenithButtonSize.ExtraLarge,
@@ -413,63 +413,42 @@ fun CloseAppTextButton(
     ZenithButton(
         onClick = onCloseApp,
         text = if (isWebsite) AppStringsHolder.current.t(StringKey.Text.quitWeb) else AppStringsHolder.current.t(StringKey.General.closeApp),
-        type = ZenithButtonType.Text,
-        contentColor = MaterialTheme.colorScheme.error,
+        type = ZenithButtonType.Filled, // leaving is what the page is for, so it is the strongest button
         backgroundProgressProvider = autoKickProgress,
         fillMaxWidth = true,
         size = size
     )
 }
 
+/** The minutes on offer, never more than what is left and never the same twice. */
+internal fun durationChoices(remainingMinutes: Int?): List<Int> =
+    listOf(2, 5, 10, 20).map { minOf(it, remainingMinutes?.coerceAtLeast(1) ?: it) }.distinct()
+
 @Composable
 fun DurationButtonsGrid(
     remainingMinutes: Int?,
     onAllowUse: (Int) -> Unit
 ) {
-    @Suppress("NAME_SHADOWING")
-    val remainingMinutes = remainingMinutes?.coerceAtLeast(1) // never offer "0 minutes"
-    val b20 = if (remainingMinutes != null && remainingMinutes < 20) remainingMinutes else 20
-    val b10 = if (remainingMinutes != null && remainingMinutes < 10) (remainingMinutes * 0.5).toInt().coerceAtLeast(1) else 10
-    val b5 = if (remainingMinutes != null && remainingMinutes < 5) {
-        (remainingMinutes * 0.75).toInt().coerceAtLeast(1)
-    } else 5
-    val b2 = if (remainingMinutes != null && remainingMinutes < 2) remainingMinutes else 2
-
-    val outerRadius = 24.dp
-    val innerRadius = 4.dp
-
+    val waits = listOf(0, 3, 6, 10)
+    val rows = durationChoices(remainingMinutes).zip(waits).chunked(2)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            DurationButton(
-                minutes = b2,
-                delaySeconds = 0,
-                onAllowUse = onAllowUse,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = outerRadius, topEnd = innerRadius, bottomStart = innerRadius, bottomEnd = innerRadius)
-            )
-            DurationButton(
-                minutes = b5,
-                delaySeconds = 3,
-                onAllowUse = onAllowUse,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = innerRadius, topEnd = outerRadius, bottomStart = innerRadius, bottomEnd = innerRadius)
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            DurationButton(
-                minutes = b10,
-                delaySeconds = 6,
-                onAllowUse = onAllowUse,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = innerRadius, topEnd = innerRadius, bottomStart = outerRadius, bottomEnd = innerRadius)
-            )
-            DurationButton(
-                minutes = b20,
-                delaySeconds = 10,
-                onAllowUse = onAllowUse,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(topStart = innerRadius, topEnd = innerRadius, bottomStart = innerRadius, bottomEnd = outerRadius)
-            )
+        rows.forEachIndexed { r, row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.forEachIndexed { c, (minutes, wait) ->
+                    fun corner(outer: Boolean) = if (outer) 24.dp else 4.dp
+                    val top = r == 0
+                    val bottom = r == rows.lastIndex
+                    val left = c == 0
+                    val right = c == row.lastIndex
+                    DurationButton(
+                        minutes = minutes,
+                        delaySeconds = wait,
+                        onAllowUse = onAllowUse,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(corner(top && left), corner(top && right), corner(bottom && right), corner(bottom && left))
+                    )
+                }
+            }
         }
     }
 }
@@ -552,32 +531,21 @@ fun DurationButton(
             label = "buttonContent"
         ) { enabled ->
             if (!enabled) {
-                Box(contentAlignment = Alignment.Center) {
-                    CircularWavyProgressIndicator(
-                        progress = { progressState.value },
-                        modifier = Modifier.size(36.dp),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        trackColor = MaterialTheme.colorScheme.outlineVariant,
-                        stroke = Stroke(width = 6.dp.value),
-                        trackStroke = Stroke(width = 6.dp.value),
-                        wavelength = 12.dp
+                val secondsLeft by remember(delaySeconds) {
+                    derivedStateOf { kotlin.math.ceil(delaySeconds * (1f - progressState.value)).toInt().coerceAtLeast(1) }
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = AppStringsHolder.current.t(StringKey.Overlay.minutesMins, minutes),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
-                    val secondsLeft by remember(delaySeconds) {
-                        derivedStateOf {
-                            if (delaySeconds > 0) {
-                                kotlin.math.ceil(delaySeconds * (1f - progressState.value)).toInt().coerceAtLeast(1)
-                            } else 0
-                        }
-                    }
-
-                    if (secondsLeft > 0) {
-                        Text(
-                            text = secondsLeft.toString(),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.tertiary
-                        )
-                    }
+                    Text(
+                        text = AppStringsHolder.current.t(StringKey.Overlay.readyIn, secondsLeft),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             } else {
                 Text(

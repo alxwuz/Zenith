@@ -4,10 +4,8 @@ import android.content.res.Configuration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Language
@@ -220,7 +218,7 @@ fun PortraitBedtimeLayout(
             BedtimeDescription()
         }
 
-        CloseAppTextButton(
+        CloseAppButton(
             onCloseApp = onCloseApp,
             autoKickProgress = { exitProgress },
             size = ZenithButtonSize.ExtraLarge
@@ -270,7 +268,7 @@ fun LandscapeBedtimeLayout(
             ) {
                 BedtimeProgress(bedtimeUiState, isSmall = !isFullScreen, isFullScreen = isFullScreen)
                 Spacer(modifier = Modifier.height(24.dp))
-                CloseAppTextButton(
+                CloseAppButton(
                     onCloseApp = onCloseApp,
                     autoKickProgress = { exitProgress },
                     size = ZenithButtonSize.Large
@@ -285,9 +283,7 @@ private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             modifier = Modifier
-                .size(if (isSmall) 64.dp else 80.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .size(if (isSmall) 64.dp else 80.dp),
             contentAlignment = Alignment.Center
         ) {
             if (isWebsite) {
@@ -297,7 +293,7 @@ private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics
                         .crossfade(500)
                         .build(),
                     contentDescription = null,
-                    modifier = Modifier.size(if (isSmall) 48.dp else 60.dp).clip(CircleShape),
+                    modifier = Modifier.size(if (isSmall) 56.dp else 72.dp).clip(CircleShape),
                     contentScale = ContentScale.Crop,
                     error = {
                         Icon(Icons.Outlined.Language, null, modifier = Modifier.size(if (isSmall) 36.dp else 48.dp), tint = MaterialTheme.colorScheme.primary)
@@ -307,7 +303,7 @@ private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics
                 Image(
                     bitmap = appIcon,
                     contentDescription = null,
-                    modifier = Modifier.size(if (isSmall) 48.dp else 60.dp).clip(CircleShape),
+                    modifier = Modifier.size(if (isSmall) 56.dp else 72.dp).clip(CircleShape),
                     contentScale = ContentScale.Crop
                 )
             } else {
@@ -338,38 +334,22 @@ private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BedtimeProgress(bedtimeUiState: Triple<Float, String, String>, isSmall: Boolean = false, isFullScreen: Boolean = false) {
-    val size = when {
-        isFullScreen -> 220.dp
-        isSmall -> 160.dp
-        else -> 220.dp
-    }
-    val waveLen = when {
-        isFullScreen -> 58.dp
-        isSmall -> 40.dp
-        else -> 58.dp
-    }
-
-    Box(contentAlignment = Alignment.Center) {
-        CircularWavyProgressIndicator(
-            progress = { bedtimeUiState.first },
-            modifier = Modifier.size(size),
-            color = MaterialTheme.colorScheme.tertiary,
-            amplitude = { 1f },
-            wavelength = waveLen,
-            trackColor = MaterialTheme.colorScheme.outlineVariant,
+    val compact = isSmall && !isFullScreen
+    com.etrisad.zenith.ui.components.SkyArc(
+        progress = bedtimeUiState.first,
+        body = com.etrisad.zenith.ui.components.SkyBody.MOON,
+        maxRadius = if (compact) 110.dp else 150.dp,
+    ) {
+        Text(
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.untilTime, bedtimeUiState.third),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = bedtimeUiState.second,
-                style = if (isSmall && !isFullScreen) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.tertiary
-            )
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.untilTime, bedtimeUiState.third),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        Text(
+            text = bedtimeUiState.second,
+            style = if (compact) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
     }
 }
 

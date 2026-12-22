@@ -33,7 +33,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -44,23 +43,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import com.etrisad.zenith.ui.components.windowHeight
 import com.etrisad.zenith.ui.theme.ZenithTheme
 import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.toShape
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -399,59 +389,27 @@ internal fun PomodoroAodFace(
         Spacer(Modifier.weight(1f))
 
         // A half circle on its horizon, with the countdown standing on the line.
-        Box(modifier = Modifier.size(ArcRadius * 2 + SunSize, ArcRadius + SunSize / 2)) {
-            val angle = Math.PI * (1 + elapsed)
-            val sunX = kotlin.math.cos(angle).toFloat()
-            val sunY = kotlin.math.sin(angle).toFloat()
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val radius = ArcRadius.toPx()
-                val middle = Offset(size.width / 2f, size.height)
-                val sun = middle + Offset(sunX, sunY) * radius
-                fun arc(from: Float, to: Float, color: Color, width: Dp) {
-                    if (to > from) drawArc(
-                        color, 180f + from, to - from, useCenter = false,
-                        topLeft = middle - Offset(radius, radius), size = Size(radius * 2, radius * 2),
-                        style = Stroke(width.toPx(), cap = StrokeCap.Round),
-                    )
-                }
-                // The way behind the sun is faint, the way still to go is lit; both stop short of the sun itself.
-                val gap = 10f
-                arc(0f, elapsed * 180f - gap, Color.White.copy(alpha = 0.16f), 2.dp)
-                arc(elapsed * 180f + gap, 180f, accent.copy(alpha = 0.85f), 4.dp)
-                val glow = 56.dp.toPx()
-                drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.28f), Color.Transparent), sun, glow), glow, sun)
-                drawLine(
-                    Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.3f), Color.Transparent), startX = -24.dp.toPx(), endX = size.width + 24.dp.toPx()),
-                    Offset(-24.dp.toPx(), size.height), Offset(size.width + 24.dp.toPx(), size.height), 1.dp.toPx(),
-                )
-            }
-            val sunModifier = Modifier
-                .align(Alignment.BottomCenter)
-                .offset { IntOffset((sunX * ArcRadius.toPx()).roundToInt(), (sunY * ArcRadius.toPx() + SunSize.toPx() / 2).roundToInt()) }
-                .size(SunSize)
-            if (phase == AodPhase.BREAK || phase == AodPhase.LONG_BREAK) {
-                Icon(Icons.Filled.Bedtime, contentDescription = null, tint = accent, modifier = sunModifier)
-            } else {
-                Box(sunModifier.background(accent, MaterialShapes.Sunny.toShape()))
-            }
-            Column(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(text = label, style = MaterialTheme.typography.titleMedium, color = accent)
-                // Sized in dp: at this size a bigger system font would only push the digits out of the arc.
-                val digits = with(LocalDensity.current) { (if (seconds >= 6_000L) 66.dp else 84.dp).toSp() }
-                Text(
-                    text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60),
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = digits,
-                        lineHeight = digits * 1.15f,
-                        fontWeight = FontWeight.Normal,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = Color(0xFFF5F5F5).copy(alpha = pausedAlpha),
-                )
-            }
+        com.etrisad.zenith.ui.components.SkyArc(
+            progress = elapsed,
+            body = if (phase == AodPhase.BREAK || phase == AodPhase.LONG_BREAK) com.etrisad.zenith.ui.components.SkyBody.MOON else com.etrisad.zenith.ui.components.SkyBody.SUN,
+            color = accent,
+            faint = Color.White.copy(alpha = 0.16f),
+            maxRadius = ArcRadius,
+            bodySize = SunSize,
+        ) {
+            Text(text = label, style = MaterialTheme.typography.titleMedium, color = accent)
+            // Sized in dp: at this size a bigger system font would only push the digits out of the arc.
+            val digits = with(LocalDensity.current) { (if (seconds >= 6_000L) 66.dp else 84.dp).toSp() }
+            Text(
+                text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60),
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = digits,
+                    lineHeight = digits * 1.15f,
+                    fontWeight = FontWeight.Normal,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = Color(0xFFF5F5F5).copy(alpha = pausedAlpha),
+            )
         }
 
         Spacer(Modifier.height(16.dp))

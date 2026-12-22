@@ -276,9 +276,7 @@ fun PortraitScheduleLayout(
         ) {
             Box(
                 modifier = Modifier
-                    .size(80.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    .size(80.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (isWebsite) {
@@ -429,7 +427,7 @@ fun PortraitScheduleLayout(
                 Spacer(modifier = Modifier.height(20.dp))
             }
 
-            CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
+            CloseAppButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
         }
     }
 }
@@ -663,7 +661,7 @@ fun LandscapeScheduleLayout(
                 }
                 Spacer(modifier = Modifier.weight(1f))
 
-                CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
+                CloseAppButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
             }
         }
     }

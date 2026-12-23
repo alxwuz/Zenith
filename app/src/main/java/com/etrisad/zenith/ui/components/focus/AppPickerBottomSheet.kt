@@ -56,7 +56,7 @@ fun AppPickerBottomSheet(
                         .padding(horizontal = 16.dp)
                         .padding(top = 24.dp)
                 ) {
-                    val defaultTitle = "Select App to Shield"
+                    val defaultTitle = "Pick an app to limit"
                     Text(
                         text = title ?: defaultTitle,
                         style = MaterialTheme.typography.titleLarge,

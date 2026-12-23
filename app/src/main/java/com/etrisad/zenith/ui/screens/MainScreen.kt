@@ -59,7 +59,6 @@ import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.ui.navigation.navItems
 import com.etrisad.zenith.ui.screens.focus.FocusScreen
 import com.etrisad.zenith.ui.screens.home.HomeScreen
-import com.etrisad.zenith.ui.screens.home.HomeCustomizeState
 import com.etrisad.zenith.ui.screens.home.UsageStatsScreen
 import com.etrisad.zenith.ui.screens.bedtime.BedtimeScreen
 import com.etrisad.zenith.ui.screens.pomodoro.PomodoroScreen
@@ -91,7 +90,6 @@ private fun isDeepRoute(route: String?): Boolean {
         route.startsWith("lockdown") ||
         route.startsWith("tamper_protection") ||
         route.startsWith("pomodoro") ||
-        route.startsWith("overlay_appearance") ||
         route.startsWith("settings_category") ||
         route.startsWith("app_detail") ||
         route.startsWith("category_detail")
@@ -204,15 +202,6 @@ fun MainScreen(
         currentRoute?.startsWith("bedtime") == true && preferences.bedtimeEnabled -> "bedtime"
         currentRoute?.startsWith("lockdown") == true && preferences.lockdownEnabled -> "lockdown"
         else -> null
-    }
-
-    val homeCustomizeState = remember { HomeCustomizeState() }
-    LaunchedEffect(currentRoute) {
-        if (currentRoute != Screen.Home.route) {
-            homeCustomizeState.menuOpen = false
-            homeCustomizeState.targetOpen = false
-            homeCustomizeState.quickEditOpen = false
-        }
     }
 
     var showFeatureInfoSheet by remember { mutableStateOf(false) }
@@ -505,11 +494,11 @@ fun MainScreen(
                         }
                     },
                     infoNextToAction = !isDeepScreen || currentRoute?.startsWith("app_detail") == true,
+                    hasLeftAction = currentRoute == Screen.Focus.route && focusUiState.isSelectionMode,
                     navigationIcon = {
                         AnimatedContent(
                             targetState = when {
-                                currentRoute == Screen.Home.route -> "home"
-                                currentRoute == Screen.Focus.route -> "focus"
+                                currentRoute == Screen.Focus.route && focusUiState.isSelectionMode -> "focus"
                                 else -> "none"
                             },
                             transitionSpec = {
@@ -524,26 +513,7 @@ fun MainScreen(
                             },
                             label = "LeftActionsContent"
                         ) { state ->
-                            if (state == "home") {
-                                IconButton(
-                                    onClick = {
-                                        if (!homeCustomizeState.quickEditOpen) {
-                                            homeCustomizeState.menuOpen = true
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .padding(start = 12.dp)
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                ) {
-                                    ZenithIcon(
-                                        symbol = ZenithIcons.Tune,
-                                        contentDescription = "Customize Home",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                            } else if (state == "focus") {
+                            if (state == "focus") {
                                 val isSelected = focusUiState.isSelectionMode
                                 val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                 val isPressed by interactionSource.collectIsPressedAsState()
@@ -580,6 +550,8 @@ fun MainScreen(
                             AnimatedContent(
                                 targetState = when {
                                     isSelectionMode -> "selection"
+                                    currentRoute == Screen.Focus.route && !preferences.isInLockdown() &&
+                                        (focusUiState.activeShields.isNotEmpty() || focusUiState.activeSchedules.isNotEmpty()) -> "select"
                                     currentRoute?.startsWith("app_detail") == true ||
                                     currentRoute?.startsWith("category_detail") == true -> "edit"
                                     else -> "none"
@@ -626,6 +598,9 @@ fun MainScreen(
                                                 )
                                             }
                                         }
+                                    }
+                                    "select" -> IconButton(onClick = { focusViewModel.toggleSelectionMode() }, modifier = Modifier.padding(end = 8.dp)) {
+                                        ZenithIcon(ZenithIcons.Checklist, contentDescription = "Select", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     "edit" -> {
                                         val isCategory = currentRoute?.startsWith("category_detail") == true
@@ -911,49 +886,20 @@ fun MainScreen(
                         val homeScope = rememberCoroutineScope()
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         HomeScreen(
-                            homeViewModel,
-                            userPreferencesRepository,
-                            innerPadding,
-                            onSeeFullList = {
-                                navController.navigate(
-                                    Screen.UsageStats.createRoute(AppSharedTransition.ORIGIN_HOME_TOP_APPS_LIST)
-                                )
-                            },
+                            viewModel = homeViewModel,
+                            preferencesRepository = userPreferencesRepository,
+                            innerPadding = innerPadding,
                             onAppClick = { target ->
-                                navController.navigate(
-                                    Screen.AppDetail.createRoute(
-                                        packageName = target.packageName,
-                                        sharedOrigin = target.sharedOrigin,
-                                        appName = target.appName,
-                                    )
-                                )
+                                navController.navigate(Screen.AppDetail.createRoute(packageName = target.packageName, sharedOrigin = target.sharedOrigin, appName = target.appName))
                             },
-                            onBedtimeClick = {
-                                navController.navigate(
-                                    Screen.Bedtime.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)
-                                )
-                            },
-                            onPomodoroClick = {
-                                navController.navigate(
-                                    Screen.Pomodoro.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)
-                                )
-                            },
-                            onStatsClick = {
-                                navController.navigate(
-                                    Screen.UsageStats.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)
-                                )
-                            },
-                            customizeState = homeCustomizeState,
-                            onNavigateRoute = { route -> navController.navigate(route) },
-                            onDeleteShield = { shield -> homeViewModel.deleteShield(shield) },
-                            onDismissUninstalled = { pkg ->
-                                homeScope.launch {
-                                    userPreferencesRepository.setDismissedUninstalledApp(
-                                        pkg,
-                                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                                    )
+                            onOpenFocus = {
+                                navController.navigate(Screen.Focus.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                            }
+                            },
+                            onOpenStats = { navController.navigate(Screen.UsageStats.createRoute()) }
                         )
                         }
                     }
@@ -963,7 +909,9 @@ fun MainScreen(
                         FocusScreen(
                             focusViewModel,
                             innerPadding,
-                            scrollBehavior = scrollBehavior,
+                            onOpenPomodoro = { navController.navigate(Screen.Pomodoro.createRoute()) },
+                            onOpenBedtime = { navController.navigate(Screen.Bedtime.createRoute()) },
+                            onOpenStats = { navController.navigate(Screen.UsageStats.createRoute()) },
                             onAppClick = { target ->
                                 navController.navigate(
                                     Screen.AppDetail.createRoute(
@@ -1093,20 +1041,6 @@ fun MainScreen(
                         }
                     }
                     composable(
-                        route = Screen.OverlayAppearance.route,
-                        arguments = originNavArgs
-                    ) { backStackEntry ->
-                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
-                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            com.etrisad.zenith.ui.screens.settings.OverlayAppearanceScreen(
-                                repository = userPreferencesRepository,
-                                onBack = { navController.popBackStack() },
-                                innerPadding = innerPadding,
-                                sharedOrigin = sharedOrigin
-                            )
-                        }
-                    }
-                    composable(
                         route = Screen.AppDetail.route,
                         arguments = listOf(
                             androidx.navigation.navArgument("packageName") {
@@ -1210,8 +1144,7 @@ fun MainScreen(
 
                 if (!useNavigationRail) {
                     val showBottomBar =
-                        !isDeepScreen &&
-                            !(currentRoute == Screen.Home.route && homeCustomizeState.quickEditOpen)
+                        !isDeepScreen
 
                     androidx.compose.animation.AnimatedVisibility(
                         visible = showBottomBar,
@@ -1327,7 +1260,7 @@ fun MainScreen(
                                 }
                             } else {
                                 NavigationBar(
-                                    containerColor = MaterialTheme.colorScheme.surface
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                                 ) {
                                     navItems.forEach { screen ->
                                         val selected = activeTabRoute == screen.route
@@ -1341,6 +1274,11 @@ fun MainScreen(
                                             },
                                             label = { Text(screen.title) },
                                             selected = selected,
+                                            colors = NavigationBarItemDefaults.colors(
+                                                indicatorColor = Color.Transparent,
+                                                selectedIconColor = MaterialTheme.colorScheme.onSurface,
+                                                selectedTextColor = MaterialTheme.colorScheme.onSurface
+                                            ),
                                             onClick = {
                                                 if (currentDestination?.route != screen.route) {
                                                     navController.navigate(screen.route) {

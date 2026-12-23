@@ -196,7 +196,7 @@ fun AppExclusionsBottomSheet(
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = if (mode == AppExclusionMode.PRIVATE) {
-                                    "No tracking, shields, or notification access. Stored data is deleted when added."
+                                    "No tracking, limits, or notification access. Stored data is deleted when added."
                                 } else {
                                     "Excluded from usage totals and history. Still monitored; no data is deleted."
                                 },

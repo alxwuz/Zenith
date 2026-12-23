@@ -24,7 +24,7 @@ class NotificationStatusFormatterTest {
             activeFocusSummary = ActiveFocusSummary(shields = 2, schedules = 1)
         )
 
-        assertEquals("Active focus: 2 shields, 1 schedule", text)
+        assertEquals("Active focus: 2 limits, 1 schedule", text)
     }
 
     @Test

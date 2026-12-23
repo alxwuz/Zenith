@@ -1,7 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -26,11 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
-import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
 import com.etrisad.zenith.ui.theme.ZenithMotion
 import kotlinx.coroutines.delay
 import com.etrisad.zenith.ui.icons.ZenithIcon
@@ -42,14 +39,10 @@ fun AppearanceSettings(
     onThemeChange: (ThemeConfig) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onExpressiveColorsChange: (Boolean) -> Unit,
-    onHeroGradientBallsChange: (Boolean) -> Unit,
-    onHeroBallsIdleAnimationChange: (Boolean) -> Unit,
-    onHeroAmbientGlowScaleChange: (Float) -> Unit,
     onFloatingTabBarEnabledChange: (Boolean) -> Unit,
     onHeaderInfoButtonEnabledChange: (Boolean) -> Unit,
     onSharedTransitionsEnabledChange: (Boolean) -> Unit,
     onAnimationDurationScaleChange: (Float) -> Unit = {},
-    onNavigateToOverlayAppearance: () -> Unit,
 ) {
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     Column(modifier = Modifier) {
@@ -79,37 +72,6 @@ fun AppearanceSettings(
             onCheckedChange = onExpressiveColorsChange,
             icon = ZenithIcons.Layers,
             shape = RoundedCornerShape(8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.heroGlow),
-            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.heroGlowDesc),
-            checked = preferences.heroGradientBallsEnabled,
-            onCheckedChange = onHeroGradientBallsChange,
-            icon = ZenithIcons.Radar,
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        GlowScaleSliderItem(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.baseGlowScale),
-            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.baseGlowScaleDesc),
-            scale = preferences.heroAmbientGlowScale,
-            onScaleChange = onHeroAmbientGlowScaleChange,
-            enabled = preferences.heroGradientBallsEnabled,
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.glowMotion),
-            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.glowMotionDesc),
-            checked = preferences.heroBallsIdleAnimationEnabled,
-            onCheckedChange = onHeroBallsIdleAnimationChange,
-            icon = ZenithIcons.Animation,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
-            enabled = preferences.heroGradientBallsEnabled
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -155,123 +117,6 @@ Spacer(modifier = Modifier.height(16.dp))
             shape = RoundedCornerShape(8.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsActionItem(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearance),
-            summary = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearanceDesc),
-            onClick = onNavigateToOverlayAppearance,
-            icon = ZenithIcons.Style,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
-            containerSharedKey = remember {
-                settingsSubScreenContainerSharedKey("overlay_appearance", AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)
-            }
-        )
-
-    }
-}
-
-@Composable
-private fun GlowScaleSliderItem(
-    title: String,
-    description: String,
-    scale: Float,
-    onScaleChange: (Float) -> Unit,
-    enabled: Boolean = true,
-    shape: Shape = RoundedCornerShape(8.dp)
-) {
-    val cardAlpha by animateFloatAsState(
-        targetValue = if (enabled) 1f else 0.5f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "glowScaleCardAlpha"
-    )
-
-    var sliderValue by remember(scale) { mutableFloatStateOf(scale) }
-
-    Card(
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(cardAlpha)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ZenithIcon(
-                        symbol = ZenithIcons.AspectRatio,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = String.format(java.util.Locale.US, "%.1fx", sliderValue),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ZenithIcon(
-                    symbol = ZenithIcons.ZoomOut,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-                Slider(
-                    value = sliderValue,
-                    onValueChange = { sliderValue = it },
-                    onValueChangeFinished = { onScaleChange(sliderValue) },
-                    valueRange = 0.8f..2.5f,
-                    enabled = enabled,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp)
-                )
-                ZenithIcon(
-                    symbol = ZenithIcons.ZoomIn,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
     }
 }
 

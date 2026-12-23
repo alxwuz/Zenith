@@ -106,7 +106,7 @@ fun FeaturedCarousel(
             ),
             FeaturedItem(
                 title = "Lockdown Hours",
-                description = "Freeze shield edits on a schedule",
+                description = "Freeze limit edits on a schedule",
                 icon = ZenithIcons.Lock,
                 onClick = { onNavigate(Screen.Lockdown.createRoute()) }
             ),

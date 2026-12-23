@@ -148,7 +148,7 @@ fun ShieldSettingsBottomSheet(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Shield Settings",
+                            text = "Limit Settings",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -533,7 +533,7 @@ fun ShieldSettingsBottomSheet(
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     SettingsToggle(
                         title = "End Overlay",
-                        description = "Show shield screen when a session ends",
+                        description = "Show the block screen when a session ends",
                         checked = endOverlayEnabled,
                         onCheckedChange = { value ->
                             endOverlayEnabled = value
@@ -695,7 +695,7 @@ fun ShieldSettingsBottomSheet(
                                 Column {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = "Shield settings are locked because your remaining limit is less than 50%. You can only save changes that make the shield more restrictive (e.g., lower limit) to prevent bypassing.",
+                                        text = "Limit settings are locked because your remaining limit is less than 50%. You can only save changes that make the limit more restrictive (e.g., lower limit) to prevent bypassing.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -725,7 +725,7 @@ fun ShieldSettingsBottomSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    text = "Save Shield",
+                    text = "Save Limit",
                     enabled = canSave
                 )
             }

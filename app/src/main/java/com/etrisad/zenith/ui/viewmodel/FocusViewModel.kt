@@ -39,7 +39,7 @@ data class FocusUiState(
     val selectedAppForFocus: AppInfo? = null,
     val isSettingsSheetOpen: Boolean = false,
     val topApps: List<AppInfo> = emptyList(),
-    val shieldSortType: ShieldSortType = ShieldSortType.ALPHABETICAL,
+    val shieldSortType: ShieldSortType = ShieldSortType.REMAINING_TIME,
     val selectedAppUsageToday: Long = 0L,
     val activeSchedules: List<ScheduleEntity> = emptyList(),
     val isSchedulePickerOpen: Boolean = false,
@@ -133,13 +133,7 @@ class FocusViewModel(
                     val usage = shieldRepository.usageForLimit(shield, accurateUsageMap[shield.packageName] ?: 0L)
                     val limitMillis = shield.timeLimitMinutes * 60 * 1000L
                     val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
-                    val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
-                        shield.remainingTimeMillis
-                    } else {
-                        liveRemaining
-                    }
-                    
-                    shield.copy(remainingTimeMillis = finalRemaining)
+                    shield.copy(remainingTimeMillis = liveRemaining)
                 }
 
                 _uiState.update { currentState ->
@@ -180,9 +174,7 @@ class FocusViewModel(
     private fun sortShields(shields: List<ShieldEntity>, sortType: ShieldSortType): List<ShieldEntity> {
         return when (sortType) {
             ShieldSortType.ALPHABETICAL -> shields.sortedBy { it.appName.lowercase() }
-            ShieldSortType.REMAINING_TIME -> shields.sortedBy {
-                if (it.timeLimitMinutes > 0) it.remainingTimeMillis.toDouble() / (it.timeLimitMinutes * 60 * 1000L) else 0.0
-            }
+            ShieldSortType.REMAINING_TIME -> runningOutFirst(shields)
         }
     }
 

@@ -275,7 +275,7 @@ fun PermissionBottomSheet(
 
             PermissionItemRow(
                 title = "System Overlay",
-                description = if (isAndroidGo(context)) "Required to show shields. May require ADB on some Go devices." else "To show the shield over apps",
+                description = if (isAndroidGo(context)) "Required to show block screens. May require ADB on some Go devices." else "To show the block screen over apps",
                 isGranted = hasOverlay,
                 onClick = {
                     val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {

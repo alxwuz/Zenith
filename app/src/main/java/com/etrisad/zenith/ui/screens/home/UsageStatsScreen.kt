@@ -1621,7 +1621,7 @@ fun ZenithDashboard(
             )
             DashboardSmallCard(
                 icon = ZenithIcons.Shield,
-                label = "Shield Apps",
+                label = "Limited Apps",
                 value = formatDuration(shieldUsage),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 iconSectionColor = MaterialTheme.colorScheme.primary,
@@ -2381,7 +2381,7 @@ fun UsageItem(
                         else -> MaterialTheme.colorScheme.secondary
                     }
                     val badgeText = when (type) {
-                        "SHIELD" -> "Shield"
+                        "SHIELD" -> "Limit"
                         else -> "Other"
                     }
                     Surface(

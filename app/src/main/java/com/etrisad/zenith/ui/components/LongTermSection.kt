@@ -811,7 +811,7 @@ private fun DayAppRow(
                         else -> MaterialTheme.colorScheme.secondary
                     }
                     val badgeText = when (type) {
-                        "SHIELD" -> "Shield"
+                        "SHIELD" -> "Limit"
                         else -> "Other"
                     }
                     Surface(

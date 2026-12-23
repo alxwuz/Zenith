@@ -83,12 +83,6 @@ object StringKey {
         const val dynamicColorDesc = "appearance.dynamic_color_desc"
         const val expressiveColors = "appearance.expressive_colors"
         const val expressiveColorsDesc = "appearance.expressive_colors_desc"
-        const val heroGlow = "appearance.hero_glow"
-        const val heroGlowDesc = "appearance.hero_glow_desc"
-        const val baseGlowScale = "appearance.base_glow_scale"
-        const val baseGlowScaleDesc = "appearance.base_glow_scale_desc"
-        const val glowMotion = "appearance.glow_motion"
-        const val glowMotionDesc = "appearance.glow_motion_desc"
         const val layout = "appearance.layout"
         const val floatingTabBar = "appearance.floating_tab_bar"
         const val floatingTabBarDesc = "appearance.floating_tab_bar_desc"
@@ -96,8 +90,6 @@ object StringKey {
         const val headerInfoButtonDesc = "appearance.header_info_button_desc"
         const val sharedTransitions = "appearance.shared_transitions"
         const val sharedTransitionsDesc = "appearance.shared_transitions_desc"
-        const val overlayAppearance = "appearance.overlay_appearance"
-        const val overlayAppearanceDesc = "appearance.overlay_appearance_desc"
         const val languageText = "appearance.language_text"
     }
 
@@ -169,11 +161,6 @@ object StringKey {
     object Home {
         const val activeShields = "home.active_shields"
         const val shields = "home.shields"
-        const val dailyScreenTime = "home.daily_screen_time"
-        const val dataInaccurateNotice = "home.data_inaccurate_notice"
-        const val pastDayInaccurateNotice = "home.past_day_inaccurate_notice"
-        const val limitExceeded = "home.limit_exceeded"
-        const val targetRemaining = "home.target_remaining"
         const val dailyTargetTitle = "home.daily_target_title"
         const val dailyTargetSubtitle = "home.daily_target_subtitle"
         const val hours = "home.hours"
@@ -185,37 +172,17 @@ object StringKey {
         const val saveTarget = "home.save_target"
         const val yesterday = "home.yesterday"
         const val trend = "home.trend"
-        const val topUsedApps = "home.top_used_apps"
         const val collapse = "home.collapse"
         const val expand = "home.expand"
-        const val seeFullList = "home.see_full_list"
         const val left = "home.left"
-        const val usesExhaustedReset = "home.uses_exhausted_reset"
-        const val quickActions = "home.quick_actions"
-        const val quickActionsFull = "home.quick_actions_full"
-        const val quickActionsHint = "home.quick_actions_hint"
-        const val closeEditor = "home.close_editor"
-        const val quickActionsAllAdded = "home.quick_actions_all_added"
         const val save = "home.save"
         const val move = "home.move"
-        const val customizeHome = "home.customize_home"
-        const val dailyTargetChangeDesc = "home.daily_target_change_desc"
-        const val editQuickActions = "home.edit_quick_actions"
-        const val editQuickActionsDesc = "home.edit_quick_actions_desc"
-        const val removeQuickAction = "home.remove_quick_action"
-        const val qaPomodoro = "home.qa_pomodoro"
-        const val qaStats = "home.qa_stats"
-        const val qaBedtime = "home.qa_bedtime"
-        const val qaFocus = "home.qa_focus"
-        const val qaSettings = "home.qa_settings"
-        const val qaLockdown = "home.qa_lockdown"
     }
 
     object Focus {
         const val activeShields = "focus.active_shields"
         const val editingRestricted = "focus.editing_restricted"
         const val editingRestrictedDesc = "focus.editing_restricted_desc"
-        const val closeMenu = "focus.close_menu"
         const val addShield = "focus.add_shield"
         const val addSchedule = "focus.add_schedule"
     }
@@ -343,9 +310,7 @@ object StringKey {
         const val preinstalled = "bedtime.preinstalled"
     }
 
-    object Overlay {
-        const val mindfulPause = "overlay.mindful_pause"
-    }
+    object Overlay {    }
 
     object Notifications {
         const val pomodoroChannel = "notifications.pomodoro_channel"

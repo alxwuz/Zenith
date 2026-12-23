@@ -27,6 +27,8 @@ import java.text.SimpleDateFormat
 import java.util.*
 import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.ScreenUsageHelper
+import com.etrisad.zenith.util.dayProgress
+import com.etrisad.zenith.util.usageUntil
 import com.etrisad.zenith.util.UsagePackageFilter
 
 @Immutable
@@ -76,6 +78,9 @@ data class HourlyUsageInfo(
 data class HomeUiState(
     val totalScreenTime: Long = 0L,
     val yesterdayScreenTime: Long = 0L,
+    /** Yesterday's use up to the same time of day, so mornings are compared fairly. */
+    val yesterdayByNow: Long = 0L,
+    val dayStartHour: Int = 0,
     val percentageChange: Float = 0f,
     val dailyUsageHistory: List<DailyUsage> = emptyList(),
     val hourlyUsage: List<HourlyUsageInfo> = emptyList(),
@@ -83,7 +88,7 @@ data class HomeUiState(
     val topApps: List<AppUsageInfo> = emptyList(),
     val allAppsUsage: List<AppUsageInfo> = emptyList(),
     val activeShields: List<ShieldEntity> = emptyList(),
-    val shieldSortType: ShieldSortType = ShieldSortType.ALPHABETICAL,
+    val shieldSortType: ShieldSortType = ShieldSortType.REMAINING_TIME,
     val hourlySortType: HourlySortType = HourlySortType.USAGE_TIME,
     val targetMillis: Long = 0L,
     val weeklyAvgTime: Long = 0L,
@@ -447,11 +452,7 @@ class HomeViewModel(
         .distinctUntilChanged { old, new ->
             old.screenTimeTargetMinutes == new.screenTimeTargetMinutes &&
                     old.blockAppsOnTargetReached == new.blockAppsOnTargetReached &&
-                    old.homeQuickActions == new.homeQuickActions &&
                     old.expressiveColors == new.expressiveColors &&
-                    old.heroGradientBallsEnabled == new.heroGradientBallsEnabled &&
-                    old.heroBallsIdleAnimationEnabled == new.heroBallsIdleAnimationEnabled &&
-                    old.heroAmbientGlowScale == new.heroAmbientGlowScale &&
                     old.bedtimeEnabled == new.bedtimeEnabled &&
                     old.bedtimeStartTime == new.bedtimeStartTime &&
                     old.bedtimeEndTime == new.bedtimeEndTime &&
@@ -612,12 +613,7 @@ class HomeViewModel(
                             val usage = shieldRepository.usageForLimit(shield, accurateUsageMap[shield.packageName] ?: 0L)
                             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
                             val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
-                            val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
-                                shield.remainingTimeMillis
-                            } else {
-                                liveRemaining
-                            }
-                            shield.copy(remainingTimeMillis = finalRemaining)
+                            shield.copy(remainingTimeMillis = liveRemaining)
                         }
                     } catch (e: Exception) {
                         shields
@@ -1037,12 +1033,7 @@ class HomeViewModel(
             val usage = shieldRepository.usageForLimit(shield, todayDetailed.appUsageMap[shield.packageName] ?: 0L)
             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
             val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
-            val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
-                shield.remainingTimeMillis
-            } else {
-                liveRemaining
-            }
-            shield.copy(remainingTimeMillis = finalRemaining)
+            shield.copy(remainingTimeMillis = liveRemaining)
         }
         DbLogBuffer.d("ZenithDB", "REFRESH[$refreshId]: STEP_SHIELDS_DONE shieldsSize=${liveShields.size}")
 
@@ -1178,6 +1169,12 @@ class HomeViewModel(
             UsageGraphLogBuffer.w("GRAPH_HOME", "BARS_ZERO_WITH_SYS[$refreshId]: $zeroWithSys/${history.size} bar(s) show 0 while system usage has data (preferSystem=$preferSystemUsageHistory)")
         }
 
+        val yesterdayHours = withContext(Dispatchers.IO) {
+            shieldRepository.getHourlyUsageForDateSync(dateFormat.format(Date(usageHistoryManager.getMidnight(1))))
+        }.filter { it.packageName !in TOTAL_SUMMARY_PACKAGES && it.packageName !in excludePackages }
+            .groupBy { it.hour }.mapValues { (_, rows) -> rows.sumOf { it.usageTimeMillis }.coerceAtMost(3_600_000L) }
+        val yesterdayByNow = usageUntil(yesterdayHours, dayProgress(System.currentTimeMillis(), dayStartHour), dayStartHour)
+
         val percentageChange = when {
             totalYesterday > 0 -> ((actualTodayTotal - totalYesterday).toFloat() / totalYesterday) * 100
             actualTodayTotal > 0     -> 100f
@@ -1235,6 +1232,8 @@ class HomeViewModel(
         _uiState.update { state -> state.copy(
             totalScreenTime      = if (freshIsTransientlyEmpty) state.totalScreenTime else selectedDayTotal,
             yesterdayScreenTime  = totalYesterday,
+            yesterdayByNow       = yesterdayByNow,
+            dayStartHour         = dayStartHour,
             percentageChange     = if (freshIsTransientlyEmpty) state.percentageChange else percentageChange,
             dailyUsageHistory    = if (freshIsTransientlyEmpty || barsLostAllData) state.dailyUsageHistory else history.reversed(),
             hourlyUsage          = hourlyUsage,
@@ -1429,9 +1428,7 @@ class HomeViewModel(
     private fun sortShields(shields: List<ShieldEntity>, sortType: ShieldSortType): List<ShieldEntity> {
         return when (sortType) {
             ShieldSortType.ALPHABETICAL -> shields.sortedBy { it.appName.lowercase() }
-            ShieldSortType.REMAINING_TIME -> shields.sortedBy {
-                if (it.timeLimitMinutes > 0) it.remainingTimeMillis.toDouble() / (it.timeLimitMinutes * 60 * 1000L) else 0.0
-            }
+            ShieldSortType.REMAINING_TIME -> runningOutFirst(shields)
         }
     }
 

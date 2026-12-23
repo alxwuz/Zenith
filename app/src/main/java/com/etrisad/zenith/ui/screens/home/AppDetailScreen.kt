@@ -708,7 +708,7 @@ fun AppHeader(
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
                     Text(
-                        text = focusType.name,
+                        text = "Limit",
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = typeColor,
@@ -926,7 +926,7 @@ fun PauseShieldCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        "Pause Shield",
+                        "Pause Limit",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.secondary
@@ -994,7 +994,7 @@ fun ResumeCard(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            "Shield Paused",
+                            "Limit Paused",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )

@@ -602,7 +602,7 @@ class OverlayActionHandler(
             val totalGlobalUsageToday = getTotalGlobalUsageToday()
             if (totalGlobalUsageToday >= targetMs) {
                 val dailyLimitSchedule = ScheduleEntity(
-                    id = -999L,
+                    id = com.etrisad.zenith.ui.components.overlay.DAILY_TARGET_ID,
                     name = "Daily Screen Time Limit",
                     packageNames = listOf(packageName),
                     startTime = "00:00",

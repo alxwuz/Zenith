@@ -342,8 +342,8 @@ fun SettingsScreen(
         WhitelistBottomSheet(
             initialWhitelisted = if (isBlacklist) preferences.blacklistedPackages else preferences.whitelistedPackages,
             title = if (isBlacklist) "Blocked Apps" else "Bypass Restrictions",
-            subtitle = if (isBlacklist) "Only these apps can be interrupted by shields, schedules and Pomodoro. Everything else stays allowed."
-                       else "Still tracked in stats, but skips schedules and shields.",
+            subtitle = if (isBlacklist) "Only these apps can be interrupted by limits, schedules and Pomodoro. Everything else stays allowed."
+                       else "Still tracked in stats, but skips schedules and limits.",
             autoSelectSystemApps = !isBlacklist,
             onDismiss = { showWhitelistSheet = false },
             onSave = { packages ->

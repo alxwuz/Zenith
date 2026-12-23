@@ -21,7 +21,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.navigation.Screen
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
@@ -56,6 +55,7 @@ fun ZenithHeader(
     categoryDetailName: String? = null,
     onBack: () -> Unit,
     navigationIcon: @Composable (() -> Unit)? = null,
+    hasLeftAction: Boolean = false,
     showInfoButton: Boolean = false,
     onInfoClick: () -> Unit = {},
     infoNextToAction: Boolean = false,
@@ -68,7 +68,6 @@ fun ZenithHeader(
         currentRoute?.startsWith("app_categories") == true ||
         currentRoute?.startsWith("lockdown") == true ||
         currentRoute?.startsWith("tamper_protection") == true ||
-        currentRoute?.startsWith("overlay_appearance") == true ||
         currentRoute?.startsWith("pomodoro") == true ||
         currentRoute?.startsWith("settings_category") == true ||
         currentRoute?.startsWith("app_detail") == true ||
@@ -118,7 +117,7 @@ fun ZenithHeader(
         )
 
         val titleBias by animateFloatAsState(
-            targetValue = if (isDeepScreen) -1f else 0f,
+            targetValue = -1f,
             animationSpec = spring(stiffness = Spring.StiffnessLow),
             label = "TitleAlignment"
         )
@@ -140,13 +139,13 @@ fun ZenithHeader(
             contentAlignment = BiasAlignment(horizontalBias = titleBias, verticalBias = 0f)
         ) {
             val titleXOffset by animateDpAsState(
-                targetValue = if (isDeepScreen) 80.dp else 0.dp,
+                targetValue = if (isDeepScreen || hasLeftAction) 80.dp else 24.dp,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
                 label = "TitleOffset"
             )
 
             val title = when {
-                isHome -> "home_header"
+                isHome -> ""
                 currentRoute == Screen.Focus.route -> "Focus"
                 currentRoute == Screen.Settings.route -> "Settings"
                 currentRoute?.startsWith("usage_stats") == true -> "Usage Stats"
@@ -154,7 +153,6 @@ fun ZenithHeader(
                 currentRoute?.startsWith("app_categories") == true -> "App Categories"
                 currentRoute?.startsWith("lockdown") == true -> "Lockdown"
                 currentRoute?.startsWith("tamper_protection") == true -> "Tamper Protection"
-                currentRoute?.startsWith("overlay_appearance") == true -> "Overlay Appearance"
                 currentRoute?.startsWith("pomodoro") == true -> "Pomodoro"
                 currentRoute?.startsWith("settings_category") == true -> {
                     val raw = categoryName ?: ""
@@ -179,43 +177,6 @@ fun ZenithHeader(
                 label = "HeaderTitleAnimation",
                 modifier = Modifier.offset(x = titleXOffset)
             ) { state ->
-                if (state == "home_header") {
-                    val greeting = remember {
-                        listOf(
-                            "Welcome Back",
-                            "Stay Focused",
-                            "Keep Going",
-                            "Stay Strong",
-                            "You Got This"
-                        ).random()
-                    }
-                    var stage by remember { mutableStateOf(0) }
-                    LaunchedEffect(Unit) {
-                        delay(1700)
-                        stage = 1
-                    }
-
-                    AnimatedContent(
-                        targetState = stage,
-                        transitionSpec = {
-                            (fadeIn() + slideInVertically { it / 2 })
-                                .togetherWith(fadeOut() + slideOutVertically { -it / 2 })
-                        },
-                        label = "HomeAppNameAnimation"
-                    ) { currentStage ->
-                        Text(
-                            text = when (currentStage) {
-                                0 -> greeting
-                                else -> "Zenith"
-                            },
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = if (currentStage == 1) FontWeight.ExtraBold else FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
-                        )
-                    }
-                } else {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -225,11 +186,10 @@ fun ZenithHeader(
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
+                            textAlign = TextAlign.Start,
                             maxLines = 1
                         )
                     }
-                }
             }
         }
 

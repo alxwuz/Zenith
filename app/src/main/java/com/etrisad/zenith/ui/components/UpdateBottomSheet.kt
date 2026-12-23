@@ -31,7 +31,7 @@ import androidx.palette.graphics.Palette
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.ui.theme.ZenithTheme
-import com.etrisad.zenith.ui.components.overlay.createM3ColorSchemeFromSeed
+import com.etrisad.zenith.ui.theme.createM3ColorSchemeFromSeed
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.launch
 import com.etrisad.zenith.ui.icons.MaterialSymbol

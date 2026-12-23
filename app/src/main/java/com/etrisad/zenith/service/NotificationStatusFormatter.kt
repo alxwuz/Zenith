@@ -37,7 +37,7 @@ object NotificationStatusFormatter {
 
     private fun formatActiveFocus(summary: ActiveFocusSummary): String {
         val parts = buildList {
-            if (summary.shields > 0) add(pluralize(summary.shields, "shield"))
+            if (summary.shields > 0) add(pluralize(summary.shields, "limit"))
             if (summary.schedules > 0) add(pluralize(summary.schedules, "schedule"))
         }
 

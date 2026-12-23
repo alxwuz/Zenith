@@ -4,32 +4,39 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.AppClickTarget
-import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
-import com.etrisad.zenith.ui.components.ShieldSortHeader
-import com.etrisad.zenith.ui.theme.ZenithTheme
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
+import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.ui.components.PartTitle
+import com.etrisad.zenith.ui.components.UninstalledAppCard
+import com.etrisad.zenith.ui.components.focus.DayAxis
+import com.etrisad.zenith.ui.components.focus.LimitRow
+import com.etrisad.zenith.ui.components.focus.ScheduleRow
+import com.etrisad.zenith.ui.components.focus.SwipeableItemContainer
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.theme.OnSun
+import com.etrisad.zenith.ui.theme.sun
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
 import com.etrisad.zenith.ui.components.focus.*
@@ -43,8 +50,10 @@ import com.etrisad.zenith.ui.icons.ZenithIcons
 fun FocusScreen(
     viewModel: FocusViewModel,
     innerPadding: PaddingValues,
-    scrollBehavior: TopAppBarScrollBehavior,
     onAppClick: (AppClickTarget) -> Unit,
+    onOpenPomodoro: () -> Unit,
+    onOpenBedtime: () -> Unit,
+    onOpenStats: () -> Unit,
     onDeleteShield: (ShieldEntity) -> Unit,
     onDismissUninstalled: (String) -> Unit
 ) {
@@ -70,21 +79,17 @@ fun FocusScreen(
     )
 
     val rotation = fabProgress * 45f
-    val fabOffset = (fabProgress * 12).dp
-    val iconSize = (44 - (fabProgress * 8)).dp
 
     val onEditShield = remember(viewModel) { { it: ShieldEntity -> viewModel.editShield(it) } }
     val onEditSchedule = remember(viewModel) { { it: ScheduleEntity -> viewModel.editSchedule(it) } }
     val onShieldSortTypeChange = remember(viewModel) { { it: ShieldSortType -> viewModel.onShieldSortTypeChange(it) } }
-    val onToggleShieldSelection = remember(viewModel) { { it: String -> viewModel.toggleShieldSelection(it) } }
     val onToggleScheduleSelection = remember(viewModel) { { it: Long -> viewModel.toggleScheduleSelection(it) } }
 
     Box(modifier = Modifier.fillMaxSize()) {
         FocusScreenContent(
             uiState = uiState,
             innerPadding = innerPadding,
-            scrollBehavior = scrollBehavior,
-            isInLockdown = isInLockdown,
+            shortcuts = { Shortcuts(preferences, onOpenPomodoro, onOpenBedtime, onOpenStats) },
             onEditShield = { shield ->
                 if (!isInLockdown) onEditShield(shield)
                 else lockdownShakeTrigger++
@@ -128,11 +133,7 @@ fun FocusScreen(
                     viewModel.toggleScheduleSelection(id)
                 } else lockdownShakeTrigger++
             },
-            isSelectionMode = uiState.isSelectionMode,
-            selectedShields = uiState.selectedShields,
-            selectedSchedules = uiState.selectedSchedules,
-            onToggleShieldSelection = onToggleShieldSelection,
-            onToggleScheduleSelection = onToggleScheduleSelection
+            onToggleSchedule = onToggleScheduleSelection
         )
 
         if (isInLockdown) {
@@ -206,40 +207,15 @@ fun FocusScreen(
                     .align(Alignment.BottomEnd)
                     .padding(bottom = 110.dp),
                 button = {
-                    ToggleFloatingActionButton(
-                        checked = isFabMenuExpanded,
-                        onCheckedChange = { isFabMenuExpanded = it },
-                        modifier = Modifier
-                            .size(80.dp)
-                            .offset(x = fabOffset, y = -fabOffset)
-                            ,
-                        containerColor = ToggleFloatingActionButtonDefaults.containerColor(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            MaterialTheme.colorScheme.primary
-                        ),
-                        containerCornerRadius = ToggleFloatingActionButtonDefaults.containerCornerRadius(
-                            28.dp,
-                            50.dp
-                        ),
-                        containerSize = ToggleFloatingActionButtonDefaults.containerSize(
-                            80.dp,
-                            56.dp
-                        )
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ZenithIcon(
-                                symbol = ZenithIcons.Add,
-                                contentDescription = if (isFabMenuExpanded) strings.t(StringKey.Focus.closeMenu) else strings.t(StringKey.Focus.addShield),
-                                modifier = Modifier
-                                    .size(iconSize)
-                                    .rotate(rotation),
-                                tint = if (isFabMenuExpanded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
+                    ExtendedFloatingActionButton(
+                        onClick = { isFabMenuExpanded = !isFabMenuExpanded },
+                        modifier = Modifier.padding(end = 4.dp),
+                        containerColor = MaterialTheme.colorScheme.sun,
+                        contentColor = OnSun,
+                        shape = RoundedCornerShape(28.dp),
+                        icon = { ZenithIcon(ZenithIcons.Add, contentDescription = null, tint = OnSun, modifier = Modifier.rotate(rotation)) },
+                        text = { Text(if (isFabMenuExpanded) "Close" else "Add", fontWeight = FontWeight.Bold) }
+                    )
                 }
             ) {
                 ExpressiveFabMenuItem(
@@ -354,116 +330,116 @@ fun FocusScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun FocusScreenContent(
     uiState: FocusUiState,
     innerPadding: PaddingValues,
-    scrollBehavior: TopAppBarScrollBehavior,
-    isInLockdown: Boolean = false,
+    shortcuts: @Composable () -> Unit,
     onEditShield: (ShieldEntity) -> Unit,
     onDeleteShield: (ShieldEntity) -> Unit,
     onEditSchedule: (ScheduleEntity) -> Unit,
     onDeleteSchedule: (ScheduleEntity) -> Unit,
     onShieldSortTypeChange: (ShieldSortType) -> Unit,
     onAppClick: (AppClickTarget) -> Unit,
-    onAppLongClick: (String) -> Unit = {},
-    onScheduleLongClick: (Long) -> Unit = {},
-    isSelectionMode: Boolean = false,
-    selectedShields: Set<String> = emptySet(),
-    selectedSchedules: Set<Long> = emptySet(),
-    onToggleShieldSelection: (String) -> Unit = {},
-    onToggleScheduleSelection: (Long) -> Unit = {},
-    onDismissUninstalled: (String) -> Unit = {}
+    onAppLongClick: (String) -> Unit,
+    onScheduleLongClick: (Long) -> Unit,
+    onToggleSchedule: (Long) -> Unit,
+    onDismissUninstalled: (String) -> Unit
 ) {
-    val strings = LocalAppStrings.current
-    val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
+    val now by produceState(System.currentTimeMillis()) {
         while (true) {
-            delay(60000)
+            delay(30_000)
             value = System.currentTimeMillis()
         }
     }
-
-    val listState = rememberLazyListState()
-    val canScroll by remember {
-        derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
-    }
-    LaunchedEffect(canScroll) {
-        if (!canScroll) {
-            scrollBehavior.state.heightOffset = 0f
-            scrollBehavior.state.contentOffset = 0f
+    val selecting = uiState.isSelectionMode
+    BoxWithConstraints {
+        val page = maxHeight
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Spacer(Modifier.height(innerPadding.calculateTopPadding() + 8.dp))
+            shortcuts()
+            Spacer(Modifier.height(16.dp))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = page * 0.72f)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                    .padding(top = 16.dp, bottom = innerPadding.calculateBottomPadding() + 190.dp)
+            ) {
+                val byTime = uiState.shieldSortType == ShieldSortType.REMAINING_TIME
+                PartTitle("Limits", if (uiState.activeShields.size < 2) null else if (byTime) "Least time left" else "A to Z") {
+                    onShieldSortTypeChange(if (byTime) ShieldSortType.ALPHABETICAL else ShieldSortType.REMAINING_TIME)
+                }
+                if (uiState.activeShields.isEmpty()) Hint("Give an app a daily limit. Tap Add to pick one.")
+                uiState.activeShields.forEach { shield ->
+                    key(shield.packageName) {
+                        SwipeableItemContainer(onEdit = { onEditShield(shield) }, onDelete = { onDeleteShield(shield) }, shape = RectangleShape, enabled = !selecting) {
+                            LimitRow(
+                                shield, now,
+                                onClick = { onAppClick(AppClickTarget(shield.packageName, shield.appName, null)) },
+                                onLongClick = { onAppLongClick(shield.packageName) },
+                                isSelected = if (selecting) shield.packageName in uiState.selectedShields else null
+                            )
+                        }
+                        if (shield.packageName in uiState.uninstalledShields) {
+                            UninstalledAppCard(shield.appName, { onDeleteShield(shield) }, { onDismissUninstalled(shield.packageName) }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                PartTitle("Schedules")
+                if (uiState.activeSchedules.isEmpty()) Hint("Close apps at set times, like during homework.")
+                uiState.activeSchedules.forEach { schedule ->
+                    key(schedule.id) {
+                        SwipeableItemContainer(onEdit = { onEditSchedule(schedule) }, onDelete = { onDeleteSchedule(schedule) }, shape = RectangleShape, enabled = !selecting) {
+                            ScheduleRow(
+                                schedule, now,
+                                onClick = { if (selecting) onToggleSchedule(schedule.id) else onEditSchedule(schedule) },
+                                onLongClick = { onScheduleLongClick(schedule.id) },
+                                isSelected = if (selecting) schedule.id in uiState.selectedSchedules else null
+                            )
+                        }
+                    }
+                }
+                if (uiState.activeSchedules.isNotEmpty()) DayAxis()
+            }
         }
     }
+}
 
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + 16.dp))
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            top = 24.dp,
-                            bottom = 150.dp
-                        )
-                    ) {
+@Composable
+private fun Hint(text: String) {
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp))
+}
 
-                item(key = "shields_header") {
-                    ShieldSortHeader(
-                        title = strings.t(StringKey.Focus.activeShields),
-                        currentSortType = uiState.shieldSortType,
-                        onSortTypeChange = onShieldSortTypeChange
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-    
-                activeShieldSection(
-                    key = "shields",
-                    title = strings.t(StringKey.Focus.activeShields),
-                    shields = uiState.activeShields,
-                    sortType = uiState.shieldSortType,
-                    onSortTypeChange = onShieldSortTypeChange,
-                    isHomeScreen = false,
-                    onClick = onAppClick,
-                    sharedOrigin = AppSharedTransition.ORIGIN_FOCUS,
-                    nowMillis = nowMillis,
-                    uninstalledPackages = uiState.uninstalledShields,
-                    onDeleteShield = onDeleteShield,
-                    onDismissUninstalled = onDismissUninstalled,
-                    isSelectionMode = isSelectionMode,
-                    selectedShields = selectedShields,
-                    onEditShield = onEditShield,
-                    onLongClick = onAppLongClick,
-                    onToggleSelection = onToggleShieldSelection,
-                    showHeader = false
-                )
-    
-                item { Spacer(modifier = Modifier.height(24.dp)) }
-                activeScheduleSection(
-                    key = "schedules",
-                    schedules = uiState.activeSchedules,
-                    isHomeScreen = false,
-                    onEditSchedule = onEditSchedule,
-                    nowMillis = nowMillis,
-                    isSelectionMode = isSelectionMode,
-                    selectedSchedules = selectedSchedules,
-                    onDeleteSchedule = onDeleteSchedule,
-                    onLongClick = { onScheduleLongClick(it) },
-                    onToggleSelection = onToggleScheduleSelection
-                )
-            }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(24.dp)
-                .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(MaterialTheme.colorScheme.surface, Color.Transparent)
-                    )
-                )
-        )
+/** The ways to focus that are not a limit: each opens its own page and says what it is doing now. */
+@Composable
+private fun Shortcuts(preferences: UserPreferences?, onPomodoro: () -> Unit, onBedtime: () -> Unit, onStats: () -> Unit) {
+    val now = System.currentTimeMillis()
+    val isPomodoroOn = preferences != null && preferences.pomodoroEnabled && preferences.pomodoroSessionEndTimestamp > now
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Shortcut(ZenithIcons.Timer, "Pomodoro", if (isPomodoroOn) (if (preferences!!.pomodoroBreakEndTimestamp > now) "Break" else "Running") else "Start", isPomodoroOn, onPomodoro)
+        Shortcut(ZenithIcons.Bedtime, "Bedtime", if (preferences?.bedtimeEnabled == true) preferences.bedtimeStartTime else "Off", preferences?.bedtimeEnabled == true, onBedtime)
+        Shortcut(ZenithIcons.Analytics, "Stats", "All days", false, onStats)
     }
 }
+
+@Composable
+private fun RowScope.Shortcut(icon: MaterialSymbol, title: String, status: String, isOn: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (isOn) colors.primaryContainer else colors.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        ZenithIcon(icon, contentDescription = null, tint = if (isOn) colors.primary else colors.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
+        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(status, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -478,27 +454,4 @@ fun FloatingActionButtonMenuScope.ExpressiveFabMenuItem(
         icon = icon,
         text = text
     )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun FocusScreenPreview() {
-    ZenithTheme {
-        FocusScreenContent(
-            uiState = FocusUiState(
-                activeShields = listOf(
-                    ShieldEntity("com.instagram", "Instagram", timeLimitMinutes = 60),
-                    ShieldEntity("com.twitter", "X", timeLimitMinutes = 30, isStrictModeEnabled = true)
-                )
-            ),
-            innerPadding = PaddingValues(0.dp),
-            scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
-            onEditShield = {},
-            onDeleteShield = {},
-            onEditSchedule = {},
-            onDeleteSchedule = {},
-            onShieldSortTypeChange = {},
-            onAppClick = {}
-        )
-    }
 }

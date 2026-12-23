@@ -237,7 +237,8 @@ class UserPreferencesRepository(private val context: Context) {
 
     private object PreferencesKeys {
         val THEME_CONFIG = stringPreferencesKey("theme_config")
-        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        // Not "dynamic_color": every start of the old app switched that on, so it says nothing about what the user wants.
+        val DYNAMIC_COLOR = booleanPreferencesKey("wallpaper_colors")
         val ACCESSIBILITY_DISABLED = booleanPreferencesKey("accessibility_disabled")
         val ACCESSIBILITY_REQUIRED = booleanPreferencesKey("accessibility_required")
         val SCREEN_TIME_TARGET = intPreferencesKey("screen_time_target")
@@ -255,9 +256,6 @@ class UserPreferencesRepository(private val context: Context) {
         val ANIMATION_DURATION_SCALE = floatPreferencesKey("animation_duration_scale")
         val HEADER_INFO_BUTTON_ENABLED = booleanPreferencesKey("header_info_button_enabled")
         val EXPRESSIVE_COLORS = booleanPreferencesKey("expressive_colors")
-        val HERO_GRADIENT_BALLS_ENABLED = booleanPreferencesKey("hero_gradient_balls_enabled")
-        val HERO_BALLS_IDLE_ANIMATION_ENABLED = booleanPreferencesKey("hero_balls_idle_animation_enabled")
-        val HERO_AMBIENT_GLOW_SCALE = floatPreferencesKey("hero_ambient_glow_scale")
         val USAGE_STATS_SHOW_CATEGORIES = booleanPreferencesKey("usage_stats_show_categories")
         val TOTAL_USAGE_PILL_ENABLED = booleanPreferencesKey("total_usage_pill_enabled")
         val FOREGROUND_NOTIFICATION_STATUS_MODE = stringPreferencesKey("foreground_notification_status_mode")
@@ -277,7 +275,6 @@ class UserPreferencesRepository(private val context: Context) {
         val ONBOARDING_UPDATE_COMPLETED = booleanPreferencesKey("onboarding_update_completed")
         val SMART_REPAIR_ON_REFRESH = booleanPreferencesKey("smart_repair_on_refresh")
         val ALLOW_REPAIR_NON_UNAVAILABLE = booleanPreferencesKey("allow_repair_non_unavailable")
-        val HOME_QUICK_ACTIONS = stringPreferencesKey("home_quick_actions")
         val REFRESH_ON_OPEN_USAGE_STATS = booleanPreferencesKey("refresh_on_open_usage_stats")
         val CHECK_UPDATE_ON_START = booleanPreferencesKey("check_update_on_start")
         val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
@@ -288,11 +285,6 @@ class UserPreferencesRepository(private val context: Context) {
         val USAGE_GLIMPSE_ENABLED = booleanPreferencesKey("usage_glimpse_enabled")
         val LAST_BANKING_APPS_COUNT = intPreferencesKey("last_banking_apps_count")
         val ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED = booleanPreferencesKey("accessibility_active_notification_enabled")
-
-        val OVERLAY_PALETTE_ID = stringPreferencesKey("overlay_palette_id")
-        val OVERLAY_SHEET_OPACITY = floatPreferencesKey("overlay_sheet_opacity")
-        val OVERLAY_FULL_SCREEN = booleanPreferencesKey("overlay_full_screen")
-        val OVERLAY_CUSTOM_HUE = floatPreferencesKey("overlay_custom_hue")
 
         val PERFORMANCE_LEVEL = stringPreferencesKey("performance_level")
         val PERF_A11Y_ACTIVE_DELAY = longPreferencesKey("perf_a11y_active_delay")
@@ -387,7 +379,7 @@ class UserPreferencesRepository(private val context: Context) {
     ) { settings, runtime ->
         UserPreferences(
             themeConfig = ThemeConfig.valueOf(settings[PreferencesKeys.THEME_CONFIG] ?: ThemeConfig.FOLLOW_SYSTEM.name),
-            dynamicColor = settings[PreferencesKeys.DYNAMIC_COLOR] ?: true,
+            dynamicColor = settings[PreferencesKeys.DYNAMIC_COLOR] ?: false,
             accessibilityDisabled = settings[PreferencesKeys.ACCESSIBILITY_DISABLED] ?: false,
             accessibilityRequired = settings[PreferencesKeys.ACCESSIBILITY_REQUIRED] ?: false,
             screenTimeTargetMinutes = settings[PreferencesKeys.SCREEN_TIME_TARGET] ?: 0,
@@ -420,9 +412,6 @@ class UserPreferencesRepository(private val context: Context) {
             animationDurationScale = (settings[PreferencesKeys.ANIMATION_DURATION_SCALE] ?: 1.0f).coerceIn(0.5f, 2.0f),
             headerInfoButtonEnabled = settings[PreferencesKeys.HEADER_INFO_BUTTON_ENABLED] ?: true,
             expressiveColors = settings[PreferencesKeys.EXPRESSIVE_COLORS] ?: false,
-            heroGradientBallsEnabled = settings[PreferencesKeys.HERO_GRADIENT_BALLS_ENABLED] ?: false,
-            heroBallsIdleAnimationEnabled = settings[PreferencesKeys.HERO_BALLS_IDLE_ANIMATION_ENABLED] ?: true,
-            heroAmbientGlowScale = settings[PreferencesKeys.HERO_AMBIENT_GLOW_SCALE] ?: 1.4f,
             usageStatsShowCategories = settings[PreferencesKeys.USAGE_STATS_SHOW_CATEGORIES] ?: false,
             totalUsagePillEnabled = settings[PreferencesKeys.TOTAL_USAGE_PILL_ENABLED] ?: false,
             foregroundNotificationStatusMode = settings[PreferencesKeys.FOREGROUND_NOTIFICATION_STATUS_MODE]
@@ -448,13 +437,6 @@ class UserPreferencesRepository(private val context: Context) {
             whitelistInitialized = runtime[RuntimeKeys.WHITELIST_INITIALIZED] ?: false,
             smartRepairOnRefresh = settings[PreferencesKeys.SMART_REPAIR_ON_REFRESH] ?: false,
             allowRepairNonUnavailable = settings[PreferencesKeys.ALLOW_REPAIR_NON_UNAVAILABLE] ?: false,
-            homeQuickActions = settings[PreferencesKeys.HOME_QUICK_ACTIONS]
-                ?.split(",")
-                ?.filter { it in HomeQuickActionsDefaults.ALL_IDS }
-                ?.distinct()
-                ?.take(HomeQuickActionsDefaults.MAX)
-                ?.takeIf { it.size >= HomeQuickActionsDefaults.MIN }
-                ?: HomeQuickActionsDefaults.DEFAULT_ORDER,
             refreshOnOpenUsageStats = settings[PreferencesKeys.REFRESH_ON_OPEN_USAGE_STATS] ?: false,
             checkUpdateOnStart = settings[PreferencesKeys.CHECK_UPDATE_ON_START] ?: false,
             lastSeenVersionCode = settings[PreferencesKeys.LAST_SEEN_VERSION_CODE] ?: 0,
@@ -497,10 +479,6 @@ class UserPreferencesRepository(private val context: Context) {
                     val parts = it.split(":")
                     parts[0] to (parts[1].toLongOrNull() ?: 0L)
                 } ?: emptyMap(),
-            overlayPaletteId = settings[PreferencesKeys.OVERLAY_PALETTE_ID] ?: "dynamic",
-            overlaySheetOpacity = settings[PreferencesKeys.OVERLAY_SHEET_OPACITY] ?: 1f,
-            overlayFullScreen = settings[PreferencesKeys.OVERLAY_FULL_SCREEN] ?: false,
-            overlayCustomHue = settings[PreferencesKeys.OVERLAY_CUSTOM_HUE] ?: 270f,
             disableTrackingAtUnusedHours = settings[PreferencesKeys.DISABLE_TRACKING_AT_UNUSED_HOURS] ?: false,
             disableTrackingStartHour = settings[PreferencesKeys.DISABLE_TRACKING_START_HOUR] ?: 2,
             disableTrackingEndHour = settings[PreferencesKeys.DISABLE_TRACKING_END_HOUR] ?: 4,
@@ -544,11 +522,8 @@ class UserPreferencesRepository(private val context: Context) {
         )
     data class AppearancePrefs(
         val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
-        val dynamicColor: Boolean = true,
+        val dynamicColor: Boolean = false,
         val expressiveColors: Boolean = false,
-        val heroGradientBallsEnabled: Boolean = false,
-        val heroBallsIdleAnimationEnabled: Boolean = true,
-        val heroAmbientGlowScale: Float = 1.4f,
     )
 
     val appearanceFlow: Flow<AppearancePrefs> = userPreferencesFlow.map {
@@ -556,9 +531,6 @@ class UserPreferencesRepository(private val context: Context) {
             themeConfig = it.themeConfig,
             dynamicColor = it.dynamicColor,
             expressiveColors = it.expressiveColors,
-            heroGradientBallsEnabled = it.heroGradientBallsEnabled,
-            heroBallsIdleAnimationEnabled = it.heroBallsIdleAnimationEnabled,
-            heroAmbientGlowScale = it.heroAmbientGlowScale,
         )
     }.distinctUntilChanged()
 
@@ -888,36 +860,8 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.EXPRESSIVE_COLORS] = enabled }
     }
 
-    suspend fun setHeroGradientBallsEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.HERO_GRADIENT_BALLS_ENABLED] = enabled }
-    }
-
-    suspend fun setHeroBallsIdleAnimationEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.HERO_BALLS_IDLE_ANIMATION_ENABLED] = enabled }
-    }
-
-    suspend fun setHeroAmbientGlowScale(scale: Float) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.HERO_AMBIENT_GLOW_SCALE] = scale }
-    }
-
     suspend fun setUsageStatsShowCategories(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.USAGE_STATS_SHOW_CATEGORIES] = enabled }
-    }
-
-    suspend fun setOverlayPaletteId(paletteId: String) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.OVERLAY_PALETTE_ID] = paletteId }
-    }
-
-    suspend fun setOverlaySheetOpacity(opacity: Float) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.OVERLAY_SHEET_OPACITY] = opacity }
-    }
-
-    suspend fun setOverlayFullScreen(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.OVERLAY_FULL_SCREEN] = enabled }
-    }
-
-    suspend fun setOverlayCustomHue(hue: Float) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.OVERLAY_CUSTOM_HUE] = hue }
     }
 
     suspend fun setTotalUsagePillEnabled(enabled: Boolean) {
@@ -1000,16 +944,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setAllowRepairNonUnavailable(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALLOW_REPAIR_NON_UNAVAILABLE] = enabled }
-    }
-
-    suspend fun setHomeQuickActions(actions: List<String>) {
-        val sanitized = actions.filter { it in HomeQuickActionsDefaults.ALL_IDS }
-            .distinct()
-            .take(HomeQuickActionsDefaults.MAX)
-        if (sanitized.isEmpty()) return
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.HOME_QUICK_ACTIONS] = sanitized.joinToString(",")
-        }
     }
 
     suspend fun setRefreshOnOpenUsageStats(enabled: Boolean) {
@@ -1330,19 +1264,6 @@ class UserPreferencesRepository(private val context: Context) {
 
 }
 
-object HomeQuickActionsDefaults {
-    const val MIN = 1
-    const val MAX = 4
-
-    val DEFAULT_ORDER: List<String> = listOf("pomodoro", "stats", "bedtime")
-
-    val ALL_IDS: List<String> = DEFAULT_ORDER + listOf(
-        "focus",
-        "settings",
-        "lockdown",
-    )
-}
-
 private fun parseAppCategories(raw: String?): Map<String, String> {
     if (raw.isNullOrBlank()) return emptyMap()
     return raw.split(";")
@@ -1432,7 +1353,7 @@ private fun encodeCustomCategories(categories: List<AppCategory>): String =
 
 data class UserPreferences(
     val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
-    val dynamicColor: Boolean = true,
+    val dynamicColor: Boolean = false,
     val accessibilityDisabled: Boolean = false,
     val accessibilityRequired: Boolean = false,
     val screenTimeTargetMinutes: Int = 0,
@@ -1463,9 +1384,6 @@ data class UserPreferences(
     val animationDurationScale: Float = 1.0f,
     val headerInfoButtonEnabled: Boolean = true,
     val expressiveColors: Boolean = false,
-    val heroGradientBallsEnabled: Boolean = false,
-    val heroBallsIdleAnimationEnabled: Boolean = true,
-    val heroAmbientGlowScale: Float = 1.4f,
     val usageStatsShowCategories: Boolean = false,
     val totalUsagePillEnabled: Boolean = false,
     val foregroundNotificationStatusMode: ForegroundNotificationStatusMode = ForegroundNotificationStatusMode.DEFAULT,
@@ -1488,7 +1406,6 @@ data class UserPreferences(
     val whitelistInitialized: Boolean = false,
     val smartRepairOnRefresh: Boolean = false,
     val allowRepairNonUnavailable: Boolean = false,
-    val homeQuickActions: List<String> = HomeQuickActionsDefaults.DEFAULT_ORDER,
     val refreshOnOpenUsageStats: Boolean = false,
     val checkUpdateOnStart: Boolean = false,
     val lastSeenVersionCode: Int = 0,
@@ -1529,10 +1446,6 @@ data class UserPreferences(
     val usageGlimpseEnabled: Boolean = false,
     val lastBankingAppsCount: Int = -1,
     val accessibilityActiveNotificationEnabled: Boolean = true,
-    val overlayPaletteId: String = "dynamic",
-    val overlaySheetOpacity: Float = 1f,
-    val overlayFullScreen: Boolean = false,
-    val overlayCustomHue: Float = 270f,
     val disableTrackingAtUnusedHours: Boolean = false,
     val disableTrackingStartHour: Int = 2,
     val disableTrackingEndHour: Int = 4,

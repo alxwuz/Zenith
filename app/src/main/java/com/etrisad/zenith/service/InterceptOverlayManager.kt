@@ -120,7 +120,7 @@ class InterceptOverlayManager(
     fun showOverlay(
         packageName: String,
         appName: String,
-        shield: com.etrisad.zenith.data.local.entity.ShieldEntity?,
+        shield: com.etrisad.zenith.data.local.entity.ShieldEntity,
         totalUsageToday: Long,
         totalGlobalUsageToday: Long,
         delayDurationSeconds: Int = 0,
@@ -180,7 +180,7 @@ class InterceptOverlayManager(
 
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
+                    dynamicColor = userPrefs?.dynamicColor ?: false,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     val (usage, globalUsage) = usageState.value
@@ -192,14 +192,15 @@ class InterceptOverlayManager(
                             totalUsageToday = usage,
                             totalGlobalUsageToday = globalUsage,
                             delayDurationSeconds = delayDurationSeconds,
+                            preferences = userPrefs,
                             onAllowUse = allow@{ minutes, isEmergency ->
                                 if (isAnswered(packageName)) return@allow
                                 onAllowUse(minutes, isEmergency)
                                 hideOverlay()
                             },
                             onCloseApp = {
-                                hideOverlay(animated = false)
                                 onCloseApp()
+                                hideOverlay()
                             },
                         )
                     }
@@ -208,7 +209,7 @@ class InterceptOverlayManager(
         }
         setupAndAddView(composeView, lOwner)
         OverlayLogBuffer.d("OverlayMgr", "showOverlay SUCCESS: $packageName")
-        ShieldLatencyTracker.onShown(packageName, shield?.type?.name)
+        ShieldLatencyTracker.onShown(packageName, shield.type.name)
     }
 
     fun showScheduleOverlay(
@@ -268,7 +269,7 @@ class InterceptOverlayManager(
 
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
+                    dynamicColor = userPrefs?.dynamicColor ?: false,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     val (_, globalUsage) = usageState.value
@@ -278,14 +279,15 @@ class InterceptOverlayManager(
                             appName = appName,
                             schedule = schedule,
                             totalGlobalUsageToday = globalUsage,
+                            preferences = userPrefs,
                             onAllowUse = allow@{ minutes, isEmergency ->
                                 if (isAnswered(packageName)) return@allow
                                 onAllowUse(minutes, isEmergency)
                                 hideOverlay()
                             },
                             onCloseApp = {
-                                hideOverlay(animated = false)
                                 onCloseApp()
+                                hideOverlay()
                             },
                         )
                     }
@@ -348,7 +350,7 @@ class InterceptOverlayManager(
                 }
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
+                    dynamicColor = userPrefs?.dynamicColor ?: false,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     com.etrisad.zenith.ui.components.overlay.StrictPhoneLockOverlayContent(
@@ -434,7 +436,7 @@ class InterceptOverlayManager(
 
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
+                    dynamicColor = userPrefs?.dynamicColor ?: false,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     val prefs = userPrefs
@@ -503,7 +505,7 @@ class InterceptOverlayManager(
 
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
+                    dynamicColor = userPrefs?.dynamicColor ?: false,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -1060,7 +1062,7 @@ class InterceptOverlayManager(
 
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    dynamicColor = userPrefs?.dynamicColor ?: true,
+                    dynamicColor = userPrefs?.dynamicColor ?: false,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {

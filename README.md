@@ -78,7 +78,7 @@
 
 ## Key Features
 
-- **Shield Mode**: Protect specific apps with mindful pauses, usage frequency limits, and emergency use quotas.
+- **Limits**: A daily or weekly time for each app, how often it may be opened, and a few emergency uses.
 - **Delay App**: Configurable delay timer before reopening protected apps to break automatic habits.
 - **Bedtime Mode**: Automate your digital detox with customizable schedules, Wind Down notifications, and automatic Do Not Disturb.
 - **Focus Sessions / Smart Schedules**: Time-based app blocking with BLOCK and ALLOW modes, plus notification interception (BLOCK schedules).
@@ -89,7 +89,7 @@
 - **Widgets**: Total screen time, time left until your daily target, and phone-free time on your home screen.
 - **Weekly Insight**: A weekly notification that compares your focus trends.
 - **Backup & Restore**: Securely save your settings and schedules with automated periodic backups or manual exports.
-- **Expressive Design**: Fully compliant with Material Design 3 Expressive guidelines, featuring fluid motion, your phone's own font, and floating navigation components.
+- **Its own look**: Your day as the path of the sun, block screens with a sunset, and your phone's own font.
 
 ## Privacy
 

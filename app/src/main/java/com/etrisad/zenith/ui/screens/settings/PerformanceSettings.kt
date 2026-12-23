@@ -744,7 +744,7 @@ fun PerformanceTuningPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Regular Shield", ZenithIcons.Security)
+                    GroupHeader("Regular Limit", ZenithIcons.Security)
                     Spacer(modifier = Modifier.height(8.dp))
                     DelaySliderItem(label = "Near (<1m)", description = "Almost done, keep a close eye", icon = ZenithIcons.Security, value = delayShieldNear, onValueChange = { v -> delayShieldNear = v; autoSwitch() }, onReset = { delayShieldNear = 600L; autoSwitch() }, range = 100f..10000f)
                     DelaySliderItem(label = "Mid (>1m)", description = "Still going, check at a normal pace", icon = ZenithIcons.Security, value = delayShieldMid, onValueChange = { v -> delayShieldMid = v; autoSwitch() }, onReset = { delayShieldMid = 1500L; autoSwitch() }, range = 100f..10000f)

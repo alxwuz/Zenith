@@ -11,56 +11,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryDark,
-    onPrimary = OnPrimaryDark,
-    primaryContainer = PrimaryContainerDark,
-    onPrimaryContainer = OnPrimaryContainerDark,
-    secondary = SecondaryDark,
-    onSecondary = OnSecondaryDark,
-    secondaryContainer = SecondaryContainerDark,
-    onSecondaryContainer = OnSecondaryContainerDark,
-    tertiary = TertiaryDark,
-    onTertiary = OnTertiaryDark,
-    tertiaryContainer = TertiaryContainerDark,
-    onTertiaryContainer = OnTertiaryContainerDark,
-    error = ErrorDark,
-    onError = OnErrorDark,
-    background = BackgroundDark,
-    onBackground = OnSurfaceDark,
-    surface = SurfaceDark,
-    onSurface = OnSurfaceDark,
-    surfaceVariant = SurfaceVariantDark,
-    onSurfaceVariant = OnSurfaceVariantDark
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = PrimaryLight,
-    onPrimary = OnPrimaryLight,
-    primaryContainer = PrimaryContainerLight,
-    onPrimaryContainer = OnPrimaryContainerLight,
-    secondary = SecondaryLight,
-    onSecondary = OnSecondaryLight,
-    secondaryContainer = SecondaryContainerLight,
-    onSecondaryContainer = OnSecondaryContainerLight,
-    tertiary = TertiaryLight,
-    onTertiary = OnTertiaryLight,
-    tertiaryContainer = TertiaryContainerLight,
-    onTertiaryContainer = OnTertiaryContainerLight,
-    error = ErrorLight,
-    onError = OnErrorLight,
-    background = BackgroundLight,
-    onBackground = OnSurfaceLight,
-    surface = SurfaceLight,
-    onSurface = OnSurfaceLight,
-    surfaceVariant = SurfaceVariantLight,
-    onSurfaceVariant = OnSurfaceVariantLight
-)
-
 @Composable
 fun ZenithTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     expressiveColors: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -95,30 +49,30 @@ fun ZenithTheme(
 
         darkTheme -> {
             if (expressiveColors) {
-                DarkColorScheme.copy(
-                    background = DarkColorScheme.surfaceContainerLow,
-                    surface = DarkColorScheme.surfaceContainerLow,
-                    surfaceContainer = DarkColorScheme.surfaceContainerHigh,
-                    surfaceContainerLow = DarkColorScheme.surfaceContainerHigh,
-                    surfaceContainerHigh = DarkColorScheme.surfaceContainerHigh,
-                    surfaceContainerHighest = DarkColorScheme.surfaceContainerHigh,
-                    surfaceContainerLowest = DarkColorScheme.surfaceContainerHigh
+                NightColors.copy(
+                    background = NightColors.surfaceContainerLow,
+                    surface = NightColors.surfaceContainerLow,
+                    surfaceContainer = NightColors.surfaceContainerHigh,
+                    surfaceContainerLow = NightColors.surfaceContainerHigh,
+                    surfaceContainerHigh = NightColors.surfaceContainerHigh,
+                    surfaceContainerHighest = NightColors.surfaceContainerHigh,
+                    surfaceContainerLowest = NightColors.surfaceContainerHigh
                 )
-            } else DarkColorScheme
+            } else NightColors
         }
 
         else -> {
             if (expressiveColors) {
-                LightColorScheme.copy(
-                    background = LightColorScheme.surfaceContainerLow,
-                    surface = LightColorScheme.surfaceContainerLow,
+                DayColors.copy(
+                    background = DayColors.surfaceContainerLow,
+                    surface = DayColors.surfaceContainerLow,
                     surfaceContainer = Color.White,
                     surfaceContainerLow = Color.White,
                     surfaceContainerHigh = Color.White,
                     surfaceContainerHighest = Color.White,
                     surfaceContainerLowest = Color.White
                 )
-            } else LightColorScheme
+            } else DayColors
         }
     }
 

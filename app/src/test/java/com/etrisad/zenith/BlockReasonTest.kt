@@ -1,0 +1,92 @@
+package com.etrisad.zenith
+
+import com.etrisad.zenith.data.local.entity.LimitPeriod
+import com.etrisad.zenith.data.local.entity.ScheduleEntity
+import com.etrisad.zenith.data.local.entity.ScheduleMode
+import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.ui.components.focus.limitStatus
+import com.etrisad.zenith.ui.components.focus.scheduleStatus
+import com.etrisad.zenith.ui.components.overlay.limitReason
+import com.etrisad.zenith.ui.components.overlay.minuteChoices
+import com.etrisad.zenith.ui.components.overlay.scheduleReason
+import com.etrisad.zenith.ui.screens.home.yesterdayNote
+import com.etrisad.zenith.util.readableTime
+import com.etrisad.zenith.util.usageUntil
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The words on the screens: a wrong reason or time here would be a lie to the user. */
+class BlockReasonTest {
+    private val minute = 60_000L
+    private val now = 1_000_000 * minute
+    private val limit = ShieldEntity(
+        "com.chat", "Chat", timeLimitMinutes = 30, maxUsesPerPeriod = 5, refreshPeriodMinutes = 60, currentPeriodUses = 2, lastPeriodResetTimestamp = now - 48 * minute
+    )
+
+    @Test
+    fun aUsedUpLimitSaysWhenItOpensAgain() {
+        val today = limitReason(limit, "Chat", 30 * minute, now)
+        assertTrue(today.isBlocked)
+        assertEquals("Chat is done for today", today.title)
+        assertEquals("You used all 30 min.\nIt opens again at midnight.", today.body)
+        assertTrue(limitReason(limit, "Chat", 31 * minute, now, dayStartHour = 4).body.endsWith("at 04:00."))
+        assertTrue(limitReason(limit.copy(limitPeriod = LimitPeriod.WEEKLY), "Chat", 30 * minute, now).body.endsWith("on Monday."))
+    }
+
+    @Test
+    fun tooManyOpensIsABreak() {
+        val reason = limitReason(limit.copy(currentPeriodUses = 5), "Chat", 0L, now)
+        assertTrue(reason.isBlocked)
+        assertEquals("You opened it 5 times.\nIt opens again in 12 min.", reason.body)
+        assertFalse("the hour is over", limitReason(limit.copy(currentPeriodUses = 5, lastPeriodResetTimestamp = now - 61 * minute), "Chat", 0L, now).isBlocked)
+    }
+
+    @Test
+    fun withTimeLeftItAsks() {
+        val reason = limitReason(limit, "Chat", 15 * minute, now)
+        assertFalse(reason.isBlocked)
+        assertEquals(0.5f, reason.timeLeft, 0.001f)
+        assertEquals("15 min left today.\nYou opened it 2 of 5 times.", reason.body)
+    }
+
+    @Test
+    fun theChoicesNeverGiveMoreThanIsLeft() {
+        assertEquals(listOf(2, 5, 10, 20), minuteChoices(null))
+        assertEquals(listOf(2, 5, 10, 20), minuteChoices(45))
+        assertEquals(listOf(2, 5, 6), minuteChoices(6))
+        assertEquals(listOf(1), minuteChoices(0))
+    }
+
+    @Test
+    fun limitsShowTheirState() {
+        fun status(shield: ShieldEntity) = limitStatus(shield.copy(currentPeriodUses = 0), now, 2)
+        assertEquals("24 min", status(limit.copy(remainingTimeMillis = 24 * minute)).value)
+        assertEquals("Used up", status(limit.copy(remainingTimeMillis = 0L)).value)
+        assertEquals("Paused", status(limit.copy(isPaused = true)).value)
+        assertEquals("Off", status(limit.copy(activeDays = setOf(3))).value)
+        assertEquals("Break", limitStatus(limit.copy(currentPeriodUses = 5, remainingTimeMillis = 20 * minute), now, 2).value)
+    }
+
+    @Test
+    fun schedulesSayWhenTheyRun() {
+        val night = ScheduleEntity(id = 1, name = "Nights", packageNames = listOf("a"), startTime = "21:30", endTime = "06:30", mode = ScheduleMode.BLOCK, activeDays = setOf(1, 2))
+        assertEquals("On until 06:30" to true, scheduleStatus(night, 3, 60))
+        assertEquals("Starts at 21:30" to false, scheduleStatus(night, 2, 12 * 60))
+        assertEquals("Tomorrow at 21:30" to false, scheduleStatus(night.copy(activeDays = setOf(4)), 3, 12 * 60))
+        assertEquals("Sunday at 21:30" to false, scheduleStatus(night, 4, 12 * 60))
+        assertEquals("Chat is closed until 06:30.", scheduleReason(night, "Chat", 0).body)
+    }
+
+    @Test
+    fun yesterdayIsComparedUpToTheSameTime() {
+        val hours = mapOf(8 to 60 * minute, 9 to 60 * minute, 20 to 60 * minute)
+        assertEquals(90 * minute, usageUntil(hours, 9.5f / 24, 0))
+        assertEquals("30 min less than yesterday by now", yesterdayNote(60 * minute, 90 * minute))
+        assertNull(yesterdayNote(60 * minute, 0L))
+        assertEquals("1 h 59 min", readableTime(119 * minute))
+        assertEquals("1 min", readableTime(1L, roundUp = true))
+    }
+}

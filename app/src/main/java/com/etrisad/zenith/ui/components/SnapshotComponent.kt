@@ -316,7 +316,7 @@ fun SnapshotInsightCard(
                     ) {
                         ZenithIcon(
                             symbol = ZenithIcons.Add,
-                            contentDescription = "Shield this app",
+                            contentDescription = "Limit this app",
                             modifier = Modifier.size(20.dp)
                         )
                     }

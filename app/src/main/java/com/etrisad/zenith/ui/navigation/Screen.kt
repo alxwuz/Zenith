@@ -66,12 +66,6 @@ sealed class Screen(
         }
     }
 
-    object OverlayAppearance : Screen("overlay_appearance?origin={origin}", "Overlay Appearance", ZenithIcons.Settings) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "overlay_appearance"
-            else "overlay_appearance?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
     object SettingsCategory : Screen("settings_category/{category}", "Settings", ZenithIcons.Settings) {
         fun createRoute(category: String) = "settings_category/$category"
     }

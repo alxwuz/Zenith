@@ -15,7 +15,6 @@ object FeatureInfoRegistry {
         route?.startsWith("lockdown") == true -> lockdown
         route?.startsWith("tamper_protection") == true -> tamperProtection
         route?.startsWith("pomodoro") == true -> pomodoro
-        route?.startsWith("overlay_appearance") == true -> overlayAppearance
         route?.startsWith("settings_category") == true -> when (category?.lowercase()) {
             "features" -> featuresCategory
             "appearance" -> appearanceCategory
@@ -29,42 +28,34 @@ object FeatureInfoRegistry {
 
     private val home = FeatureInfo(
         title = "Home",
-        summary = "Your daily dashboard for screen time and quick access to everything Zenith offers.",
+        summary = "Your phone day as the path of the sun.",
         sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Shows today's screen time against your daily target with a live progress bar.",
-                "Compares today with yesterday and highlights your weekly trend.",
-                "Surfaces your active Shields so you always know what is protecting your attention."
-            ),
             FeatureInfoSections.whatYoullSee(
-                "Animated usage dashboard with a wavy progress bar and Yesterday/Trend cards.",
-                "Usage history calendar (tap a bar to inspect a specific day) and an expandable Top Used Apps list.",
-                "Quick Actions row (Bedtime, Stats, Pomodoro) and your active Shields."
+                "The sun stands at the time it is now. Every blue ray is one hour, and a longer ray means more phone time.",
+                "Your total for today, compared with yesterday at the same time.",
+                "The limits that run out first, and the apps you used most."
             ),
             FeatureInfoSections.tips(
-                "Tap the dashboard to change your daily target, presets like 2h/4h/6h are available.",
-                "Pull down anywhere to refresh your stats.",
-                "New installs need about 3 days of data before history and trends become reliable."
+                "Tap the line below the sun to set a daily target.",
+                "Pull down to refresh.",
+                "After installing, Zenith needs about 3 days before the comparisons are useful."
             )
         )
     )
 
     private val focus = FeatureInfo(
         title = "Focus",
-        summary = "The central hub for building distraction controls: app Shields and blocking Schedules.",
+        summary = "Everything that closes apps for you.",
         sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Shields block or gate chosen apps whenever you try to open them.",
-                "Schedules activate shields automatically at set days and times."
-            ),
             FeatureInfoSections.whatYoullSee(
-                "Lists of Active Shields and Schedules with sortable headers.",
-                "An expanding + button to add a Shield or Schedule.",
-                "A red banner when editing is restricted by Lockdown hours."
+                "Limits: how much time each app has left. The bar shows what is used.",
+                "Schedules: the bar is the whole day, blue is when apps are closed, and the yellow line is now.",
+                "Pomodoro, Bedtime and Stats at the top."
             ),
             FeatureInfoSections.tips(
-                "Long-press any item to enter multi-selection mode, then long-press again to toggle more items.",
-                "Deleting requires completing the 3-lever confirmation puzzle on purpose, friction helps you reconsider."
+                "Tap a limit for its details. Swipe left to change it, or right to delete it.",
+                "Tap a schedule to change it.",
+                "Long-press to pick several, then pause or delete them together."
             )
         )
     )
@@ -95,7 +86,7 @@ object FeatureInfoRegistry {
         summary = "Deep-dive analytics of your screen time by day, hour, app, and focus category, plus personal insights.",
         sections = listOf(
             FeatureInfoSections.whatItDoes(
-                "Breaks usage down into Shield / Other categories and shows where your hours actually go.",
+                "Breaks usage down into Limit / Other categories and shows where your hours actually go.",
                 "Detects patterns like peak hours, sessions, and a time profile (e.g. Night Owl)."
             ),
             FeatureInfoSections.whatYoullSee(
@@ -126,7 +117,7 @@ object FeatureInfoRegistry {
             ),
             FeatureInfoSections.tips(
                 "Turning bedtime OFF mid-window intentionally requires the hardest confirmation (10 levers in 10 seconds).",
-                "Add trusted apps (e.g. music, phone) to Allowed Apps so they skip the bedtime block, their Shields still apply.",
+                "Add trusted apps (e.g. music, phone) to Allowed Apps so they skip the bedtime block, their Limits still apply.",
                 "Tap an activity bar to see exactly which apps were used at that hour."
             )
         )
@@ -134,19 +125,19 @@ object FeatureInfoRegistry {
 
     private val appDetail = FeatureInfo(
         title = "App Detail",
-        summary = "Everything about a single app: its usage, limits, and the shield attached to it.",
+        summary = "Everything about a single app: its usage, limits, and the limit attached to it.",
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Shows today's usage against this app's limit, yesterday comparison, and trend.",
-                "Lets you manage the app's Shield directly, including pausing it temporarily."
+                "Lets you manage the app's Limit directly, including pausing it temporarily."
             ),
             FeatureInfoSections.whatYoullSee(
-                "Header with the app icon (dimmed when blocked) and SHIELD chip.",
+                "Header with the app icon (dimmed when blocked) and LIMIT chip.",
                 "'Today's Usage' hero card, Yesterday/Trend stat cards, a 21-day history chart, and an hourly chart.",
                 "Battery usage, Peak Usage Hour, and Pause/Delete actions when a focus is active."
             ),
             FeatureInfoSections.tips(
-                "Use the pencil icon in the top bar to open this app's shield settings sheet.",
+                "Use the pencil icon in the top bar to open this app's limit settings sheet.",
                 "Pausing asks for a duration via the lever sheet; deleting requires the 3-lever puzzle.",
                 "Pull down to refresh the stats."
             )
@@ -158,7 +149,7 @@ object FeatureInfoRegistry {
         summary = "Schedule hours during which Focus-screen editing is completely blocked, protecting your controls from your future self.",
         sections = listOf(
             FeatureInfoSections.whatItDoes(
-                "During lockdown hours you cannot add, edit, or delete shields or schedules.",
+                "During lockdown hours you cannot add, edit, or delete limits or schedules.",
                 "Disabling lockdown mid-session deliberately requires the hardest confirmation."
             ),
             FeatureInfoSections.whatYoullSee(
@@ -200,7 +191,7 @@ object FeatureInfoRegistry {
             FeatureInfoSections.whatItDoes(
                 "Runs repeating focus/break cycles with configurable lengths, session counts, and long-break cadence.",
                 "Optionally blocks distracting apps for the whole session, enforced behind a puzzle.",
-                "Relaxed Mode skips Pomodoro blocking so only your regular Zenith shields apply.",
+                "Relaxed Mode skips Pomodoro blocking so only your regular Zenith limits apply.",
             ),
             FeatureInfoSections.whatYoullSee(
                 "A big wavy circular countdown that changes color between session, break, and paused states.",
@@ -212,25 +203,6 @@ object FeatureInfoRegistry {
                 "Ending a session early requires the 10-lever confirmation, commit before you start.",
                 "Pause keeps app blocking on but lets notifications through; break has a 30 min cooldown.",
                 "Turn on Relaxed Mode when you only want the timer, not an extra app lockdown."
-            )
-        )
-    )
-
-    private val overlayAppearance = FeatureInfo(
-        title = "Overlay Appearance",
-        summary = "Customize how blocking and interception overlays look, with a live preview of the real thing.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Controls the color theme, transparency, and layout of the bottom-sheet overlays shown when something is blocked."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A live Preview card rendering the actual overlay for 'Example App'.",
-                "Color Theme swatches (including Dynamic and Custom), an Opacity slider, and a Full-Screen toggle."
-            ),
-            FeatureInfoSections.tips(
-                "Watch the preview while dragging the opacity slider to find a level that's visible but not blinding.",
-                "Custom unlocks a hue slider for a fully personal palette.",
-                "Full-screen makes the sheet fill the display, useful if small sheets tempt you to peek around them."
             )
         )
     )
@@ -304,7 +276,7 @@ object FeatureInfoRegistry {
             ),
             FeatureInfoSections.tips(
                 "Prefer Private for banking, authenticator, health, or messaging apps; use Hidden when you only want to hide screen time without disabling monitoring.",
-                "Bypass Restrictions only skip schedules and shields; those apps are still tracked. Use Private & Hidden Apps when you want an app ignored or hidden from stats.",
+                "Bypass Restrictions only skip schedules and limits; those apps are still tracked. Use Private & Hidden Apps when you want an app ignored or hidden from stats.",
                 "Blocking Mode can flip the list: Whitelist exempts the apps you allow, while Blacklist leaves everything allowed except the apps you pick to block.",
                 "Turn off Store Notification Contents if you want interception without keeping message text.",
                 "Android Auto Backup excludes the usage/notification database, but local backups you create from Data Management include it, so store them privately."

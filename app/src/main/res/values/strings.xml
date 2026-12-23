@@ -5,9 +5,6 @@
     <string name="remaining_target_widget_description">Shows remaining time before daily screen time target.</string>
     <string name="phone_free_time_widget_description">Shows phone-free time today - how long you haven\'t used your phone, resets daily.</string>
 
-    <!-- Guided Path -->
-    <string name="onboarding_open_path">Guided Path</string>
-    <string name="onboarding_open_path_summary">Resume, replay, or restart the six-chapter tour</string>
 
 
 

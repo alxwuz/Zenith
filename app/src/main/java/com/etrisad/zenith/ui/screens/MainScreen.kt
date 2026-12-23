@@ -114,6 +114,7 @@ fun MainScreen(
     windowSizeClass: WindowSizeClass,
     initialPackageName: String? = null,
     onInitialPackageHandled: () -> Unit = {},
+    navController: androidx.navigation.NavHostController = rememberNavController(),
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val bedtimeViewModel: BedtimeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
@@ -122,7 +123,6 @@ fun MainScreen(
     val PomodoroViewModel: PomodoroViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         factory = PomodoroViewModelFactory(context, userPreferencesRepository, shieldRepository)
     )
-    val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val currentDestination = navBackStackEntry?.destination

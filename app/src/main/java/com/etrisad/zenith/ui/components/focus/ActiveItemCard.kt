@@ -431,9 +431,7 @@ fun ActiveShieldCard(
                             LimitPeriod.WEEKLY -> "/week"
                         }
                         val limitText = if (hours > 0) "${hours}h ${mins}m $typeText" else "${mins}m $typeText"
-                        val statusText = {
-                            if (shield.isStrictModeEnabled) "Strict" else "Normal"
-                        }
+                        val statusText = if (shield.isStrictModeEnabled) "Strict" else "Normal"
                         Text(
                             text = "$limitText$periodText • $statusText",
                             style = MaterialTheme.typography.bodySmall,

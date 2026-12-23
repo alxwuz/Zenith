@@ -157,17 +157,10 @@ fun MainScreen(
 
     val isDeepScreen = isDeepRoute(currentRoute)
 
-    val enterAlwaysScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val pinnedScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-
-    val scrollBehavior = if (isDeepScreen || currentRoute == Screen.Focus.route) pinnedScrollBehavior else enterAlwaysScrollBehavior
-
-    LaunchedEffect(currentRoute) {
-        if (!isDeepScreen) {
-            enterAlwaysScrollBehavior.state.heightOffset = 0f
-            enterAlwaysScrollBehavior.state.contentOffset = 0f
-        }
-    }
+    // The bar stays put, so a page follows the finger from the first pixel. Every page keeps its own place:
+    // the bar turns to glass only over a page that is scrolled.
+    val barStates = remember { mutableMapOf<String?, TopAppBarState>() }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(barStates.getOrPut(currentRoute) { TopAppBarState(-Float.MAX_VALUE, 0f, 0f) })
 
     val preferencesResult by userPreferencesRepository.userPreferencesFlow.collectAsState(
         initial = null

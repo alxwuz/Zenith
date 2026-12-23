@@ -34,6 +34,6 @@ class FrostedSheetTest {
         compose.waitForIdle()
         val window = ShadowDialog.getLatestDialog().window!!.attributes
         assertTrue(window.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND != 0)
-        assertEquals(48, window.blurBehindRadius)
+        assertEquals(24, window.blurBehindRadius)
     }
 }

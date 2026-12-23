@@ -32,6 +32,7 @@ class WeakerRulesTest {
         assertTrue(weakens { copy(activeDays = setOf(2, 4)) })
         assertTrue(weakens { copy(packageNames = listOf("game")) })
         assertTrue(weakens { copy(maxEmergencyUses = 9) })
+        assertTrue("lets notifications through", weakens(nights.copy(interceptNotifications = true)) { copy(interceptNotifications = false) })
         assertTrue(weakens { copy(mode = ScheduleMode.ALLOW) })
     }
 

@@ -9,6 +9,7 @@ object WeakerRules {
     fun weakens(old: ScheduleEntity, new: ScheduleEntity): Boolean =
         old.mode != new.mode ||
             new.maxEmergencyUses > old.maxEmergencyUses ||
+            (old.interceptNotifications && !new.interceptNotifications) ||
             // The apps of an "allow" schedule are the ones that stay open.
             (if (old.mode == ScheduleMode.BLOCK) !new.packageNames.containsAll(old.packageNames) else !old.packageNames.containsAll(new.packageNames)) ||
             leavesTimeOut(ParsedSchedule.from(old), ParsedSchedule.from(new))

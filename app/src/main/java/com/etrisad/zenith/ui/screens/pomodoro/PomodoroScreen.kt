@@ -343,7 +343,7 @@ fun PomodoroScreen(
         )
     }
 
-    if (showDisableSheet) {
+    if (showDisableSheet && uiState.isSessionActive) {
         WaitSheet(
             seconds = WaitSeconds.END_FOCUS,
             line = "End this focus early?",

@@ -137,8 +137,9 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(isAskedToEndFocus) {
-        if (isAskedToEndFocus) navController.navigate(Screen.Pomodoro.createRoute()) { launchSingleTop = true }
+    // Only once there are pages: right after a cold start there is nowhere to go yet.
+    LaunchedEffect(isAskedToEndFocus, currentRoute != null) {
+        if (isAskedToEndFocus && currentRoute != null) navController.navigate(Screen.Pomodoro.createRoute()) { launchSingleTop = true }
     }
 
     LaunchedEffect(initialPackageName) {

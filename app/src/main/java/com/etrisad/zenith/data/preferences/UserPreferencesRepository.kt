@@ -435,12 +435,14 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.BLOCKING_MODE] = mode.name }
     }
 
-    suspend fun setAppExclusions(privatePackages: Set<String>, usageOnlyPackages: Set<String>) {
-        if (refusedByLockdown()) return
+    /** False when Lockdown said no and nothing was saved. */
+    suspend fun setAppExclusions(privatePackages: Set<String>, usageOnlyPackages: Set<String>): Boolean {
+        if (refusedByLockdown()) return false
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.PRIVATE_PACKAGES] = privatePackages.joinToString(",")
             preferences[PreferencesKeys.EXCLUDED_FROM_TRACKING_PACKAGES] = usageOnlyPackages.joinToString(",")
         }
+        return true
     }
 
     suspend fun setAppCategories(categories: Map<String, String>) {
@@ -995,14 +997,17 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setDisableTrackingAtUnusedHours(enabled: Boolean) {
+        if (enabled && refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.DISABLE_TRACKING_AT_UNUSED_HOURS] = enabled }
     }
 
     suspend fun setDisableTrackingStartHour(hour: Int) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.DISABLE_TRACKING_START_HOUR] = hour }
     }
 
     suspend fun setDisableTrackingEndHour(hour: Int) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.DISABLE_TRACKING_END_HOUR] = hour }
     }
 

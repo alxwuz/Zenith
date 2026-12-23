@@ -25,17 +25,18 @@ internal fun applyAppExclusions(
     context: Context? = null
 ) {
     val normalizedUsageOnly = usageOnlyApps - privateApps
-    val newlyPrivate = privateApps - SharedMonitoringState.privatePackages
-
-    SharedMonitoringState.privatePackages = privateApps
-    SharedMonitoringState.excludedFromTrackingPackages = normalizedUsageOnly
-    SharedMonitoringState.updateRestrictedPackages()
-    ScreenUsageHelper.clearCache()
-    UsagePackageFilter.invalidateCache()
-    UsageSyncManager.invalidateSyncCache()
 
     scope.launch(Dispatchers.IO) {
-        preferencesRepository.setAppExclusions(privateApps, normalizedUsageOnly)
+        // Asked first: a private app is never blocked, and its limit and history get deleted.
+        if (!preferencesRepository.setAppExclusions(privateApps, normalizedUsageOnly)) return@launch
+        val newlyPrivate = privateApps - SharedMonitoringState.privatePackages
+        SharedMonitoringState.privatePackages = privateApps
+        SharedMonitoringState.excludedFromTrackingPackages = normalizedUsageOnly
+        SharedMonitoringState.updateRestrictedPackages()
+        ScreenUsageHelper.clearCache()
+        UsagePackageFilter.invalidateCache()
+        UsageSyncManager.invalidateSyncCache()
+
         if (newlyPrivate.isNotEmpty()) {
             shieldRepository.purgePrivateAppData(newlyPrivate)
         }

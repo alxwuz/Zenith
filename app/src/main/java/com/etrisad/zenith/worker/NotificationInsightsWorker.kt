@@ -48,18 +48,18 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 if (!prefs.weeklyInsightEnabled) return Result.success()
 
                 val todayStr = dateFormat.format(cal.time)
-                val weekAgoCal = cal.clone() as Calendar; weekAgoCal.add(Calendar.DAY_OF_YEAR, -7)
+                val weekAgoCal = cal.clone() as Calendar; weekAgoCal.add(Calendar.DAY_OF_YEAR, -6)
                 val weekAgoStr = dateFormat.format(weekAgoCal.time)
 
                 val weeklyData = withContext(Dispatchers.IO) {
                     dailyUsageDao.getRecentUsage(weekAgoStr).first()
                 }
 
-                var weeklyTotal = 0L; var blockedTotal = 0L; var dailyValues = mutableListOf<Long>()
+                var weeklyTotal = 0L; var limitedTotal = 0L; var dailyValues = mutableListOf<Long>()
                 for (usage in weeklyData) {
                     when (usage.packageName) {
                         "TOTAL" -> { weeklyTotal += usage.usageTimeMillis; dailyValues.add(usage.usageTimeMillis / 60000) }
-                        "SHIELD_TOTAL" -> blockedTotal += usage.usageTimeMillis
+                        "SHIELD_TOTAL" -> limitedTotal += usage.usageTimeMillis
                         "OTHER_TOTAL" -> {}
                     }
                 }
@@ -76,7 +76,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 val detailLines = mutableListOf<String>()
                 detailLines.add("Daily avg: ${formatDuration(avgDaily.toLong())}")
                 detailLines.add("Most: ${formatDuration(bestDay)} | Least: ${formatDuration(worstDay)}")
-                if (blockedTotal > 0) detailLines.add("Blocked: ${formatDuration(blockedTotal / 60000)}")
+                if (limitedTotal > 0) detailLines.add("In apps with a limit: ${formatDuration(limitedTotal / 60000)}")
 
                 val notification = NotificationCompat.Builder(applicationContext, channelId)
                     .setContentTitle(title)

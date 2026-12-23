@@ -38,6 +38,7 @@ class HeldNotificationsTest {
             )
         }
         val listener = Robolectric.buildService(ZenithNotificationListener::class.java).create().get()
+        AppStateHolder.isScreenOn.value = false // most messages come while the phone lies there
         SharedMonitoringState.notificationInterceptionEnabled = true
         SharedMonitoringState.storeInterceptedNotificationContent = true
         val message = Notification.Builder(app, "chat").setContentTitle("Hello").build()

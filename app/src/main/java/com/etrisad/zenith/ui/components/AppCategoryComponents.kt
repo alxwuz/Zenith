@@ -1,6 +1,6 @@
 package com.etrisad.zenith.ui.components
 
-import androidx.compose.material3.AlertDialog
+import com.etrisad.zenith.ui.components.AlertDialog
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState

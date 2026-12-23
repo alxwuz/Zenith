@@ -49,5 +49,5 @@ fun RowLine(start: Dp) = HorizontalDivider(Modifier.padding(start = start), thic
 /** White like every card, or frosted when it lies over something. */
 fun Modifier.cardGround(over: GraphicsLayer?): Modifier = composed {
     val card = MaterialTheme.colorScheme.surfaceContainerLow
-    if (over == null) background(card) else frosted(over, card, density = 0.5f)
+    if (over == null) background(card) else frosted(over, card)
 }

@@ -1,6 +1,6 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
-import androidx.compose.material3.AlertDialog
+import com.etrisad.zenith.ui.components.AlertDialog
 import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.components.SkyHero
 import com.etrisad.zenith.util.readableTime

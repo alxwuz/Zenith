@@ -86,7 +86,7 @@ fun ZenithHeader(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = smoothedAlpha.value }
-            .frosted(behind, MaterialTheme.colorScheme.background, softEdge = true, density = 0.5f, strength = { frost.value })
+            .frosted(behind, MaterialTheme.colorScheme.background, softEdge = true, strength = { frost.value })
     ) {
         CenterAlignedTopAppBar(
             scrollBehavior = scrollBehavior,

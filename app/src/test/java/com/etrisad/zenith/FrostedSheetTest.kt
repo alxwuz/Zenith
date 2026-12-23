@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import com.etrisad.zenith.ui.components.AlertDialog
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import com.etrisad.zenith.ui.theme.ZenithTheme
 import org.junit.Assert.assertEquals
@@ -35,5 +36,13 @@ class FrostedSheetTest {
         val window = ShadowDialog.getLatestDialog().window!!.attributes
         assertTrue(window.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND != 0)
         assertEquals(12, window.blurBehindRadius)
+    }
+
+    @Test
+    fun aDialogBlursThePageBehindIt() {
+        compose.setContent { ZenithTheme { AlertDialog({}, confirmButton = { Text("OK") }, text = { Text("Hello") }) } }
+        compose.onNodeWithText("Hello").assertExists()
+        compose.waitForIdle()
+        assertEquals(12, ShadowDialog.getLatestDialog().window!!.attributes.blurBehindRadius)
     }
 }

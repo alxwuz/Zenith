@@ -20,6 +20,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,11 +50,14 @@ import androidx.compose.ui.window.DialogWindowProvider
 // Frosted glass only for what really lies over something: the menu bar, the top bar, a sheet, and the cards on Home that slide over the sun.
 
 /** Soft, but with little spread: with more, shapes behind the glass grow round and run into each other. */
-private val BlurRadius = 5.dp
+private val BlurRadius = 8.dp
 
 /** A faint, almost sharp copy over the blur: shapes keep their edges, and text behind the glass can still be read. */
-private val EdgeRadius = 1.dp
-private const val EdgeStrength = 0.5f
+private val EdgeRadius = 1.5.dp
+private const val EdgeStrength = 0.3f
+
+/** How milky the glass is. The same everywhere. */
+private const val VeilStrength = 0.6f
 private val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /** Keeps a picture of the page, so what floats over it can show it blurred. */
@@ -67,7 +71,7 @@ fun Modifier.behindGlass(layer: GraphicsLayer): Modifier = if (!canBlur) this el
  * Before Android 12 there is no blur, so the veil is almost solid there.
  * [strength] fades it in, from 0 to 1.
  */
-fun Modifier.frosted(behind: GraphicsLayer, veil: Color, softEdge: Boolean = false, density: Float = 0.42f, strength: () -> Float = { 1f }): Modifier = composed {
+fun Modifier.frosted(behind: GraphicsLayer, veil: Color, softEdge: Boolean = false, strength: () -> Float = { 1f }): Modifier = composed {
     val blurred = rememberGraphicsLayer()
     val edges = rememberGraphicsLayer()
     val pane = rememberGraphicsLayer()
@@ -88,7 +92,7 @@ fun Modifier.frosted(behind: GraphicsLayer, veil: Color, softEdge: Boolean = fal
                 drawLayer(blurred)
                 drawLayer(edges)
             }
-            drawRect(veil, alpha = if (!canBlur) 0.95f else density)
+            drawRect(veil, alpha = if (!canBlur) 0.95f else VeilStrength)
             if (softEdge) drawRect(Brush.verticalGradient(0f to Color.Black, 0.72f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
         }
         pane.alpha = shown
@@ -117,6 +121,27 @@ fun ModalBottomSheet(
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) BlurBehindWindow(isOn = sheetState.targetValue != SheetValue.Hidden)
     content()
 }
+
+/** The Material dialog, with the page behind it out of focus. */
+@Composable
+fun AlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: @Composable (() -> Unit)? = null,
+    title: @Composable (() -> Unit)? = null,
+    text: @Composable (() -> Unit)? = null
+) = androidx.compose.material3.AlertDialog(
+    onDismissRequest = onDismissRequest, modifier = modifier, dismissButton = dismissButton, title = title, text = text,
+    confirmButton = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            var isOn by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { isOn = true }
+            BlurBehindWindow(isOn)
+        }
+        confirmButton()
+    }
+)
 
 /** Asks the phone to blur what lies behind this window. Some phones, and battery saver, say no; then only the dark veil shows. */
 @RequiresApi(Build.VERSION_CODES.S)

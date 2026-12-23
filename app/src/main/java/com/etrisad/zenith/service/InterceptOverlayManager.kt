@@ -118,19 +118,6 @@ class InterceptOverlayManager(
 
     }
 
-    private fun updateOverlayContent(
-        packageName: String,
-        appName: String,
-        shield: com.etrisad.zenith.data.local.entity.ShieldEntity?,
-        totalUsageToday: Long,
-        totalGlobalUsageToday: Long,
-        delayDurationSeconds: Int = 0,
-        onAllowUse: (Int, Boolean) -> Unit,
-        onCloseApp: () -> Unit
-    ) {
-        overlayUsageState?.value = Pair(totalUsageToday, totalGlobalUsageToday)
-    }
-
     fun showOverlay(
         packageName: String,
         appName: String,
@@ -153,15 +140,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (overlayView != null) {
-                OverlayLogBuffer.d("OverlayMgr", "updateOverlayContent: $packageName")
-                updateOverlayContent(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp)
-                ShieldLatencyTracker.onShown(packageName, shield?.type?.name)
-                isShowing = true
-                isScheduleOverlayShowing = false
-                currentPackage = packageName
-                return
-            }
+            if (overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
             isShowing = true
             isScheduleOverlayShowing = false

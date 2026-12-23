@@ -31,15 +31,11 @@ class ZenithHeartbeatReceiver : BroadcastReceiver() {
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val appContext = context.applicationContext
-                        val prefsRepo = (appContext as? com.etrisad.zenith.ZenithApplication)?.userPreferencesRepository
-                            ?: com.etrisad.zenith.data.preferences.UserPreferencesRepository(appContext)
+                        val app = appContext as com.etrisad.zenith.ZenithApplication
                         val prefs = withTimeoutOrNull(3000) {
-                            prefsRepo.userPreferencesFlow.first()
+                            app.userPreferencesRepository.userPreferencesFlow.first()
                         }
-                        val needsService = prefs == null ||
-                            prefs.bedtimeEnabled ||
-                            prefs.usageGlimpseEnabled || prefs.pomodoroEnabled ||
-                            prefs.reelsShieldEnabled
+                        val needsService = prefs == null || needsMonitor(prefs, app.shieldRepository)
                         if (needsService) startMonitorLocked(context, action)
                     } catch (e: Exception) {
                         try { startMonitorLocked(context, action) } catch (_: Exception) {}

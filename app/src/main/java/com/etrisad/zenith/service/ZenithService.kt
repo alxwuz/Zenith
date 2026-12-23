@@ -1662,7 +1662,9 @@ class ZenithService : AccessibilityService() {
             if (!allowedInPomodoro) return true
         }
 
-        if (prefs != null && prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0) {
+        if (prefs != null && prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&
+            getTotalGlobalUsageToday() >= prefs.screenTimeTargetMinutes * 60_000L
+        ) {
             return true
         }
 

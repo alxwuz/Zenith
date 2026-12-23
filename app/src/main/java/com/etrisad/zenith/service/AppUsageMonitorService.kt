@@ -216,15 +216,7 @@ class AppUsageMonitorService : Service() {
         if (SharedMonitoringState.allShieldsCache.isNotEmpty()) return true
         if (SharedMonitoringState.activeSchedules.isNotEmpty()) return true
         if (SharedMonitoringState.isPomodoroActive) return true
-        if (prefs != null) {
-            if (prefs.bedtimeEnabled) return true
-            if (prefs.usageGlimpseEnabled) return true
-            if (prefs.reelsShieldEnabled) return true
-            if (prefs.pomodoroEnabled &&
-                prefs.pomodoroSessionEndTimestamp > System.currentTimeMillis()
-            ) return true
-        }
-        return false
+        return prefs?.copy(pomodoroEnabled = false)?.needMonitor() == true
     }
 
     private fun stopSelfIfIdle() {
@@ -1938,7 +1930,9 @@ class AppUsageMonitorService : Service() {
             if (!allowedInPomodoro) return true
         }
 
-        if (prefs != null && prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0) {
+        if (prefs != null && prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&
+            getTotalGlobalUsageToday() >= prefs.screenTimeTargetMinutes * 60_000L
+        ) {
             return true
         }
 

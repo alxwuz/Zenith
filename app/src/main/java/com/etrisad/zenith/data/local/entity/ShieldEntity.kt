@@ -75,3 +75,8 @@ data class ShieldEntity(
     @androidx.room.ColumnInfo(defaultValue = "1")
     val isGoalOverlayEnabled: Boolean = true
 )
+
+/** Emergency uses left after saving: a new limit starts full, and changing the maximum adds or removes the difference. */
+fun emergencyUsesAfterSave(existing: ShieldEntity?, newMaximum: Int): Int =
+    if (existing == null) newMaximum
+    else (existing.emergencyUseCount + newMaximum - existing.maxEmergencyUses).coerceIn(0, newMaximum)

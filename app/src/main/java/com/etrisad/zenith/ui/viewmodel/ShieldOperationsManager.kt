@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.local.entity.emergencyUsesAfterSave
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -36,7 +37,7 @@ class ShieldOperationsManager(
                 val shield = existing?.copy(
                     appName = appName,
                     timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
-                    remainingTimeMillis = newRemainingMillis, maxEmergencyUses = maxEmergencyUses,
+                    remainingTimeMillis = newRemainingMillis, emergencyUseCount = emergencyUsesAfterSave(existing, maxEmergencyUses), maxEmergencyUses = maxEmergencyUses,
                     isRemindersEnabled = isRemindersEnabled, isStrictModeEnabled = isStrictModeEnabled,
                     isAutoQuitEnabled = effectiveAutoQuit, isEndOverlayEnabled = isEndOverlayEnabled,
                     maxUsesPerPeriod = maxUsesPerPeriod,
@@ -46,7 +47,7 @@ class ShieldOperationsManager(
                 ) ?: ShieldEntity(
                     packageName = packageName, appName = appName,
                     timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
-                    remainingTimeMillis = newRemainingMillis, maxEmergencyUses = maxEmergencyUses,
+                    remainingTimeMillis = newRemainingMillis, emergencyUseCount = emergencyUsesAfterSave(existing, maxEmergencyUses), maxEmergencyUses = maxEmergencyUses,
                     isRemindersEnabled = isRemindersEnabled, isStrictModeEnabled = isStrictModeEnabled,
                     isAutoQuitEnabled = effectiveAutoQuit, isEndOverlayEnabled = isEndOverlayEnabled,
                     maxUsesPerPeriod = maxUsesPerPeriod,

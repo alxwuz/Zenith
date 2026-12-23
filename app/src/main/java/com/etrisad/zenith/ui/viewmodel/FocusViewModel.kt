@@ -9,6 +9,7 @@ import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.local.entity.emergencyUsesAfterSave
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
@@ -616,7 +617,7 @@ class FocusViewModel(
                     appName = appName,
                     timeLimitMinutes = timeLimitMinutes,
                     limitPeriod = limitPeriod,
-                    emergencyUseCount = existing?.emergencyUseCount ?: 0,
+                    emergencyUseCount = emergencyUsesAfterSave(existing, maxEmergencyUses),
                     maxEmergencyUses = maxEmergencyUses,
                     isRemindersEnabled = isRemindersEnabled,
                     isStrictModeEnabled = isStrictModeEnabled,

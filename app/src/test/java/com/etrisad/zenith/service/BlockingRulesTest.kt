@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -9,6 +10,7 @@ import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.local.entity.emergencyUsesAfterSave
 import com.etrisad.zenith.data.preferences.BlockListDefaults
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.UserPreferences
@@ -16,18 +18,23 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowSettings
+import org.robolectric.shadows.ShadowWindowManagerImpl
 import java.time.LocalDate
 
 /** The rules that must keep working: every kind of block says "blocked", and allowed apps stay free. */
@@ -197,5 +204,52 @@ class BlockingRulesTest {
         assertTrue(tracker.wasClosed(pkg))
         today = today.plusDays(1)
         assertFalse(tracker.wasClosed(pkg))
+    }
+
+    /** After a restart only bedtime, Pomodoro and a few others started the monitor, so limits and schedules did nothing. */
+    @Test
+    fun limitsAndSchedulesStartTheMonitorAfterARestart() {
+        val repository = app.shieldRepository
+        val off = UserPreferences()
+        fun needed(preferences: UserPreferences = off) = runBlocking { needsMonitor(preferences, repository) }
+        assertFalse(needed())
+        assertTrue(needed(off.copy(blockingMode = BlockingMode.BLACKLIST, blacklistedPackages = setOf(pkg))))
+        assertTrue(needed(off.copy(blockAppsOnTargetReached = true, screenTimeTargetMinutes = 60)))
+        runBlocking { repository.insertSchedule(allDay(ScheduleMode.BLOCK, pkg)) }
+        assertTrue(needed())
+        runBlocking {
+            repository.deleteSchedule(allDay(ScheduleMode.BLOCK, pkg))
+            repository.insertShield(ShieldEntity(pkg, "Chat", timeLimitMinutes = 30))
+            withTimeout(5000) { repository.allShields.first { it.isNotEmpty() } }
+        }
+        assertTrue(needed())
+    }
+
+    @Test
+    fun aNewLimitStartsWithAllItsEmergencyUses() {
+        assertEquals(3, emergencyUsesAfterSave(null, 3))
+        val used = ShieldEntity(pkg, "Chat", timeLimitMinutes = 30, emergencyUseCount = 1, maxEmergencyUses = 3)
+        assertEquals("saving again gives nothing back", 1, emergencyUsesAfterSave(used, 3))
+        assertEquals(3, emergencyUsesAfterSave(used, 5))
+        assertEquals(0, emergencyUsesAfterSave(used, 1))
+    }
+
+    /** Going from one blocked app to another kept the first app's block screen, with its name and its buttons. */
+    @Test
+    fun theBlockScreenChangesWithTheApp() {
+        ShadowSettings.setCanDrawOverlays(true)
+        val overlays = InterceptOverlayManager(app, app.userPreferencesRepository)
+        val windows = shadowOf(app.getSystemService(WindowManager::class.java)) as ShadowWindowManagerImpl
+        fun show(name: String) {
+            overlays.showOverlay(name, name, ShieldEntity(name, name, timeLimitMinutes = 1), 0L, 0L, onAllowUse = { _, _ -> }, onCloseApp = {})
+            ShadowLooper.idleMainLooper()
+        }
+        show("com.first")
+        val first = windows.views.single()
+        show("com.second")
+        assertNotSame(first, windows.views.single())
+        assertEquals("com.second", InterceptOverlayManager.currentPackage)
+        overlays.hideOverlay(animated = false)
+        overlays.destroy()
     }
 }

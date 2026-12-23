@@ -24,10 +24,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 val app = context.applicationContext as ZenithApplication
                 val prefs = app.userPreferencesRepository.userPreferencesFlow.first()
                 if (!com.etrisad.zenith.crash.SafeMode.isEnabled(context)) {
-                    val needsService =
-                        prefs.bedtimeEnabled ||
-                        prefs.usageGlimpseEnabled || prefs.pomodoroEnabled ||
-                        prefs.reelsShieldEnabled
+                    val needsService = com.etrisad.zenith.service.needsMonitor(prefs, app.shieldRepository)
                     if (needsService) {
                         try {
                             com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(

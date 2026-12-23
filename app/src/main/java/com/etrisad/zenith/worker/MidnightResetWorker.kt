@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.AppUsageMonitorService
+import com.etrisad.zenith.service.needsMonitor
 import com.etrisad.zenith.service.UsageSyncManager
 import com.etrisad.zenith.ui.widget.PhoneFreeTimeWidget
 import com.etrisad.zenith.ui.widget.RemainingTargetWidget
@@ -66,18 +67,7 @@ class MidnightResetWorker(context: Context, params: WorkerParameters) : Coroutin
             }
         }
 
-        val hasShieldsOrSchedules = try {
-            app != null && (
-                app.shieldRepository.allShields.first().isNotEmpty() ||
-                    app.shieldRepository.getActiveSchedules().isNotEmpty()
-                )
-        } catch (_: Exception) {
-            false
-        }
-
-        val needsService = hasShieldsOrSchedules || prefs.bedtimeEnabled ||
-            prefs.usageGlimpseEnabled || prefs.pomodoroEnabled ||
-            prefs.reelsShieldEnabled
+        val needsService = app == null || needsMonitor(prefs, app.shieldRepository)
         if (needsService) {
             AppUsageMonitorService.startMonitorService(
                 applicationContext,

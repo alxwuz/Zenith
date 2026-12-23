@@ -1211,7 +1211,6 @@ private fun getBadgeColor(type: String): Color {
         "features" -> MaterialTheme.colorScheme.primaryContainer
         "performances" -> Color(0xFF2196F3).copy(alpha = if (isDark) 0.25f else 0.15f)
         "cosmetics" -> Color(0xFF9C27B0).copy(alpha = if (isDark) 0.25f else 0.15f)
-        "qol" -> Color(0xFFFFC107).copy(alpha = if (isDark) 0.25f else 0.2f)
         else -> MaterialTheme.colorScheme.secondaryContainer
     }
 }
@@ -1225,7 +1224,6 @@ private fun getBadgeTextColor(type: String): Color {
         "features" -> MaterialTheme.colorScheme.onPrimaryContainer
         "performances" -> if (isDark) Color(0xFF90CAF9) else Color(0xFF1976D2)
         "cosmetics" -> if (isDark) Color(0xFFCE93D8) else Color(0xFF7B1FA2)
-        "qol" -> if (isDark) Color(0xFFFFD54F) else Color(0xFFF57F17)
         else -> MaterialTheme.colorScheme.onSecondaryContainer
     }
 }

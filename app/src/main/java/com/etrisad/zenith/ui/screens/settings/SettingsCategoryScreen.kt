@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.etrisad.zenith.ui.components.rememberWeakerGate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -143,6 +144,7 @@ fun SettingsCategoryScreen(
         }
     )
 
+    val gate = rememberWeakerGate()
     val categoryScrollState = rememberScrollState()
 
     val animScope = LocalSharedTransitionAnimationScope.current
@@ -178,11 +180,8 @@ fun SettingsCategoryScreen(
             when (category.lowercase()) {
                 "features" -> FeaturesSettings(
                         preferences = preferences,
-                        onTotalUsagePillEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setTotalUsagePillEnabled(enabled) } },
                         onForegroundNotificationStatusModeChange = { mode -> coroutineScope.launch { preferencesRepository.setForegroundNotificationStatusMode(mode) } },
-                        onUsageGlimpseEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setUsageGlimpseEnabled(enabled) } },
                         onInterceptAudioFocusEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setInterceptAudioFocusEnabled(enabled) } },
-                        onBatteryStatsResetEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setBatteryStatsResetEnabled(enabled) } },
                         onWeeklyInsightEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWeeklyInsightEnabled(enabled) } },
                         onAodModeChange = { mode -> coroutineScope.launch { preferencesRepository.setAodMode(mode) } },
                         onNavigateToLockdown = { navController.navigate(Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
@@ -190,14 +189,6 @@ fun SettingsCategoryScreen(
                         onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onEditCategories = { showCategorySettingsSheet = true },
-                    )
-                    "appearance" -> AppearanceSettings(
-                        preferences = preferences,
-                        onThemeChange = { theme -> coroutineScope.launch { preferencesRepository.setThemeConfig(theme) } },
-                        onDynamicColorChange = { enabled -> coroutineScope.launch { preferencesRepository.setDynamicColor(enabled) } },
-                        onHeaderInfoButtonEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeaderInfoButtonEnabled(enabled) } },
-                        onSharedTransitionsEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setSharedTransitionsEnabled(enabled) } },
-                        onAnimationDurationScaleChange = { scale -> coroutineScope.launch { preferencesRepository.setAnimationDurationScale(scale) } },
                     )
                     "data management" -> DataManagementSettings(
                         preferences = preferences,
@@ -231,36 +222,44 @@ fun SettingsCategoryScreen(
                             }
                         },
                         onBackup = { backupLauncher.launch("zenith_backup_${System.currentTimeMillis()}.db") },
-                        onRefreshOnOpenUsageStatsChange = { enabled -> coroutineScope.launch { preferencesRepository.setRefreshOnOpenUsageStats(enabled) } },
-                        onRestore = { restoreLauncher.launch(arrayOf("application/octet-stream", "*/*")) }
+                        // An old backup brings old rules back, so not during Lockdown.
+                        onRestore = { gate.change(isWeaker = false, line = "") { restoreLauncher.launch(arrayOf("application/octet-stream", "*/*")) } }
                     )
                     "privacy" -> PrivacySettings(
                         preferences = preferences,
                         onAppExclusionsChange = { privateApps, usageOnlyApps ->
-                            applyAppExclusions(
-                                privateApps = privateApps,
-                                usageOnlyApps = usageOnlyApps,
-                                preferencesRepository = preferencesRepository,
-                                shieldRepository = app.shieldRepository,
-                                scope = coroutineScope,
-                                context = app
-                            )
+                            gate.change(!preferences.privatePackages.containsAll(privateApps), "Make apps private? Their limits and history get deleted.") {
+                                applyAppExclusions(
+                                    privateApps = privateApps,
+                                    usageOnlyApps = usageOnlyApps,
+                                    preferencesRepository = preferencesRepository,
+                                    shieldRepository = app.shieldRepository,
+                                    scope = coroutineScope,
+                                    context = app
+                                )
+                            }
                         },
                         onAccessibilityLimitedModeChange = { enabled ->
-                            SharedMonitoringState.accessibilityLimitedMode = enabled
-                            coroutineScope.launch { preferencesRepository.setAccessibilityLimitedMode(enabled) }
+                            gate.change(enabled, "Stop covering split screen?") {
+                                SharedMonitoringState.accessibilityLimitedMode = enabled
+                                coroutineScope.launch { preferencesRepository.setAccessibilityLimitedMode(enabled) }
+                            }
                         },
                         onNotificationInterceptionEnabledChange = { enabled ->
-                            SharedMonitoringState.notificationInterceptionEnabled = enabled
-                            coroutineScope.launch { preferencesRepository.setNotificationInterceptionEnabled(enabled) }
+                            gate.change(!enabled, "Let all notifications through?") {
+                                SharedMonitoringState.notificationInterceptionEnabled = enabled
+                                coroutineScope.launch { preferencesRepository.setNotificationInterceptionEnabled(enabled) }
+                            }
                         },
                         onNotificationExcludedPackagesChange = { pkgs ->
-                            val newlyExcluded = pkgs - SharedMonitoringState.notificationExcludedPackages
-                            SharedMonitoringState.notificationExcludedPackages = pkgs
-                            coroutineScope.launch {
-                                preferencesRepository.setNotificationExcludedPackages(pkgs)
-                                if (newlyExcluded.isNotEmpty()) {
-                                    app.shieldRepository.purgeNotificationData(newlyExcluded)
+                            val newlyExcluded = pkgs - preferences.notificationExcludedPackages
+                            gate.change(newlyExcluded.isNotEmpty(), "Let more notifications through?") {
+                                SharedMonitoringState.notificationExcludedPackages = pkgs
+                                coroutineScope.launch {
+                                    preferencesRepository.setNotificationExcludedPackages(pkgs)
+                                    if (newlyExcluded.isNotEmpty()) {
+                                        app.shieldRepository.purgeNotificationData(newlyExcluded)
+                                    }
                                 }
                             }
                         },
@@ -273,14 +272,6 @@ fun SettingsCategoryScreen(
                                 }
                             }
                         },
-                    )
-                    "detection" -> DetectionSettings(
-                        preferences = preferences,
-                        preferencesRepository = preferencesRepository,
-                        onAccessibilityRequiredChange = { required -> coroutineScope.launch { preferencesRepository.setAccessibilityRequired(required) } },
-                        onDisableTrackingAtUnusedHoursChange = { enabled -> coroutineScope.launch { preferencesRepository.setDisableTrackingAtUnusedHours(enabled) } },
-                        onDisableTrackingStartHourChange = { hour -> coroutineScope.launch { preferencesRepository.setDisableTrackingStartHour(hour) } },
-                        onDisableTrackingEndHourChange = { hour -> coroutineScope.launch { preferencesRepository.setDisableTrackingEndHour(hour) } }
                     )
                 }
             }

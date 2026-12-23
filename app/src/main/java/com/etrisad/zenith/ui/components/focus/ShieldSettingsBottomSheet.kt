@@ -26,7 +26,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import com.etrisad.zenith.data.local.entity.loosensLimit
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.ZenithButton
@@ -39,6 +38,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.service.WeakerRules
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
 
@@ -49,7 +51,7 @@ fun ShieldSettingsBottomSheet(
     usageToday: Long,
     existingShield: ShieldEntity?,
     onDismiss: () -> Unit,
-    onSave: (Int, Int, Boolean, Boolean, Boolean, Boolean, Int, Int, LimitPeriod, Set<Int>) -> Unit
+    onSave: (limit: Int, emergency: Int, opens: Int, refresh: Int, period: LimitPeriod, days: Set<Int>) -> Unit
 ) {
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
@@ -68,10 +70,6 @@ fun ShieldSettingsBottomSheet(
     var hourText by remember { mutableStateOf((initialMinutes / 60).toString()) }
     var minuteText by remember { mutableStateOf((initialMinutes % 60).toString()) }
     var maxEmergencyUses by remember { mutableStateOf(existingShield?.maxEmergencyUses?.toString() ?: "3") }
-    var remindersEnabled by remember { mutableStateOf(existingShield?.isRemindersEnabled ?: true) }
-    var strictModeEnabled by remember { mutableStateOf(existingShield?.isStrictModeEnabled ?: false) }
-    var autoQuitEnabled by remember { mutableStateOf(existingShield?.isAutoQuitEnabled ?: false) }
-    var endOverlayEnabled by remember { mutableStateOf(existingShield?.isEndOverlayEnabled ?: true) }
     var maxUses by remember { mutableStateOf(existingShield?.maxUsesPerPeriod?.toString() ?: "5") }
     var refreshPeriodMinutes by remember { mutableIntStateOf(existingShield?.refreshPeriodMinutes ?: 60) }
     var selectedPeriod by remember { mutableStateOf(existingShield?.limitPeriod ?: LimitPeriod.DAILY) }
@@ -94,6 +92,26 @@ fun ShieldSettingsBottomSheet(
     )
 
     var isLockDetailExpanded by remember { mutableStateOf(false) }
+
+    // A weaker limit waits first. 
+    var isWaiting by remember { mutableStateOf(false) }
+    if (isWaiting) {
+        WaitSheet(
+            seconds = WaitSeconds.PAUSE,
+            line = "Make the limit for ${appInfo.appName} weaker?",
+            keep = "Keep my limit",
+            anyway = "Change anyway",
+            packageName = appInfo.packageName,
+            onDismiss = onDismiss,
+            onConfirm = {
+                onSave(
+                    (hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0), maxEmergencyUses.toIntOrNull() ?: 3,
+                    maxUses.toIntOrNull() ?: 5, refreshPeriodMinutes, selectedPeriod, activeDays
+                )
+            }
+        )
+        return
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -354,15 +372,14 @@ fun ShieldSettingsBottomSheet(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
-                                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                                .size(26.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             ZenithIcon(
                                 symbol = ZenithIcons.Timer,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(20.dp)
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(26.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(16.dp))
@@ -411,15 +428,14 @@ fun ShieldSettingsBottomSheet(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
-                                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                                .size(26.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             ZenithIcon(
                                 symbol = ZenithIcons.Refresh,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(20.dp)
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(26.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(16.dp))
@@ -455,15 +471,14 @@ fun ShieldSettingsBottomSheet(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
-                                .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
+                                .size(26.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             ZenithIcon(
                                 symbol = ZenithIcons.Bolt,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(20.dp)
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(26.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(16.dp))
@@ -501,66 +516,6 @@ fun ShieldSettingsBottomSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                PreferenceCategory(title = "Settings")
-
-                CardGroup(shape = topShape, containerColor = containerColor) {
-                    SettingsToggle(
-                        title = "Show Reminders",
-                        description = "Get notified before limit is reached",
-                        checked = remindersEnabled,
-                        onCheckedChange = { remindersEnabled = it },
-                        icon = ZenithIcons.NotificationsActive,
-                        shape = topShape
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                CardGroup(shape = middleShape, containerColor = containerColor) {
-                    SettingsToggle(
-                        title = "Strict Mode",
-                        description = "No extensions allowed after limit",
-                        checked = strictModeEnabled,
-                        onCheckedChange = { strictModeEnabled = it },
-                        icon = ZenithIcons.GppGood,
-                        shape = middleShape
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                CardGroup(shape = middleShape, containerColor = containerColor) {
-                    SettingsToggle(
-                        title = "End Overlay",
-                        description = "Show the block screen when a session ends",
-                        checked = endOverlayEnabled,
-                        onCheckedChange = { value ->
-                            endOverlayEnabled = value
-                            if (!value) autoQuitEnabled = true
-                        },
-                        icon = ZenithIcons.Layers,
-                        shape = middleShape
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                CardGroup(shape = bottomShape, containerColor = containerColor) {
-                    SettingsToggle(
-                        title = "Auto Quit",
-                        description = "Exit app automatically when session ends",
-                        checked = autoQuitEnabled,
-                        onCheckedChange = { value ->
-                            autoQuitEnabled = value
-                            if (!value) endOverlayEnabled = true
-                        },
-                        icon = ZenithIcons.ExitToApp,
-                        shape = bottomShape
-                    )
-                }
-
                 Spacer(modifier = Modifier.height(120.dp))
                     }
                     Box(
@@ -581,55 +536,13 @@ fun ShieldSettingsBottomSheet(
             val currentMaxUses = maxUses.toIntOrNull() ?: 5
             val currentMaxEmergency = maxEmergencyUses.toIntOrNull() ?: 3
 
-            val canSave = remember(
-                existingShield, isPreventEdit, currentLimit, currentMaxUses, currentMaxEmergency,
-                remindersEnabled, strictModeEnabled, autoQuitEnabled, endOverlayEnabled,
-                refreshPeriodMinutes, selectedPeriod, activeDays
-            ) {
-                if (existingShield == null) {
-                    currentLimit > 0
-                } else {
-                    val limitDecreased = currentLimit < existingShield.timeLimitMinutes
-                    val limitIncreased = currentLimit > existingShield.timeLimitMinutes
-
-                    val usesDecreased = currentMaxUses < existingShield.maxUsesPerPeriod
-                    val usesIncreased = currentMaxUses > existingShield.maxUsesPerPeriod
-
-                    val emergencyDecreased = currentMaxEmergency < existingShield.maxEmergencyUses
-                    val emergencyIncreased = currentMaxEmergency > existingShield.maxEmergencyUses
-
-                    val remindersEnabledNew = !existingShield.isRemindersEnabled && remindersEnabled
-                    val strictEnabled = !existingShield.isStrictModeEnabled && strictModeEnabled
-                    val strictDisabled = existingShield.isStrictModeEnabled && !strictModeEnabled
-
-                    val autoQuitEnabledNew = !existingShield.isAutoQuitEnabled && autoQuitEnabled
-                    val autoQuitDisabled = existingShield.isAutoQuitEnabled && !autoQuitEnabled
-
-                    val endOverlayChanged = endOverlayEnabled != existingShield.isEndOverlayEnabled
-                    val endOverlayDisabled = existingShield.isEndOverlayEnabled && !endOverlayEnabled
-                    val endOverlayEnabledNew = !existingShield.isEndOverlayEnabled && endOverlayEnabled
-
-                    val remindersChanged = remindersEnabled != existingShield.isRemindersEnabled
-                    val refreshChanged = refreshPeriodMinutes != existingShield.refreshPeriodMinutes
-                    val periodChanged = selectedPeriod != existingShield.limitPeriod
-                    val daysChanged = activeDays != existingShield.activeDays
-
-                    val hasPositiveChange = limitDecreased || usesDecreased || emergencyDecreased ||
-                            strictEnabled || autoQuitEnabledNew || endOverlayDisabled || remindersEnabledNew || daysChanged
-
-                    val hasNegativeChange = limitIncreased || usesIncreased || emergencyIncreased ||
-                            strictDisabled || autoQuitDisabled || endOverlayEnabledNew || (!remindersEnabledNew && remindersChanged) ||
-                            loosensLimit(existingShield, activeDays, refreshPeriodMinutes, selectedPeriod)
-
-                    val hasAnyChange = hasPositiveChange || hasNegativeChange || remindersChanged || endOverlayChanged || refreshChanged || periodChanged || daysChanged
-
-                    if (isPreventEdit) {
-                        hasPositiveChange && !hasNegativeChange
-                    } else {
-                        hasAnyChange
-                    }
-                }
-            }
+            val isWeaker = existingShield != null && WeakerRules.weakens(
+                existingShield, currentLimit, currentMaxUses, currentMaxEmergency, refreshPeriodMinutes, selectedPeriod, activeDays
+            )
+            val isChanged = existingShield == null || currentLimit != existingShield.timeLimitMinutes || currentMaxUses != existingShield.maxUsesPerPeriod ||
+                currentMaxEmergency != existingShield.maxEmergencyUses || refreshPeriodMinutes != existingShield.refreshPeriodMinutes ||
+                selectedPeriod != existingShield.limitPeriod || activeDays != existingShield.activeDays
+            val canSave = isChanged && !(isPreventEdit && isWeaker) && (currentLimit > 0 || existingShield?.timeLimitMinutes == 0)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -665,7 +578,7 @@ fun ShieldSettingsBottomSheet(
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = "Settings are currently restricted",
+                                    text = "Only stricter changes for now",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.weight(1f)
@@ -680,7 +593,7 @@ fun ShieldSettingsBottomSheet(
                                 Column {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = "Limit settings are locked because your remaining limit is less than 50%. You can only save changes that make the limit more restrictive (e.g., lower limit) to prevent bypassing.",
+                                        text = "More than half of this limit is used. Until it starts again you can only make it stricter.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -694,18 +607,8 @@ fun ShieldSettingsBottomSheet(
                     onClick = {
                         scope.launch {
                             sheetState.hide()
-                            onSave(
-                                currentLimit,
-                                currentMaxEmergency,
-                                remindersEnabled,
-                                strictModeEnabled,
-                                endOverlayEnabled,
-                                autoQuitEnabled,
-                                currentMaxUses,
-                                refreshPeriodMinutes,
-                                selectedPeriod,
-                                activeDays
-                            )
+                            if (isWeaker) isWaiting = true
+                            else onSave(currentLimit, currentMaxEmergency, currentMaxUses, refreshPeriodMinutes, selectedPeriod, activeDays)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),

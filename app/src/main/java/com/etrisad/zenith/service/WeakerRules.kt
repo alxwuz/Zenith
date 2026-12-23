@@ -1,11 +1,34 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
+import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.UserPreferences
 
 /** Tells whether a change makes a rule weaker. Only then the app asks to wait; making a rule stricter is always quick. */
 object WeakerRules {
+    fun weakens(old: ShieldEntity, minutes: Int, opens: Int, emergencies: Int, refreshMinutes: Int, period: LimitPeriod, days: Set<Int>): Boolean =
+        // No minutes at all means that only the opens count.
+        (old.timeLimitMinutes > 0 && (minutes <= 0 || minutes > old.timeLimitMinutes)) ||
+            opens > old.maxUsesPerPeriod ||
+            emergencies > old.maxEmergencyUses ||
+            refreshMinutes < old.refreshPeriodMinutes ||
+            period != old.limitPeriod ||
+            !days.containsAll(old.activeDays)
+
+    /** The daily target is only a rule while it closes apps. */
+    fun weakensTarget(old: UserPreferences, minutes: Int, blocks: Boolean): Boolean =
+        old.blockAppsOnTargetReached && old.screenTimeTargetMinutes > 0 && (!blocks || minutes <= 0 || minutes > old.screenTimeTargetMinutes)
+
+    /** True when anything can close an app. Null means: not known yet. */
+    fun exist(preferences: UserPreferences?, shields: List<ShieldEntity>?, schedules: List<ScheduleEntity>?): Boolean =
+        preferences == null || shields == null || schedules == null || shields.isNotEmpty() || schedules.isNotEmpty() ||
+            preferences.bedtimeEnabled || preferences.pomodoroEnabled ||
+            (preferences.blockAppsOnTargetReached && preferences.screenTimeTargetMinutes > 0) ||
+            (preferences.blockingMode == BlockingMode.BLACKLIST && preferences.blacklistedPackages.isNotEmpty())
+
     fun weakens(old: ScheduleEntity, new: ScheduleEntity): Boolean =
         old.mode != new.mode ||
             new.maxEmergencyUses > old.maxEmergencyUses ||

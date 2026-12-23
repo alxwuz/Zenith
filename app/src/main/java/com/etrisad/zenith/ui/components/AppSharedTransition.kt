@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -177,17 +176,7 @@ object AppSharedTransition {
     const val Z_TITLE = 2.0f
     const val Z_HERO_CHROME = 2.5f
 
-    private val animationDurationScaleState = mutableFloatStateOf(ZenithMotion.DEFAULT_DURATION_SCALE)
-
-    val animationDurationScale: Float
-        get() = animationDurationScaleState.floatValue
-
-    fun setAnimationDurationScale(scale: Float) {
-        val clamped = ZenithMotion.clampScale(scale)
-        if (animationDurationScaleState.floatValue != clamped) {
-            animationDurationScaleState.floatValue = clamped
-        }
-    }
+    private const val animationDurationScale = ZenithMotion.DEFAULT_DURATION_SCALE
 
     val staggerIntervalMs: Long
         get() = ZenithMotion.scaledDurationMillis(STAGGER_INTERVAL_MS, animationDurationScale)

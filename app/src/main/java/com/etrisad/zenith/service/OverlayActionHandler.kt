@@ -32,12 +32,14 @@ class OverlayActionHandler(
     private val getTotalGlobalUsageToday: () -> Long,
     private val preferencesRepository: UserPreferencesRepository? = null,
     private val isInteractiveCheck: (() -> Boolean)? = null,
+    private val onAlmostOver: (appName: String) -> Unit = {},
 ) {
     private val allowedApps get() = shieldRepository.allowedApps
     private val blockListStates get() = shieldRepository.blockListStates
     private val reusableCalendar = Calendar.getInstance()
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val allowedSessionHandlers = ConcurrentHashMap<String, Runnable>()
+    private val headsUpHandlers = ConcurrentHashMap<String, Runnable>()
 
     private fun publishShieldUpdate(
         updated: ShieldEntity?,
@@ -55,6 +57,8 @@ class OverlayActionHandler(
     fun cancelPendingTimers() {
         allowedSessionHandlers.values.forEach { mainHandler.removeCallbacks(it) }
         allowedSessionHandlers.clear()
+        headsUpHandlers.values.forEach { mainHandler.removeCallbacks(it) }
+        headsUpHandlers.clear()
     }
 
     private var keyboardPackages = emptySet<String>()
@@ -229,6 +233,14 @@ class OverlayActionHandler(
         val runnable = createSessionTimerRunnable(packageName, endTime)
         mainHandler.postDelayed(runnable, delayMs)
         allowedSessionHandlers[packageName] = runnable
+
+        headsUpHandlers.remove(packageName)?.let { mainHandler.removeCallbacks(it) }
+        if (delayMs < HeadsUp.SHORTEST_MILLIS) return
+        val headsUp = Runnable {
+            if (AppStateHolder.isScreenOn.value && allowedApps[packageName] == endTime && getForegroundAppName() == packageName) onAlmostOver(getAppName(packageName))
+        }
+        headsUpHandlers[packageName] = headsUp
+        mainHandler.postDelayed(headsUp, delayMs - HeadsUp.BEFORE_MILLIS)
     }
 
     private fun createSessionTimerRunnable(packageName: String, expectedEndTime: Long): Runnable {
@@ -253,19 +265,14 @@ class OverlayActionHandler(
                 recheckShield(packageName)
                 return@Runnable
             }
-            if (shield.isAutoQuitEnabled) {
-                JustClosed.onClosed(packageName)
-                goToHomeScreen()
-            } else {
-                showShieldOverlay(
-                    targetPackageName = packageName,
-                    shield = shield,
-                    isBlockListApp = ownShield == null,
-                    totalUsageToday = getTotalUsageToday(packageName),
-                    totalGlobalUsageToday = getTotalGlobalUsageToday(),
-                    updateShieldCache = {}
-                )
-            }
+            showShieldOverlay(
+                targetPackageName = packageName,
+                shield = shield,
+                isBlockListApp = ownShield == null,
+                totalUsageToday = getTotalUsageToday(packageName),
+                totalGlobalUsageToday = getTotalGlobalUsageToday(),
+                updateShieldCache = {}
+            )
         }
     }
 

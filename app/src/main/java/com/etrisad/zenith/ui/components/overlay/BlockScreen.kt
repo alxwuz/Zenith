@@ -51,7 +51,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -79,7 +78,8 @@ import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import com.etrisad.zenith.ui.theme.PosterColors
 import kotlinx.coroutines.delay
 
-const val HOLD_SECONDS = 5
+/** Emergency minutes come after one short wait, so they are never a reflex. */
+const val EMERGENCY_WAIT_MILLIS = 5000L
 
 /** Runs from 0 to 1 in real time. A normal animation is skipped when the phone's animations are off, and the wait with it. */
 private suspend fun Animatable<Float, AnimationVector1D>.fillIn(millis: Long) {
@@ -267,41 +267,14 @@ private fun MinuteGrid(minutes: List<Int>, box: @Composable RowScope.(index: Int
     }
 }
 
-/** Minutes to open the app for. Longer times take a moment before they can be tapped. */
+/** Minutes to open the app for. With [waitMillis] they all fill up together first and can be tapped once they are full. */
 @Composable
-fun MinuteButtons(minutes: List<Int>, onPick: (Int) -> Unit) {
-    MinuteGrid(minutes) { index, value ->
-            val ready = remember(value) { Animatable(if (index == 0) 1f else 0f) }
-            LaunchedEffect(value) { ready.fillIn(index * 3000L) }
-            MinuteBox(value, { if (ready.value < 1f) ready.value else 0f }, isReady = ready.value >= 1f, Modifier.weight(1f).clickable(enabled = ready.value >= 1f, role = Role.Button) { onPick(value) })
-    }
-}
-
-/** Emergency minutes: they have to be held, so they are never a reflex. */
-@Composable
-fun HoldMinuteButtons(minutes: List<Int>, onPick: (Int) -> Unit) {
-    val picked by rememberUpdatedState(onPick)
+fun MinuteButtons(minutes: List<Int>, waitMillis: Long = 0L, onPick: (Int) -> Unit) {
+    val ready = remember { Animatable(if (waitMillis > 0L) 0f else 1f) }
+    LaunchedEffect(Unit) { ready.fillIn(waitMillis) }
+    val isReady = ready.value >= 1f
     MinuteGrid(minutes) { _, value ->
-            val held = remember(value) { Animatable(0f) }
-            var isPressed by remember(value) { mutableStateOf(false) }
-            LaunchedEffect(isPressed) {
-                if (isPressed) {
-                    held.fillIn(HOLD_SECONDS * 1000L)
-                    picked(value)
-                } else {
-                    held.animateTo(0f, tween(200))
-                }
-            }
-            MinuteBox(
-                value, { held.value }, isReady = true,
-                Modifier.weight(1f).semantics { role = Role.Button }.pointerInput(value) {
-                    detectTapGestures(onPress = {
-                        isPressed = true
-                        tryAwaitRelease()
-                        isPressed = false
-                    })
-                }
-            )
+        MinuteBox(value, { if (ready.value < 1f) ready.value else 0f }, isReady, Modifier.weight(1f).clickable(enabled = isReady, role = Role.Button) { onPick(value) })
     }
 }
 

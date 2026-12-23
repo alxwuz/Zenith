@@ -1,5 +1,20 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.components.ZenithSharedKey
+import com.etrisad.zenith.ui.components.RAYS_HEIGHT
+import com.etrisad.zenith.ui.components.sunWidth
+import com.etrisad.zenith.ui.components.stepBack
+import com.etrisad.zenith.ui.components.appSunHeight
+import com.etrisad.zenith.ui.components.bigTime
+import com.etrisad.zenith.ui.components.DaySun
+import com.etrisad.zenith.ui.components.LocalBehind
+import com.etrisad.zenith.ui.components.behindGlass
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import com.etrisad.zenith.ui.components.frostCard
 import android.widget.Toast
 import androidx.compose.animation.*
@@ -34,7 +49,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.etrisad.zenith.ui.components.pageGround
-import com.etrisad.zenith.ui.components.SkyHero
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.focus.limitStatus
 import com.etrisad.zenith.ui.components.focus.withUsedToday
@@ -64,7 +78,6 @@ import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.util.*
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
@@ -207,7 +220,6 @@ fun AppDetailScreen(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
-            .pageGround()
             .then(
                 if (isExiting && onReOpen != null) {
                     Modifier.clickable(
@@ -220,6 +232,24 @@ fun AppDetailScreen(
                 }
             )
     ) {
+        val sky = rememberGraphicsLayer()
+        val horizon = appHorizon()
+        Box(Modifier.fillMaxSize().behindGlass(sky).pageGround()) {
+            val dayStart = preferences.dayStartHour
+            DaySun(
+                hours = List(24) { if (isPackageMatch) uiState.hourlyUsage.getOrElse((dayStart + it) % 24) { 0L } else 0L },
+                now = dayProgress(nowMillis, dayStart),
+                height = appSunHeight(if (isPackageMatch) uiState.todayUsage else 0L, targetMillis),
+                horizon = with(LocalDensity.current) { (horizon + WindowInsets.statusBars.asPaddingValues().calculateTopPadding()).toPx() },
+                modifier = Modifier.stepBack(listState)
+            ) { size ->
+                AppSunIcon(
+                    packageName, size, isPaused = isEffectivelyPaused, pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
+                    nowMillis = nowMillis, shield = shield, sharedOrigin = sharedOrigin
+                )
+            }
+        }
+        CompositionLocalProvider(LocalBehind provides sky) {
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { onRefresh() },
@@ -258,27 +288,19 @@ fun AppDetailScreen(
                     .padding(horizontal = 16.dp),
                 userScrollEnabled = !isExiting,
                 contentPadding = PaddingValues(
-                    top = innerPadding.calculateTopPadding() + 16.dp,
+                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + APP_TOP,
                     bottom = innerPadding.calculateBottomPadding() + 80.dp
                 )
             ) {
                 item {
-                    AppHeader(
-                        appName = if (uiState.packageName == packageName && uiState.appName.isNotEmpty()) {
-                            uiState.appName
-                        } else {
-                            initialAppName.ifEmpty { packageName }
-                        },
-                        packageName = packageName,
-                        focusType = uiState.type,
-                        isActive = isFocusActive,
-                        isPaused = isEffectivelyPaused,
-                        pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
-                        nowMillis = nowMillis,
-                        shield = shield,
-                        sharedOrigin = sharedOrigin
+                    AppDay(
+                        name = if (isPackageMatch && uiState.appName.isNotEmpty()) uiState.appName else initialAppName.ifEmpty { packageName },
+                        titleKey = remember(packageName, sharedOrigin) { appTitleSharedKey(packageName, sharedOrigin) },
+                        used = uiState.todayUsage.takeUnless { showLoadingIndicator },
+                        yesterday = uiState.yesterdayUsage,
+                        opensAgainIn = shield?.opensAgainIn(nowMillis),
+                        height = horizon - APP_TOP + 14.dp
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
                 }
 
                 if (showLoadingIndicator) {
@@ -293,19 +315,6 @@ fun AppDetailScreen(
                         }
                     }
                 } else {
-
-                    item {
-                        StaggeredItem(index = 0, staggerStage = staggerStage) {
-                            val dayStart = preferences.dayStartHour
-                            SkyHero(
-                                at = dayProgress(nowMillis, dayStart),
-                                label = "Today",
-                                value = readableTime(uiState.todayUsage),
-                                hours = List(24) { uiState.hourlyUsage.getOrElse((dayStart + it) % 24) { 0L } },
-                                note = compareWithYesterday(uiState.todayUsage, uiState.yesterdayUsage)
-                            )
-                        }
-                    }
 
                     item {
                         StaggeredItem(index = 1, staggerStage = staggerStage) {
@@ -378,20 +387,6 @@ fun AppDetailScreen(
                                 shape = RoundedCornerShape(8.dp)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                        }
-                    }
-
-                    if (uiState.batteryStatsResetEnabled) {
-                        item {
-                            StaggeredItem(index = 8, staggerStage = staggerStage) {
-                                BatteryUsageCard(
-                                    sinceLastCharge = formatDuration(uiState.sinceLastChargeUsage),
-                                    lastResetTimestamp = uiState.lastResetTimestamp,
-                                    onReset = { viewModel.resetAppUsage(packageName) },
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                            }
                         }
                     }
 
@@ -479,8 +474,8 @@ fun AppDetailScreen(
                 }
             }
         }
+        }
     }
-
 
     if (uiState.isSettingsSheetOpen) {
         val appInfo = AppInfo(uiState.packageName, uiState.appName)
@@ -491,16 +486,12 @@ fun AppDetailScreen(
             usageToday = uiState.todayUsage,
             existingShield = existingShield,
             onDismiss = { viewModel.closeSettingsSheet() },
-            onSave = { limit, emergency, reminders, strict, endOverlay, autoQuit, maxUses, refresh, period, days ->
+            onSave = { limit, emergency, maxUses, refresh, period, days ->
                 viewModel.saveFocus(
                     packageName = uiState.packageName,
                     appName = uiState.appName,
                     timeLimitMinutes = limit,
                     maxEmergencyUses = emergency,
-                    isRemindersEnabled = reminders,
-                    isStrictModeEnabled = strict,
-                    isAutoQuitEnabled = autoQuit,
-                    isEndOverlayEnabled = endOverlay,
                     maxUsesPerPeriod = maxUses,
                     refreshPeriodMinutes = refresh,
                     limitPeriod = period,
@@ -511,12 +502,43 @@ fun AppDetailScreen(
     }
 }
 
+/** Below the status bar: room for the back button, then the words, then the rays. */
+private val APP_TOP = 60.dp
+
 @Composable
-fun AppHeader(
-    appName: String,
+fun appHorizon(): Dp = APP_TOP + 150.dp + 90.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f) + sunWidth() * RAYS_HEIGHT
+
+/** Millis until the app may be opened again, when all its opens are used. */
+private fun ShieldEntity.opensAgainIn(now: Long): Long? =
+    (lastPeriodResetTimestamp + refreshPeriodMinutes * 60_000L - now).takeIf { it > 0 && currentPeriodUses >= maxUsesPerPeriod }
+
+/** The words over the sun: whose day it is, how long, and what that means. */
+@Composable
+private fun AppDay(name: String, titleKey: ZenithSharedKey?, used: Long?, yesterday: Long, opensAgainIn: Long?, height: Dp) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().height(height), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.appSharedBounds(key = titleKey, scaleToBounds = true, zIndexInOverlay = AppSharedTransition.Z_TITLE)
+        )
+        if (used == null) return@Column
+        Text(
+            bigTime(used), maxLines = 1, softWrap = false, color = colors.onSurface,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = "Today: ${readableTime(used)}" }
+        )
+        val note = if (opensAgainIn != null) "No opens left. Again in ${readableTime(opensAgainIn, roundUp = true)}." else compareWithYesterday(used, yesterday)
+        if (note != null) Text(
+            note, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
+            color = if (opensAgainIn != null) colors.error else colors.onSurfaceVariant
+        )
+    }
+}
+
+/** The icon that stands on the sun, with a badge while the app is paused or has no opens left. */
+@Composable
+private fun AppSunIcon(
     packageName: String,
-    focusType: FocusType?,
-    isActive: Boolean,
+    size: Dp,
     isPaused: Boolean = false,
     pauseEndTimestamp: Long = 0L,
     nowMillis: Long = System.currentTimeMillis(),
@@ -548,143 +570,108 @@ fun AppHeader(
         ColorFilter.colorMatrix(matrix)
     }
 
-    Column(
+    val detailIconShape = RoundedCornerShape(size * 0.28f)
+    val iconSharedKey = remember(packageName, sharedOrigin) {
+        appIconSharedKey(packageName, sharedOrigin)
+    }
+    Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .size(size)
+            .appSharedBounds(
+                key = iconSharedKey,
+                scaleToBounds = true,
+                zIndexInOverlay = AppSharedTransition.Z_ICON
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        val detailIconShape = CircleShape
-        val iconSharedKey = remember(packageName, sharedOrigin) {
-            appIconSharedKey(packageName, sharedOrigin)
-        }
-        val titleSharedKey = remember(packageName, sharedOrigin) {
-            appTitleSharedKey(packageName, sharedOrigin)
-        }
-        Box(
+        SubcomposeAsyncImage(
+            model = "app-icon://$packageName",
+            contentDescription = null,
             modifier = Modifier
-                .size(76.dp)
-                .appSharedBounds(
-                    key = iconSharedKey,
-                    scaleToBounds = true,
-                    zIndexInOverlay = AppSharedTransition.Z_ICON
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            SubcomposeAsyncImage(
-                model = "app-icon://$packageName",
-                contentDescription = null,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(detailIconShape),
-                contentScale = ContentScale.Crop,
-                colorFilter = colorFilter,
-                alpha = iconAlpha,
-                error = {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(detailIconShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        ZenithIcon(
-                            symbol = ZenithIcons.Android,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = iconAlpha)
-                        )
-                    }
-                }
-            )
-
-            if (isLocked) {
-                val (badgeProgress, badgeIcon, badgeColor) = when {
-                    isPaused -> {
-                        val remainingPauseMillis = if (pauseEndTimestamp == 0L) -1L
-                        else (pauseEndTimestamp - nowMillis).coerceAtLeast(0L)
-
-                        val initialPauseDuration = remember(pauseEndTimestamp) {
-                            val diff = pauseEndTimestamp - System.currentTimeMillis()
-                            when {
-                                diff <= 3600000L -> 3600000L
-                                diff <= 21600000L -> 21600000L
-                                else -> 86400000L
-                            }
-                        }
-
-                        val progress = if (pauseEndTimestamp == 0L) 1f
-                        else (remainingPauseMillis.toFloat() / initialPauseDuration).coerceIn(0f, 1f)
-                        Triple(progress, ZenithIcons.Pause, MaterialTheme.colorScheme.secondary)
-                    }
-                    else -> {
-                        val resetPeriodMillis = (shield?.refreshPeriodMinutes ?: 0) * 60 * 1000L
-                        val progress = if (resetPeriodMillis > 0) {
-                            (remainingResetMillis.toFloat() / resetPeriodMillis).coerceIn(0f, 1f)
-                        } else 1f
-                        Triple(progress, ZenithIcons.History, MaterialTheme.colorScheme.error)
-                    }
-                }
-
+                .size(size)
+                .clip(detailIconShape),
+            contentScale = ContentScale.Crop,
+            colorFilter = colorFilter,
+            alpha = iconAlpha,
+            error = {
                 Box(
                     modifier = Modifier
-                        .size(76.dp)
+                        .size(size)
+                        .clip(detailIconShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Surface(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .size(32.dp)
-                            .offset(x = 4.dp, y = (-4).dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 4.dp,
-                        shadowElevation = 4.dp
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(
-                                progress = { badgeProgress },
-                                modifier = Modifier.size(26.dp),
-                                color = badgeColor,
-                                strokeWidth = 2.dp,
-                                trackColor = badgeColor.copy(alpha = 0.2f),
-                                strokeCap = StrokeCap.Round
-                            )
-                            ZenithIcon(
-                                symbol = badgeIcon,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = badgeColor
-                            )
+                    ZenithIcon(
+                        symbol = ZenithIcons.Android,
+                        contentDescription = null,
+                        modifier = Modifier.size(size * 0.6f),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = iconAlpha)
+                    )
+                }
+            }
+        )
+
+        if (isLocked) {
+            val (badgeProgress, badgeIcon, badgeColor) = when {
+                isPaused -> {
+                    val remainingPauseMillis = if (pauseEndTimestamp == 0L) -1L
+                    else (pauseEndTimestamp - nowMillis).coerceAtLeast(0L)
+
+                    val initialPauseDuration = remember(pauseEndTimestamp) {
+                        val diff = pauseEndTimestamp - System.currentTimeMillis()
+                        when {
+                            diff <= 3600000L -> 3600000L
+                            diff <= 21600000L -> 21600000L
+                            else -> 86400000L
                         }
+                    }
+
+                    val progress = if (pauseEndTimestamp == 0L) 1f
+                    else (remainingPauseMillis.toFloat() / initialPauseDuration).coerceIn(0f, 1f)
+                    Triple(progress, ZenithIcons.Pause, MaterialTheme.colorScheme.secondary)
+                }
+                else -> {
+                    val resetPeriodMillis = (shield?.refreshPeriodMinutes ?: 0) * 60 * 1000L
+                    val progress = if (resetPeriodMillis > 0) {
+                        (remainingResetMillis.toFloat() / resetPeriodMillis).coerceIn(0f, 1f)
+                    } else 1f
+                    Triple(progress, ZenithIcons.History, MaterialTheme.colorScheme.error)
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(size)
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(32.dp)
+                        .offset(x = 14.dp, y = (-14).dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 4.dp,
+                    shadowElevation = 4.dp
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(
+                            progress = { badgeProgress },
+                            modifier = Modifier.size(26.dp),
+                            color = badgeColor,
+                            strokeWidth = 2.dp,
+                            trackColor = badgeColor.copy(alpha = 0.2f),
+                            strokeCap = StrokeCap.Round
+                        )
+                        ZenithIcon(
+                            symbol = badgeIcon,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = badgeColor
+                        )
                     }
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = appName,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.appSharedBounds(
-                key = titleSharedKey,
-                scaleToBounds = true,
-                zIndexInOverlay = AppSharedTransition.Z_TITLE
-            )
-        )
-
-        if (usesExhausted && remainingResetMillis > 0) {
-            Text(
-                text = "Uses Exhausted • Reset in ${remainingResetMillis / 60000}m",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-
     }
 }
 
@@ -994,83 +981,6 @@ fun HourlyUsageChart(
                 Text("00:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("12:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("23:59", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-@Composable
-fun BatteryUsageCard(
-    sinceLastCharge: String,
-    lastResetTimestamp: Long,
-    onReset: () -> Unit,
-    shape: Shape = RoundedCornerShape(8.dp)
-) {
-    val lastResetText = remember(lastResetTimestamp) {
-        if (lastResetTimestamp <= 0L) "Never"
-        else {
-            val sdf = java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.getDefault())
-            sdf.format(java.util.Date(lastResetTimestamp))
-        }
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth().frostCard(shape),
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                ZenithIcon(
-                    symbol = ZenithIcons.BatteryChargingFull,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        "Since Last Charge/Reset",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        sinceLastCharge,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Last: $lastResetText",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
-                }
-            }
-            
-            IconButton(
-                onClick = onReset,
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f),
-                    contentColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                ZenithIcon(
-                    symbol = ZenithIcons.Refresh,
-                    contentDescription = "Reset",
-                    modifier = Modifier.size(18.dp)
-                )
             }
         }
     }

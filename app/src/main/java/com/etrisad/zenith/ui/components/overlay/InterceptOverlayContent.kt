@@ -48,8 +48,8 @@ private fun rememberLiveUsage(shield: ShieldEntity, start: Long): Long {
 private fun EmergencyMinutes(count: Int, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
     if (count <= 0) return
     MoreChoices("Emergency, $count left", isOpen, onOpen) {
-        BlockNote("Hold for $HOLD_SECONDS seconds")
-        HoldMinuteButtons(EMERGENCY_MINUTES, onPick)
+        BlockNote("For how long?")
+        MinuteButtons(EMERGENCY_MINUTES, EMERGENCY_WAIT_MILLIS, onPick)
     }
 }
 
@@ -57,13 +57,9 @@ private fun EmergencyMinutes(count: Int, isOpen: Boolean, onOpen: () -> Unit, on
 private fun OpenMinutes(minutes: List<Int>, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
     MoreChoices("Open anyway", isOpen, onOpen) {
         BlockNote("For how long?")
-        MinuteButtons(minutes, onPick)
+        MinuteButtons(minutes, onPick = onPick)
     }
 }
-
-@Composable
-private fun totalNote(preferences: UserPreferences?, totalToday: Long): String =
-    if (preferences?.totalUsagePillEnabled == true) "\nScreen time today: ${readableTime(totalToday)}." else ""
 
 @Composable
 fun InterceptOverlayContent(
@@ -90,7 +86,7 @@ fun InterceptOverlayContent(
     BlockScreen(
         packageName = packageName,
         title = reason.title,
-        body = reason.body + totalNote(preferences, totalGlobalUsageToday),
+        body = reason.body,
         timeLeft = reason.timeLeft,
         opens = reason.opens,
         onClose = onCloseApp,
@@ -123,7 +119,7 @@ fun ScheduleOverlayContent(
     BlockScreen(
         packageName = packageName,
         title = reason.title,
-        body = reason.body + totalNote(preferences, totalGlobalUsageToday),
+        body = reason.body,
         onClose = onCloseApp,
         closeProgress = rememberAutoClose(3000L, isPaused = isChoosing, onCloseApp)
     ) {

@@ -402,35 +402,6 @@ fun BankingWarningBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            scope.launch {
-                                repository.setAccessibilityActiveNotificationEnabled(!preferences.accessibilityActiveNotificationEnabled)
-                            }
-                        },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = preferences.accessibilityActiveNotificationEnabled,
-                        onCheckedChange = { checked ->
-                            scope.launch {
-                                repository.setAccessibilityActiveNotificationEnabled(checked)
-                            }
-                        }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Show persistent warning notification",
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
                         .clickable { dontShowAgainChecked = !dontShowAgainChecked },
                     verticalAlignment = Alignment.CenterVertically
                 ) {

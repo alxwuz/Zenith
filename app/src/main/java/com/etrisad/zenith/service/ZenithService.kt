@@ -13,7 +13,6 @@ import androidx.core.app.NotificationCompat
 import java.util.Calendar
 import com.etrisad.zenith.R
 import com.etrisad.zenith.data.local.database.ZenithDatabase
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.database.OverlayLogBuffer
@@ -146,28 +145,10 @@ class ZenithService : AccessibilityService() {
         }
     }
 
-    private fun getBankingAppsCount(): Int {
-        return SharedMonitoringState.FINANCIAL_APPS.count { pkg ->
-            com.etrisad.zenith.util.InstalledAppsCache.isPackageInstalled(this, pkg)
-        }
-    }
-
-    private fun checkBankingAppsNotification() {
-        val currentCount = getBankingAppsCount()
-        if (currentCount > 0 && currentCount != SharedMonitoringState.lastBankingAppsCount) {
-            showFinancialAppPreventionNotification()
-        }
-
-        if (currentCount != SharedMonitoringState.lastBankingAppsCount) {
-            SharedMonitoringState.lastBankingAppsCount = currentCount
-            serviceScope.launch {
-                preferencesRepository.setLastBankingAppsCount(currentCount)
-            }
-        }
-    }
-
     override fun onServiceConnected() {
         super.onServiceConnected()
+        // Older versions kept asking here to turn this service off again.
+        listOf("zenith_banking_channel", "zenith_accessibility_active_channel").forEach { getSystemService(NotificationManager::class.java)?.deleteNotificationChannel(it) }
         instance = this
         lastEventTime = System.currentTimeMillis()
 
@@ -178,6 +159,7 @@ class ZenithService : AccessibilityService() {
         val app = application as com.etrisad.zenith.ZenithApplication
         shieldRepository = app.shieldRepository
         preferencesRepository = app.userPreferencesRepository
+        serviceScope.launch { preferencesRepository.setAccessibilityWasOn(true) }
         overlayManager = InterceptOverlayManager(this, preferencesRepository)
         overlayActionHandler = OverlayActionHandler(
             shieldRepository = shieldRepository,
@@ -193,6 +175,7 @@ class ZenithService : AccessibilityService() {
             getTotalGlobalUsageToday = { getTotalGlobalUsageToday() },
             preferencesRepository = preferencesRepository,
             isInteractiveCheck = { AppStateHolder.refreshInteractiveState(this) },
+            onAlmostOver = { appName -> HeadsUp.show(this, appName) },
         )
 
         AppStateHolder.refreshInteractiveState(this)
@@ -249,18 +232,6 @@ class ZenithService : AccessibilityService() {
                 if (trackingPrefsChanged) {
                     com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
                     globalUsage.forget()
-                }
-
-                val isFirstLoad = SharedMonitoringState.lastBankingAppsCount == -1
-                if (isFirstLoad) {
-                    SharedMonitoringState.lastBankingAppsCount = preferences.lastBankingAppsCount
-                    checkBankingAppsNotification()
-                }
-
-                if (preferences.accessibilityActiveNotificationEnabled && isServiceRunning) {
-                    showAccessibilityActivePersistentNotification()
-                } else {
-                    cancelAccessibilityActivePersistentNotification()
                 }
 
 
@@ -404,7 +375,6 @@ class ZenithService : AccessibilityService() {
                         }
                     }
                     SharedMonitoringState.performPeriodicCleanup()
-                    checkBankingAppsNotification()
                 } catch (_: Exception) {}
             }
         }
@@ -413,7 +383,6 @@ class ZenithService : AccessibilityService() {
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     private val lastA11yPackageTime = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private val lastBankingNotificationTime = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         lastEventTime = System.currentTimeMillis()
@@ -437,16 +406,7 @@ class ZenithService : AccessibilityService() {
 
         if (isKeyboardApp(packageName)) return
 
-        if (SharedMonitoringState.isFinancialApp(packageName)) {
-            val now = System.currentTimeMillis()
-            val lastNotified = lastBankingNotificationTime[packageName] ?: 0L
-            if (now - lastNotified > 15000) {
-                if (lastBankingNotificationTime.size > 500) lastBankingNotificationTime.clear()
-                lastBankingNotificationTime[packageName] = now
-                showFinancialAppInUseNotification(packageName)
-            }
-            return
-        }
+        if (SharedMonitoringState.isFinancialApp(packageName)) return
 
         handleWindowStateChanged(packageName, event)
     }
@@ -485,128 +445,6 @@ class ZenithService : AccessibilityService() {
                 )
             }
             packageChangeFlow.tryEmit(packageName)
-        }
-    }
-
-    private fun showFinancialAppPreventionNotification() {
-        val channelId = "zenith_banking_channel"
-        if (notificationManager.getNotificationChannel(channelId) == null) {
-            val channel = NotificationChannel(
-                channelId, "Banking App Safety", NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Reminders to turn off Zenith accessibility before using banking apps"
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val openSettingsIntent = android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Banking Apps Detected")
-            .setContentText("Turn off Zenith accessibility before opening banking apps for safety.")
-            .setSmallIcon(R.drawable.ic_warning)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .setContentIntent(
-                PendingIntent.getActivity(
-                    this, 1, openSettingsIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
-            )
-            .build()
-
-        try {
-            notificationManager.notify(3002, notification)
-        } catch (_: Exception) {}
-    }
-
-    private fun showFinancialAppInUseNotification(packageName: String) {
-        val appName = try {
-            packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
-        } catch (_: Exception) { "banking app" }
-
-        val channelId = "zenith_banking_channel"
-        if (notificationManager.getNotificationChannel(channelId) == null) {
-            val channel = NotificationChannel(
-                channelId, "Banking App Safety", NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Reminders to turn off Zenith accessibility before using banking apps"
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val openSettingsIntent = android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Banking App in Use")
-            .setContentText("$appName is open. Turn off Zenith accessibility for safety.")
-            .setSmallIcon(R.drawable.ic_warning)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .setContentIntent(
-                PendingIntent.getActivity(
-                    this, packageName.hashCode(), openSettingsIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
-            )
-            .build()
-
-        try {
-            notificationManager.notify(packageName.hashCode(), notification)
-        } catch (_: Exception) {}
-    }
-
-    private var isAccessibilityActiveNotifPosted = false
-
-    private fun showAccessibilityActivePersistentNotification() {
-        val channelId = "zenith_accessibility_active_channel"
-        if (notificationManager.getNotificationChannel(channelId) == null) {
-            val channel = NotificationChannel(
-                channelId, "Accessibility Active Warning", NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "Persistent reminder when Zenith accessibility service is active"
-                setSound(null, null)
-                enableVibration(false)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val openSettingsIntent = android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Zenith Accessibility Active")
-            .setContentText("Please disable Zenith accessibility before opening sensitive apps to avoid unexpected restrictions.")
-            .setSmallIcon(R.drawable.ic_warning)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setSound(null)
-            .setVibrate(longArrayOf(0L))
-            .setOngoing(true)
-            .setAutoCancel(false)
-            .setContentIntent(
-                PendingIntent.getActivity(
-                    this, 3004, openSettingsIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
-            )
-            .build()
-
-        try {
-            if (!isAccessibilityActiveNotifPosted) {
-                notificationManager.notify(3004, notification)
-                isAccessibilityActiveNotifPosted = true
-            }
-        } catch (_: Exception) {}
-    }
-
-    private fun cancelAccessibilityActivePersistentNotification() {
-        if (isAccessibilityActiveNotifPosted) {
-            try {
-                notificationManager.cancel(3004)
-            } catch (_: Exception) {}
-            isAccessibilityActiveNotifPosted = false
         }
     }
 
@@ -723,23 +561,7 @@ class ZenithService : AccessibilityService() {
             isExpired = allowedUntil != null && allowedUntil != 0L && currentTime > allowedUntil
         }
         if (isExpired) {
-            val s = shield ?: SharedMonitoringState.allShieldsCache[currentPkg] ?: shieldRepository.getShieldByPackageName(currentPkg)
-            if (s?.isAutoQuitEnabled == true) {
-                if (!SharedMonitoringState.autoQuitTracker.wasClosed(currentPkg)) {
-                    SharedMonitoringState.autoQuitTracker.markClosed(currentPkg)
-                    synchronized(allowedApps) { allowedApps.remove(currentPkg) }
-                    JustClosed.onClosed(currentPkg)
-                    goToHomeScreen()
-                } else if (!InterceptOverlayManager.isShowing) {
-                    if (!checkSchedules(currentPkg)) {
-                        checkIfAppIsShielded(currentPkg)
-                    }
-                }
-            } else if (!InterceptOverlayManager.isShowing) {
-                if (!checkSchedules(currentPkg)) {
-                    checkIfAppIsShielded(currentPkg)
-                }
-            }
+            if (!InterceptOverlayManager.isShowing && !checkSchedules(currentPkg)) checkIfAppIsShielded(currentPkg)
         } else {
             val s = shield ?: SharedMonitoringState.allShieldsCache[currentPkg]
             if (s != null && !isPaused(s)) {
@@ -749,22 +571,7 @@ class ZenithService : AccessibilityService() {
                     if (totalUsage >= limitMs) {
                         val allowedUntil = allowedApps[currentPkg]
                         if (allowedUntil == null || allowedUntil == 0L || currentTime > allowedUntil) {
-                            if (s.isAutoQuitEnabled) {
-                                if (!SharedMonitoringState.autoQuitTracker.wasClosed(currentPkg)) {
-                                    SharedMonitoringState.autoQuitTracker.markClosed(currentPkg)
-                                    synchronized(allowedApps) { allowedApps.remove(currentPkg) }
-                                    JustClosed.onClosed(currentPkg)
-                                    goToHomeScreen()
-                                } else if (!InterceptOverlayManager.isShowing) {
-                                    if (!checkSchedules(currentPkg)) {
-                                        checkIfAppIsShielded(currentPkg)
-                                    }
-                                }
-                            } else if (!InterceptOverlayManager.isShowing) {
-                                if (!checkSchedules(currentPkg)) {
-                                    checkIfAppIsShielded(currentPkg)
-                                }
-                            }
+                            if (!InterceptOverlayManager.isShowing && !checkSchedules(currentPkg)) checkIfAppIsShielded(currentPkg)
                         }
                     }
                 }
@@ -885,18 +692,6 @@ class ZenithService : AccessibilityService() {
             if (effectiveShield != null && (!InterceptOverlayManager.isShowing || InterceptOverlayManager.currentPackage != targetPackageName)) {
                 val totalUsageToday = getTotalUsageToday(targetPackageName)
                 val totalGlobalUsageToday = getTotalGlobalUsageToday()
-
-                if (effectiveShield.type == FocusType.SHIELD && effectiveShield.isAutoQuitEnabled &&
-                    effectiveShield.timeLimitMinutes > 0 &&
-                    totalUsageToday >= effectiveShield.timeLimitMinutes * 60 * 1000L &&
-                    !SharedMonitoringState.autoQuitTracker.wasClosed(targetPackageName)
-                ) {
-                    SharedMonitoringState.autoQuitTracker.markClosed(targetPackageName)
-                    synchronized(allowedApps) { allowedApps.remove(targetPackageName) }
-                    JustClosed.onClosed(targetPackageName)
-                    goToHomeScreen()
-                    return
-                }
 
                 OverlayLogBuffer.d("Zenith_HPC", "SHOWING overlay for: $targetPackageName (shield=${effectiveShield?.type})")
                 ShieldLatencyTracker.onShowRequested(targetPackageName, "shield")
@@ -1375,7 +1170,6 @@ class ZenithService : AccessibilityService() {
         }
         isServiceRunning = false
         periodUsageCache.clear()
-        cancelAccessibilityActivePersistentNotification()
         bypassRecheckJob?.cancel()
         bypassRecheckJob = null
         postCloseRecheckJob?.cancel()

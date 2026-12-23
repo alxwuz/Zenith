@@ -46,8 +46,7 @@ import com.etrisad.zenith.ui.icons.ZenithIcons
 @Composable
 fun GeneralSettings(
     preferences: UserPreferences,
-    onSetTarget: (Int) -> Unit,
-    onSetBlockAppsOnTargetReached: (Boolean) -> Unit = {},
+    onSetTarget: (minutes: Int, blocks: Boolean) -> Unit,
     onSetEmergencyRecharge: (Int) -> Unit,
     onSetDayStartTime: (Int, Int) -> Unit,
     onSetBlockingMode: (BlockingMode) -> Unit,
@@ -189,11 +188,10 @@ fun GeneralSettings(
             initialMinutes = preferences.screenTimeTargetMinutes,
             initialBlockOnTargetReached = preferences.blockAppsOnTargetReached,
             onDismiss = { showTargetSheet = false },
-            onSave = { minutes: Int ->
-                onSetTarget(minutes)
+            onSave = { minutes, blocks ->
+                onSetTarget(minutes, blocks)
                 showTargetSheet = false
-            },
-            onBlockOnTargetReachedChange = onSetBlockAppsOnTargetReached
+            }
         )
     }
 

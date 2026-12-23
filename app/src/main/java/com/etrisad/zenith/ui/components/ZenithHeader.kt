@@ -142,9 +142,7 @@ fun ZenithHeader(
                     val raw = categoryName ?: ""
                     when (raw.lowercase()) {
                         "features" -> "Features"
-                        "appearance" -> "Appearance"
-                        "detection" -> "Detection"
-                        "data management" -> "Data Management"
+                        "data management" -> "Backup"
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { "Settings" }
                 }

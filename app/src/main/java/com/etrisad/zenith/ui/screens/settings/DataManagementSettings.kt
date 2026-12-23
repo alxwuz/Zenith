@@ -2,9 +2,7 @@ package com.etrisad.zenith.ui.screens.settings
 
 import com.etrisad.zenith.ui.components.frostCard
 import androidx.compose.animation.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,7 +32,6 @@ fun DataManagementSettings(
     onSetBackupInterval: (Int) -> Unit,
     onBackupNow: () -> Unit,
     onBackup: () -> Unit,
-    onRefreshOnOpenUsageStatsChange: (Boolean) -> Unit,
     onRestore: () -> Unit
 ) {
     Column(modifier = Modifier) {
@@ -86,18 +83,6 @@ fun DataManagementSettings(
             onClick = onRestore,
             icon = ZenithIcons.Restore,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Sync & Maintenance")
-
-        SettingsToggle(
-            title = "Sync on Entry",
-            description = "Refresh usage stats every time you open the stats screen. Enable this if you experience data inconsistency.",
-            checked = preferences.refreshOnOpenUsageStats,
-            onCheckedChange = onRefreshOnOpenUsageStatsChange,
-            icon = ZenithIcons.Sync,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
     }
 }
@@ -187,18 +172,14 @@ fun AutoBackupSettings(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primaryContainer,
-                                CircleShape
-                            ),
+                            .size(26.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         ZenithIcon(
                             symbol = ZenithIcons.Folder,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(20.dp)
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(26.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(16.dp))
@@ -237,18 +218,14 @@ fun AutoBackupSettings(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .background(
-                                MaterialTheme.colorScheme.secondaryContainer,
-                                CircleShape
-                            ),
+                            .size(26.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         ZenithIcon(
                             symbol = ZenithIcons.History,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(20.dp)
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(26.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(16.dp))

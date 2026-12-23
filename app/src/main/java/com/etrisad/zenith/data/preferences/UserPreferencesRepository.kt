@@ -112,7 +112,6 @@ class UserPreferencesRepository(private val context: Context) {
         // Not "dynamic_color": every start of the old app switched that on, so it says nothing about what the user wants.
         val DYNAMIC_COLOR = booleanPreferencesKey("wallpaper_colors")
         val ACCESSIBILITY_DISABLED = booleanPreferencesKey("accessibility_disabled")
-        val ACCESSIBILITY_REQUIRED = booleanPreferencesKey("accessibility_required")
         val SCREEN_TIME_TARGET = intPreferencesKey("screen_time_target")
         val BLOCK_APPS_ON_TARGET_REACHED = booleanPreferencesKey("block_apps_on_target_reached")
         val EMERGENCY_RECHARGE_DURATION_MINUTES = intPreferencesKey("emergency_recharge_duration_minutes")
@@ -122,11 +121,7 @@ class UserPreferencesRepository(private val context: Context) {
         val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
         val BACKUP_DIRECTORY_URI = stringPreferencesKey("backup_directory_uri")
         val BACKUP_INTERVAL_HOURS = intPreferencesKey("backup_interval_hours")
-        val SHARED_TRANSITIONS_ENABLED = booleanPreferencesKey("shared_transitions_enabled")
-        val ANIMATION_DURATION_SCALE = floatPreferencesKey("animation_duration_scale")
-        val HEADER_INFO_BUTTON_ENABLED = booleanPreferencesKey("header_info_button_enabled")
         val USAGE_STATS_SHOW_CATEGORIES = booleanPreferencesKey("usage_stats_show_categories")
-        val TOTAL_USAGE_PILL_ENABLED = booleanPreferencesKey("total_usage_pill_enabled")
         val FOREGROUND_NOTIFICATION_STATUS_MODE = stringPreferencesKey("foreground_notification_status_mode")
 
         val BEDTIME_ENABLED = booleanPreferencesKey("bedtime_enabled")
@@ -143,26 +138,18 @@ class UserPreferencesRepository(private val context: Context) {
         val PREFER_SYSTEM_USAGE_HISTORY = booleanPreferencesKey("prefer_system_usage_history")
         val ONBOARDING_STATS_COMPLETED = booleanPreferencesKey("onboarding_stats_completed")
         val ONBOARDING_UPDATE_COMPLETED = booleanPreferencesKey("onboarding_update_completed")
-        val SMART_REPAIR_ON_REFRESH = booleanPreferencesKey("smart_repair_on_refresh")
         val ALLOW_REPAIR_NON_UNAVAILABLE = booleanPreferencesKey("allow_repair_non_unavailable")
-        val REFRESH_ON_OPEN_USAGE_STATS = booleanPreferencesKey("refresh_on_open_usage_stats")
         val CHECK_UPDATE_ON_START = booleanPreferencesKey("check_update_on_start")
         val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
-        val BATTERY_STATS_RESET_ENABLED = booleanPreferencesKey("battery_stats_reset_enabled")
+        val ACCESSIBILITY_WAS_ON = booleanPreferencesKey("accessibility_was_on")
         val BANKING_WARNING_DISMISSED = booleanPreferencesKey("banking_warning_dismissed")
         val INTERCEPT_WARNING_DISMISSED = booleanPreferencesKey("intercept_warning_dismissed")
         val WEEKLY_INSIGHT_ENABLED = booleanPreferencesKey("weekly_insight_enabled")
-        val USAGE_GLIMPSE_ENABLED = booleanPreferencesKey("usage_glimpse_enabled")
-        val LAST_BANKING_APPS_COUNT = intPreferencesKey("last_banking_apps_count")
-        val ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED = booleanPreferencesKey("accessibility_active_notification_enabled")
 
 
         val DAY_START_HOUR = intPreferencesKey("day_start_hour")
         val DAY_START_MINUTE = intPreferencesKey("day_start_minute")
 
-        val DISABLE_TRACKING_AT_UNUSED_HOURS = booleanPreferencesKey("disable_tracking_at_unused_hours")
-        val DISABLE_TRACKING_START_HOUR = intPreferencesKey("disable_tracking_start_hour")
-        val DISABLE_TRACKING_END_HOUR = intPreferencesKey("disable_tracking_end_hour")
         val EXCLUDED_FROM_TRACKING_PACKAGES = stringPreferencesKey("excluded_from_tracking_packages")
         val PRIVATE_PACKAGES = stringPreferencesKey("private_packages")
         val APP_CATEGORIES = stringPreferencesKey("app_categories")
@@ -208,8 +195,6 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_KNOWN_DAILY_USAGE_DATE = stringPreferencesKey("last_known_daily_usage_date")
         val LAST_SYNC_TIMESTAMP = longPreferencesKey("last_sync_timestamp")
         val WHITELIST_INITIALIZED = booleanPreferencesKey("whitelist_initialized")
-        val LAST_CHARGE_TIMESTAMP = longPreferencesKey("last_charge_timestamp")
-        val MANUAL_RESET_TIMESTAMPS = stringPreferencesKey("manual_reset_timestamps")
         val LAST_WEEKLY_RESET_DATE = longPreferencesKey("last_weekly_reset_date")
         val DISMISSED_UNINSTALLED_APPS = stringPreferencesKey("dismissed_uninstalled_apps")
         val POMODORO_SESSION_END_TIMESTAMP = longPreferencesKey("pomodoro_session_end_timestamp")
@@ -230,7 +215,6 @@ class UserPreferencesRepository(private val context: Context) {
             themeConfig = ThemeConfig.valueOf(settings[PreferencesKeys.THEME_CONFIG] ?: ThemeConfig.FOLLOW_SYSTEM.name),
             dynamicColor = settings[PreferencesKeys.DYNAMIC_COLOR] ?: false,
             accessibilityDisabled = settings[PreferencesKeys.ACCESSIBILITY_DISABLED] ?: false,
-            accessibilityRequired = settings[PreferencesKeys.ACCESSIBILITY_REQUIRED] ?: false,
             screenTimeTargetMinutes = settings[PreferencesKeys.SCREEN_TIME_TARGET] ?: 0,
             blockAppsOnTargetReached = settings[PreferencesKeys.BLOCK_APPS_ON_TARGET_REACHED] ?: false,
             emergencyRechargeDurationMinutes = settings[PreferencesKeys.EMERGENCY_RECHARGE_DURATION_MINUTES] ?: 60,
@@ -255,11 +239,7 @@ class UserPreferencesRepository(private val context: Context) {
             backupDirectoryUri = settings[PreferencesKeys.BACKUP_DIRECTORY_URI] ?: "",
             backupIntervalHours = settings[PreferencesKeys.BACKUP_INTERVAL_HOURS] ?: 3,
             lastBackupTimestamp = runtime[RuntimeKeys.LAST_BACKUP_TIMESTAMP] ?: 0L,
-            sharedTransitionsEnabled = settings[PreferencesKeys.SHARED_TRANSITIONS_ENABLED] ?: true,
-            animationDurationScale = (settings[PreferencesKeys.ANIMATION_DURATION_SCALE] ?: 1.0f).coerceIn(0.5f, 2.0f),
-            headerInfoButtonEnabled = settings[PreferencesKeys.HEADER_INFO_BUTTON_ENABLED] ?: true,
             usageStatsShowCategories = settings[PreferencesKeys.USAGE_STATS_SHOW_CATEGORIES] ?: false,
-            totalUsagePillEnabled = settings[PreferencesKeys.TOTAL_USAGE_PILL_ENABLED] ?: false,
             foregroundNotificationStatusMode = settings[PreferencesKeys.FOREGROUND_NOTIFICATION_STATUS_MODE]
                 ?.let { runCatching { ForegroundNotificationStatusMode.valueOf(it) }.getOrNull() }
                 ?: ForegroundNotificationStatusMode.DEFAULT,
@@ -281,30 +261,15 @@ class UserPreferencesRepository(private val context: Context) {
             onboardingStatsCompleted = settings[PreferencesKeys.ONBOARDING_STATS_COMPLETED] ?: false,
             onboardingUpdateCompleted = settings[PreferencesKeys.ONBOARDING_UPDATE_COMPLETED] ?: false,
             whitelistInitialized = runtime[RuntimeKeys.WHITELIST_INITIALIZED] ?: false,
-            smartRepairOnRefresh = settings[PreferencesKeys.SMART_REPAIR_ON_REFRESH] ?: false,
             allowRepairNonUnavailable = settings[PreferencesKeys.ALLOW_REPAIR_NON_UNAVAILABLE] ?: false,
-            refreshOnOpenUsageStats = settings[PreferencesKeys.REFRESH_ON_OPEN_USAGE_STATS] ?: false,
             checkUpdateOnStart = settings[PreferencesKeys.CHECK_UPDATE_ON_START] ?: false,
             lastSeenVersionCode = settings[PreferencesKeys.LAST_SEEN_VERSION_CODE] ?: 0,
-            batteryStatsResetEnabled = settings[PreferencesKeys.BATTERY_STATS_RESET_ENABLED] ?: false,
+            accessibilityWasOn = settings[PreferencesKeys.ACCESSIBILITY_WAS_ON] ?: false,
             bankingWarningDismissed = settings[PreferencesKeys.BANKING_WARNING_DISMISSED] ?: false,
             interceptWarningDismissed = settings[PreferencesKeys.INTERCEPT_WARNING_DISMISSED] ?: false,
             weeklyInsightEnabled = settings[PreferencesKeys.WEEKLY_INSIGHT_ENABLED] ?: true,
             dayStartHour = settings[PreferencesKeys.DAY_START_HOUR] ?: 0,
             dayStartMinute = settings[PreferencesKeys.DAY_START_MINUTE] ?: 0,
-            usageGlimpseEnabled = settings[PreferencesKeys.USAGE_GLIMPSE_ENABLED] ?: false,
-            lastBankingAppsCount = settings[PreferencesKeys.LAST_BANKING_APPS_COUNT] ?: -1,
-            accessibilityActiveNotificationEnabled = settings[PreferencesKeys.ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED] ?: true,
-            lastChargeTimestamp = runtime[RuntimeKeys.LAST_CHARGE_TIMESTAMP] ?: 0L,
-            manualResetTimestamps = runtime[RuntimeKeys.MANUAL_RESET_TIMESTAMPS]?.split(",")
-                ?.filter { it.contains(":") }
-                ?.associate { 
-                    val parts = it.split(":")
-                    parts[0] to (parts[1].toLongOrNull() ?: 0L)
-                } ?: emptyMap(),
-            disableTrackingAtUnusedHours = settings[PreferencesKeys.DISABLE_TRACKING_AT_UNUSED_HOURS] ?: false,
-            disableTrackingStartHour = settings[PreferencesKeys.DISABLE_TRACKING_START_HOUR] ?: 2,
-            disableTrackingEndHour = settings[PreferencesKeys.DISABLE_TRACKING_END_HOUR] ?: 4,
             lockdownEnabled = settings[PreferencesKeys.LOCKDOWN_ENABLED] ?: false,
             lockdownStartTime = settings[PreferencesKeys.LOCKDOWN_START_TIME] ?: "22:00",
             lockdownEndTime = settings[PreferencesKeys.LOCKDOWN_END_TIME] ?: "07:00",
@@ -392,26 +357,12 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACCESSIBILITY_DISABLED] = disabled }
     }
 
-    suspend fun setAccessibilityRequired(required: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACCESSIBILITY_REQUIRED] = required }
-    }
-
-    suspend fun setScreenTimeTarget(minutes: Int) {
+    /** With [blocks] every app closes once the target is reached. Null leaves that as it is. */
+    suspend fun setScreenTimeTarget(minutes: Int, blocks: Boolean? = null) {
         if (refusedByLockdown()) return
-        val currentTarget = context.dataStore.data.first()[PreferencesKeys.SCREEN_TIME_TARGET] ?: 0
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SCREEN_TIME_TARGET] = minutes
-        }
-        if (minutes > currentTarget && currentTarget > 0) {
-            context.runtimeDataStore.edit { preferences ->
-            }
-        }
-    }
-
-    suspend fun setBlockAppsOnTargetReached(enabled: Boolean) {
-        if (refusedByLockdown()) return
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.BLOCK_APPS_ON_TARGET_REACHED] = enabled
+            if (blocks != null) preferences[PreferencesKeys.BLOCK_APPS_ON_TARGET_REACHED] = blocks
         }
     }
 
@@ -557,10 +508,6 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setUsageGlimpseEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.USAGE_GLIMPSE_ENABLED] = enabled }
-    }
-
     suspend fun setDismissedUninstalledApp(packageName: String, date: String) {
         context.runtimeDataStore.edit { preferences ->
             val current = preferences[RuntimeKeys.DISMISSED_UNINSTALLED_APPS] ?: ""
@@ -646,25 +593,8 @@ class UserPreferencesRepository(private val context: Context) {
         context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.LAST_BACKUP_TIMESTAMP] = timestamp }
     }
 
-    suspend fun setSharedTransitionsEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.SHARED_TRANSITIONS_ENABLED] = enabled }
-    }
-
-    suspend fun setAnimationDurationScale(scale: Float) {
-        val clamped = scale.coerceIn(0.5f, 2.0f)
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ANIMATION_DURATION_SCALE] = clamped }
-    }
-
-    suspend fun setHeaderInfoButtonEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.HEADER_INFO_BUTTON_ENABLED] = enabled }
-    }
-
     suspend fun setUsageStatsShowCategories(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.USAGE_STATS_SHOW_CATEGORIES] = enabled }
-    }
-
-    suspend fun setTotalUsagePillEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.TOTAL_USAGE_PILL_ENABLED] = enabled }
     }
 
     private var lastSavedDailyUsage: Pair<Long, String>? = null
@@ -745,16 +675,8 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.ONBOARDING_UPDATE_COMPLETED] = completed }
     }
 
-    suspend fun setSmartRepairOnRefresh(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.SMART_REPAIR_ON_REFRESH] = enabled }
-    }
-
     suspend fun setAllowRepairNonUnavailable(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALLOW_REPAIR_NON_UNAVAILABLE] = enabled }
-    }
-
-    suspend fun setRefreshOnOpenUsageStats(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.REFRESH_ON_OPEN_USAGE_STATS] = enabled }
     }
 
     suspend fun setLastSeenVersionCode(versionCode: Int) {
@@ -767,8 +689,8 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.CHECK_UPDATE_ON_START] = enabled }
     }
 
-    suspend fun setBatteryStatsResetEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.BATTERY_STATS_RESET_ENABLED] = enabled }
+    suspend fun setAccessibilityWasOn(wasOn: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACCESSIBILITY_WAS_ON] = wasOn }
     }
 
     suspend fun setBankingWarningDismissed(dismissed: Boolean) {
@@ -779,34 +701,8 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.INTERCEPT_WARNING_DISMISSED] = dismissed }
     }
 
-    suspend fun setLastBankingAppsCount(count: Int) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.LAST_BANKING_APPS_COUNT] = count }
-    }
-
-    suspend fun setAccessibilityActiveNotificationEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED] = enabled }
-    }
-
     suspend fun setWeeklyInsightEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.WEEKLY_INSIGHT_ENABLED] = enabled }
-    }
-
-    suspend fun updateLastChargeTimestamp(timestamp: Long) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.LAST_CHARGE_TIMESTAMP] = timestamp }
-    }
-
-    suspend fun resetAppStats(packageName: String) {
-        context.runtimeDataStore.edit { preferences ->
-            val currentMap = preferences[RuntimeKeys.MANUAL_RESET_TIMESTAMPS]?.split(",")
-                ?.filter { it.contains(":") }
-                ?.associate { 
-                    val parts = it.split(":")
-                    parts[0] to parts[1]
-                }                ?.toMutableMap() ?: hashMapOf()
-            
-            currentMap[packageName] = System.currentTimeMillis().toString()
-            preferences[RuntimeKeys.MANUAL_RESET_TIMESTAMPS] = currentMap.entries.joinToString(",") { "${it.key}:${it.value}" }
-        }
     }
 
     private fun Preferences.lockdown() = UserPreferences(
@@ -996,21 +892,6 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_STRICT_LOCK_MODE] = enabled }
     }
 
-    suspend fun setDisableTrackingAtUnusedHours(enabled: Boolean) {
-        if (enabled && refusedByLockdown()) return
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.DISABLE_TRACKING_AT_UNUSED_HOURS] = enabled }
-    }
-
-    suspend fun setDisableTrackingStartHour(hour: Int) {
-        if (refusedByLockdown()) return
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.DISABLE_TRACKING_START_HOUR] = hour }
-    }
-
-    suspend fun setDisableTrackingEndHour(hour: Int) {
-        if (refusedByLockdown()) return
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.DISABLE_TRACKING_END_HOUR] = hour }
-    }
-
 
 }
 
@@ -1105,7 +986,6 @@ data class UserPreferences(
     val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
     val dynamicColor: Boolean = false,
     val accessibilityDisabled: Boolean = false,
-    val accessibilityRequired: Boolean = false,
     val screenTimeTargetMinutes: Int = 0,
     val blockAppsOnTargetReached: Boolean = false,
     val emergencyRechargeDurationMinutes: Int = 60,
@@ -1128,11 +1008,7 @@ data class UserPreferences(
     val backupDirectoryUri: String = "",
     val backupIntervalHours: Int = 3,
     val lastBackupTimestamp: Long = 0L,
-    val sharedTransitionsEnabled: Boolean = true,
-    val animationDurationScale: Float = 1.0f,
-    val headerInfoButtonEnabled: Boolean = true,
     val usageStatsShowCategories: Boolean = false,
-    val totalUsagePillEnabled: Boolean = false,
     val foregroundNotificationStatusMode: ForegroundNotificationStatusMode = ForegroundNotificationStatusMode.DEFAULT,
     val lastKnownDailyUsage: Long = 0L,
     val lastKnownDailyUsageDate: String = "",
@@ -1153,15 +1029,10 @@ data class UserPreferences(
     val onboardingStatsCompleted: Boolean = false,
     val onboardingUpdateCompleted: Boolean = false,
     val whitelistInitialized: Boolean = false,
-    val smartRepairOnRefresh: Boolean = false,
     val allowRepairNonUnavailable: Boolean = false,
-    val refreshOnOpenUsageStats: Boolean = false,
     val checkUpdateOnStart: Boolean = false,
     val lastSeenVersionCode: Int = 0,
-    val batteryStatsResetEnabled: Boolean = false,
     val weeklyInsightEnabled: Boolean = true,
-    val lastChargeTimestamp: Long = 0L,
-    val manualResetTimestamps: Map<String, Long> = emptyMap(),
     val lockdownEnabled: Boolean = false,
     val lockdownStartTime: String = "22:00",
     val lockdownEndTime: String = "07:00",
@@ -1187,15 +1058,11 @@ data class UserPreferences(
     val pomodoroBreakEndTimestamp: Long = 0L,
     val pomodoroNextBreakAllowedTimestamp: Long = 0L,
     val bankingWarningDismissed: Boolean = false,
+    /** Accessibility was switched on once. When it is off now, the phone or a person turned it off. */
+    val accessibilityWasOn: Boolean = false,
     val interceptWarningDismissed: Boolean = false,
     val dayStartHour: Int = 0,
     val dayStartMinute: Int = 0,
-    val usageGlimpseEnabled: Boolean = false,
-    val lastBankingAppsCount: Int = -1,
-    val accessibilityActiveNotificationEnabled: Boolean = true,
-    val disableTrackingAtUnusedHours: Boolean = false,
-    val disableTrackingStartHour: Int = 2,
-    val disableTrackingEndHour: Int = 4,
 ) {
     fun isInLockdown(): Boolean {
         if (!lockdownEnabled) return false

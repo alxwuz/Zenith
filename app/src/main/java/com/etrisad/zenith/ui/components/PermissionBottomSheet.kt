@@ -39,7 +39,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.AppUsageMonitorService
-import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.util.canScheduleExactAlarms
 import com.etrisad.zenith.util.hasNotificationPermission
 import com.etrisad.zenith.util.hasUsageStatsPermission
@@ -88,16 +87,7 @@ fun PermissionBottomSheet(
     var showInterceptWarning by remember { mutableStateOf(false) }
     var showPrivacyInfoSheet by remember { mutableStateOf(false) }
 
-    var installedBankingApps by remember { mutableStateOf<List<String>>(emptyList()) }
-    LaunchedEffect(Unit) {
-        installedBankingApps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            SharedMonitoringState.FINANCIAL_APPS.filter {
-                com.etrisad.zenith.util.InstalledAppsCache.isPackageInstalled(context, it)
-            }
-        }
-    }
-
-    val optionalAllGranted = if (preferences.accessibilityRequired) hasNotificationListener else (hasAccessibility && hasNotificationListener)
+    val optionalAllGranted = hasAccessibility && hasNotificationListener
     val stabilityAllGranted = !isBatteryOptimized && canExactAlarm
 
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -136,13 +126,12 @@ fun PermissionBottomSheet(
         }
     }
 
-    val allGranted = hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy && (hasAccessibility || !preferences.accessibilityRequired)
+    val allGranted = hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy
     val missingRequiredCount = listOf(
         hasUsageStats,
         hasOverlay,
         hasNotifications,
-        hasNotificationPolicy,
-        hasAccessibility || !preferences.accessibilityRequired
+        hasNotificationPolicy
     ).count { !it }
 
     DisposableEffect(lifecycleOwner) {
@@ -286,27 +275,8 @@ fun PermissionBottomSheet(
                     context.startActivity(intent)
                 },
                 icon = ZenithIcons.Layers,
-                position = if (preferences.accessibilityRequired) GroupPosition.Middle else GroupPosition.Bottom
+                position = GroupPosition.Bottom
             )
-
-            if (preferences.accessibilityRequired) {
-                Spacer(modifier = Modifier.height(4.dp))
-                PermissionItemRow(
-                    title = "Accessibility Service",
-                    description = "To detect app launches instantly",
-                    isGranted = hasAccessibility,
-                    onClick = {
-                        if (!preferences.bankingWarningDismissed) {
-                            showBankingWarning = true
-                        } else {
-                            openAccessibilitySettings(context)
-                        }
-                    },
-                    onInfoClick = { showBankingWarning = true },
-                    icon = ZenithIcons.AccessibilityNew,
-                    position = GroupPosition.Bottom
-                )
-            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -318,25 +288,23 @@ fun PermissionBottomSheet(
                 isAllGranted = optionalAllGranted
             ) {
                 Column {
-                    if (!preferences.accessibilityRequired) {
-                        PermissionItemRow(
-                            title = "Accessibility Service",
-                            description = "To detect app launches instantly",
-                            isGranted = hasAccessibility,
-                            onClick = {
-                                if (!preferences.bankingWarningDismissed) {
-                                    showBankingWarning = true
-                                } else {
-                                    openAccessibilitySettings(context)
-                                }
-                            },
-                            onInfoClick = { showBankingWarning = true },
-                            icon = ZenithIcons.AccessibilityNew,
-                            position = GroupPosition.Top,
-                            isInsideCollapse = true
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
+                    PermissionItemRow(
+                        title = "Accessibility Service",
+                        description = "To detect app launches instantly",
+                        isGranted = hasAccessibility,
+                        onClick = {
+                            if (!preferences.bankingWarningDismissed) {
+                                showBankingWarning = true
+                            } else {
+                                openAccessibilitySettings(context)
+                            }
+                        },
+                        onInfoClick = { showBankingWarning = true },
+                        icon = ZenithIcons.AccessibilityNew,
+                        position = GroupPosition.Top,
+                        isInsideCollapse = true
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
                     PermissionItemRow(
                         title = "Intercept Service",
                         description = "Optional: pause notifications during focus or schedules",
@@ -353,7 +321,7 @@ fun PermissionBottomSheet(
                         },
                         onInfoClick = { showInterceptWarning = true },
                         icon = ZenithIcons.PhonelinkErase,
-                        position = if (preferences.accessibilityRequired) GroupPosition.Top else GroupPosition.Middle,
+                        position = GroupPosition.Middle,
                         isInsideCollapse = true
                     )
 Spacer(modifier = Modifier.height(4.dp))

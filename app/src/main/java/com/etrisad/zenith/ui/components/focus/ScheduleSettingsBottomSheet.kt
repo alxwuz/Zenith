@@ -329,15 +329,14 @@ fun ScheduleSettingsBottomSheet(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(40.dp)
-                                        .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
+                                        .size(26.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     ZenithIcon(
                                         symbol = ZenithIcons.Bolt,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.size(20.dp)
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(26.dp)
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(16.dp))

@@ -26,6 +26,8 @@ import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.util.DiagnosticReportUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.service.WeakerRules
+import com.etrisad.zenith.ui.components.rememberWeakerGate
 import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
@@ -42,6 +44,7 @@ fun SettingsScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val app = context.applicationContext as ZenithApplication
     
+    val gate = rememberWeakerGate()
     val updateManager = remember { GitHubUpdateManager(context) }
     var checkingForUpdate by remember { mutableStateOf(false) }
     var showUpdateSheet by remember { mutableStateOf(false) }
@@ -150,15 +153,49 @@ fun SettingsScreen(
             item {
                 GeneralSettings(
                     preferences = preferences,
-                    onSetTarget = { mins -> coroutineScope.launch { preferencesRepository.setScreenTimeTarget(mins) } },
-                    onSetBlockAppsOnTargetReached = { enabled -> coroutineScope.launch { preferencesRepository.setBlockAppsOnTargetReached(enabled) } },
-                    onSetEmergencyRecharge = { mins -> coroutineScope.launch { preferencesRepository.setEmergencyRechargeDuration(mins) } },
-                    onSetDayStartTime = { hour, minute -> coroutineScope.launch { preferencesRepository.setDayStartTime(hour, minute) } },
-                    onSetBlockingMode = { mode -> coroutineScope.launch { preferencesRepository.setBlockingMode(mode) } },
+                    onSetTarget = { minutes, blocks ->
+                        gate.change(WeakerRules.weakensTarget(preferences, minutes, blocks), "Make your daily target weaker?") {
+                            coroutineScope.launch { preferencesRepository.setScreenTimeTarget(minutes, blocks) }
+                        }
+                    },
+                    onSetEmergencyRecharge = { minutes ->
+                        gate.change(minutes < preferences.emergencyRechargeDurationMinutes, "Get emergency uses back faster?") {
+                            coroutineScope.launch { preferencesRepository.setEmergencyRechargeDuration(minutes) }
+                        }
+                    },
+                    onSetDayStartTime = { hour, minute ->
+                        gate.change(hour != preferences.dayStartHour || minute != preferences.dayStartMinute, "Move the start of your day?") {
+                            coroutineScope.launch { preferencesRepository.setDayStartTime(hour, minute) }
+                        }
+                    },
+                    onSetBlockingMode = { mode ->
+                        gate.change(mode == BlockingMode.BLACKLIST && preferences.blockingMode != mode, "Block only the apps you pick?") {
+                            coroutineScope.launch { preferencesRepository.setBlockingMode(mode) }
+                        }
+                    },
                     onShowWhitelistSheetChange = { showWhitelistSheet = it },
                     onShowAppExclusionsSheetChange = { showAppExclusionsSheet = it },
                     onOpenPermissions = onOpenPermissions,
                     permissionsMissing = permissionsMissing
+                )
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+                PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.theming))
+                ThemeSelector(
+                    selectedTheme = preferences.themeConfig,
+                    onThemeChange = { theme -> coroutineScope.launch { preferencesRepository.setThemeConfig(theme) } },
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                SettingsToggle(
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.dynamicColor),
+                    description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.dynamicColorDesc),
+                    checked = preferences.dynamicColor,
+                    onCheckedChange = { enabled -> coroutineScope.launch { preferencesRepository.setDynamicColor(enabled) } },
+                    icon = ZenithIcons.Palette,
+                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                 )
             }
 
@@ -175,26 +212,6 @@ fun SettingsScreen(
                     containerSharedKey = remember { settingsCategoryContainerSharedKey("features") }
                 )
                 
-                Spacer(modifier = Modifier.height(4.dp))
-                SettingsActionItem(
-                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearance),
-                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearanceSummary),
-                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Appearance")) },
-                    icon = ZenithIcons.Palette,
-                    shape = RoundedCornerShape(8.dp),
-                    containerSharedKey = remember { settingsCategoryContainerSharedKey("appearance") }
-                )
-                
-                Spacer(modifier = Modifier.height(4.dp))
-                SettingsActionItem(
-                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.detection),
-                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.detectionSummary),
-                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Detection")) },
-                    icon = ZenithIcons.Timer,
-                    shape = RoundedCornerShape(8.dp),
-                    containerSharedKey = remember { settingsCategoryContainerSharedKey("detection") }
-                )
-
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacy),
@@ -281,9 +298,12 @@ fun SettingsScreen(
             autoSelectSystemApps = !isBlacklist,
             onDismiss = { showWhitelistSheet = false },
             onSave = { packages ->
-                coroutineScope.launch {
-                    if (isBlacklist) preferencesRepository.setBlacklistedPackages(packages)
-                    else preferencesRepository.setWhitelistedPackages(packages)
+                val isWeaker = if (isBlacklist) !packages.containsAll(preferences.blacklistedPackages) else !preferences.whitelistedPackages.containsAll(packages)
+                gate.change(isWeaker, if (isBlacklist) "Block fewer apps?" else "Let more apps skip your limits?") {
+                    coroutineScope.launch {
+                        if (isBlacklist) preferencesRepository.setBlacklistedPackages(packages)
+                        else preferencesRepository.setWhitelistedPackages(packages)
+                    }
                 }
                 showWhitelistSheet = false
             }
@@ -296,14 +316,16 @@ fun SettingsScreen(
             initialUsageOnlyApps = preferences.excludedFromTrackingPackages,
             onDismiss = { showAppExclusionsSheet = false },
             onSave = { privateApps, usageOnlyApps ->
-                applyAppExclusions(
-                    privateApps = privateApps,
-                    usageOnlyApps = usageOnlyApps,
-                    preferencesRepository = preferencesRepository,
-                    shieldRepository = app.shieldRepository,
-                    scope = coroutineScope,
-                    context = app
-                )
+                gate.change(!preferences.privatePackages.containsAll(privateApps), "Make apps private? Their limits and history get deleted.") {
+                    applyAppExclusions(
+                        privateApps = privateApps,
+                        usageOnlyApps = usageOnlyApps,
+                        preferencesRepository = preferencesRepository,
+                        shieldRepository = app.shieldRepository,
+                        scope = coroutineScope,
+                        context = app
+                    )
+                }
                 showAppExclusionsSheet = false
             }
         )

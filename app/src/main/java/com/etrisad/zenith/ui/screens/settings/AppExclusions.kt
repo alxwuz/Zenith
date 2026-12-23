@@ -27,9 +27,10 @@ internal fun applyAppExclusions(
     val normalizedUsageOnly = usageOnlyApps - privateApps
 
     scope.launch(Dispatchers.IO) {
+        // Read before saving: the services copy the saved list, and then nothing would look new.
+        val newlyPrivate = privateApps - SharedMonitoringState.privatePackages
         // Asked first: a private app is never blocked, and its limit and history get deleted.
         if (!preferencesRepository.setAppExclusions(privateApps, normalizedUsageOnly)) return@launch
-        val newlyPrivate = privateApps - SharedMonitoringState.privatePackages
         SharedMonitoringState.privatePackages = privateApps
         SharedMonitoringState.excludedFromTrackingPackages = normalizedUsageOnly
         SharedMonitoringState.updateRestrictedPackages()

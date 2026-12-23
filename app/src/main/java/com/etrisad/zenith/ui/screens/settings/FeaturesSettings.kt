@@ -3,9 +3,7 @@ package com.etrisad.zenith.ui.screens.settings
 import com.etrisad.zenith.ui.components.frostCard
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,11 +33,8 @@ import com.etrisad.zenith.data.preferences.AodMode
 @Composable
 fun FeaturesSettings(
     preferences: UserPreferences,
-    onTotalUsagePillEnabledChange: (Boolean) -> Unit,
     onForegroundNotificationStatusModeChange: (ForegroundNotificationStatusMode) -> Unit,
-    onUsageGlimpseEnabledChange: (Boolean) -> Unit,
     onInterceptAudioFocusEnabledChange: (Boolean) -> Unit,
-    onBatteryStatsResetEnabledChange: (Boolean) -> Unit,
     onWeeklyInsightEnabledChange: (Boolean) -> Unit,
     onAodModeChange: (AodMode) -> Unit,
     onNavigateToLockdown: () -> Unit,
@@ -55,29 +50,6 @@ fun FeaturesSettings(
     Column {
         PreferenceCategory(title = "Always-on screen")
         AodSettings(preferences.aodMode, onAodModeChange)
-
-        Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = strings.t(F.overlays))
-
-        SettingsToggle(
-            title = strings.t(F.totalUsagePill),
-            description = strings.t(F.totalUsagePillDesc),
-            checked = preferences.totalUsagePillEnabled,
-            onCheckedChange = onTotalUsagePillEnabledChange,
-            icon = ZenithIcons.Public,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        SettingsToggle(
-            title = strings.t(F.usageGlimpse),
-            description = strings.t(F.usageGlimpseDesc),
-            checked = preferences.usageGlimpseEnabled,
-            onCheckedChange = onUsageGlimpseEnabledChange,
-            icon = ZenithIcons.Visibility,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
 
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.notifications))
@@ -143,17 +115,7 @@ fun FeaturesSettings(
             checked = preferences.interceptAudioFocusEnabled,
             onCheckedChange = onInterceptAudioFocusEnabledChange,
             icon = ZenithIcons.MusicNote,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.batteryReset),
-            description = strings.t(F.batteryResetDesc),
-            checked = preferences.batteryStatsResetEnabled,
-            onCheckedChange = onBatteryStatsResetEnabledChange,
-            icon = ZenithIcons.BatteryChargingFull,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(24.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -254,18 +216,14 @@ fun ForegroundNotificationStatusSelector(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            CircleShape
-                        ),
+                        .size(26.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     ZenithIcon(
                         symbol = ZenithIcons.NotificationsActive,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(20.dp)
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(26.dp)
                     )
                 }
 

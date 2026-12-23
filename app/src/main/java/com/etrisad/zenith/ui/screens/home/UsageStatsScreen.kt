@@ -116,20 +116,10 @@ fun UsageStatsScreen(
     var isManualRefreshing by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        if (preferences.refreshOnOpenUsageStats) {
-            viewModel.resetCarryover()
-        }
-    }
-
     LaunchedEffect(uiState.isLoading) {
         if (!uiState.isLoading && isManualRefreshing) {
             isManualRefreshing = false
-            val message = if (preferences.smartRepairOnRefresh) {
-                "Smart Repair complete: Hourly stats recalculated from system logs."
-            } else {
-                "Stats synchronized with system usage."
-            }
+            val message = "Stats synchronized with system usage."
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         } else if (!uiState.isLoading) {
             isManualRefreshing = false
@@ -993,7 +983,7 @@ private fun DayTotal(state: com.etrisad.zenith.ui.viewmodel.HomeUiState) {
     }
     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
         Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(readableTime(state.totalScreenTime), style = MaterialTheme.typography.displayMedium.copy(letterSpacing = (-1.5).sp), maxLines = 1)
+        Text(readableTime(state.totalScreenTime), style = MaterialTheme.typography.displayMedium.copy(letterSpacing = (-1.5).sp), fontWeight = FontWeight.Bold, maxLines = 1)
         // Only days with data: the ones before Zenith was installed say nothing.
         val others = state.dailyUsageHistory.filter { it.totalTime >= 60_000L && it.date != state.selectedDateMillis }
         if (others.size >= 2) {
@@ -1015,16 +1005,12 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
                 usageToday = focusUiState.selectedAppUsageToday,
                 existingShield = existingShield,
                 onDismiss = { focusViewModel.closeSettingsSheet() },
-                onSave = { limit, emergency, reminders, strict, endOverlay, autoQuit, maxUses, refresh, period, days ->
+                onSave = { limit, emergency, maxUses, refresh, period, days ->
                     focusViewModel.saveFocus(
                         packageName = appInfo.packageName,
                         appName = appInfo.appName,
                         timeLimitMinutes = limit,
                         maxEmergencyUses = emergency,
-                        isRemindersEnabled = reminders,
-                        isStrictModeEnabled = strict,
-                        isAutoQuitEnabled = autoQuit,
-                        isEndOverlayEnabled = endOverlay,
                         maxUsesPerPeriod = maxUses,
                         refreshPeriodMinutes = refresh,
                         limitPeriod = period,
@@ -2821,16 +2807,14 @@ fun MoreInsightsHeaderCard(
             leadingContent = {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
+                        .size(26.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     ZenithIcon(
                         symbol = ZenithIcons.BarChart,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(26.dp)
                     )
                 }
             },

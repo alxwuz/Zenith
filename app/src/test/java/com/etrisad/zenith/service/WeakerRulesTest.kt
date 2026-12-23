@@ -1,5 +1,10 @@
 package com.etrisad.zenith.service
 
+import org.junit.Assert.assertEquals
+import com.etrisad.zenith.ui.screens.home.ShieldTrouble
+import com.etrisad.zenith.ui.screens.home.shieldTrouble
+import com.etrisad.zenith.data.local.entity.LimitPeriod
+import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.preferences.UserPreferences
@@ -56,5 +61,49 @@ class WeakerRulesTest {
         assertTrue(weaker(old.copy(bedtimeDays = setOf(1))))
         assertTrue(weaker(old.copy(bedtimeWindDownEnabled = false)))
         assertTrue(weaker(old.copy(bedtimeWhitelistedPackages = setOf("music", "chat"))))
+    }
+
+    @Test
+    fun aLimitGetsWeaker() {
+        val limit = ShieldEntity("chat", "Chat", timeLimitMinutes = 30, maxUsesPerPeriod = 5, refreshPeriodMinutes = 60, maxEmergencyUses = 3, activeDays = setOf(1, 2, 3))
+        fun weaker(minutes: Int = 30, opens: Int = 5, emergencies: Int = 3, refresh: Int = 60, period: LimitPeriod = LimitPeriod.DAILY, days: Set<Int> = limit.activeDays) =
+            WeakerRules.weakens(limit, minutes, opens, emergencies, refresh, period, days)
+        assertFalse(weaker())
+        assertTrue(weaker(minutes = 31))
+        assertTrue("no minutes at all means no time limit", weaker(minutes = 0))
+        assertFalse(weaker(minutes = 5, opens = 1, emergencies = 0, refresh = 120, days = setOf(1, 2, 3, 4)))
+        assertTrue(weaker(opens = 6))
+        assertTrue(weaker(emergencies = 4))
+        assertTrue(weaker(refresh = 30))
+        assertTrue(weaker(period = LimitPeriod.WEEKLY))
+        assertTrue("today taken out", weaker(minutes = 5, days = setOf(1, 2, 4)))
+    }
+
+    @Test
+    fun aTargetIsOnlyARuleWhileItClosesApps() {
+        val target = UserPreferences(screenTimeTargetMinutes = 120, blockAppsOnTargetReached = true)
+        assertTrue(WeakerRules.weakensTarget(target, 180, true))
+        assertTrue(WeakerRules.weakensTarget(target, 0, true))
+        assertTrue(WeakerRules.weakensTarget(target, 60, false))
+        assertFalse(WeakerRules.weakensTarget(target, 60, true))
+        assertFalse(WeakerRules.weakensTarget(target.copy(blockAppsOnTargetReached = false), 600, false))
+    }
+
+    @Test
+    fun withoutAnyRuleNothingHasToWait() {
+        val limit = ShieldEntity("chat", "Chat", timeLimitMinutes = 30)
+        assertFalse(WeakerRules.exist(UserPreferences(), emptyList(), emptyList()))
+        assertTrue(WeakerRules.exist(UserPreferences(), listOf(limit), emptyList()))
+        assertTrue(WeakerRules.exist(UserPreferences(bedtimeEnabled = true), emptyList(), emptyList()))
+        assertTrue("not read yet", WeakerRules.exist(UserPreferences(), null, emptyList()))
+    }
+
+    @Test
+    fun homeSaysWhatIsBroken() {
+        assertEquals(null, shieldTrouble(mayWatch = true, mayCover = true, accessibilityWasOn = false, isAccessibilityOn = false))
+        assertEquals(null, shieldTrouble(mayWatch = true, mayCover = true, accessibilityWasOn = true, isAccessibilityOn = true))
+        assertEquals(ShieldTrouble.SLOW, shieldTrouble(mayWatch = true, mayCover = true, accessibilityWasOn = true, isAccessibilityOn = false))
+        assertEquals(ShieldTrouble.CANNOT_BLOCK, shieldTrouble(mayWatch = true, mayCover = false, accessibilityWasOn = true, isAccessibilityOn = false))
+        assertEquals(ShieldTrouble.CANNOT_BLOCK, shieldTrouble(mayWatch = false, mayCover = true, accessibilityWasOn = false, isAccessibilityOn = true))
     }
 }

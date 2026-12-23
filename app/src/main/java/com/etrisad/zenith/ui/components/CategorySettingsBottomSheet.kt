@@ -215,14 +215,13 @@ fun CategorySettingsBottomSheet(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(40.dp)
-                                        .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                                        .size(26.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     ZenithIcon(
                                         symbol = ZenithIcons.Description,
                                         contentDescription = null,
-                                        modifier = Modifier.size(20.dp),
+                                        modifier = Modifier.size(26.dp),
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                 }
@@ -266,15 +265,14 @@ fun CategorySettingsBottomSheet(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(
                                             modifier = Modifier
-                                                .size(40.dp)
-                                                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                                                .size(26.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             ZenithIcon(
                                                 symbol = ZenithIcons.Apps,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                modifier = Modifier.size(20.dp)
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.size(26.dp)
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(16.dp))

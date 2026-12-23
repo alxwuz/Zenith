@@ -7,7 +7,6 @@ import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.entity.emergencyUsesAfterSave
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.local.database.DbLogBuffer
-import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -17,8 +16,6 @@ class ShieldOperationsManager(
 ) {
     fun saveFocus(
         packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int,
-        isRemindersEnabled: Boolean, isStrictModeEnabled: Boolean, isAutoQuitEnabled: Boolean,
-        isEndOverlayEnabled: Boolean = true,
         maxUsesPerPeriod: Int, refreshPeriodMinutes: Int,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         scope: CoroutineScope,
@@ -31,14 +28,11 @@ class ShieldOperationsManager(
                 val existing = shieldRepository.getShieldByPackageName(packageName)
                 DbLogBuffer.d("ZenithShield", "OPS_SAVE_EXISTING: ${if (existing != null) "UPDATE existing" else "NEW insert"}")
                 val periodChanged = existing != null && existing.limitPeriod != limitPeriod
-                val effectiveAutoQuit = isAutoQuitEnabled || !isEndOverlayEnabled
                 val newRemainingMillis = if (periodChanged) timeLimitMinutes * 60 * 1000L else (existing?.remainingTimeMillis ?: (timeLimitMinutes * 60 * 1000L))
                 val shield = existing?.copy(
                     appName = appName,
                     timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
                     remainingTimeMillis = newRemainingMillis, emergencyUseCount = emergencyUsesAfterSave(existing, maxEmergencyUses), maxEmergencyUses = maxEmergencyUses,
-                    isRemindersEnabled = isRemindersEnabled, isStrictModeEnabled = isStrictModeEnabled,
-                    isAutoQuitEnabled = effectiveAutoQuit, isEndOverlayEnabled = isEndOverlayEnabled,
                     maxUsesPerPeriod = maxUsesPerPeriod,
                     refreshPeriodMinutes = refreshPeriodMinutes,
                     activeDays = activeDays
@@ -46,8 +40,6 @@ class ShieldOperationsManager(
                     packageName = packageName, appName = appName,
                     timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
                     remainingTimeMillis = newRemainingMillis, emergencyUseCount = emergencyUsesAfterSave(existing, maxEmergencyUses), maxEmergencyUses = maxEmergencyUses,
-                    isRemindersEnabled = isRemindersEnabled, isStrictModeEnabled = isStrictModeEnabled,
-                    isAutoQuitEnabled = effectiveAutoQuit, isEndOverlayEnabled = isEndOverlayEnabled,
                     maxUsesPerPeriod = maxUsesPerPeriod,
                     refreshPeriodMinutes = refreshPeriodMinutes,
                     activeDays = activeDays
@@ -84,18 +76,6 @@ class ShieldOperationsManager(
     suspend fun deleteShieldFromDetail(shield: ShieldEntity) {
         shieldRepository.deleteShield(shield)
         triggerServiceRefresh()
-    }
-
-    fun resetAppUsage(packageName: String, userPreferencesRepository: UserPreferencesRepository, scope: CoroutineScope) {
-        scope.launch {
-            userPreferencesRepository.resetAppStats(packageName)
-        }
-    }
-
-    fun setBatteryStatsResetEnabled(enabled: Boolean, userPreferencesRepository: UserPreferencesRepository, scope: CoroutineScope) {
-        scope.launch {
-            userPreferencesRepository.setBatteryStatsResetEnabled(enabled)
-        }
     }
 
     fun triggerServiceRefresh() {

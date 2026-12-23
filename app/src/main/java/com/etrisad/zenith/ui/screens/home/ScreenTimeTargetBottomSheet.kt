@@ -35,8 +35,7 @@ fun ScreenTimeTargetBottomSheet(
     initialMinutes: Int,
     initialBlockOnTargetReached: Boolean = false,
     onDismiss: () -> Unit,
-    onSave: (Int) -> Unit,
-    onBlockOnTargetReachedChange: ((Boolean) -> Unit)? = null
+    onSave: (minutes: Int, blocks: Boolean) -> Unit
 ) {
     val strings = LocalAppStrings.current
     val context = LocalContext.current
@@ -202,26 +201,23 @@ fun ScreenTimeTargetBottomSheet(
                     }
                 }
 
-                if (onBlockOnTargetReachedChange != null) {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    com.etrisad.zenith.ui.components.focus.PreferenceCategory(title = strings.t(StringKey.Home.settings))
-                    val toggleShape = RoundedCornerShape(24.dp)
-                    com.etrisad.zenith.ui.components.focus.CardGroup(
-                        shape = toggleShape,
-                        containerColor = containerColor
-                    ) {
-                        com.etrisad.zenith.ui.components.focus.SettingsToggle(
-                            title = strings.t(StringKey.Home.blockOnLimit),
-                            description = strings.t(StringKey.Home.blockOnLimitDesc),
-                            checked = blockOnTargetReached,
-                            onCheckedChange = { enabled ->
-                                blockOnTargetReached = enabled
-                                onBlockOnTargetReachedChange(enabled)
-                            },
-                            icon = ZenithIcons.Block,
-                            shape = toggleShape
-                        )
-                    }
+                Spacer(modifier = Modifier.height(24.dp))
+                com.etrisad.zenith.ui.components.focus.PreferenceCategory(title = strings.t(StringKey.Home.settings))
+                val toggleShape = RoundedCornerShape(24.dp)
+                com.etrisad.zenith.ui.components.focus.CardGroup(
+                    shape = toggleShape,
+                    containerColor = containerColor
+                ) {
+                    com.etrisad.zenith.ui.components.focus.SettingsToggle(
+                        title = strings.t(StringKey.Home.blockOnLimit),
+                        description = strings.t(StringKey.Home.blockOnLimitDesc),
+                        checked = blockOnTargetReached,
+                        onCheckedChange = { enabled ->
+                            blockOnTargetReached = enabled
+                        },
+                        icon = ZenithIcons.Block,
+                        shape = toggleShape
+                    )
                 }
             }
 
@@ -238,7 +234,7 @@ fun ScreenTimeTargetBottomSheet(
                             onClick = {
                                 scope.launch {
                                     sheetState.hide()
-                                    onSave(0)
+                                    onSave(0, blockOnTargetReached)
                                 }
                             },
                             text = strings.t(StringKey.Home.remove),
@@ -254,7 +250,7 @@ fun ScreenTimeTargetBottomSheet(
                         onClick = {
                             scope.launch {
                                 sheetState.hide()
-                                onSave((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0))
+                                onSave((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0), blockOnTargetReached)
                             }
                         },
                         text = strings.t(StringKey.Home.saveTarget),

@@ -61,7 +61,6 @@ import com.etrisad.zenith.ui.components.LocalSharedTransitionsEnabled
 import com.etrisad.zenith.ui.components.appSharedElement
 import com.etrisad.zenith.ui.components.featureSwitchSharedKey
 import com.etrisad.zenith.ui.components.renderInSharedChromeOverlay
-import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import com.etrisad.zenith.ui.theme.ZenithMotion
 import com.etrisad.zenith.ui.navigation.Screen
@@ -184,9 +183,8 @@ fun MainScreen(
 
     val preferences = preferencesResult!!
     val reduceMotion = LocalReduceMotion.current
-    val sharedTransitionsEnabled = preferences.sharedTransitionsEnabled && !reduceMotion
-    val animationDurationScale = preferences.animationDurationScale
-    AppSharedTransition.setAnimationDurationScale(animationDurationScale)
+    val sharedTransitionsEnabled = !reduceMotion
+    val animationDurationScale = ZenithMotion.DEFAULT_DURATION_SCALE
 
     val visibleNavEntries by navController.visibleEntries.collectAsState()
     val activeRouteTransition = AppSharedTransition.resolveActiveRouteTransition(
@@ -280,10 +278,8 @@ fun MainScreen(
         val hasOvl = android.provider.Settings.canDrawOverlays(context)
         val hasNotif = com.etrisad.zenith.util.hasNotificationPermission(context)
         val hasNotifPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
-        val hasAccess = com.etrisad.zenith.util.isAccessibilityServiceEnabled(context)
         val allMain = hasUsage && hasOvl && hasNotif && hasNotifPolicy
-        val allRequired = if (preferences.accessibilityRequired) allMain && hasAccess else allMain
-        permissionsMissing = !allRequired
+        permissionsMissing = !allMain
     }
 
     val currentCheckPermissions by rememberUpdatedState {
@@ -291,7 +287,6 @@ fun MainScreen(
         val hasOverlay = android.provider.Settings.canDrawOverlays(context)
         val hasNotifications = com.etrisad.zenith.util.hasNotificationPermission(context)
         val hasNotificationPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
-        val hasAccessibility = com.etrisad.zenith.util.isAccessibilityServiceEnabled(context)
 
         permissionsMissing = !(hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy)
 
@@ -302,22 +297,12 @@ fun MainScreen(
         } else {
             scope.launch {
                 val latestPrefs = userPreferencesRepository.userPreferencesFlow.first()
-                val accessibilityRequiredAndMissing = latestPrefs.accessibilityRequired && !hasAccessibility
-
-                if (accessibilityRequiredAndMissing) {
-                    showPermissionSheet = true
+                if (!latestPrefs.onboardingStatsCompleted) {
+                    showOnboardingStatsSheet = true
                 } else {
-                    val allOnboardingGranted = hasAccessibility || !latestPrefs.accessibilityRequired
-
-                    if (allOnboardingGranted) {
-                        if (!latestPrefs.onboardingStatsCompleted) {
-                            showOnboardingStatsSheet = true
-                        } else {
-                            showOnboardingStatsSheet = false
-                            if (!latestPrefs.onboardingUpdateCompleted && com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
-                                showOnboardingUpdateSheet = true
-                            }
-                        }
+                    showOnboardingStatsSheet = false
+                    if (!latestPrefs.onboardingUpdateCompleted && com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
+                        showOnboardingUpdateSheet = true
                     }
                 }
             }
@@ -328,7 +313,6 @@ fun MainScreen(
     
     LaunchedEffect(
         lifecycleOwner,
-        preferences.accessibilityRequired,
         preferences.onboardingStatsCompleted,
         preferences.onboardingUpdateCompleted,
         preferences.whitelistInitialized
@@ -395,7 +379,6 @@ fun MainScreen(
 
     CompositionLocalProvider(
         LocalSharedTransitionsEnabled provides sharedTransitionsEnabled,
-        LocalAnimationDurationScale provides animationDurationScale
     ) {
     var screenSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val colors = MaterialTheme.colorScheme
@@ -475,7 +458,7 @@ fun MainScreen(
                     categoryDetailName = navBackStackEntry?.arguments?.getString("category")
                         ?.let { com.etrisad.zenith.data.model.CategoryCatalog(preferences).get(it).label },
                     onBack = { navController.popBackStack() },
-                    showInfoButton = preferences.headerInfoButtonEnabled && pageInfo != null && !focusUiState.isSelectionMode,
+                    showInfoButton = pageInfo != null && !focusUiState.isSelectionMode,
                     onInfoClick = { isInfoOpen = !isInfoOpen },
                     infoNextToAction = !isDeepScreen || currentRoute?.startsWith("app_detail") == true,
                     hasLeftAction = currentRoute == Screen.Focus.route && focusUiState.isSelectionMode,
@@ -892,7 +875,8 @@ fun MainScreen(
                             },
                             onOpenStats = { navController.navigate(Screen.UsageStats.createRoute()) },
                             onOpenPomodoro = { navController.navigate(Screen.Pomodoro.createRoute()) },
-                            onOpenBedtime = { navController.navigate(Screen.Bedtime.createRoute()) }
+                            onOpenBedtime = { navController.navigate(Screen.Bedtime.createRoute()) },
+                            onOpenPermissions = { showPermissionSheet = true }
                         )
                         }
                     }
@@ -1062,7 +1046,7 @@ Box(Modifier.fillMaxSize().pageGround()) {
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         val initialAppName = backStackEntry.arguments?.getString("appName") ?: ""
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                        Sea(horizon = 430.dp) {
+                        Sea(horizon = com.etrisad.zenith.ui.screens.home.appHorizon()) {
 com.etrisad.zenith.ui.screens.home.AppDetailScreen(
                             packageName = packageName,
                             initialAppName = initialAppName,

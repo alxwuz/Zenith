@@ -70,7 +70,7 @@ object WaitSeconds {
 
 /**
  * Asks once more before a rule gets weaker: nothing to solve or hold, the sun just has to cross the sky first.
- * With [choosePause] it then asks for how many hours; null means until it is resumed.
+ * With [choosePause] it then asks for how many hours.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -195,13 +195,13 @@ fun Waiting(
 }
 
 @Composable
-private fun PauseChoices(onPick: (Int?) -> Unit) {
+private fun PauseChoices(onPick: (Int) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             "Pause for how long?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
         )
-        listOf("1 hour" to 1, "6 hours" to 6, "24 hours" to 24, "Until I resume" to null).forEach { (label, hours) ->
+        listOf("1 hour" to 1, "6 hours" to 6, "24 hours" to 24).forEach { (label, hours) ->
             Surface(onClick = { onPick(hours) }, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                 Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.padding(18.dp))
             }

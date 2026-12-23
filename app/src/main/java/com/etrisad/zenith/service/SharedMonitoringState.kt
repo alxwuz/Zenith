@@ -81,19 +81,12 @@ object SharedMonitoringState {
     @Volatile var pomodoroBlockAllowedApps = true
     @Volatile var pomodoroNextBreakAllowedTimestamp: Long = 0L
     const val POMODORO_BREAK_COOLDOWN_MINUTES = 30
-    @Volatile var lastBankingAppsCount = -1
     val windDownUsedPackages = ConcurrentHashMap<String, Boolean>()
     val systemAppCache = ConcurrentHashMap<String, Boolean>()
     val dailyUsageCache = ConcurrentHashMap<String, Long>()
     val lastKnownPackageUsage = ConcurrentHashMap<String, Long>()
     @Volatile var activeSchedules = listOf<ScheduleEntity>()
     val performanceConfig: PerformanceConfig = PerformanceConfig()
-
-    val autoQuitTracker = AutoQuitTracker()
-
-    @Volatile var disableTrackingAtUnusedHours: Boolean = false
-    @Volatile var disableTrackingStartHour: Int = 2
-    @Volatile var disableTrackingEndHour: Int = 4
 
     @Volatile var cachedDayStartHour = 0
     @Volatile var cachedDayStartMinute = 0

@@ -15,7 +15,6 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.etrisad.zenith.R
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.database.DbLogBuffer
@@ -24,7 +23,6 @@ import com.etrisad.zenith.data.preferences.ForegroundNotificationStatusMode
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
-import com.etrisad.zenith.ui.components.overlay.UsageGlimpseOverlayManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -96,13 +94,6 @@ class AppUsageMonitorService : Service() {
 
     private val notificationManager by lazy { getSystemService(NotificationManager::class.java) }
 
-    private var usageGlimpseManager: UsageGlimpseOverlayManager? = null
-    private var usageGlimpseJob: kotlinx.coroutines.Job? = null
-    @Volatile
-    private var lastGlimpseShowTime = 0L
-    private val GLIMPSE_INTERVAL_MS = 5 * 60 * 1000L
-    private val GLIMPSE_DISPLAY_MS = 5000L
-
     private var lastUsageCacheTime = 0L
 
     private var foregroundNotificationStarted = false
@@ -166,20 +157,11 @@ class AppUsageMonitorService : Service() {
                     monitoringLoopActive = false
                     foregroundTracker.reset()
                     overlayActionHandler.cancelPendingTimers()
-                    usageGlimpseManager?.hide()
-                    usageGlimpseJob?.cancel()
                     stopSelfIfIdle()
                 }
                     android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> {
                         AppStateHolder.isPowerSaveMode.value = powerManager.isPowerSaveMode
                     }
-                Intent.ACTION_POWER_DISCONNECTED -> {
-                    serviceScope.launch {
-                        preferencesRepository.updateLastChargeTimestamp(System.currentTimeMillis())
-                        com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
-                        refreshData()
-                    }
-                }
             }
         }
     }
@@ -392,9 +374,8 @@ class AppUsageMonitorService : Service() {
             getTotalGlobalUsageToday = { getTotalGlobalUsageToday() },
             preferencesRepository = preferencesRepository,
             isInteractiveCheck = { AppStateHolder.refreshInteractiveState(this) },
+            onAlmostOver = { appName -> HeadsUp.show(this, appName) },
         )
-
-        usageGlimpseManager = UsageGlimpseOverlayManager(this)
 
         launchCollectors()
         createGeneralNotificationChannel()
@@ -404,7 +385,6 @@ class AppUsageMonitorService : Service() {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-            addAction(Intent.ACTION_POWER_DISCONNECTED)
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(screenStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -498,13 +478,9 @@ class AppUsageMonitorService : Service() {
 
                 SharedMonitoringState.cachedDayStartHour = preferences.dayStartHour
                 SharedMonitoringState.cachedDayStartMinute = preferences.dayStartMinute
-                SharedMonitoringState.disableTrackingAtUnusedHours = preferences.disableTrackingAtUnusedHours
-                SharedMonitoringState.disableTrackingStartHour = preferences.disableTrackingStartHour
-                SharedMonitoringState.disableTrackingEndHour = preferences.disableTrackingEndHour
 
                 updateBedtimeStatus(preferences)
                 updatePomodoroStatus(preferences)
-                if (preferences.usageGlimpseEnabled) startUsageGlimpseTimer() else usageGlimpseJob?.cancel()
                 refreshForegroundNotification(force = true)
             }
         }
@@ -532,7 +508,6 @@ class AppUsageMonitorService : Service() {
                 .distinctUntilChanged()
                 .collect { currentApp ->
                     if (!isScreenOn) return@collect
-                    if (isInUnusedHours()) return@collect
                     try {
                         lastLoopTick = System.currentTimeMillis()
                         handleForegroundChange(currentApp)
@@ -555,12 +530,6 @@ class AppUsageMonitorService : Service() {
                     SharedMonitoringState.currentPreferences?.takeIf { it.pomodoroEnabled }?.let { prefs ->
                         PomodoroRunner.tick(application as com.etrisad.zenith.ZenithApplication)
                         updatePomodoroStatus(SharedMonitoringState.currentPreferences ?: prefs)
-                    }
-
-                    if (isScreenOn && isInUnusedHours()) {
-                        delay(60_000L)
-                        maintenanceTick = (lastLoopTick - startTime) / 60_000L
-                        continue
                     }
 
                     if (isScreenOn) {
@@ -615,40 +584,6 @@ class AppUsageMonitorService : Service() {
                 }
 
                 delay(computeMonitoringDelay())
-            }
-        }
-    }
-
-    private fun startUsageGlimpseTimer() {
-        usageGlimpseJob?.cancel()
-        usageGlimpseJob = serviceScope.launch {
-            while (true) {
-                delay(GLIMPSE_INTERVAL_MS)
-                if (!isScreenOn) continue
-                val prefs = SharedMonitoringState.currentPreferences ?: continue
-                if (!prefs.usageGlimpseEnabled) continue
-
-                val now = System.currentTimeMillis()
-                if (now - lastGlimpseShowTime < GLIMPSE_INTERVAL_MS) continue
-                lastGlimpseShowTime = now
-
-                val totalUsage = getTotalGlobalUsageToday()
-                val isDark = when (prefs.themeConfig) {
-                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                    else -> {
-                        val nightModeFlags = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                        nightModeFlags == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                    }
-                }
-
-                usageGlimpseManager?.show(
-                    usageTodayMillis = totalUsage,
-                    isDark = isDark,
-                    dynamicColor = prefs.dynamicColor,
-                )
-                delay(GLIMPSE_DISPLAY_MS)
-                usageGlimpseManager?.hide()
             }
         }
     }
@@ -848,16 +783,7 @@ class AppUsageMonitorService : Service() {
                 val remainingMs = (limitMs - cachedTotalUsage).coerceAtLeast(0L)
                 val isAllowedExpired = allowedUntilVal != null && allowedUntilVal > 0L && currentTime > allowedUntilVal
                 if (isAllowedExpired || (remainingMs <= 0L && (allowedUntilVal == null || currentTime > allowedUntilVal))) {
-                    if (shield.isAutoQuitEnabled && !SharedMonitoringState.autoQuitTracker.wasClosed(currentApp)) {
-                        SharedMonitoringState.autoQuitTracker.markClosed(currentApp)
-                        JustClosed.onClosed(currentApp)
-                        goToHomeScreen()
-                        allowedApps.remove(currentApp)
-                    } else if (!InterceptOverlayManager.isShowing) {
-                        if (!checkSchedules(currentApp)) {
-                            checkIfAppIsShielded(currentApp)
-                        }
-                    }
+                    if (!InterceptOverlayManager.isShowing && !checkSchedules(currentApp)) checkIfAppIsShielded(currentApp)
                     lastForegroundApp = currentApp
                 }
             }
@@ -888,35 +814,12 @@ class AppUsageMonitorService : Service() {
                     ?: SharedMonitoringState.allShieldsCache[currentApp]
                 val isOnBlockList = SharedMonitoringState.isBlacklisted(currentApp)
                 if (sh != null || isOnBlockList) {
-                    if (sh != null && sh.isAutoQuitEnabled && allowedUntilVal != null && allowedUntilVal > 0) {
-                        if (!SharedMonitoringState.autoQuitTracker.wasClosed(currentApp)) {
-                            SharedMonitoringState.autoQuitTracker.markClosed(currentApp)
-                            JustClosed.onClosed(currentApp)
-                            goToHomeScreen()
-                            allowedApps.remove(currentApp)
-                        } else {
-                            allowedApps.remove(currentApp)
-                            checkIfAppIsShielded(currentApp)
-                        }
-                    } else {
-                        if (allowedUntilVal != null && allowedUntilVal > 0) {
-                            allowedApps.remove(currentApp)
-                        }
-                        checkIfAppIsShielded(currentApp)
-                    }
+                    if (allowedUntilVal != null && allowedUntilVal > 0) allowedApps.remove(currentApp)
+                    checkIfAppIsShielded(currentApp)
                 }
             }
         }
 
-    }
-
-    private fun isInUnusedHours(): Boolean {
-        if (!SharedMonitoringState.disableTrackingAtUnusedHours) return false
-        val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val start = SharedMonitoringState.disableTrackingStartHour
-        val end = SharedMonitoringState.disableTrackingEndHour
-        return if (start <= end) currentHour in start until end
-        else currentHour >= start || currentHour < end
     }
 
     private fun computeMonitoringDelay(): Long {
@@ -1275,18 +1178,6 @@ class AppUsageMonitorService : Service() {
         if (effectiveShield != null && !InterceptOverlayManager.isShowing) {
             val totalUsageToday = getTotalUsageToday(targetPackageName)
             val totalGlobalUsageToday = getTotalGlobalUsageToday()
-
-            if (effectiveShield.type == FocusType.SHIELD && effectiveShield.isAutoQuitEnabled &&
-                effectiveShield.timeLimitMinutes > 0 &&
-                totalUsageToday >= effectiveShield.timeLimitMinutes * 60 * 1000L &&
-                !SharedMonitoringState.autoQuitTracker.wasClosed(targetPackageName)
-            ) {
-                SharedMonitoringState.autoQuitTracker.markClosed(targetPackageName)
-                JustClosed.onClosed(targetPackageName)
-                allowedApps.remove(targetPackageName)
-                goToHomeScreen()
-                return
-            }
 
             currentShieldCache = if (isBlockListApp) null else effectiveShield
 
@@ -1762,8 +1653,6 @@ class AppUsageMonitorService : Service() {
         try {
             unregisterReceiver(screenStateReceiver)
         } catch (_: Exception) {}
-        usageGlimpseJob?.cancel()
-        usageGlimpseManager?.hide()
         serviceJob.cancel()
     }
 

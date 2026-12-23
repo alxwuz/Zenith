@@ -28,6 +28,7 @@ data class ShieldEntity(
     val timeLimitMinutes: Int,
     val emergencyUseCount: Int = 0,
     val maxEmergencyUses: Int = 3,
+    // These four are not used any more. They stay because old databases and backups have them.
     val isRemindersEnabled: Boolean = true,
     val isStrictModeEnabled: Boolean = false,
     val isAutoQuitEnabled: Boolean = false,
@@ -81,7 +82,3 @@ data class ShieldEntity(
 fun emergencyUsesAfterSave(existing: ShieldEntity?, newMaximum: Int): Int =
     if (existing == null) newMaximum
     else (existing.emergencyUseCount + newMaximum - existing.maxEmergencyUses).coerceIn(0, newMaximum)
-
-/** Fewer days, another period or a quicker refresh of the opens all make a limit weaker. */
-fun loosensLimit(existing: ShieldEntity, days: Set<Int>, refreshMinutes: Int, period: LimitPeriod): Boolean =
-    !days.containsAll(existing.activeDays) || refreshMinutes < existing.refreshPeriodMinutes || period != existing.limitPeriod

@@ -58,9 +58,6 @@ data class AppDetailUiState(
     val shieldEntity: ShieldEntity? = null,
     val isPaused: Boolean = false,
     val pauseEndTimestamp: Long = 0L,
-    val sinceLastChargeUsage: Long = 0L,
-    val lastResetTimestamp: Long = 0L,
-    val batteryStatsResetEnabled: Boolean = false,
     val isSettingsSheetOpen: Boolean = false,
     val isLoading: Boolean = true
 )
@@ -452,7 +449,8 @@ class HomeViewModel(
     val homeScreenPreferences: StateFlow<UserPreferences> = userPreferences
         .map { it }
         .distinctUntilChanged { old, new ->
-            old.screenTimeTargetMinutes == new.screenTimeTargetMinutes &&
+            old.accessibilityWasOn == new.accessibilityWasOn &&
+                    old.screenTimeTargetMinutes == new.screenTimeTargetMinutes &&
                     old.blockAppsOnTargetReached == new.blockAppsOnTargetReached &&
                     old.bedtimeEnabled == new.bedtimeEnabled &&
                     old.bedtimeStartTime == new.bedtimeStartTime &&
@@ -681,12 +679,7 @@ class HomeViewModel(
         shieldOperationsManager.triggerServiceRefresh()
         viewModelScope.launch {
             try {
-                val prefs = userPreferencesRepository.userPreferencesFlow.first()
-                if (prefs.smartRepairOnRefresh) {
-                    resetCarryover()
-                } else {
-                    syncDataNow()
-                }
+                syncDataNow()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -715,32 +708,6 @@ class HomeViewModel(
             } catch (e: Exception) {
             } finally {
                 performUsageStatsRefresh(showLoading = false)
-            }
-        }
-    }
-
-    fun resetCarryover() {
-        shieldOperationsManager.triggerServiceRefresh()
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            try {
-                val today = DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), dayStartHour, dayStartMinute)
-
-                ScreenUsageHelper.clearCache()
-                UsagePackageFilter.invalidateCache()
-                UsageSyncManager.invalidateSyncCache()
-                userPreferencesRepository.setLastSyncTimestamp(usageHistoryManager.getMidnight(0))
-
-                shieldRepository.deleteHourlyUsageForDate(today)
-
-                val syncManager = UsageSyncManager(this@HomeViewModel.context, shieldRepository, userPreferencesRepository)
-                kotlinx.coroutines.withTimeoutOrNull(25000) {
-                    syncManager.syncUsageData(force = true)
-                }
-                usageHistoryManager.updateGlobalFallbackInternal(forceFull = true)
-            } catch (e: Exception) {
-            } finally {
-                refreshUsageStats(showLoading = false)
             }
         }
     }
@@ -1313,16 +1280,6 @@ class HomeViewModel(
                         }
                         UsageGraphLogBuffer.d("GRAPH_APP_DETAIL", "HISTORY: pkg=$packageName preferSystem=${prefs.preferSystemUsageHistory} window=${history.size} days=[$detailDays]")
 
-                        val lastCharge = prefs.lastChargeTimestamp
-                        val manualReset = prefs.manualResetTimestamps[packageName] ?: 0L
-                        val resetTime = maxOf(lastCharge, manualReset)
-                        var sinceLastCharge = 0L
-
-                        if (resetTime > 0) {
-                            val usageSince = withContext(Dispatchers.IO) { ScreenUsageHelper.fetchAppUsageSince(usm, resetTime) }
-                            sinceLastCharge = usageSince[packageName] ?: 0L
-                        }
-
                         _appDetailUiState.update { it.copy(
                             packageName = packageName,
                             appName = appName,
@@ -1338,9 +1295,6 @@ class HomeViewModel(
                             shieldEntity = shield,
                             isPaused = shield?.isPaused ?: false,
                             pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
-                            sinceLastChargeUsage = sinceLastCharge,
-                            lastResetTimestamp = resetTime,
-                            batteryStatsResetEnabled = prefs.batteryStatsResetEnabled,
                             isLoading = false
                         ) }
                     } catch (e: kotlinx.coroutines.CancellationException) {
@@ -1375,14 +1329,6 @@ class HomeViewModel(
             val updated = shieldOperationsManager.resumeShield(shield)
             _appDetailUiState.update { it.copy(shieldEntity = updated, isPaused = false, pauseEndTimestamp = 0L) }
         }
-    }
-
-    fun resetAppUsage(packageName: String) {
-        shieldOperationsManager.resetAppUsage(packageName, userPreferencesRepository, viewModelScope)
-    }
-
-    fun setBatteryStatsResetEnabled(enabled: Boolean) {
-        shieldOperationsManager.setBatteryStatsResetEnabled(enabled, userPreferencesRepository, viewModelScope)
     }
 
     fun onShieldSortTypeChange(sortType: ShieldSortType) {
@@ -1534,16 +1480,14 @@ class HomeViewModel(
     fun closeCategoryEditSheet() { _categoryDetailUiState.update { it.copy(isEditSheetOpen = false) } }
 
     fun saveFocus(
-        packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int, isRemindersEnabled: Boolean,
-        isStrictModeEnabled: Boolean, isAutoQuitEnabled: Boolean, isEndOverlayEnabled: Boolean = true, maxUsesPerPeriod: Int, refreshPeriodMinutes: Int,
+        packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int, maxUsesPerPeriod: Int, refreshPeriodMinutes: Int,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
         viewModelScope.launch {
             if (userPreferencesRepository.refusedByLockdown()) return@launch closeSettingsSheet()
             shieldOperationsManager.saveFocus(
-                packageName, appName, timeLimitMinutes, maxEmergencyUses, isRemindersEnabled,
-                isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
+                packageName, appName, timeLimitMinutes, maxEmergencyUses, maxUsesPerPeriod, refreshPeriodMinutes,
                 limitPeriod, viewModelScope, ::closeSettingsSheet, activeDays = activeDays
             )
         }

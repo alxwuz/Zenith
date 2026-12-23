@@ -140,7 +140,7 @@ fun BedtimeScreen(
     val sunset = if (preferences.bedtimeEnabled) bedtimeSunset(preferences.bedtimeStartTime, preferences.bedtimeEndTime, currentTime)
         else SunsetState("Apps close at", preferences.bedtimeStartTime, "They open again at ${preferences.bedtimeEndTime}.", passed = 0.5f, isMoon = true)
     SharedScreenContainer(key = sharedKey, horizon = sunsetHorizon()) { isExiting ->
-    SunsetPage(sunset) {
+        SunsetPage(sunset, listState) {
         LazyColumn(
         state = listState,
         modifier = Modifier
@@ -892,14 +892,13 @@ fun DaysSelectionCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                        .size(26.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     ZenithIcon(
                         ZenithIcons.CalendarToday, 
                         null, 
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(26.dp),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
@@ -1072,11 +1071,10 @@ fun AllowedAppsCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    .size(26.dp),
                 contentAlignment = Alignment.Center
             ) {
-                ZenithIcon(ZenithIcons.Apps, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                ZenithIcon(ZenithIcons.Apps, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -1113,11 +1111,10 @@ fun FeatureCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    .size(26.dp),
                 contentAlignment = Alignment.Center
             ) {
-                ZenithIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                ZenithIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {

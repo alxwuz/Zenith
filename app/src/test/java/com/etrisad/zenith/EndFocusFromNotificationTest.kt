@@ -36,7 +36,6 @@ class EndFocusFromNotificationTest {
         val app = compose.activity.application as ZenithApplication
         if (!WorkManager.isInitialized()) WorkManager.initialize(app, Configuration.Builder().build())
         runBlocking {
-            app.userPreferencesRepository.setAccessibilityRequired(false)
             app.userPreferencesRepository.setOnboardingStatsCompleted(true)
             app.userPreferencesRepository.setOnboardingUpdateCompleted(true)
             app.userPreferencesRepository.setPomodoroEnabled(true)

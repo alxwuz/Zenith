@@ -31,6 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.etrisad.zenith.service.WeakerRules
+import com.etrisad.zenith.ui.components.rememberWeakerGate
 import androidx.compose.ui.text.style.TextAlign
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -72,11 +75,14 @@ fun HomeScreen(
     onOpenFocus: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenPomodoro: () -> Unit,
-    onOpenBedtime: () -> Unit
+    onOpenBedtime: () -> Unit,
+    onOpenPermissions: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
     val preferences by viewModel.homeScreenPreferences.collectAsState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val trouble = rememberShieldTrouble(preferences.accessibilityWasOn)
     var isTargetOpen by remember { mutableStateOf(false) }
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
@@ -121,6 +127,16 @@ fun HomeScreen(
                 DayNote(state, preferences) { isTargetOpen = true }
             }
             Spacer(Modifier.height(sunWidth() * RAYS_HEIGHT + 20.dp))
+            trouble?.let {
+                Group(over = sky) {
+                    BrokenShield(
+                        it,
+                        onFix = { if (it == ShieldTrouble.CANNOT_BLOCK) onOpenPermissions() else openAccessibilitySettings(context) },
+                        onLeave = { scope.launch { preferencesRepository.setAccessibilityWasOn(false) } }
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+            }
             Group(over = sky) {
                 NextRow(schedules, preferences, now, onOpenFocus, onOpenBedtime, onOpenPomodoro)
                 if (state.activeShields.isEmpty()) NoLimits(onOpenFocus) else {
@@ -143,16 +159,18 @@ fun HomeScreen(
     }
     }
 
+    val gate = rememberWeakerGate()
     if (isTargetOpen) {
         ScreenTimeTargetBottomSheet(
             initialMinutes = preferences.screenTimeTargetMinutes,
             initialBlockOnTargetReached = preferences.blockAppsOnTargetReached,
             onDismiss = { isTargetOpen = false },
-            onSave = { minutes ->
-                scope.launch { preferencesRepository.setScreenTimeTarget(minutes) }
+            onSave = { minutes, blocks ->
                 isTargetOpen = false
-            },
-            onBlockOnTargetReachedChange = { enabled -> scope.launch { preferencesRepository.setBlockAppsOnTargetReached(enabled) } }
+                gate.change(WeakerRules.weakensTarget(preferences, minutes, blocks), "Make your daily target weaker?") {
+                    scope.launch { preferencesRepository.setScreenTimeTarget(minutes, blocks) }
+                }
+            }
         )
     }
 }

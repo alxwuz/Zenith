@@ -37,7 +37,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowSettings
 import org.robolectric.shadows.ShadowWindowManagerImpl
-import java.time.LocalDate
 
 /** The rules that must keep working: every kind of block says "blocked", and allowed apps stay free. */
 @RunWith(RobolectricTestRunner::class)
@@ -47,6 +46,7 @@ class BlockingRulesTest {
     private val state = SharedMonitoringState
     private val pkg = "com.chat"
     private val rechecked = mutableListOf<String>()
+    private val almostOver = mutableListOf<String>()
     private var usedToday = 0L
 
     private val handler = OverlayActionHandler(
@@ -61,6 +61,7 @@ class BlockingRulesTest {
         recheckShield = { rechecked += it },
         getTotalUsageToday = { 0L },
         getTotalGlobalUsageToday = { usedToday },
+        onAlmostOver = { almostOver += it },
     )
 
     @Before
@@ -116,16 +117,18 @@ class BlockingRulesTest {
     }
 
     @Test
-    fun aLockedLimitCannotLoseDays() {
-        val limit = com.etrisad.zenith.data.local.entity.ShieldEntity(pkg, "Chat", timeLimitMinutes = 30, refreshPeriodMinutes = 60, activeDays = setOf(1, 2, 3))
-        fun loosens(days: Set<Int> = limit.activeDays, refresh: Int = 60, period: com.etrisad.zenith.data.local.entity.LimitPeriod = limit.limitPeriod) =
-            com.etrisad.zenith.data.local.entity.loosensLimit(limit, days, refresh, period)
-        assertFalse(loosens())
-        assertFalse("one more day is stricter", loosens(days = setOf(1, 2, 3, 4)))
-        assertTrue("today taken out", loosens(days = setOf(1, 2, 4)))
-        assertTrue(loosens(refresh = 30))
-        assertFalse(loosens(refresh = 120))
-        assertTrue(loosens(period = com.etrisad.zenith.data.local.entity.LimitPeriod.WEEKLY))
+    fun aLongerTimeSaysWhenItIsAlmostOver() {
+        fun minutes(count: Long) = org.robolectric.shadows.ShadowLooper.idleMainLooper(count, java.util.concurrent.TimeUnit.MINUTES)
+        handler.grantUse(pkg, 15)
+        minutes(12)
+        assertEquals(0, almostOver.size)
+        minutes(2)
+        assertEquals(1, almostOver.size)
+        // A short time ends before anyone forgets it, and a new choice replaces the old one.
+        handler.grantUse(pkg, 15)
+        handler.grantUse(pkg, 2)
+        minutes(20)
+        assertEquals(1, almostOver.size)
     }
 
     @Test
@@ -294,17 +297,6 @@ class BlockingRulesTest {
         app.dataStore.edit { it.clear() }
         settings.setLockdownEnabled(false)
         assertFalse(settings.userPreferencesFlow.first().lockdownEnabled)
-    }
-
-    @Test
-    fun autoQuitClosesAnAppOncePerDay() {
-        var today = LocalDate.of(2026, 12, 23)
-        val tracker = AutoQuitTracker { today }
-        assertFalse(tracker.wasClosed(pkg))
-        tracker.markClosed(pkg)
-        assertTrue(tracker.wasClosed(pkg))
-        today = today.plusDays(1)
-        assertFalse(tracker.wasClosed(pkg))
     }
 
     /** After a restart only bedtime, Pomodoro and a few others started the monitor, so limits and schedules did nothing. */

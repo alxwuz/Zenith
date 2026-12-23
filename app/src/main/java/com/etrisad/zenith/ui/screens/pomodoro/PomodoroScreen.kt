@@ -127,7 +127,7 @@ fun PomodoroScreen(
     val listState = rememberLazyListState()
     val sunset = pomodoroSunset(uiState)
     SharedScreenContainer(key = sharedKey, horizon = sunsetHorizon()) { isExiting ->
-        SunsetPage(sunset) {
+        SunsetPage(sunset, listState) {
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -660,16 +660,14 @@ fun ToggleOptionRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                    .size(26.dp),
                 contentAlignment = Alignment.Center
             ) {
                 ZenithIcon(
                     icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(20.dp)
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(26.dp)
                 )
             }
             Spacer(modifier = Modifier.width(16.dp))
@@ -792,16 +790,14 @@ fun AppSelectionCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                            .size(26.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         ZenithIcon(
                             ZenithIcons.Apps,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(20.dp)
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(26.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(16.dp))

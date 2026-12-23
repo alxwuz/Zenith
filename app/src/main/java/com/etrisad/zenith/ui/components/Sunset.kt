@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.components
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -18,6 +21,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -86,10 +91,18 @@ fun sunWidth(): Dp = LocalConfiguration.current.let { minOf(it.screenWidthDp.toF
 
 /** How far the rays of Home reach above the horizon. */
 const val RAYS_HEIGHT = 0.47f
+private const val SUN_RADIUS = 0.235f
 
-/** Home: the sun sinks into the sea as the phone is used, and round it stands one ray for every hour. [now] is 0 to 1 of the day. */
+/** How high it stands with an app on it: never so deep that the icon gets wet. */
+fun appSunHeight(usedMillis: Long, limitMillis: Long): Float =
+    if (limitMillis <= 0L) 0.6f else 0.6f - 0.15f * (usedMillis.toFloat() / limitMillis).coerceIn(0f, 1f)
+
+/**
+ * The sun sinks into the sea as the phone is used, and round it stands one ray for every hour. [now] is 0 to 1 of the day.
+ * [onSun] stands in the middle of the sun and gets the size it may have.
+ */
 @Composable
-fun DaySun(hours: List<Long>, now: Float, height: Float, horizon: Float, modifier: Modifier = Modifier) {
+fun DaySun(hours: List<Long>, now: Float, height: Float, horizon: Float, modifier: Modifier = Modifier, onSun: (@Composable (Dp) -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val sea = colors.seaColors
     val still = LocalReduceMotion.current
@@ -97,10 +110,12 @@ fun DaySun(hours: List<Long>, now: Float, height: Float, horizon: Float, modifie
     LaunchedEffect(Unit) { rise.animateTo(1f, tween(if (still) 0 else 1_000, easing = FastOutSlowInEasing)) }
     val up by animateFloatAsState(height, tween(if (still) 0 else 900), label = "sun")
     val wide = with(LocalDensity.current) { sunWidth().toPx() }
-    Canvas(modifier.fillMaxSize()) {
+    // On opening, it comes down from the sky to where it stands.
+    fun upNow() = up + (0.6f - up) * (1f - rise.value)
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Canvas(Modifier.fillMaxSize()) {
         val foot = Offset(size.width / 2, horizon)
-        // On opening, it comes down from the sky to where it stands.
-        drawSunset(foot, wide * 0.235f, up + (0.6f - up) * (1f - rise.value), sea)
+        drawSunset(foot, wide * SUN_RADIUS, upNow(), sea)
         val from = wide * 0.395f
         val thick = wide * 0.02f
         hours.forEachIndexed { index, used ->
@@ -115,6 +130,11 @@ fun DaySun(hours: List<Long>, now: Float, height: Float, horizon: Float, modifie
                 drawCircle(colors.primary, thick * 0.3f, at(from), alpha = if (isPast) 0.75f else 0.35f)
             }
         }
+    }
+    if (onSun != null) {
+        val side = sunWidth() * SUN_RADIUS * 0.7f
+        Box(Modifier.offset { IntOffset(0, (horizon - upNow() * wide * SUN_RADIUS - side.toPx() / 2).roundToInt()) }) { onSun(side) }
+    }
     }
 }
 
@@ -138,11 +158,17 @@ private fun sunsetText(): Dp = min(168.dp + 90.dp * (LocalDensity.current.fontSc
 @Composable
 fun sunsetHorizon(): Dp = 64.dp + sunsetText() + sunWidth() * 0.54f
 
+/** The sun gets quieter while cards come over it, so they stay easy to read. */
+fun Modifier.stepBack(list: LazyListState): Modifier = graphicsLayer {
+    val gone = if (list.firstVisibleItemIndex > 0) 1f else (list.firstVisibleItemScrollOffset / 260.dp.toPx()).coerceIn(0f, 1f)
+    alpha = 1f - 0.65f * gone
+}
+
 /** A page with a big sun that stands still while the [content] moves over it as frosted glass. */
 @Composable
-fun SunsetPage(state: SunsetState, content: @Composable () -> Unit) {
+fun SunsetPage(state: SunsetState, list: LazyListState, content: @Composable () -> Unit) {
     val sky = rememberGraphicsLayer()
-    Box(Modifier.fillMaxSize().behindGlass(sky).pageGround()) { SunsetSun(state) }
+    Box(Modifier.fillMaxSize().behindGlass(sky).pageGround()) { Box(Modifier.stepBack(list)) { SunsetSun(state) } }
     CompositionLocalProvider(LocalBehind provides sky, content = content)
 }
 

@@ -17,8 +17,6 @@ object FeatureInfoRegistry {
         route?.startsWith("pomodoro") == true -> pomodoro
         route?.startsWith("settings_category") == true -> when (category?.lowercase()) {
             "features" -> featuresCategory
-            "appearance" -> appearanceCategory
-            "detection" -> detectionCategory
             "privacy" -> privacyCategory
             "data management" -> dataManagementCategory
             else -> null
@@ -43,8 +41,8 @@ object FeatureInfoRegistry {
 
     private val settings = FeatureInfo(
         "Settings",
-        "Your daily target, permissions and which apps are never blocked.",
-        "The pages below hold everything else."
+        "Your daily target, permissions, light or dark, and which apps are never blocked.",
+        "Making a rule weaker takes a short wait."
     )
 
     private val usageStats = FeatureInfo(
@@ -89,17 +87,6 @@ object FeatureInfoRegistry {
         "Extras you can switch on or off, like the always-on screen or pausing media."
     )
 
-    private val appearanceCategory = FeatureInfo(
-        "Appearance",
-        "Light or dark, and how the pages and block screens look."
-    )
-
-    private val detectionCategory = FeatureInfo(
-        "Detection",
-        "With the accessibility service, Zenith notices an app at once. Without it, it is slower.",
-        "Unused Hours saves battery at night."
-    )
-
     private val privacyCategory = FeatureInfo(
         "Privacy & Data",
         "Private apps are ignored completely. Hidden apps still count, but don’t show in your stats.",
@@ -107,7 +94,7 @@ object FeatureInfoRegistry {
     )
 
     private val dataManagementCategory = FeatureInfo(
-        "Data Management",
+        "Backup",
         "Save everything to a file, or let Zenith do it by itself.",
         "Restoring replaces what is here now."
     )

@@ -126,60 +126,6 @@ fun ShieldSettingsBottomSheet(
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        val settingsIconShape = CircleShape
-                        SubcomposeAsyncImage(
-                            model = "app-icon://${appInfo.packageName}",
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(72.dp)
-                                .clip(settingsIconShape),
-                            contentScale = ContentScale.Crop,
-                            error = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(72.dp)
-                                        .clip(settingsIconShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    ZenithIcon(
-                                        ZenithIcons.Android,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(36.dp)
-                                    )
-                                }
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = appInfo.appName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Limit Settings",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "Today: ${formatRemainingTime(usageToday)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-
                 Box(modifier = Modifier.weight(1f)) {
                     Column(
                         modifier = Modifier
@@ -191,7 +137,59 @@ fun ShieldSettingsBottomSheet(
                         val middleShape = RoundedCornerShape(8.dp)
                         val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                val settingsIconShape = CircleShape
+                                SubcomposeAsyncImage(
+                                    model = "app-icon://${appInfo.packageName}",
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(72.dp)
+                                        .clip(settingsIconShape),
+                                    contentScale = ContentScale.Crop,
+                                    error = {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(72.dp)
+                                                .clip(settingsIconShape)
+                                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            ZenithIcon(
+                                                ZenithIcons.Android,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(36.dp)
+                                            )
+                                        }
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = appInfo.appName,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Limit Settings",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "Today: ${formatRemainingTime(usageToday)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
 
                         ZenithGroupedButton(size = ZenithButtonSize.Medium) {
                             val isDaily = selectedPeriod == LimitPeriod.DAILY

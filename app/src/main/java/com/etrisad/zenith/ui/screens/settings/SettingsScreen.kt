@@ -159,7 +159,7 @@ fun SettingsScreen(
                         }
                     },
                     onSetEmergencyRecharge = { minutes ->
-                        gate.change(minutes < preferences.emergencyRechargeDurationMinutes, "Get emergency uses back faster?") {
+                        gate.change(WeakerRules.weakensRecharge(preferences.emergencyRechargeDurationMinutes, minutes), "Get emergency uses back faster?") {
                             coroutineScope.launch { preferencesRepository.setEmergencyRechargeDuration(minutes) }
                         }
                     },
@@ -183,20 +183,23 @@ fun SettingsScreen(
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.theming))
+                val hasWallpaperColours = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
                 ThemeSelector(
                     selectedTheme = preferences.themeConfig,
                     onThemeChange = { theme -> coroutineScope.launch { preferencesRepository.setThemeConfig(theme) } },
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                    shape = if (hasWallpaperColours) RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp) else RoundedCornerShape(24.dp)
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                SettingsToggle(
-                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.dynamicColor),
-                    description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.dynamicColorDesc),
-                    checked = preferences.dynamicColor,
-                    onCheckedChange = { enabled -> coroutineScope.launch { preferencesRepository.setDynamicColor(enabled) } },
-                    icon = ZenithIcons.Palette,
-                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                )
+                if (hasWallpaperColours) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    SettingsToggle(
+                        title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.dynamicColor),
+                        description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.dynamicColorDesc),
+                        checked = preferences.dynamicColor,
+                        onCheckedChange = { enabled -> coroutineScope.launch { preferencesRepository.setDynamicColor(enabled) } },
+                        icon = ZenithIcons.Palette,
+                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                    )
+                }
             }
 
             item {
@@ -228,9 +231,7 @@ fun SettingsScreen(
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.dataSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Data Management")) },
                     icon = ZenithIcons.Storage,
-                    shape = RoundedCornerShape(
-                        topStart = 8.dp, topEnd = 8.dp,
-                    ),
+                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
                     containerSharedKey = remember { settingsCategoryContainerSharedKey("data management") }
                 )
 
@@ -316,7 +317,10 @@ fun SettingsScreen(
             initialUsageOnlyApps = preferences.excludedFromTrackingPackages,
             onDismiss = { showAppExclusionsSheet = false },
             onSave = { privateApps, usageOnlyApps ->
-                gate.change(!preferences.privatePackages.containsAll(privateApps), "Make apps private? Their limits and history get deleted.") {
+                gate.change(
+                    WeakerRules.weakensExclusions(preferences, privateApps, usageOnlyApps),
+                    if (preferences.privatePackages.containsAll(privateApps)) "Hide more apps from your daily target?" else "Make apps private? Their limits and history get deleted."
+                ) {
                     applyAppExclusions(
                         privateApps = privateApps,
                         usageOnlyApps = usageOnlyApps,

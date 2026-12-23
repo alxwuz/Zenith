@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.etrisad.zenith.ui.components.rememberWeakerGate
+import com.etrisad.zenith.service.WeakerRules
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -222,13 +223,16 @@ fun SettingsCategoryScreen(
                             }
                         },
                         onBackup = { backupLauncher.launch("zenith_backup_${System.currentTimeMillis()}.db") },
-                        // An old backup brings old rules back, so not during Lockdown.
-                        onRestore = { gate.change(isWeaker = false, line = "") { restoreLauncher.launch(arrayOf("application/octet-stream", "*/*")) } }
+                        // An old backup brings old rules back.
+                        onRestore = { gate.change(isWeaker = true, line = "Bring back old rules from a backup?") { restoreLauncher.launch(arrayOf("application/octet-stream", "*/*")) } }
                     )
                     "privacy" -> PrivacySettings(
                         preferences = preferences,
                         onAppExclusionsChange = { privateApps, usageOnlyApps ->
-                            gate.change(!preferences.privatePackages.containsAll(privateApps), "Make apps private? Their limits and history get deleted.") {
+                            gate.change(
+                                WeakerRules.weakensExclusions(preferences, privateApps, usageOnlyApps),
+                                if (preferences.privatePackages.containsAll(privateApps)) "Hide more apps from your daily target?" else "Make apps private? Their limits and history get deleted."
+                            ) {
                                 applyAppExclusions(
                                     privateApps = privateApps,
                                     usageOnlyApps = usageOnlyApps,

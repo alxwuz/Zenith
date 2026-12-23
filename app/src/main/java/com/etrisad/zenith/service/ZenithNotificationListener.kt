@@ -61,6 +61,8 @@ class ZenithNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == packageName) return
         if (sbn.isOngoing) return
+        // Never in the way of a call or an alarm.
+        if (sbn.notification.category == Notification.CATEGORY_CALL || sbn.notification.category == Notification.CATEGORY_ALARM) return
         if (!SharedMonitoringState.notificationInterceptionEnabled) return
         if (SharedMonitoringState.isNotificationExcluded(sbn.packageName)) return
 

@@ -6,8 +6,6 @@ object StringKey {
         const val categories = "hub.categories"
         const val features = "hub.features"
         const val featuresSummary = "hub.features_summary"
-        const val appearance = "hub.appearance"
-        const val detection = "hub.detection"
         const val privacy = "hub.privacy"
         const val privacySummary = "hub.privacy_summary"
         const val data = "hub.data"
@@ -75,11 +73,9 @@ object StringKey {
         const val theming = "appearance.theming"
         const val dynamicColor = "appearance.dynamic_color"
         const val dynamicColorDesc = "appearance.dynamic_color_desc"
-        const val layout = "appearance.layout"
     }
 
     object Features {
-        const val overlays = "features.overlays"
         const val notifications = "features.notifications"
         const val entryControl = "features.entry_control"
         const val protection = "features.protection"

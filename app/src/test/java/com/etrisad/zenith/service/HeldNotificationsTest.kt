@@ -47,6 +47,12 @@ class HeldNotificationsTest {
             StatusBarNotification("com.chat", "com.chat", 1, null, 10_001, 1, 0, message, Process.myUserHandle(), 0L)
         )
         waitFor { held() == listOf(7L) }
+        val saved = { runBlocking { dao.getNotificationsByScheduleId(7).size } }
+        val call = Notification.Builder(app, "chat").setContentTitle("Mum calls").setCategory(Notification.CATEGORY_CALL).build()
+        @Suppress("DEPRECATION")
+        listener.onNotificationPosted(StatusBarNotification("com.chat", "com.chat", 2, null, 10_001, 1, 0, call, Process.myUserHandle(), 0L))
+        Thread.sleep(300)
+        assertEquals("a call is never held", 1, saved())
 
         val shown = shadowOf(app.getSystemService(NotificationManager::class.java))
         ZenithNotificationListener.restoreEnded(app, activeScheduleIds = setOf(7L))

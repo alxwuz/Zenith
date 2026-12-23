@@ -212,7 +212,7 @@ fun PermissionBottomSheet(
 
             PermissionItemRow(
                 title = "Notifications",
-                description = "For reminders and status",
+                description = "So Zenith can tell you things",
                 isGranted = hasNotifications,
                 onClick = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

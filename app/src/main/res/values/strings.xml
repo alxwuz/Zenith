@@ -22,8 +22,6 @@
     <string name="i18n_hub_categories">Categories</string>
     <string name="i18n_hub_features">Features</string>
     <string name="i18n_hub_features_summary">Always-on screen, Pomodoro, Lockdown, and more</string>
-    <string name="i18n_hub_appearance">Appearance</string>
-    <string name="i18n_hub_detection">Detection</string>
     <string name="i18n_hub_privacy">Privacy &amp; Data</string>
     <string name="i18n_hub_privacy_summary">Private &amp; hidden apps, accessibility mode, notification privacy</string>
     <string name="i18n_hub_data">Backup</string>
@@ -85,8 +83,6 @@
     <string name="i18n_appearance_theming">Look</string>
     <string name="i18n_appearance_dynamic_color">Wallpaper colours</string>
     <string name="i18n_appearance_dynamic_color_desc">Take the colours from your wallpaper</string>
-    <string name="i18n_appearance_layout">Layout &amp; Navigation</string>
-    <string name="i18n_features_overlays">Interface Overlays</string>
     <string name="i18n_features_notifications">Notifications</string>
     <string name="i18n_features_entry_control">Entry Control</string>
     <string name="i18n_features_protection">Protection</string>

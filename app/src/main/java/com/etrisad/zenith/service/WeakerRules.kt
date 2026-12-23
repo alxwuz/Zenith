@@ -22,6 +22,14 @@ object WeakerRules {
     fun weakensTarget(old: UserPreferences, minutes: Int, blocks: Boolean): Boolean =
         old.blockAppsOnTargetReached && old.screenTimeTargetMinutes > 0 && (!blocks || minutes <= 0 || minutes > old.screenTimeTargetMinutes)
 
+    /** 0 means that emergency uses never come back. */
+    fun weakensRecharge(oldMinutes: Int, newMinutes: Int): Boolean = newMinutes > 0 && (oldMinutes <= 0 || newMinutes < oldMinutes)
+
+    /** Private apps are never blocked; hidden ones skip the daily target. */
+    fun weakensExclusions(old: UserPreferences, privateApps: Set<String>, hiddenApps: Set<String>): Boolean =
+        !old.privatePackages.containsAll(privateApps) ||
+            (old.blockAppsOnTargetReached && old.screenTimeTargetMinutes > 0 && !(old.excludedFromTrackingPackages + old.privatePackages).containsAll(hiddenApps))
+
     /** True when anything can close an app. Null means: not known yet. */
     fun exist(preferences: UserPreferences?, shields: List<ShieldEntity>?, schedules: List<ScheduleEntity>?): Boolean =
         preferences == null || shields == null || schedules == null || shields.isNotEmpty() || schedules.isNotEmpty() ||

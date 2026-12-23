@@ -106,4 +106,18 @@ class WeakerRulesTest {
         assertEquals(ShieldTrouble.CANNOT_BLOCK, shieldTrouble(mayWatch = true, mayCover = false, accessibilityWasOn = true, isAccessibilityOn = false))
         assertEquals(ShieldTrouble.CANNOT_BLOCK, shieldTrouble(mayWatch = false, mayCover = true, accessibilityWasOn = false, isAccessibilityOn = true))
     }
+
+    @Test
+    fun theOtherSettings() {
+        assertTrue(WeakerRules.weakensRecharge(60, 30))
+        assertTrue("0 is never", WeakerRules.weakensRecharge(0, 1440))
+        assertFalse(WeakerRules.weakensRecharge(60, 0))
+        assertFalse(WeakerRules.weakensRecharge(60, 60))
+
+        val target = UserPreferences(screenTimeTargetMinutes = 60, blockAppsOnTargetReached = true, excludedFromTrackingPackages = setOf("maps"))
+        assertFalse(WeakerRules.weakensExclusions(target, emptySet(), setOf("maps")))
+        assertTrue(WeakerRules.weakensExclusions(target, emptySet(), setOf("maps", "chat")))
+        assertFalse("only the target cares", WeakerRules.weakensExclusions(target.copy(blockAppsOnTargetReached = false), emptySet(), setOf("chat")))
+        assertTrue(WeakerRules.weakensExclusions(UserPreferences(), setOf("chat"), emptySet()))
+    }
 }

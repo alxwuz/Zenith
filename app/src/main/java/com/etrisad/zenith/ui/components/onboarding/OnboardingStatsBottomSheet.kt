@@ -75,13 +75,13 @@ fun OnboardingStatsContent(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Statistic Experience",
+            text = "Your past days",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Text(
-            text = "Choose how you want to see your usage history starting from today.",
+            text = "Zenith counts from today on. What about the days before?",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -90,10 +90,10 @@ fun OnboardingStatsContent(
         Spacer(modifier = Modifier.height(24.dp))
 
         OptionCard(
-            title = "Start Fresh (Recommended)",
-            description = "Only show data recorded by Zenith. Previous days will appear empty.",
-            pros = listOf("Accurate Zenith tracking", "Clean visualization"),
-            cons = listOf("No history for past days", "Needs more usage for better stats"),
+            title = "Start fresh (recommended)",
+            description = "Only days that Zenith counted itself. The days before stay empty.",
+            pros = listOf("Exact numbers"),
+            cons = listOf("Nothing to see for past days"),
             icon = ZenithIcons.AutoAwesome,
             isHighlighted = true,
             onClick = { onSelection(false) },
@@ -103,10 +103,10 @@ fun OnboardingStatsContent(
         Spacer(modifier = Modifier.height(4.dp))
 
         OptionCard(
-            title = "Populate with System Data",
-            description = "Use Android system usage to fill history for previous days.",
-            pros = listOf("Instant historical data", "Complete overview"),
-            cons = listOf("Might not be accurate", "May include background usage", "Less precise than Zenith"),
+            title = "Fill in from Android",
+            description = "Take the days before from the phone's own list.",
+            pros = listOf("Past days at once"),
+            cons = listOf("Less exact", "May count apps in the background"),
             icon = ZenithIcons.History,
             isHighlighted = false,
             onClick = { onSelection(true) },
@@ -116,12 +116,10 @@ fun OnboardingStatsContent(
         Spacer(modifier = Modifier.height(32.dp))
 
         ZenithButton(
-            onClick = {},
-            onHoldComplete = onSkip,
-            text = "Hold to Skip",
-            type = ZenithButtonType.Hold,
-            fillMaxWidth = true,
-            holdDuration = 2000L
+            onClick = onSkip,
+            text = "Decide later",
+            type = ZenithButtonType.Text,
+            fillMaxWidth = true
         )
     }
 }

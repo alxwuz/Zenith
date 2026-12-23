@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.home
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -236,7 +237,7 @@ fun UsageStatsScreen(
         usageStatsContainerSharedKey(sharedOrigin)
     }
 
-    SharedScreenContainer(key = usageStatsSharedKey, horizon = 172.dp) { isExiting ->
+    SharedScreenContainer(key = usageStatsSharedKey, horizon = 172.dp + 60.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)) { isExiting ->
     PullToRefreshBox(
         isRefreshing = uiState.isLoading,
         onRefresh = {
@@ -2375,7 +2376,7 @@ fun UsageItem(
                     Text(
                         text = app.appName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .appSharedBounds(
@@ -2384,6 +2385,8 @@ fun UsageItem(
                                 zIndexInOverlay = AppSharedTransition.Z_TITLE
                             )
                     )
+                    // With very large letters the name needs the room.
+                    if (LocalDensity.current.fontScale > 1.3f) return@Row
                     Spacer(modifier = Modifier.width(8.dp))
                     val badgeColor = when (type) {
                         "SHIELD" -> MaterialTheme.colorScheme.primary

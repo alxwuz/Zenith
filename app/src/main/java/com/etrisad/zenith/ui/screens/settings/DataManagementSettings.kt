@@ -43,9 +43,7 @@ fun DataManagementSettings(
             checked = preferences.autoBackupEnabled,
             onCheckedChange = onAutoBackupEnabledChange,
             icon = ZenithIcons.AutoMode,
-            shape = if (preferences.autoBackupEnabled)
-                RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-            else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
         AnimatedVisibility(

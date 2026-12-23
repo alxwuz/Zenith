@@ -6,8 +6,6 @@ object BaseStrings {
         StringKey.Hub.categories to "Categories",
         StringKey.Hub.features to "Features",
         StringKey.Hub.featuresSummary to "Always-on screen, Pomodoro, Lockdown, and more",
-        StringKey.Hub.appearance to "Appearance",
-        StringKey.Hub.detection to "Detection",
         StringKey.Hub.privacy to "Privacy & Data",
         StringKey.Hub.privacySummary to "Private & hidden apps, accessibility mode, notification privacy",
         StringKey.Hub.data to "Backup",
@@ -71,9 +69,7 @@ object BaseStrings {
         StringKey.Appearance.theming to "Look",
         StringKey.Appearance.dynamicColor to "Wallpaper colours",
         StringKey.Appearance.dynamicColorDesc to "Take the colours from your wallpaper",
-        StringKey.Appearance.layout to "Layout & Navigation",
 
-        StringKey.Features.overlays to "Interface Overlays",
         StringKey.Features.notifications to "Notifications",
         StringKey.Features.entryControl to "Entry Control",
         StringKey.Features.protection to "Protection",

@@ -26,6 +26,13 @@ class WeakerGate(private val scope: CoroutineScope, private val isLocked: suspen
             if (isWeaker && hasRules()) asked = line to apply else apply()
         }
     }
+
+    /** After the wait. Lockdown may have begun in the meantime. */
+    internal fun answer(isYes: Boolean) {
+        val (_, apply) = asked ?: return
+        asked = null
+        if (isYes) scope.launch { if (!isLocked()) apply() }
+    }
 }
 
 @Composable
@@ -36,20 +43,18 @@ fun rememberWeakerGate(): WeakerGate {
     val shields by app.shieldRepository.allShields.collectAsState(initial = null)
     val schedules by remember { app.shieldRepository.allSchedules }.collectAsState(initial = null)
     val preferences by app.userPreferencesRepository.userPreferencesFlow.collectAsState(initial = null)
-    val hasRules by rememberUpdatedState(WeakerRules.exist(preferences, shields, schedules))
+    val isLoaded by app.shieldRepository.isShieldsLoaded.collectAsState(initial = false)
+    val hasRules by rememberUpdatedState(WeakerRules.exist(preferences, shields.takeIf { isLoaded }, schedules))
     val gate = remember { WeakerGate(scope, app.userPreferencesRepository::refusedByLockdown) { hasRules } }
-    gate.asked?.let { (line, apply) ->
+    gate.asked?.let { (line, _) ->
         WaitSheet(
             seconds = WaitSeconds.PAUSE,
             line = line,
             keep = "Keep it as it was",
             anyway = "Change anyway",
             icon = ZenithIcons.Lock,
-            onDismiss = { gate.asked = null },
-            onConfirm = {
-                gate.asked = null
-                apply()
-            }
+            onDismiss = { gate.answer(isYes = false) },
+            onConfirm = { gate.answer(isYes = true) }
         )
     }
     return gate

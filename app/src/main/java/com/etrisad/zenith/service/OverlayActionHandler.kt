@@ -237,7 +237,9 @@ class OverlayActionHandler(
         headsUpHandlers.remove(packageName)?.let { mainHandler.removeCallbacks(it) }
         if (delayMs < HeadsUp.SHORTEST_MILLIS) return
         val headsUp = Runnable {
-            if (AppStateHolder.isScreenOn.value && allowedApps[packageName] == endTime && getForegroundAppName() == packageName) onAlmostOver(getAppName(packageName))
+            // The timer stands still while the phone sleeps, so it can be late.
+            val isOnTime = endTime - System.currentTimeMillis() > HeadsUp.BEFORE_MILLIS / 2
+            if (isOnTime && AppStateHolder.isScreenOn.value && allowedApps[packageName] == endTime && getForegroundAppName() == packageName) onAlmostOver(getAppName(packageName))
         }
         headsUpHandlers[packageName] = headsUp
         mainHandler.postDelayed(headsUp, delayMs - HeadsUp.BEFORE_MILLIS)

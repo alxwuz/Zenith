@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavBackStackEntry
-import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import com.etrisad.zenith.ui.theme.ZenithMotion
 import kotlin.math.hypot
@@ -637,7 +636,7 @@ fun StaggeredItem(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val reduceMotion = LocalReduceMotion.current
-    val durationScale = LocalAnimationDurationScale.current
+    val durationScale = ZenithMotion.DEFAULT_DURATION_SCALE
     val isRevealed = reduceMotion || staggerStage > index
     val alpha by animateFloatAsState(
         targetValue = if (isRevealed) 1f else 0f,

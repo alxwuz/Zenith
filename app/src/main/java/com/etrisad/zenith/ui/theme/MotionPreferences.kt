@@ -19,13 +19,6 @@ import kotlin.math.roundToInt
  */
 val LocalReduceMotion = compositionLocalOf { false }
 
-/**
- * User-configurable animation duration scale (`0.5f` = 2x faster, `1.0f` = default,
- * `2.0f` = 2x slower). Spring animations preserve their damping ratio and scale stiffness
- * inversely with the square of the duration scale (`k' = k / scale^2`), matching
- * damped harmonic oscillator settling time `T ∝ 1 / sqrt(k)`.
- */
-val LocalAnimationDurationScale = compositionLocalOf { 1.0f }
 
 object ZenithMotion {
     const val MIN_DURATION_SCALE = 0.5f

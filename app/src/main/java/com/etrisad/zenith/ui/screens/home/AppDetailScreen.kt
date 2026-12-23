@@ -299,6 +299,7 @@ fun AppDetailScreen(
                         used = uiState.todayUsage.takeUnless { showLoadingIndicator },
                         yesterday = uiState.yesterdayUsage,
                         opensAgainIn = shield?.opensAgainIn(nowMillis),
+                        isPaused = isEffectivelyPaused,
                         height = horizon - APP_TOP + 14.dp
                     )
                 }
@@ -384,7 +385,7 @@ fun AppDetailScreen(
                                 sharedOrigin = AppSharedTransition.ORIGIN_APP_DETAIL_CATEGORY,
                                 onClick = { showCategorySheet = true },
                                 onDetailsClick = { onOpenCategoryDetails(category) },
-                                shape = RoundedCornerShape(8.dp)
+                                shape = if (isFocusActive) RoundedCornerShape(8.dp) else RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                         }
@@ -514,7 +515,7 @@ private fun ShieldEntity.opensAgainIn(now: Long): Long? =
 
 /** The words over the sun: whose day it is, how long, and what that means. */
 @Composable
-private fun AppDay(name: String, titleKey: ZenithSharedKey?, used: Long?, yesterday: Long, opensAgainIn: Long?, height: Dp) {
+private fun AppDay(name: String, titleKey: ZenithSharedKey?, used: Long?, yesterday: Long, opensAgainIn: Long?, isPaused: Boolean, height: Dp) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().height(height), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -526,10 +527,14 @@ private fun AppDay(name: String, titleKey: ZenithSharedKey?, used: Long?, yester
             bigTime(used), maxLines = 1, softWrap = false, color = colors.onSurface,
             modifier = Modifier.clearAndSetSemantics { contentDescription = "Today: ${readableTime(used)}" }
         )
-        val note = if (opensAgainIn != null) "No opens left. Again in ${readableTime(opensAgainIn, roundUp = true)}." else compareWithYesterday(used, yesterday)
+        val note = when {
+            isPaused -> "The limit is paused"
+            opensAgainIn != null -> "No opens left. Again in ${readableTime(opensAgainIn, roundUp = true)}."
+            else -> compareWithYesterday(used, yesterday)
+        }
         if (note != null) Text(
             note, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
-            color = if (opensAgainIn != null) colors.error else colors.onSurfaceVariant
+            color = if (opensAgainIn != null && !isPaused) colors.error else colors.onSurfaceVariant
         )
     }
 }

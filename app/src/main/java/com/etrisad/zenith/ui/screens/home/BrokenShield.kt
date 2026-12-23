@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,20 +64,17 @@ internal fun openAccessibilitySettings(context: Context) {
 internal fun BrokenShield(trouble: ShieldTrouble, onFix: () -> Unit, onLeave: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val isBroken = trouble == ShieldTrouble.CANNOT_BLOCK
-    Row(
-        Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                if (isBroken) "Zenith can't block right now" else "Zenith got slower",
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (isBroken) colors.error else colors.onSurface
-            )
-            Text(
-                if (isBroken) "A permission is missing." else "Accessibility was switched off.",
-                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant
-            )
-        }
+    val words: @Composable () -> Unit = {
+        Text(
+            if (isBroken) "Zenith can't block right now" else "Zenith got slower",
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (isBroken) colors.error else colors.onSurface
+        )
+        Text(
+            if (isBroken) "A permission is missing." else "Accessibility was switched off.",
+            style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant
+        )
+    }
+    val buttons: @Composable () -> Unit = {
         if (!isBroken) Box(
             Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onLeave).heightIn(min = 48.dp).padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center
@@ -85,5 +83,14 @@ internal fun BrokenShield(trouble: ShieldTrouble, onFix: () -> Unit, onLeave: ()
             Modifier.heightIn(min = 48.dp).clip(CircleShape).background(if (isBroken) colors.error else colors.primary).clickable(role = Role.Button, onClick = onFix).padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center
         ) { Text("Fix", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (isBroken) colors.onError else colors.onPrimary) }
+    }
+    val around = Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp)
+    // Large letters need the whole width.
+    if (LocalDensity.current.fontScale > 1.3f) Column(around) {
+        words()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) { buttons() }
+    } else Row(around, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) { words() }
+        buttons()
     }
 }

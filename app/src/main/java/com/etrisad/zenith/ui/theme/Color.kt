@@ -75,7 +75,7 @@ val NightColors = darkColorScheme(
 )
 
 /** The sun is always yellow, also with wallpaper colours. */
-val ColorScheme.sun: Color get() = if (surface.luminance() > 0.5f) Color(0xFFF6A700) else Color(0xFFFFC043)
+val ColorScheme.sun: Color get() = if (onSurface.luminance() < 0.5f) Color(0xFFF6A700) else Color(0xFFFFC043)
 val OnSun = Ink
 
 /** Colours of the block screens. They look the same whatever the theme is. */

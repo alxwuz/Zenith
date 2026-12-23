@@ -20,7 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.etrisad.zenith.ui.theme.LocalGlass
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -54,7 +57,7 @@ fun SkyHero(
         BoxWithConstraints(Modifier.widthIn(max = 440.dp), contentAlignment = Alignment.BottomCenter) {
             val width = maxWidth
             Box(Modifier.size(width, width / 1.62f), contentAlignment = Alignment.BottomCenter) {
-                SkyArc(at, hours, isMoon, isFaded, SkyArcColors(colors.sun, colors.primary, colors.primary, colors.outlineVariant, colors.surface))
+                SkyArc(at, hours, isMoon, isFaded, SkyArcColors(colors.sun, colors.primary, colors.primary, colors.outlineVariant, Color.Transparent))
                 Column(Modifier.padding(bottom = width * 0.07f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
                     // Sized with the arc: a larger system font would push it out.
@@ -100,14 +103,22 @@ private const val SHEET = "sheet"
 fun LazyListScope.sheetStart() = item(key = SHEET) { Spacer(Modifier.height(24.dp)) }
 
 /** Draws one sheet with a round top under everything after [sheetStart], down to the end of the page. */
-fun Modifier.sheetBehind(state: LazyListState, color: Color): Modifier = drawBehind {
-    val layout = state.layoutInfo
-    val start = layout.visibleItemsInfo.firstOrNull { it.key == SHEET }
-    val round = 32.dp.toPx()
-    val top = when {
-        start != null -> (start.offset - layout.viewportStartOffset).toFloat()
-        state.firstVisibleItemIndex > 0 -> -round
-        else -> return@drawBehind
+fun Modifier.sheetBehind(state: LazyListState): Modifier = composed {
+    val glass = LocalGlass.current
+    val solid = MaterialTheme.colorScheme.surface
+    drawBehind {
+        val layout = state.layoutInfo
+        val start = layout.visibleItemsInfo.firstOrNull { it.key == SHEET }
+        val round = 32.dp.toPx()
+        val top = when {
+            start != null -> (start.offset - layout.viewportStartOffset).toFloat()
+            state.firstVisibleItemIndex > 0 -> -round
+            else -> return@drawBehind
+        }
+        drawRoundRect(glass?.pane ?: solid, Offset(0f, top), Size(size.width, (size.height - top + round).coerceAtLeast(0f)), CornerRadius(round))
+        if (glass != null && top > -round) {
+            val line = 1.2.dp.toPx()
+            drawRoundRect(glass.rim, Offset(-line / 2, top), Size(size.width + line, size.height - top + round), CornerRadius(round), style = Stroke(line))
+        }
     }
-    drawRoundRect(color, Offset(0f, top), Size(size.width, (size.height - top + round).coerceAtLeast(0f)), CornerRadius(round))
 }

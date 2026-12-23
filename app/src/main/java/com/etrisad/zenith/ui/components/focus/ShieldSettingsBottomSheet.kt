@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.ui.theme.fainter
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -380,7 +382,7 @@ fun ShieldSettingsBottomSheet(
                         Surface(
                             modifier = Modifier.width(72.dp).height(40.dp),
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            color = MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 BasicTextField(
@@ -481,7 +483,7 @@ fun ShieldSettingsBottomSheet(
                         Surface(
                             modifier = Modifier.width(72.dp).height(40.dp),
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            color = MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 BasicTextField(
@@ -663,7 +665,7 @@ fun ShieldSettingsBottomSheet(
                     Card(
                         onClick = { isLockDetailExpanded = !isLockDetailExpanded },
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f)
                         ),
                         modifier = Modifier
                             .fillMaxWidth()

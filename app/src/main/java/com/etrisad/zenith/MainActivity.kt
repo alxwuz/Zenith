@@ -87,7 +87,6 @@ class MainActivity : ComponentActivity() {
             ZenithTheme(
                 darkTheme = darkTheme,
                 dynamicColor = appearance.dynamicColor,
-                expressiveColors = appearance.expressiveColors,
             ) {
                 val windowSizeClass = calculateWindowSizeClass(this)
                 androidx.compose.runtime.CompositionLocalProvider(

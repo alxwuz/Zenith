@@ -2,7 +2,6 @@ package com.etrisad.zenith.ui.components.focus
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -83,7 +84,10 @@ fun SwipeableItemContainer(
             val isSwiping = direction != SwipeToDismissBoxValue.Settled
             val scale by animateFloatAsState(if (isSwiping) 1.2f else 1f, label = "IconScale")
             Box(
-                modifier = Modifier.fillMaxSize().clip(shape).background(color).padding(horizontal = 24.dp),
+                modifier = Modifier.fillMaxSize().clip(shape).drawBehind {
+                    val moved = try { dismissState.requireOffset() } catch (_: IllegalStateException) { 0f }
+                    if (moved > 0f) drawRect(color, size = size.copy(width = moved)) else drawRect(color, Offset(size.width + moved, 0f), size.copy(width = -moved))
+                }.padding(horizontal = 24.dp),
                 contentAlignment = alignment
             ) {
                 if (icon != null) {

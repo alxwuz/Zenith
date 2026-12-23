@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -89,7 +90,7 @@ fun LimitRow(
     Row(
         modifier
             .fillMaxWidth()
-            .background(if (isSelected == true) colors.primaryContainer else colors.surfaceContainerLow)
+            .background(if (isSelected == true) colors.primaryContainer else Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 24.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -156,7 +157,7 @@ fun ScheduleRow(
     Row(
         modifier
             .fillMaxWidth()
-            .background(if (isSelected == true) colors.primaryContainer else colors.surfaceContainerLow)
+            .background(if (isSelected == true) colors.primaryContainer else Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically

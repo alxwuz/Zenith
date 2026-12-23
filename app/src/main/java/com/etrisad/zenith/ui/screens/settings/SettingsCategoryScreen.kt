@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.EnterExitState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +18,7 @@ import androidx.compose.ui.zIndex
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.etrisad.zenith.ui.theme.sky
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.UserPreferences
@@ -206,7 +206,7 @@ fun SettingsCategoryScreen(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
-            .background(MaterialTheme.colorScheme.background)
+            .sky()
     ) {
         Column(
             modifier = Modifier
@@ -239,8 +239,6 @@ fun SettingsCategoryScreen(
                         preferences = preferences,
                         onThemeChange = { theme -> coroutineScope.launch { preferencesRepository.setThemeConfig(theme) } },
                         onDynamicColorChange = { enabled -> coroutineScope.launch { preferencesRepository.setDynamicColor(enabled) } },
-                        onExpressiveColorsChange = { enabled -> coroutineScope.launch { preferencesRepository.setExpressiveColors(enabled) } },
-                        onFloatingTabBarEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setFloatingTabBarEnabled(enabled) } },
                         onHeaderInfoButtonEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeaderInfoButtonEnabled(enabled) } },
                         onSharedTransitionsEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setSharedTransitionsEnabled(enabled) } },
                         onAnimationDurationScaleChange = { scale -> coroutineScope.launch { preferencesRepository.setAnimationDurationScale(scale) } },
@@ -379,7 +377,6 @@ fun SettingsCategoryScreen(
             }
             com.etrisad.zenith.ui.components.UpdateBottomSheet(
                 release = whatsNewRelease!!,
-                useExpressiveColors = preferences.expressiveColors,
                 isDark = isDarkWhatsNew,
                 isWhatsNew = true,
                 onDismiss = { showWhatsNewSheet = false },
@@ -395,7 +392,6 @@ fun SettingsCategoryScreen(
             }
             com.etrisad.zenith.ui.components.UpdateBottomSheet(
                 release = latestRelease!!,
-                useExpressiveColors = preferences.expressiveColors,
                 isDark = isDark,
                 onDismiss = { showUpdateSheet = false },
                 onUpdate = {

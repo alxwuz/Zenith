@@ -91,11 +91,7 @@
     <string name="i18n_appearance_theming">Theming</string>
     <string name="i18n_appearance_dynamic_color">Dynamic Color</string>
     <string name="i18n_appearance_dynamic_color_desc">Apply system wallpaper colors (Android 12+)</string>
-    <string name="i18n_appearance_expressive_colors">Expressive Color Set</string>
-    <string name="i18n_appearance_expressive_colors_desc">Tone down backgrounds and make containers standout</string>
     <string name="i18n_appearance_layout">Layout &amp; Navigation</string>
-    <string name="i18n_appearance_floating_tab_bar">Floating Tab Bar</string>
-    <string name="i18n_appearance_floating_tab_bar_desc">Use the new Material 3 Expressive floating navigation</string>
     <string name="i18n_appearance_header_info_button">Header Info Button</string>
     <string name="i18n_appearance_header_info_button_desc">Show the info button in the top bar for help about each screen</string>
     <string name="i18n_appearance_shared_transitions">Shared Transitions</string>

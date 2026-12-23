@@ -649,7 +649,6 @@ class AppUsageMonitorService : Service() {
                     usageTodayMillis = totalUsage,
                     isDark = isDark,
                     dynamicColor = prefs.dynamicColor,
-                    expressiveColors = prefs.expressiveColors,
                 )
                 delay(GLIMPSE_DISPLAY_MS)
                 usageGlimpseManager?.hide()

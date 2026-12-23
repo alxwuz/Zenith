@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import com.etrisad.zenith.ui.theme.fainter
 import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.components.sheetBehind
 import com.etrisad.zenith.ui.components.sheetStart
@@ -291,7 +292,7 @@ fun UsageStatsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .sharedSkipToLookaheadSize()
-                .sheetBehind(guideListState, MaterialTheme.colorScheme.surfaceContainerLow)
+                .sheetBehind(guideListState)
                 .padding(horizontal = 16.dp),
             userScrollEnabled = !isExiting,
             contentPadding = PaddingValues(
@@ -2135,7 +2136,7 @@ fun TargetHeatmapItem(
                     }
 
                     val finalTargetColor = when {
-                        day.totalTime == 0L -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        day.totalTime == 0L -> MaterialTheme.colorScheme.surfaceVariant.fainter(0.3f)
                         isMet -> MaterialTheme.colorScheme.tertiary.copy(alpha = targetMetAlpha)
                         else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
                     }

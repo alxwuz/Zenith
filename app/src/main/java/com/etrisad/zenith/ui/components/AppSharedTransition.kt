@@ -17,14 +17,12 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -37,6 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavBackStackEntry
+import com.etrisad.zenith.ui.theme.sky
 import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import com.etrisad.zenith.ui.theme.ZenithMotion
@@ -599,7 +598,7 @@ fun SharedScreenContainer(
                     AppSharedTransition.boundsTransform
                 }
             )
-            .background(MaterialTheme.colorScheme.background)
+            .sky()
     ) {
         content(isExiting)
     }

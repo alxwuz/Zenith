@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.theme.glass
 import com.etrisad.zenith.ui.navigation.Screen
 import kotlin.math.roundToInt
 import com.etrisad.zenith.ui.icons.ZenithIcon
@@ -77,6 +78,7 @@ fun ZenithHeader(
 
     val smoothed = rememberSmoothedHeaderValues(scrollBehavior.state)
     val smoothedAlpha = smoothed.alpha
+    val top = com.etrisad.zenith.ui.theme.LocalGlass.current?.sky?.first() ?: MaterialTheme.colorScheme.surface
     val smoothedOffset = smoothed.offset
 
     val topBgAlpha by animateFloatAsState(
@@ -97,8 +99,8 @@ fun ZenithHeader(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.surface.copy(alpha = topBgAlpha),
-                        MaterialTheme.colorScheme.surface.copy(alpha = midBgAlpha),
+                        top.copy(alpha = topBgAlpha),
+                        top.copy(alpha = midBgAlpha),
                         Color.Transparent
                     )
                 )
@@ -226,7 +228,7 @@ fun ZenithHeader(
                         .padding(start = 16.dp)
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .glass(CircleShape)
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {

@@ -23,13 +23,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,6 +52,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.theme.fainter
 import com.etrisad.zenith.data.model.AppCategory
 import kotlin.math.roundToInt
 import com.etrisad.zenith.ui.icons.MaterialSymbol
@@ -518,7 +517,7 @@ fun CategoryDonutChart(
     }
     val sliceColors = visible.map { it.first to appCategoryColor(it.first) }
     val sliceValues = visible.map { it.first to it.second }
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant.fainter(0.45f)
 
     Box(modifier = modifier.size(152.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {

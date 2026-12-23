@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.theme.glassBorder
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -70,7 +71,8 @@ fun SettingsToggle(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        ),
+        border = glassBorder()
     ) {
         Row(
             modifier = Modifier
@@ -183,6 +185,7 @@ fun SettingsActionItem(
             )
             .semantics(mergeDescendants = true) {},
         shape = shape,
+        border = glassBorder(),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -250,7 +253,8 @@ fun ThemeSelector(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        ),
+        border = glassBorder()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -339,7 +343,8 @@ fun AboutActionCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        ),
+        border = glassBorder()
     ) {
         Row(
             modifier = Modifier

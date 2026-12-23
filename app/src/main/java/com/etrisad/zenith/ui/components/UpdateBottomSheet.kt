@@ -42,7 +42,6 @@ import com.etrisad.zenith.ui.icons.ZenithIcons
 @Composable
 fun UpdateBottomSheet(
     release: GitHubRelease,
-    useExpressiveColors: Boolean,
     isDark: Boolean = isSystemInDarkTheme(),
     onDismiss: () -> Unit,
     onUpdate: () -> Unit,
@@ -116,8 +115,7 @@ fun UpdateBottomSheet(
 
     val content = @Composable {
         val containerColor by animateColorAsState(
-            targetValue = if (useExpressiveColors) MaterialTheme.colorScheme.surfaceContainerHighest
-            else MaterialTheme.colorScheme.surfaceContainerHigh,
+            targetValue = MaterialTheme.colorScheme.surfaceContainerHigh,
             animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
             label = "containerColor"
         )
@@ -148,7 +146,6 @@ fun UpdateBottomSheet(
 @Composable
 fun ChangelogBottomSheet(
     releases: List<GitHubRelease>,
-    useExpressiveColors: Boolean,
     isDark: Boolean = isSystemInDarkTheme(),
     title: String = "Changelog History",
     subtitle: String = "Updates & Improvements",
@@ -225,7 +222,6 @@ fun ChangelogBottomSheet(
                         items(displayedReleases) { release ->
                             ChangelogVersionCard(
                                 release = release,
-                                useExpressiveColors = useExpressiveColors,
                                 isDark = isDark
                             )
                         }
@@ -267,7 +263,6 @@ fun ChangelogBottomSheet(
 @Composable
 fun ChangelogVersionCard(
     release: GitHubRelease,
-    useExpressiveColors: Boolean,
     isDark: Boolean
 ) {
     val context = LocalContext.current
@@ -319,8 +314,7 @@ fun ChangelogVersionCard(
             label = "cardColor"
         )
         
-        val targetMarkdownColor = if (useExpressiveColors) MaterialTheme.colorScheme.surfaceContainerHighest
-        else MaterialTheme.colorScheme.surfaceContainerHigh
+        val targetMarkdownColor = MaterialTheme.colorScheme.surfaceContainerHigh
         
         val animatedMarkdownColor by animateColorAsState(
             targetValue = targetMarkdownColor,

@@ -156,8 +156,6 @@ object DiagnosticReportUtils {
         sb.appendLine("  \"appearance\": {")
         sb.appendLine("    \"theme\": \"${p.themeConfig.name}\",")
         sb.appendLine("    \"dynamicColor\": ${p.dynamicColor},")
-        sb.appendLine("    \"expressiveColors\": ${p.expressiveColors},")
-        sb.appendLine("    \"floatingTabBar\": ${p.floatingTabBarEnabled},")
         sb.appendLine("    \"headerInfoButton\": ${p.headerInfoButtonEnabled},")
         sb.appendLine("    \"totalUsagePill\": ${p.totalUsagePillEnabled},")
         sb.appendLine("    \"foregroundNotificationMode\": \"${p.foregroundNotificationStatusMode.name}\"")

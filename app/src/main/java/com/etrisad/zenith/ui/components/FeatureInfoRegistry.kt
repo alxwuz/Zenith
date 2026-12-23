@@ -116,7 +116,7 @@ object FeatureInfoRegistry {
                 "Settings cards for allowed apps, wind-down notification, DND, and restrictions."
             ),
             FeatureInfoSections.tips(
-                "Turning bedtime OFF mid-window intentionally requires the hardest confirmation (10 levers in 10 seconds).",
+                "Turning bedtime OFF mid-window intentionally requires the hardest confirmation (5 switches in 10 seconds).",
                 "Add trusted apps (e.g. music, phone) to Allowed Apps so they skip the bedtime block, their Limits still apply.",
                 "Tap an activity bar to see exactly which apps were used at that hour."
             )
@@ -158,7 +158,7 @@ object FeatureInfoRegistry {
             ),
             FeatureInfoSections.tips(
                 "Set lockdown for your most impulsive hours (e.g. late night).",
-                "Turning it on is easy on purpose; disabling takes 10 levers within 10 seconds, and time/days cannot be changed while active."
+                "Turning it on is easy on purpose; disabling takes 5 switches within 10 seconds, and time/days cannot be changed while active."
             )
         )
     )
@@ -200,7 +200,7 @@ object FeatureInfoRegistry {
             ),
             FeatureInfoSections.tips(
                 "Emptying the allowed-apps selection means every non-system app is blocked during sessions.",
-                "Ending a session early requires the 10-lever confirmation, commit before you start.",
+                "Ending a session early requires the 5-switch puzzle, commit before you start.",
                 "Pause keeps app blocking on but lets notifications through; break has a 30 min cooldown.",
                 "Turn on Relaxed Mode when you only want the timer, not an extra app lockdown."
             )
@@ -231,7 +231,7 @@ object FeatureInfoRegistry {
                 "Layout options such as the floating tab bar and overlay appearance live here too."
             ),
             FeatureInfoSections.whatYoullSee(
-                "A theme selector, toggles for Dynamic Color and Expressive Colors, and layout switches."
+                "A theme selector, a switch for wallpaper colors, and layout switches."
             ),
             FeatureInfoSections.tips(
                 "Dynamic Color follows your wallpaper; Expressive Colors adds livelier accents on top.",

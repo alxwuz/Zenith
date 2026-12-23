@@ -38,8 +38,6 @@ fun AppearanceSettings(
     preferences: UserPreferences,
     onThemeChange: (ThemeConfig) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
-    onExpressiveColorsChange: (Boolean) -> Unit,
-    onFloatingTabBarEnabledChange: (Boolean) -> Unit,
     onHeaderInfoButtonEnabledChange: (Boolean) -> Unit,
     onSharedTransitionsEnabledChange: (Boolean) -> Unit,
     onAnimationDurationScaleChange: (Float) -> Unit = {},
@@ -64,15 +62,6 @@ fun AppearanceSettings(
             shape = RoundedCornerShape(8.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.expressiveColors),
-            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.expressiveColorsDesc),
-            checked = preferences.expressiveColors,
-            onCheckedChange = onExpressiveColorsChange,
-            icon = ZenithIcons.Layers,
-            shape = RoundedCornerShape(8.dp)
-        )
 
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(
@@ -91,16 +80,7 @@ fun AppearanceSettings(
 Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.layout))
 
-        SettingsToggle(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.floatingTabBar),
-            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.floatingTabBarDesc),
-            checked = preferences.floatingTabBarEnabled,
-            onCheckedChange = onFloatingTabBarEnabledChange,
-            icon = ZenithIcons.Flaky,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        )
 
-        Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.sharedTransitions),
             description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.sharedTransitionsDesc),

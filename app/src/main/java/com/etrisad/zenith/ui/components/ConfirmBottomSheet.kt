@@ -3,9 +3,6 @@ package com.etrisad.zenith.ui.components
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -29,6 +26,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
+
+/** More switches than this need scrolling on a phone, and then the puzzle tests the scrolling. */
+private const val MAX_LEVERS = 5
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -75,7 +75,7 @@ fun ConfirmBottomSheet(
             ) { phase ->
                 when (phase) {
                     1 -> PhaseOnePuzzle(
-                        leverCount = leverCount,
+                        leverCount = leverCount.coerceAtMost(MAX_LEVERS),
                         timeoutSeconds = puzzleTimeoutSeconds,
                         onComplete = { currentPhase = 2 },
                         onFailure = {
@@ -187,25 +187,19 @@ fun PhaseOnePuzzle(
         )
         Spacer(modifier = Modifier.height(16.dp))
         
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             targetSequence.forEach { isOn ->
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(10.dp),
                     color = if (isOn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.size(width = 48.dp, height = 24.dp)
+                    modifier = Modifier.weight(1f).height(28.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             if (isOn) "ON" else "OFF",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
                             color = if (isOn) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -213,29 +207,34 @@ fun PhaseOnePuzzle(
             }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        val screen = androidx.compose.ui.platform.LocalConfiguration.current
+        val isSmall = screen.screenHeightDp / screen.fontScale < 640
+        Spacer(modifier = Modifier.height(if (isSmall) 16.dp else 28.dp))
 
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            repeat(leverCount) { index ->
-                Lever(
-                    isOn = currentStates[index],
-                    onToggle = { 
-                        currentStates[index] = it
-                        if (currentStates.indices.all { i -> currentStates[i] == targetSequence[i] }) {
-                            onComplete()
-                        }
+        // All switches on one screen: smaller on a small phone, two in a row when it lies on its side.
+        val perRow = if (screen.screenWidthDp > screen.screenHeightDp) 2 else 1
+        Column(verticalArrangement = Arrangement.spacedBy(if (isSmall) 8.dp else 14.dp)) {
+            (0 until leverCount).chunked(perRow).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    row.forEach { index ->
+                        Lever(
+                            isOn = currentStates[index],
+                            onToggle = {
+                                currentStates[index] = it
+                                if (currentStates.indices.all { i -> currentStates[i] == targetSequence[i] }) onComplete()
+                            },
+                            modifier = Modifier.weight(1f).height(if (isSmall) 40.dp else 48.dp)
+                        )
                     }
-                )
+                    if (row.size < perRow) Spacer(Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
 @Composable
-fun Lever(isOn: Boolean, onToggle: (Boolean) -> Unit) {
+fun Lever(isOn: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier.fillMaxWidth().height(48.dp)) {
     val scope = rememberCoroutineScope()
     val thumbPosition = remember {
         Animatable(if (isOn) 1f else 0f).apply {
@@ -262,9 +261,7 @@ fun Lever(isOn: Boolean, onToggle: (Boolean) -> Unit) {
     var totalWidth by remember { mutableFloatStateOf(0f) }
 
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
+        modifier = modifier
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 4.dp)

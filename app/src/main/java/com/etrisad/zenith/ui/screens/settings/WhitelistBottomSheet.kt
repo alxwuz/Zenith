@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.theme.fainter
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -286,7 +288,7 @@ fun WhitelistBottomSheet(
                                     Surface(
                                         onClick = { isSystemAppsExpanded = !isSystemAppsExpanded },
                                         shape = RoundedCornerShape(24.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(vertical = 8.dp)

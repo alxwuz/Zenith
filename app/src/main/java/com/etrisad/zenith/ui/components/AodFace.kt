@@ -28,11 +28,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -233,9 +235,14 @@ internal fun SkyArc(at: Float, hours: List<Long>, isMoon: Boolean, isFaded: Bool
             }
         }
 
-        // A dark edge keeps the sun apart from its own path.
-        drawCircle(colors.ground, sunRadius * 1.42f, spot)
-        drawCircle(body, sunRadius, spot)
-        if (isMoon) drawCircle(colors.ground, sunRadius * 0.82f, spot + Offset(sunRadius * 0.52f, -sunRadius * 0.34f), blendMode = BlendMode.SrcOver)
+        // On a plain ground a dark edge keeps the sun apart from its own path.
+        if (colors.ground != Color.Transparent) drawCircle(colors.ground, sunRadius * 1.42f, spot)
+        if (isMoon) {
+            fun disc(middle: Offset, size: Float) = Path().apply { addOval(Rect(middle, size)) }
+            val crescent = Path.combine(PathOperation.Difference, disc(spot, sunRadius * 1.25f), disc(spot + Offset(sunRadius * 0.62f, -sunRadius * 0.4f), sunRadius))
+            drawPath(crescent, body)
+        } else {
+            drawCircle(body, sunRadius, spot)
+        }
     }
 }

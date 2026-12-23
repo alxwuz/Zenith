@@ -41,8 +41,8 @@ object ZenithMotion {
     const val DEFAULT_SPATIAL_DAMPING = 0.8f
     const val DEFAULT_SPATIAL_STIFFNESS = 380f
 
-    const val SLOW_SPATIAL_DAMPING = 0.8f
-    const val SLOW_SPATIAL_STIFFNESS = 200f
+    const val SLOW_SPATIAL_DAMPING = 0.88f
+    const val SLOW_SPATIAL_STIFFNESS = 280f
 
     // Effects springs (opacity, fade, color — critically damped, never bounce)
     const val EFFECTS_DAMPING = 1.0f

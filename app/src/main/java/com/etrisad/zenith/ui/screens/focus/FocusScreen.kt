@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import com.etrisad.zenith.ui.theme.glass
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.AppClickTarget
@@ -36,6 +37,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
@@ -363,7 +365,7 @@ fun FocusScreenContent(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = page * 0.72f)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                    .glass(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                     .padding(top = 16.dp, bottom = innerPadding.calculateBottomPadding() + 190.dp)
             ) {
                 val byTime = uiState.shieldSortType == ShieldSortType.REMAINING_TIME
@@ -431,7 +433,8 @@ private fun RowScope.Shortcut(icon: MaterialSymbol, title: String, status: Strin
         Modifier
             .weight(1f)
             .clip(RoundedCornerShape(20.dp))
-            .background(if (isOn) colors.primaryContainer else colors.surfaceContainerLow)
+            .glass(RoundedCornerShape(20.dp))
+            .background(if (isOn) colors.primaryContainer.copy(alpha = 0.6f) else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {

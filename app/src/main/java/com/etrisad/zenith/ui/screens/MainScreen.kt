@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.*
@@ -23,7 +22,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -32,6 +30,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.etrisad.zenith.ui.components.GlassTabBar
+import com.etrisad.zenith.ui.components.behindGlass
+import com.etrisad.zenith.ui.theme.GlassTheme
+import com.etrisad.zenith.ui.theme.OnGlassSheet
+import com.etrisad.zenith.ui.theme.sky
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import kotlinx.coroutines.flow.first
@@ -403,7 +407,8 @@ fun MainScreen(
         LocalSharedTransitionsEnabled provides sharedTransitionsEnabled,
         LocalAnimationDurationScale provides animationDurationScale
     ) {
-    SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+    GlassTheme {
+    SharedTransitionLayout(modifier = Modifier.fillMaxSize().sky()) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
     Box(modifier = Modifier.fillMaxSize()) {
     Row(
@@ -454,6 +459,8 @@ fun MainScreen(
         }
 
         Scaffold(
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .weight(1f)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -728,7 +735,7 @@ fun MainScreen(
                         bedtimeViewModel.setBedtimeEnabled(false)
                         showPauseSheet = false
                     },
-                    leverCount = 10,
+                    leverCount = 5,
                     puzzleTimeoutSeconds = 10,
                     showTimeSelection = false
                 )
@@ -741,7 +748,6 @@ fun MainScreen(
         }
         UpdateBottomSheet(
             release = whatsNewRelease!!,
-            useExpressiveColors = preferences.expressiveColors,
             isDark = isDark,
             isWhatsNew = true,
             onDismiss = {
@@ -763,7 +769,6 @@ fun MainScreen(
         }
         UpdateBottomSheet(
             release = latestRelease!!,
-            useExpressiveColors = preferences.expressiveColors,
             isDark = isDark,
             onDismiss = { showUpdateSheet = false },
             onUpdate = {
@@ -773,11 +778,12 @@ fun MainScreen(
             }
         )
     }
+            val page = rememberGraphicsLayer()
             Box(modifier = Modifier.fillMaxSize()) {
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Home.route,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().behindGlass(page, isUsed = !useNavigationRail && !isDeepScreen).sky(),
                     enterTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
@@ -963,7 +969,7 @@ fun MainScreen(
                     ) { backStackEntry ->
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            BedtimeScreen(bedtimeViewModel, innerPadding, sharedOrigin = sharedOrigin)
+                            OnGlassSheet { BedtimeScreen(bedtimeViewModel, innerPadding, sharedOrigin = sharedOrigin) }
                         }
                     }
                     composable(
@@ -1000,12 +1006,12 @@ fun MainScreen(
                     ) { backStackEntry ->
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            PomodoroScreen(
+                            OnGlassSheet { PomodoroScreen(
                                 viewModel = PomodoroViewModel,
                                 innerPadding = innerPadding,
                                 preferencesRepository = userPreferencesRepository,
                                 sharedOrigin = sharedOrigin
-                            )
+                            ) }
                         }
                     }
                     composable(
@@ -1014,7 +1020,7 @@ fun MainScreen(
                     ) { backStackEntry ->
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                        UsageStatsScreen(
+                        OnGlassSheet { UsageStatsScreen(
                             viewModel = homeViewModel,
                             focusViewModel = focusViewModel,
                             userPreferencesRepository = userPreferencesRepository,
@@ -1037,7 +1043,7 @@ fun MainScreen(
                                     )
                                 )
                             }
-                        )
+                        ) }
                         }
                     }
                     composable(
@@ -1062,7 +1068,7 @@ fun MainScreen(
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         val initialAppName = backStackEntry.arguments?.getString("appName") ?: ""
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                        com.etrisad.zenith.ui.screens.home.AppDetailScreen(
+                        OnGlassSheet { com.etrisad.zenith.ui.screens.home.AppDetailScreen(
                             packageName = packageName,
                             initialAppName = initialAppName,
                             sharedOrigin = sharedOrigin,
@@ -1086,7 +1092,7 @@ fun MainScreen(
                                     )
                                 )
                             }
-                        )
+                        ) }
                         }
                     }
                     composable(
@@ -1105,7 +1111,7 @@ fun MainScreen(
                         val categoryId = backStackEntry.arguments?.getString("category") ?: ""
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            com.etrisad.zenith.ui.screens.home.CategoryDetailScreen(
+                            OnGlassSheet { com.etrisad.zenith.ui.screens.home.CategoryDetailScreen(
                                 categoryId = categoryId,
                                 sharedOrigin = sharedOrigin,
                                 viewModel = homeViewModel,
@@ -1120,7 +1126,7 @@ fun MainScreen(
                                         )
                                     )
                                 }
-                            )
+                            ) }
                         }
                     }
                     composable(
@@ -1151,150 +1157,24 @@ fun MainScreen(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .renderInSharedChromeOverlay(AppSharedTransition.Z_CHROME),
-                        enter = slideInVertically(initialOffsetY = { it }) + expandVertically(expandFrom = Alignment.Top),
-                        exit = slideOutVertically(targetOffsetY = { it }) + shrinkVertically(shrinkTowards = Alignment.Top)
+                        enter = slideInVertically(spring(dampingRatio = 0.75f, stiffness = 320f)) { it * 2 } + fadeIn(),
+                        exit = slideOutVertically(spring(stiffness = 320f)) { it * 2 } + fadeOut()
                     ) {
-                        AnimatedContent(
-                            targetState = preferences.floatingTabBarEnabled,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        scaleIn(initialScale = 0.92f, animationSpec = spring(stiffness = Spring.StiffnessLow)))
-                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                            scaleOut(targetScale = 0.92f, animationSpec = spring(stiffness = Spring.StiffnessLow)))
-                            },
-                            label = "TabBarTransition"
-                        ) { isFloating ->
-                            if (isFloating) {
-                                val currentDestination = navBackStackEntry?.destination
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(bottom = 36.dp),
-                                    contentAlignment = Alignment.BottomCenter
-                                ) {
-                                    HorizontalFloatingToolbar(
-                                        expanded = true,
-                                        modifier = Modifier
-                                            .animateContentSize()
-                                            .height(68.dp),
-                                        shape = RoundedCornerShape(100),
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                                        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                                            toolbarContainerColor = MaterialTheme.colorScheme.primaryContainer
-                                        )
-                                    ) {
-                                        navItems.forEach { screen ->
-                                            val selected = activeTabRoute == screen.route
-                                            ShortNavigationBarItem(
-                                                selected = selected,
-                                                onClick = {
-                                                    if (currentDestination?.route != screen.route) {
-                                                        navController.navigate(screen.route) {
-                                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                                saveState = true
-                                                            }
-                                                            launchSingleTop = true
-                                                            restoreState = true
-                                                        }
-                                                    }
-                                                },
-                                                icon = {
-                                                    val extraHeight by animateDpAsState(
-                                                        targetValue = if (selected) 16.dp else 0.dp,
-                                                        animationSpec = spring(
-                                                            dampingRatio = Spring.DampingRatioLowBouncy,
-                                                            stiffness = Spring.StiffnessLow
-                                                        ),
-                                                        label = "indicatorHeight"
-                                                    )
-                                                    Box(
-                                                        modifier = Modifier.height(26.dp + extraHeight),
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        ZenithIcon(
-                                                            symbol = screen.icon,
-                                                            contentDescription = screen.title,
-                                                            modifier = Modifier.size(26.dp),
-                                                            filled = selected
-                                                        )
-                                                    }
-                                                },
-                                                label = {
-                                                    androidx.compose.animation.AnimatedVisibility(
-                                                        visible = selected,
-                                                        enter = fadeIn() + slideInHorizontally(
-                                                            initialOffsetX = { -15 },
-                                                            animationSpec = spring(
-                                                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                                                stiffness = Spring.StiffnessLow
-                                                            )
-                                                        ) + expandHorizontally(expandFrom = Alignment.Start),
-                                                        exit = fadeOut() + slideOutHorizontally(
-                                                            targetOffsetX = { -15 }) + shrinkHorizontally(
-                                                            shrinkTowards = Alignment.Start
-                                                        )
-                                                    ) {
-                                                        Text(
-                                                            text = screen.title,
-                                                            style = MaterialTheme.typography.titleMedium,
-                                                            fontWeight = FontWeight.ExtraBold,
-                                                            maxLines = 1,
-                                                            modifier = Modifier.padding(start = 2.dp, end = 4.dp)
-                                                        )
-                                                    }
-                                                },
-                                                iconPosition = NavigationItemIconPosition.Start,
-                                                colors = ShortNavigationBarItemDefaults.colors(
-                                                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                                    selectedTextColor = MaterialTheme.colorScheme.onPrimary,
-                                                    selectedIndicatorColor = MaterialTheme.colorScheme.primary,
-                                                    unselectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                    unselectedTextColor = Color.Transparent
-                                                ),
-                                                modifier = Modifier
-                                                    .padding(horizontal = 4.dp)
-                                                    .fillMaxHeight()
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                NavigationBar(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                                ) {
-                                    navItems.forEach { screen ->
-                                        val selected = activeTabRoute == screen.route
-                                        NavigationBarItem(
-                                            icon = {
-                                                ZenithIcon(
-                                                    symbol = screen.icon,
-                                                    contentDescription = null,
-                                                    filled = selected
-                                                )
-                                            },
-                                            label = { Text(screen.title) },
-                                            selected = selected,
-                                            colors = NavigationBarItemDefaults.colors(
-                                                indicatorColor = Color.Transparent,
-                                                selectedIconColor = MaterialTheme.colorScheme.onSurface,
-                                                selectedTextColor = MaterialTheme.colorScheme.onSurface
-                                            ),
-                                            onClick = {
-                                                if (currentDestination?.route != screen.route) {
-                                                    navController.navigate(screen.route) {
-                                                        popUpTo(navController.graph.findStartDestination().id) {
-                                                            saveState = true
-                                                        }
-                                                        launchSingleTop = true
-                                                        restoreState = true
-                                                    }
-                                                }
-                                            }
-                                        )
+                        GlassTabBar(
+                            tabs = navItems,
+                            selected = navItems.indexOfFirst { it.route == activeTabRoute }.coerceAtLeast(0),
+                            behind = page,
+                            onSelect = { index ->
+                                val screen = navItems[index]
+                                if (currentDestination?.route != screen.route) {
+                                    navController.navigate(screen.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
                                 }
                             }
-                        }
+                        )
                     }
                 }
 
@@ -1304,6 +1184,7 @@ fun MainScreen(
     }
     }
         }
+    }
     }
     }
 }

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.theme.fainter
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
@@ -1141,7 +1143,7 @@ private fun TuningPermissionItemRow(
                     .size(40.dp)
                     .background(
                         if (isGranted) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        else MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f),
                         CircleShape
                     ),
                 contentAlignment = Alignment.Center

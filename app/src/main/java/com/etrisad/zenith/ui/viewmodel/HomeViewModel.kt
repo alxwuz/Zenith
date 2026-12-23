@@ -452,7 +452,6 @@ class HomeViewModel(
         .distinctUntilChanged { old, new ->
             old.screenTimeTargetMinutes == new.screenTimeTargetMinutes &&
                     old.blockAppsOnTargetReached == new.blockAppsOnTargetReached &&
-                    old.expressiveColors == new.expressiveColors &&
                     old.bedtimeEnabled == new.bedtimeEnabled &&
                     old.bedtimeStartTime == new.bedtimeStartTime &&
                     old.bedtimeEndTime == new.bedtimeEndTime &&

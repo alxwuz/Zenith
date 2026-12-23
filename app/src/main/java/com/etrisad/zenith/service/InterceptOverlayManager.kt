@@ -174,7 +174,6 @@ class InterceptOverlayManager(
                 ZenithTheme(
                     darkTheme = darkTheme,
                     dynamicColor = userPrefs?.dynamicColor ?: false,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     val (usage, globalUsage) = usageState.value
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -263,7 +262,6 @@ class InterceptOverlayManager(
                 ZenithTheme(
                     darkTheme = darkTheme,
                     dynamicColor = userPrefs?.dynamicColor ?: false,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     val (_, globalUsage) = usageState.value
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -344,7 +342,6 @@ class InterceptOverlayManager(
                 ZenithTheme(
                     darkTheme = darkTheme,
                     dynamicColor = userPrefs?.dynamicColor ?: false,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     com.etrisad.zenith.ui.components.overlay.StrictPhoneLockOverlayContent(
                         sessionEndTimestamp = sessionEndTimestamp,
@@ -430,7 +427,6 @@ class InterceptOverlayManager(
                 ZenithTheme(
                     darkTheme = darkTheme,
                     dynamicColor = userPrefs?.dynamicColor ?: false,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     val prefs = userPrefs
                     if (prefs != null) {
@@ -499,7 +495,6 @@ class InterceptOverlayManager(
                 ZenithTheme(
                     darkTheme = darkTheme,
                     dynamicColor = userPrefs?.dynamicColor ?: false,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         WindDownOverlayContent(
@@ -953,7 +948,6 @@ class InterceptOverlayManager(
                 ZenithTheme(
                     darkTheme = darkTheme,
                     dynamicColor = userPrefs?.dynamicColor ?: false,
-                    expressiveColors = userPrefs?.expressiveColors ?: false,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         PomodoroPuzzleContent(

@@ -1,6 +1,5 @@
 package com.etrisad.zenith.ui.screens.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.theme.glass
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.AppClickTarget
@@ -108,7 +108,7 @@ fun HomeScreen(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = page * 0.6f)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                        .glass(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                         .padding(top = 16.dp, bottom = innerPadding.calculateBottomPadding() + 112.dp)
                 ) {
                     if (state.activeShields.isEmpty()) {

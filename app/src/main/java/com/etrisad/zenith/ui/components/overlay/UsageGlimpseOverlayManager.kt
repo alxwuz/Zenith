@@ -29,6 +29,7 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.etrisad.zenith.ui.theme.fainter
 import com.etrisad.zenith.ui.theme.ZenithTheme
 
 class UsageGlimpseOverlayManager(private val context: Context) {
@@ -48,13 +49,12 @@ class UsageGlimpseOverlayManager(private val context: Context) {
         usageTodayMillis: Long,
         isDark: Boolean,
         dynamicColor: Boolean = true,
-        expressiveColors: Boolean = false,
         progressFraction: Float = 1f
     ) {
         if (isShowing) return
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post {
-                show(usageTodayMillis, isDark, dynamicColor, expressiveColors, progressFraction)
+                show(usageTodayMillis, isDark, dynamicColor, progressFraction)
             }
             return
         }
@@ -82,7 +82,6 @@ class UsageGlimpseOverlayManager(private val context: Context) {
                 ZenithTheme(
                     darkTheme = isDark,
                     dynamicColor = dynamicColor,
-                    expressiveColors = expressiveColors,
                 ) {
                     UsageGlimpseHUD(
                         formattedTime = formattedTime,
@@ -220,7 +219,7 @@ fun UsageGlimpseHUD(
             surface = colorScheme.surface,
             tertiary = colorScheme.tertiary,
             onSurface = colorScheme.onSurface,
-            track = colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            track = colorScheme.surfaceVariant.fainter(0.5f)
         )
     }
 

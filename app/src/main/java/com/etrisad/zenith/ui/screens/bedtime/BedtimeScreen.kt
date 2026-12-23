@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
+import com.etrisad.zenith.ui.components.AlertDialog
 import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.components.SkyHero
 import com.etrisad.zenith.ui.components.sheetBehind
@@ -136,7 +137,7 @@ fun BedtimeScreen(
         modifier = Modifier
             .fillMaxSize()
             .sharedSkipToLookaheadSize()
-            .sheetBehind(listState, MaterialTheme.colorScheme.surfaceContainerLow)
+            .sheetBehind(listState)
             .padding(horizontal = 16.dp),
         userScrollEnabled = !isExiting,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -507,7 +508,7 @@ fun BedtimeScreen(
                 viewModel.setBedtimeEnabled(false)
                 showPauseSheet = false
             },
-            leverCount = 10,
+            leverCount = 5,
             puzzleTimeoutSeconds = 10,
             showTimeSelection = false
         )

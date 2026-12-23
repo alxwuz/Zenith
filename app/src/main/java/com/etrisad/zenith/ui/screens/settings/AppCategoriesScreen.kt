@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import com.etrisad.zenith.ui.theme.fainter
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -552,7 +553,7 @@ private fun CategoryStatusProgress(
                 progress = { animatedProgress },
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                trackColor = MaterialTheme.colorScheme.surfaceVariant.fainter(0.3f),
                 stroke = Stroke(width = strokeWidthPx),
                 trackStroke = Stroke(width = strokeWidthPx),
                 amplitude = { waveAmplitude },

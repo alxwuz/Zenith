@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components.onboarding
 
+import com.etrisad.zenith.ui.theme.fainter
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -132,7 +134,7 @@ private fun ToggleItemRow(
                     .align(Alignment.CenterVertically)
                     .background(
                         if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        else MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f),
                         CircleShape
                     ),
                 contentAlignment = Alignment.Center

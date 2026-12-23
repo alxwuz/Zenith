@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
+import com.etrisad.zenith.ui.theme.sky
 import com.etrisad.zenith.ui.components.SkyHero
 import com.etrisad.zenith.ui.components.sheetBehind
 import com.etrisad.zenith.ui.components.sheetStart
@@ -207,7 +208,7 @@ fun AppDetailScreen(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
-            .background(MaterialTheme.colorScheme.background)
+            .sky()
             .then(
                 if (isExiting && onReOpen != null) {
                     Modifier.clickable(
@@ -255,7 +256,7 @@ fun AppDetailScreen(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .sheetBehind(listState, MaterialTheme.colorScheme.surfaceContainerLow)
+                    .sheetBehind(listState)
                     .padding(horizontal = 16.dp),
                 userScrollEnabled = !isExiting,
                 contentPadding = PaddingValues(

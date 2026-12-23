@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.theme.sky
+import com.etrisad.zenith.ui.components.AlertDialog
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -219,11 +221,11 @@ fun CategoryDetailScreen(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
-            .background(MaterialTheme.colorScheme.background)
+            .sky()
     ) {
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().sheetBehind(listState, MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.fillMaxSize().sheetBehind(listState),
         userScrollEnabled = !isExiting,
         contentPadding = PaddingValues(
             start = 16.dp,

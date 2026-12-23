@@ -81,7 +81,6 @@ fun SunArc(hours: List<Long>, now: Float, total: Long, dayStartHour: Int, modifi
                     drawCircle(if (middle < now) colors.primary else colors.outline, ray * 0.28f, at(middle, foot), alpha = if (middle < now) 0.7f else 0.45f)
                 }
             }
-            drawCircle(colors.surface, size.width * 0.043f, at(sunAt, radius))
             drawCircle(colors.sun, size.width * 0.031f, at(sunAt, radius))
         }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

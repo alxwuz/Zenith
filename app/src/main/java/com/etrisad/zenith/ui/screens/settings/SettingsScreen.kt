@@ -294,7 +294,6 @@ fun SettingsScreen(
         }
         com.etrisad.zenith.ui.components.ChangelogBottomSheet(
             releases = majorReleases,
-            useExpressiveColors = preferences.expressiveColors,
             isDark = isDark,
             title = UpdateConfig.CHANGELOG_TITLE,
             subtitle = "Updates & Improvements in v1.6",
@@ -310,7 +309,6 @@ fun SettingsScreen(
         }
         com.etrisad.zenith.ui.components.UpdateBottomSheet(
             release = latestRelease!!,
-            useExpressiveColors = preferences.expressiveColors,
             isDark = isDark,
             onDismiss = { showUpdateSheet = false },
             onUpdate = {
@@ -329,7 +327,6 @@ fun SettingsScreen(
         }
         com.etrisad.zenith.ui.components.ChangelogBottomSheet(
             releases = allReleases,
-            useExpressiveColors = preferences.expressiveColors,
             isDark = isDark,
             title = "Changelog History",
             subtitle = "All release versions and updates",

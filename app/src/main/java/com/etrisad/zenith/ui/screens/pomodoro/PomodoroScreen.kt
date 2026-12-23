@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import com.etrisad.zenith.ui.theme.fainter
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -121,7 +123,7 @@ fun PomodoroScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .sharedSkipToLookaheadSize()
-                .then(if (uiState.isSessionActive) Modifier else Modifier.sheetBehind(listState, MaterialTheme.colorScheme.surfaceContainerLow)),
+                .then(if (uiState.isSessionActive) Modifier else Modifier.sheetBehind(listState)),
             userScrollEnabled = !isExiting,
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -198,13 +200,6 @@ fun PomodoroScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        (if (uiState.isSessionActive) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerLow).let { listOf(it.copy(alpha = 0f), it) },
-                        startY = 0f,
-                        endY = 50f
-                    )
-                )
                 .padding(horizontal = 24.dp)
                 .padding(bottom = innerPadding.calculateBottomPadding() + 16.dp)
                 .navigationBarsPadding()
@@ -352,7 +347,7 @@ fun PomodoroScreen(
                 viewModel.endSession()
                 showDisableSheet = false
             },
-            leverCount = 10,
+            leverCount = 5,
             puzzleTimeoutSeconds = 10,
             showTimeSelection = false
         )
@@ -1220,7 +1215,7 @@ private fun PomodoroPermissionItemRow(
                     .size(44.dp)
                     .background(
                         if (isGranted) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        else MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f),
                         CircleShape
                     ),
                 contentAlignment = Alignment.Center

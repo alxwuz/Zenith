@@ -89,7 +89,7 @@
 - **Widgets**: Total screen time, time left until your daily target, and phone-free time on your home screen.
 - **Weekly Insight**: A weekly notification that compares your focus trends.
 - **Backup & Restore**: Securely save your settings and schedules with automated periodic backups or manual exports.
-- **Expressive Design**: Fully compliant with Material Design 3 Expressive guidelines, featuring fluid motion, adaptive typography (GSFlex), and floating navigation components.
+- **Expressive Design**: Fully compliant with Material Design 3 Expressive guidelines, featuring fluid motion, your phone's own font, and floating navigation components.
 
 ## Privacy
 
@@ -186,7 +186,3 @@ If you find Zenith helpful and would like to support its development, you can su
 This project is created for learning and self-development purposes.
 [GNU GPL v3.0](LICENSE)
 
-### Bundled font licenses
-
-- **Nunito** is licensed under the SIL Open Font License 1.1. See [licenses/Nunito-OFL.txt](licenses/Nunito-OFL.txt).
-- **Google Sans Flex** is licensed under the SIL Open Font License 1.1. See [licenses/GoogleSansFlex-OFL.txt](licenses/GoogleSansFlex-OFL.txt).

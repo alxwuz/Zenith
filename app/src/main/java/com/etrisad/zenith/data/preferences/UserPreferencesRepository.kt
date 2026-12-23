@@ -19,8 +19,6 @@ import com.etrisad.zenith.crash.SafeMode
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-import com.etrisad.zenith.ui.theme.FontAxes
-import com.etrisad.zenith.ui.theme.GSFlexSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -77,14 +75,6 @@ val Context.runtimeDataStore: DataStore<Preferences> get() = runtimeStoreDelegat
 
 enum class ThemeConfig {
     FOLLOW_SYSTEM, LIGHT, DARK
-}
-
-enum class FontOption {
-    SYSTEM, GOOGLE_SANS_FLEX, NUNITO
-}
-
-enum class GSFlexPreset {
-    ZENITH, NEO, COMPACT, AIRY, CUSTOM
 }
 
 enum class PerformanceLevel(val labelRes: String, val descriptionRes: String) {
@@ -247,7 +237,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     private object PreferencesKeys {
         val THEME_CONFIG = stringPreferencesKey("theme_config")
-        val FONT_OPTION = stringPreferencesKey("font_option")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val ACCESSIBILITY_DISABLED = booleanPreferencesKey("accessibility_disabled")
         val ACCESSIBILITY_REQUIRED = booleanPreferencesKey("accessibility_required")
@@ -330,26 +319,6 @@ class UserPreferencesRepository(private val context: Context) {
         val DAY_START_HOUR = intPreferencesKey("day_start_hour")
         val DAY_START_MINUTE = intPreferencesKey("day_start_minute")
 
-        val GS_FLEX_PRESET = stringPreferencesKey("gs_flex_preset")
-        val GS_D_WGHT = floatPreferencesKey("gs_d_wght")
-        val GS_D_WDTH = floatPreferencesKey("gs_d_wdth")
-        val GS_D_OPSZ = floatPreferencesKey("gs_d_opsz")
-        val GS_D_GRAD = floatPreferencesKey("gs_d_grad")
-        val GS_D_SLNT = floatPreferencesKey("gs_d_slnt")
-        val GS_D_ROND = floatPreferencesKey("gs_d_rond")
-        val GS_H_WGHT = floatPreferencesKey("gs_h_wght")
-        val GS_H_WDTH = floatPreferencesKey("gs_h_wdth")
-        val GS_H_OPSZ = floatPreferencesKey("gs_h_opsz")
-        val GS_H_GRAD = floatPreferencesKey("gs_h_grad")
-        val GS_H_SLNT = floatPreferencesKey("gs_h_slnt")
-        val GS_H_ROND = floatPreferencesKey("gs_h_rond")
-        val GS_B_WGHT = floatPreferencesKey("gs_b_wght")
-        val GS_B_WDTH = floatPreferencesKey("gs_b_wdth")
-        val GS_B_OPSZ = floatPreferencesKey("gs_b_opsz")
-        val GS_B_GRAD = floatPreferencesKey("gs_b_grad")
-        val GS_B_SLNT = floatPreferencesKey("gs_b_slnt")
-        val GS_B_ROND = floatPreferencesKey("gs_b_rond")
-
         val DISABLE_TRACKING_AT_UNUSED_HOURS = booleanPreferencesKey("disable_tracking_at_unused_hours")
         val DISABLE_TRACKING_START_HOUR = intPreferencesKey("disable_tracking_start_hour")
         val DISABLE_TRACKING_END_HOUR = intPreferencesKey("disable_tracking_end_hour")
@@ -418,7 +387,6 @@ class UserPreferencesRepository(private val context: Context) {
     ) { settings, runtime ->
         UserPreferences(
             themeConfig = ThemeConfig.valueOf(settings[PreferencesKeys.THEME_CONFIG] ?: ThemeConfig.FOLLOW_SYSTEM.name),
-            fontOption = FontOption.valueOf(settings[PreferencesKeys.FONT_OPTION] ?: FontOption.GOOGLE_SANS_FLEX.name),
             dynamicColor = settings[PreferencesKeys.DYNAMIC_COLOR] ?: true,
             accessibilityDisabled = settings[PreferencesKeys.ACCESSIBILITY_DISABLED] ?: false,
             accessibilityRequired = settings[PreferencesKeys.ACCESSIBILITY_REQUIRED] ?: false,
@@ -529,33 +497,6 @@ class UserPreferencesRepository(private val context: Context) {
                     val parts = it.split(":")
                     parts[0] to (parts[1].toLongOrNull() ?: 0L)
                 } ?: emptyMap(),
-            gsFlexSettings = GSFlexSettings(
-                preset = GSFlexPreset.valueOf(settings[PreferencesKeys.GS_FLEX_PRESET] ?: GSFlexPreset.ZENITH.name),
-                display = FontAxes(
-                    weight = settings[PreferencesKeys.GS_D_WGHT] ?: 400f,
-                    width = settings[PreferencesKeys.GS_D_WDTH] ?: 100f,
-                    opsz = settings[PreferencesKeys.GS_D_OPSZ] ?: 72f,
-                    grade = settings[PreferencesKeys.GS_D_GRAD] ?: 0f,
-                    slant = settings[PreferencesKeys.GS_D_SLNT] ?: 0f,
-                    roundness = settings[PreferencesKeys.GS_D_ROND] ?: 0f
-                ),
-                headline = FontAxes(
-                    weight = settings[PreferencesKeys.GS_H_WGHT] ?: 400f,
-                    width = settings[PreferencesKeys.GS_H_WDTH] ?: 100f,
-                    opsz = settings[PreferencesKeys.GS_H_OPSZ] ?: 32f,
-                    grade = settings[PreferencesKeys.GS_H_GRAD] ?: 0f,
-                    slant = settings[PreferencesKeys.GS_H_SLNT] ?: 0f,
-                    roundness = settings[PreferencesKeys.GS_H_ROND] ?: 0f
-                ),
-                body = FontAxes(
-                    weight = settings[PreferencesKeys.GS_B_WGHT] ?: 400f,
-                    width = settings[PreferencesKeys.GS_B_WDTH] ?: 100f,
-                    opsz = settings[PreferencesKeys.GS_B_OPSZ] ?: 16f,
-                    grade = settings[PreferencesKeys.GS_B_GRAD] ?: 0f,
-                    slant = settings[PreferencesKeys.GS_B_SLNT] ?: 0f,
-                    roundness = settings[PreferencesKeys.GS_B_ROND] ?: 0f
-                ),
-            ),
             overlayPaletteId = settings[PreferencesKeys.OVERLAY_PALETTE_ID] ?: "dynamic",
             overlaySheetOpacity = settings[PreferencesKeys.OVERLAY_SHEET_OPACITY] ?: 1f,
             overlayFullScreen = settings[PreferencesKeys.OVERLAY_FULL_SCREEN] ?: false,
@@ -604,24 +545,20 @@ class UserPreferencesRepository(private val context: Context) {
     data class AppearancePrefs(
         val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
         val dynamicColor: Boolean = true,
-        val fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
         val expressiveColors: Boolean = false,
         val heroGradientBallsEnabled: Boolean = false,
         val heroBallsIdleAnimationEnabled: Boolean = true,
         val heroAmbientGlowScale: Float = 1.4f,
-        val gsFlexSettings: GSFlexSettings = GSFlexSettings()
     )
 
     val appearanceFlow: Flow<AppearancePrefs> = userPreferencesFlow.map {
         AppearancePrefs(
             themeConfig = it.themeConfig,
             dynamicColor = it.dynamicColor,
-            fontOption = it.fontOption,
             expressiveColors = it.expressiveColors,
             heroGradientBallsEnabled = it.heroGradientBallsEnabled,
             heroBallsIdleAnimationEnabled = it.heroBallsIdleAnimationEnabled,
             heroAmbientGlowScale = it.heroAmbientGlowScale,
-            gsFlexSettings = it.gsFlexSettings
         )
     }.distinctUntilChanged()
 
@@ -663,10 +600,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setThemeConfig(themeConfig: ThemeConfig) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.THEME_CONFIG] = themeConfig.name }
-    }
-
-    suspend fun setFontOption(fontOption: FontOption) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.FONT_OPTION] = fontOption.name }
     }
 
     suspend fun setDynamicColor(enabled: Boolean) {
@@ -1199,30 +1132,6 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setGSFlexSettings(settings: GSFlexSettings) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.GS_FLEX_PRESET] = settings.preset.name
-            preferences[PreferencesKeys.GS_D_WGHT] = settings.display.weight
-            preferences[PreferencesKeys.GS_D_WDTH] = settings.display.width
-            preferences[PreferencesKeys.GS_D_OPSZ] = settings.display.opsz
-            preferences[PreferencesKeys.GS_D_GRAD] = settings.display.grade
-            preferences[PreferencesKeys.GS_D_SLNT] = settings.display.slant
-            preferences[PreferencesKeys.GS_D_ROND] = settings.display.roundness
-            preferences[PreferencesKeys.GS_H_WGHT] = settings.headline.weight
-            preferences[PreferencesKeys.GS_H_WDTH] = settings.headline.width
-            preferences[PreferencesKeys.GS_H_OPSZ] = settings.headline.opsz
-            preferences[PreferencesKeys.GS_H_GRAD] = settings.headline.grade
-            preferences[PreferencesKeys.GS_H_SLNT] = settings.headline.slant
-            preferences[PreferencesKeys.GS_H_ROND] = settings.headline.roundness
-            preferences[PreferencesKeys.GS_B_WGHT] = settings.body.weight
-            preferences[PreferencesKeys.GS_B_WDTH] = settings.body.width
-            preferences[PreferencesKeys.GS_B_OPSZ] = settings.body.opsz
-            preferences[PreferencesKeys.GS_B_GRAD] = settings.body.grade
-            preferences[PreferencesKeys.GS_B_SLNT] = settings.body.slant
-            preferences[PreferencesKeys.GS_B_ROND] = settings.body.roundness
-        }
-    }
-
     suspend fun setLockdownEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.LOCKDOWN_ENABLED] = enabled }
     }
@@ -1500,7 +1409,6 @@ private fun encodeCustomCategories(categories: List<AppCategory>): String =
 
 data class UserPreferences(
     val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
-    val fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
     val dynamicColor: Boolean = true,
     val accessibilityDisabled: Boolean = false,
     val accessibilityRequired: Boolean = false,
@@ -1567,7 +1475,6 @@ data class UserPreferences(
     val performanceConfig: PerformanceConfig = PerformanceConfig(),
     val lastChargeTimestamp: Long = 0L,
     val manualResetTimestamps: Map<String, Long> = emptyMap(),
-    val gsFlexSettings: GSFlexSettings = GSFlexSettings(),
     val lockdownEnabled: Boolean = false,
     val lockdownStartTime: String = "22:00",
     val lockdownEndTime: String = "07:00",

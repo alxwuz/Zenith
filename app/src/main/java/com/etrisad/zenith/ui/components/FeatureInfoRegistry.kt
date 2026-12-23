@@ -16,7 +16,6 @@ object FeatureInfoRegistry {
         route?.startsWith("tamper_protection") == true -> tamperProtection
         route?.startsWith("pomodoro") == true -> pomodoro
         route?.startsWith("overlay_appearance") == true -> overlayAppearance
-        route?.startsWith("gs_flex_customizer") == true -> gsFlexCustomizer
         route?.startsWith("settings_category") == true -> when (category?.lowercase()) {
             "features" -> featuresCategory
             "appearance" -> appearanceCategory
@@ -236,24 +235,6 @@ object FeatureInfoRegistry {
         )
     )
 
-    private val gsFlexCustomizer = FeatureInfo(
-        title = "GS Flex Designer",
-        summary = "Live-tune Zenith's variable Google Sans Flex typography, style by style.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Adjusts font axes (weight, width, etc.) per text style and previews the result instantly."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A preview card with wordmark, headline, and body samples.",
-                "Preset chips (Zenith / Neo / Impact / Airy) and a custom switch unlocking fine-grained axis sliders."
-            ),
-            FeatureInfoSections.tips(
-                "Start from a preset, then flip 'Use Custom Variable' to fine-tune individual axes.",
-                "Use copy/save to keep configurations you like before experimenting further."
-            )
-        )
-    )
-
     private val featuresCategory = FeatureInfo(
         title = "Features",
         summary = "Toggle Zenith's behavioral modules: interface overlays, notifications, entry control, triggers, and tracking.",
@@ -271,14 +252,14 @@ object FeatureInfoRegistry {
 
     private val appearanceCategory = FeatureInfo(
         title = "Appearance",
-        summary = "Make Zenith yours: theme, fonts, dynamic color, expressive colors, and navigation layout.",
+        summary = "Make Zenith yours: theme, dynamic color, expressive colors, and navigation layout.",
         sections = listOf(
             FeatureInfoSections.whatItDoes(
-                "Chooses light/dark theme, app font (including the GS Flex customizer), Dynamic Color on Android 12+, and the expressive color set.",
+                "Chooses light/dark theme, Dynamic Color on Android 12+, and the expressive color set.",
                 "Layout options such as the floating tab bar and overlay appearance live here too."
             ),
             FeatureInfoSections.whatYoullSee(
-                "Theme/font selectors, toggles for Dynamic Color and Expressive Colors, and layout switches."
+                "A theme selector, toggles for Dynamic Color and Expressive Colors, and layout switches."
             ),
             FeatureInfoSections.tips(
                 "Dynamic Color follows your wallpaper; Expressive Colors adds livelier accents on top.",

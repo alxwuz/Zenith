@@ -75,12 +75,6 @@ fun FeaturedCarousel(
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
-                title = "GS Flex Customizer",
-                description = "Fine-tune font weight and variations",
-                icon = ZenithIcons.SettingsSuggest,
-                onClick = { onNavigate(Screen.GSFlexCustomizer.createRoute()) }
-            ),
-            FeaturedItem(
                 title = "Floating Tab Bar",
                 description = "Enable a modern navigation experience",
                 icon = ZenithIcons.MoreHoriz,

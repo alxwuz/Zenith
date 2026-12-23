@@ -648,10 +648,8 @@ class AppUsageMonitorService : Service() {
                 usageGlimpseManager?.show(
                     usageTodayMillis = totalUsage,
                     isDark = isDark,
-                    fontOption = prefs.fontOption,
                     dynamicColor = prefs.dynamicColor,
                     expressiveColors = prefs.expressiveColors,
-                    gsFlexSettings = prefs.gsFlexSettings
                 )
                 delay(GLIMPSE_DISPLAY_MS)
                 usageGlimpseManager?.hide()

@@ -340,8 +340,7 @@ object AppSharedTransition {
                 if (origin.isNotBlank()) ActiveRouteTransition.FeatureScreen(featureId = featureId, origin = origin)
                 else ActiveRouteTransition.None
             }
-            route.startsWith("overlay_appearance") ||
-                route.startsWith("gs_flex_customizer") -> {
+            route.startsWith("overlay_appearance") -> {
                 val origin = args?.getString("origin").orEmpty()
                 val screenId = route.substringBefore("?")
                 if (origin.isNotBlank()) ActiveRouteTransition.SettingsSubScreen(screenId = screenId, origin = origin)
@@ -381,8 +380,7 @@ object AppSharedTransition {
             route.startsWith("lockdown") ||
             route.startsWith("app_categories") ||
             route.startsWith("tamper_protection") ||
-            route.startsWith("overlay_appearance") ||
-            route.startsWith("gs_flex_customizer")
+            route.startsWith("overlay_appearance")
     }
 
     fun hasSharedSource(entry: NavBackStackEntry): Boolean =

@@ -19,12 +19,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.data.preferences.FontOption
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.ui.components.AppSharedTransition
-import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
-import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithSharedKey
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
@@ -300,93 +297,6 @@ fun ThemeSelector(
                 size = ZenithButtonSize.Medium,
                 isInsideContainer = true
             )
-        }
-    }
-}
-
-@Composable
-fun FontSelector(
-    selectedFont: FontOption,
-    onFontChange: (FontOption) -> Unit,
-    onCustomizeGSFlex: () -> Unit,
-    shape: Shape = RoundedCornerShape(24.dp)
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ZenithIcon(
-                        symbol = ZenithIcons.FontDownload,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = "Font Style",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            val fontOptions = listOf(
-                FontOption.SYSTEM to "System",
-                FontOption.GOOGLE_SANS_FLEX to "GS Flex",
-                FontOption.NUNITO to "Nunito"
-            )
-
-            ZenithToggleButtonGroup(
-                options = fontOptions.map { ZenithToggleOption(text = it.second) },
-                selectedIndices = setOf(fontOptions.indexOfFirst { it.first == selectedFont }),
-                onToggle = { index -> onFontChange(fontOptions[index].first) },
-                size = ZenithButtonSize.Medium,
-                isInsideContainer = true
-            )
-
-            if (selectedFont == FontOption.GOOGLE_SANS_FLEX) {
-                Spacer(modifier = Modifier.height(12.dp))
-                val gsFlexSharedKey = remember {
-                    com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey(
-                        "gs_flex_customizer",
-                        AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE
-                    )
-                }
-                ZenithButton(
-                    onClick = onCustomizeGSFlex,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .appSharedBounds(
-                            key = gsFlexSharedKey,
-                            zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
-                            clipShape = CircleShape
-                        ),
-                    text = "Customize GS Flex Variations",
-                    icon = ZenithIcons.SettingsSuggest,
-                    type = ZenithButtonType.Outlined,
-                    size = ZenithButtonSize.Large
-                )
-            }
         }
     }
 }

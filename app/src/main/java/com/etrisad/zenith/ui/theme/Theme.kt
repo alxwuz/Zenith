@@ -5,13 +5,11 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.etrisad.zenith.data.preferences.FontOption
 
 private val DarkColorScheme = darkColorScheme(
     primary = PrimaryDark,
@@ -63,9 +61,7 @@ private val LightColorScheme = lightColorScheme(
 fun ZenithTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
-    fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
     expressiveColors: Boolean = false,
-    gsFlexSettings: GSFlexSettings = GSFlexSettings(),
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -126,14 +122,6 @@ fun ZenithTheme(
         }
     }
 
-    val typography = remember(fontOption, gsFlexSettings) {
-        when (fontOption) {
-            FontOption.SYSTEM -> SystemTypography
-            FontOption.GOOGLE_SANS_FLEX -> VariableFontFactory.createTypography(gsFlexSettings)
-            FontOption.NUNITO -> NunitoTypography
-        }
-    }
-
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -151,7 +139,7 @@ fun ZenithTheme(
     androidx.compose.runtime.CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = typography,
+            typography = ZenithTypography,
             content = content
         )
     }

@@ -237,7 +237,6 @@ fun SettingsCategoryScreen(
                     "appearance" -> AppearanceSettings(
                         preferences = preferences,
                         onThemeChange = { theme -> coroutineScope.launch { preferencesRepository.setThemeConfig(theme) } },
-                        onFontChange = { font -> coroutineScope.launch { preferencesRepository.setFontOption(font) } },
                         onDynamicColorChange = { enabled -> coroutineScope.launch { preferencesRepository.setDynamicColor(enabled) } },
                         onExpressiveColorsChange = { enabled -> coroutineScope.launch { preferencesRepository.setExpressiveColors(enabled) } },
                         onFloatingTabBarEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setFloatingTabBarEnabled(enabled) } },
@@ -247,7 +246,6 @@ fun SettingsCategoryScreen(
                         onHeroGradientBallsChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeroGradientBallsEnabled(enabled) } },
                         onHeroBallsIdleAnimationChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeroBallsIdleAnimationEnabled(enabled) } },
                         onHeroAmbientGlowScaleChange = { scale -> coroutineScope.launch { preferencesRepository.setHeroAmbientGlowScale(scale) } },
-                        onNavigateToGSFlexCustomizer = { navController.navigate(Screen.GSFlexCustomizer.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) },
                         onNavigateToOverlayAppearance = { navController.navigate(Screen.OverlayAppearance.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) },
                     )
                     "data management" -> DataManagementSettings(

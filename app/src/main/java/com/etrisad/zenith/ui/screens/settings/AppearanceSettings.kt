@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.data.preferences.FontOption
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.AppSharedTransition
@@ -41,7 +40,6 @@ import com.etrisad.zenith.ui.icons.ZenithIcons
 fun AppearanceSettings(
     preferences: UserPreferences,
     onThemeChange: (ThemeConfig) -> Unit,
-    onFontChange: (FontOption) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onExpressiveColorsChange: (Boolean) -> Unit,
     onHeroGradientBallsChange: (Boolean) -> Unit,
@@ -51,7 +49,6 @@ fun AppearanceSettings(
     onHeaderInfoButtonEnabledChange: (Boolean) -> Unit,
     onSharedTransitionsEnabledChange: (Boolean) -> Unit,
     onAnimationDurationScaleChange: (Float) -> Unit = {},
-    onNavigateToGSFlexCustomizer: () -> Unit,
     onNavigateToOverlayAppearance: () -> Unit,
 ) {
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
@@ -62,14 +59,6 @@ fun AppearanceSettings(
             selectedTheme = preferences.themeConfig,
             onThemeChange = onThemeChange,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        FontSelector(
-            selectedFont = preferences.fontOption,
-            onFontChange = onFontChange,
-            onCustomizeGSFlex = onNavigateToGSFlexCustomizer,
-            shape = RoundedCornerShape(8.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))

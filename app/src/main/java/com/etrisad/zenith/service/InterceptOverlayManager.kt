@@ -31,7 +31,6 @@ import com.etrisad.zenith.ui.components.overlay.InterceptOverlayContent
 import com.etrisad.zenith.ui.components.overlay.ScheduleOverlayContent
 import com.etrisad.zenith.ui.components.overlay.WindDownOverlayContent
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.ui.theme.GSFlexSettings
 import com.etrisad.zenith.ui.theme.ZenithTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -181,10 +180,8 @@ class InterceptOverlayManager(
 
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
                     dynamicColor = userPrefs?.dynamicColor ?: true,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
                 ) {
                     val (usage, globalUsage) = usageState.value
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -271,10 +268,8 @@ class InterceptOverlayManager(
 
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
                     dynamicColor = userPrefs?.dynamicColor ?: true,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
                 ) {
                     val (_, globalUsage) = usageState.value
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -353,10 +348,8 @@ class InterceptOverlayManager(
                 }
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
                     dynamicColor = userPrefs?.dynamicColor ?: true,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
                 ) {
                     com.etrisad.zenith.ui.components.overlay.StrictPhoneLockOverlayContent(
                         sessionEndTimestamp = sessionEndTimestamp,
@@ -441,10 +434,8 @@ class InterceptOverlayManager(
 
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
                     dynamicColor = userPrefs?.dynamicColor ?: true,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
                 ) {
                     val prefs = userPrefs
                     if (prefs != null) {
@@ -512,10 +503,8 @@ class InterceptOverlayManager(
 
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
                     dynamicColor = userPrefs?.dynamicColor ?: true,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         WindDownOverlayContent(
@@ -1071,10 +1060,8 @@ class InterceptOverlayManager(
 
                 ZenithTheme(
                     darkTheme = darkTheme,
-                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
                     dynamicColor = userPrefs?.dynamicColor ?: true,
                     expressiveColors = userPrefs?.expressiveColors ?: false,
-                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         PomodoroPuzzleContent(

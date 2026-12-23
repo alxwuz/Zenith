@@ -29,8 +29,6 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.etrisad.zenith.data.preferences.FontOption
-import com.etrisad.zenith.ui.theme.GSFlexSettings
 import com.etrisad.zenith.ui.theme.ZenithTheme
 
 class UsageGlimpseOverlayManager(private val context: Context) {
@@ -49,16 +47,14 @@ class UsageGlimpseOverlayManager(private val context: Context) {
     fun show(
         usageTodayMillis: Long,
         isDark: Boolean,
-        fontOption: FontOption = FontOption.SYSTEM,
         dynamicColor: Boolean = true,
         expressiveColors: Boolean = false,
-        gsFlexSettings: GSFlexSettings = GSFlexSettings(),
         progressFraction: Float = 1f
     ) {
         if (isShowing) return
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post {
-                show(usageTodayMillis, isDark, fontOption, dynamicColor, expressiveColors, gsFlexSettings, progressFraction)
+                show(usageTodayMillis, isDark, dynamicColor, expressiveColors, progressFraction)
             }
             return
         }
@@ -85,10 +81,8 @@ class UsageGlimpseOverlayManager(private val context: Context) {
             setContent {
                 ZenithTheme(
                     darkTheme = isDark,
-                    fontOption = fontOption,
                     dynamicColor = dynamicColor,
                     expressiveColors = expressiveColors,
-                    gsFlexSettings = gsFlexSettings
                 ) {
                     UsageGlimpseHUD(
                         formattedTime = formattedTime,

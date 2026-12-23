@@ -68,7 +68,6 @@ fun ZenithHeader(
         currentRoute?.startsWith("app_categories") == true ||
         currentRoute?.startsWith("lockdown") == true ||
         currentRoute?.startsWith("tamper_protection") == true ||
-        currentRoute?.startsWith("gs_flex_customizer") == true ||
         currentRoute?.startsWith("overlay_appearance") == true ||
         currentRoute?.startsWith("pomodoro") == true ||
         currentRoute?.startsWith("settings_category") == true ||
@@ -155,7 +154,6 @@ fun ZenithHeader(
                 currentRoute?.startsWith("app_categories") == true -> "App Categories"
                 currentRoute?.startsWith("lockdown") == true -> "Lockdown"
                 currentRoute?.startsWith("tamper_protection") == true -> "Tamper Protection"
-                currentRoute?.startsWith("gs_flex_customizer") == true -> "GS Flex Designer"
                 currentRoute?.startsWith("overlay_appearance") == true -> "Overlay Appearance"
                 currentRoute?.startsWith("pomodoro") == true -> "Pomodoro"
                 currentRoute?.startsWith("settings_category") == true -> {

@@ -66,12 +66,6 @@ sealed class Screen(
         }
     }
 
-    object GSFlexCustomizer : Screen("gs_flex_customizer?origin={origin}", "GS Flex Customizer", ZenithIcons.Settings) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "gs_flex_customizer"
-            else "gs_flex_customizer?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
     object OverlayAppearance : Screen("overlay_appearance?origin={origin}", "Overlay Appearance", ZenithIcons.Settings) {
         fun createRoute(sharedOrigin: String? = null): String =
             if (sharedOrigin.isNullOrBlank()) "overlay_appearance"

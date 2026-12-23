@@ -91,7 +91,6 @@ private fun isDeepRoute(route: String?): Boolean {
         route.startsWith("lockdown") ||
         route.startsWith("tamper_protection") ||
         route.startsWith("pomodoro") ||
-        route.startsWith("gs_flex_customizer") ||
         route.startsWith("overlay_appearance") ||
         route.startsWith("settings_category") ||
         route.startsWith("app_detail") ||
@@ -1116,20 +1115,6 @@ fun MainScreen(
                                 )
                             }
                         )
-                        }
-                    }
-                    composable(
-                        route = Screen.GSFlexCustomizer.route,
-                        arguments = originNavArgs
-                    ) { backStackEntry ->
-                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
-                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            com.etrisad.zenith.ui.screens.settings.GSFlexCustomizerScreen(
-                                repository = userPreferencesRepository,
-                                onBack = { navController.popBackStack() },
-                                innerPadding = innerPadding,
-                                sharedOrigin = sharedOrigin
-                            )
                         }
                     }
                     composable(

@@ -1,0 +1,141 @@
+name: Release
+
+# Publishes a signed GitHub release for every master change to the app, bumping the version automatically.
+# Test build: Actions > Release > Run workflow, and pick any branch but master. That only makes a signed APK
+# to download from the run (it installs over the released app and keeps its data); nothing is published.
+on:
+  push:
+    branches: [master]
+    paths:
+      - app/build.gradle.kts
+      - app/src/**
+      - release-notes/**
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Version: the higher of the repo's appVersionName and the last release + 1 patch.
+      - name: Pick version
+        id: version
+        run: |
+          BASE=$(sed -n 's/^val appVersionName = .*?: "\([0-9.]*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$BASE" || { echo "::error::appVersionName default not found in app/build.gradle.kts"; exit 1; }
+          LATEST=$(gh release list --limit 100 --exclude-drafts --json tagName --jq '.[].tagName' | sed 's/^v//' | sort -V | tail -n1)
+          SKIP=false
+          if [ -n "$LATEST" ] && [ "$(gh release view "v$LATEST" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA" ]; then
+            echo "This commit is already released as v$LATEST, nothing to do."
+            SKIP=true
+          fi
+          if [ -z "$LATEST" ] || { [ "$BASE" != "$LATEST" ] && [ "$(printf '%s\n%s\n' "$BASE" "$LATEST" | sort -V | tail -n1)" = "$BASE" ]; }; then
+            VERSION="$BASE"
+          else
+            IFS=. read -r MA MI PA <<< "$LATEST"
+            VERSION="$MA.$MI.$((PA + 1))"
+          fi
+          if [ "$GITHUB_REF" != refs/heads/master ]; then
+            VERSION="${LATEST:-$BASE}" # a test build keeps the released number, so the app still offers the real update
+            SKIP=false
+          fi
+          echo "Last release: ${LATEST:-none}, repo: $BASE, building: $VERSION"
+          {
+            echo "skip=$SKIP"
+            echo "version=$VERSION"
+            echo "tag=v$VERSION"
+            echo "previous=$LATEST"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check signing secrets
+        if: steps.version.outputs.skip == 'false'
+        env:
+          KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::Add SIGNING_KEYSTORE_BASE64 and SIGNING_KEYSTORE_PASSWORD in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.version.outputs.skip == 'false'
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.version.outputs.skip == 'false'
+
+      - name: Test
+        if: steps.version.outputs.skip == 'false'
+        run: bash .github/gradle.sh testFullDebugUnitTest
+
+      # Use release-notes/<version>.md if it exists; otherwise write notes from the merged PRs.
+      # The file is bundled into the app either way, for the "What's new" sheet.
+      - name: Release notes
+        if: steps.version.outputs.skip == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+        run: |
+          mkdir -p release-notes
+          NOTES="release-notes/$VERSION.md"
+          if [ ! -f "$NOTES" ]; then
+            ARGS=(-f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA")
+            [ -n "$PREVIOUS" ] && ARGS+=(-f previous_tag_name="v$PREVIOUS")
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${ARGS[@]}" --jq .body > "$NOTES"
+          fi
+          cat "$NOTES"
+
+      - name: Build full APK
+        if: steps.version.outputs.skip == 'false'
+        run: bash .github/gradle.sh assembleFullRelease -PappVersionName=${{ steps.version.outputs.version }}
+
+      - name: Sign
+        if: steps.version.outputs.skip == 'false'
+        env:
+          KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          KEYSTORE="$RUNNER_TEMP/release.jks"
+          echo "$KS" | base64 -d > "$KEYSTORE"
+          mkdir -p dist
+          name="Zenith-$VERSION.apk"
+          "$BT/zipalign" -f -p 4 "app/build/outputs/apk/full/release/Zenith-full-$VERSION.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias zenith --ks-pass env:KS_PASS \
+            --out "dist/$name" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs "dist/$name" | grep "SHA-256"
+          rm -f dist/*.idsig
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Upload test build
+        if: github.ref != 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenith-test-build
+          path: dist/*.apk
+
+      - name: Publish release
+        if: steps.version.outputs.skip == 'false' && github.ref == 'refs/heads/master'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" dist/*.apk --target "$GITHUB_SHA" --title "Zenith $VERSION" --notes-file "release-notes/$VERSION.md"

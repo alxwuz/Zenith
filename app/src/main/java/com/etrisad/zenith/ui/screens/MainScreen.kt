@@ -196,7 +196,6 @@ fun MainScreen(
 
     val scope = rememberCoroutineScope()
     var showPauseSheet by remember { mutableStateOf(false) }
-    var showDisableLockdownSheet by remember { mutableStateOf(false) }
     val performanceBackInterceptor = remember { mutableStateOf<() -> Boolean>({ false }) }
 
     var showBatchDeleteSheet by remember { mutableStateOf(false) }
@@ -708,18 +707,8 @@ fun MainScreen(
                                                 checked = preferences.lockdownEnabled,
                                                 modifier = sharedSwitchMod,
                                                 onCheckedChange = {
-                                                    if (preferences.lockdownEnabled) {
-                                                        if (preferences.isInLockdown()) {
-                                                            showDisableLockdownSheet = true
-                                                        } else {
-                                                            scope.launch {
-                                                                userPreferencesRepository.setLockdownEnabled(false)
-                                                            }
-                                                        }
-                                                    } else {
-                                                        scope.launch {
-                                                            userPreferencesRepository.setLockdownEnabled(true)
-                                                        }
+                                                    scope.launch {
+                                                        userPreferencesRepository.setLockdownEnabled(!preferences.lockdownEnabled)
                                                     }
                                                 }
                                             )
@@ -763,20 +752,6 @@ fun MainScreen(
                     onConfirm = { _ ->
                         bedtimeViewModel.setBedtimeEnabled(false)
                         showPauseSheet = false
-                    },
-                    leverCount = 10,
-                    puzzleTimeoutSeconds = 10,
-                    showTimeSelection = false
-                )
-            }
-            if (showDisableLockdownSheet) {
-                ConfirmBottomSheet(
-                    onDismiss = { showDisableLockdownSheet = false },
-                    onConfirm = { _ ->
-                        scope.launch {
-                            userPreferencesRepository.setLockdownEnabled(false)
-                        }
-                        showDisableLockdownSheet = false
                     },
                     leverCount = 10,
                     puzzleTimeoutSeconds = 10,

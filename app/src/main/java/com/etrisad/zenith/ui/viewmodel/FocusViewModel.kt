@@ -401,6 +401,7 @@ class FocusViewModel(
         if (packageNames.isEmpty()) return
 
         viewModelScope.launch {
+            if (preferencesRepository.refusedByLockdown()) return@launch
             val editing = _uiState.value.editingSchedule
             val schedule = if (editing != null) {
                 val delta = maxEmergencyUses - editing.maxEmergencyUses
@@ -441,6 +442,7 @@ class FocusViewModel(
 
     fun deleteSchedule(schedule: ScheduleEntity) {
         viewModelScope.launch {
+            if (preferencesRepository.refusedByLockdown()) return@launch
             shieldRepository.deleteSchedule(schedule)
         }
     }
@@ -479,6 +481,7 @@ class FocusViewModel(
     ) {
         viewModelScope.launch {
             try {
+                if (preferencesRepository.refusedByLockdown()) return@launch
                 DbLogBuffer.d("ZenithShield", "SAVE_START: pkg=$packageName appName=$appName timeLimit=${timeLimitMinutes}m")
                 val existing = allShields.find { it.packageName == packageName }
                 DbLogBuffer.d("ZenithShield", "SAVE_EXISTING: ${if (existing != null) "UPDATE existing" else "NEW insert"}")
@@ -522,6 +525,7 @@ class FocusViewModel(
 
     fun deleteShield(shield: ShieldEntity) {
         viewModelScope.launch {
+            if (preferencesRepository.refusedByLockdown()) return@launch
             shieldRepository.deleteShield(shield)
         }
     }
@@ -588,6 +592,7 @@ class FocusViewModel(
 
     fun deleteSelected() {
         viewModelScope.launch {
+            if (preferencesRepository.refusedByLockdown()) return@launch
             val shieldsToDelete = _uiState.value.selectedShields
             val schedulesToDelete = _uiState.value.selectedSchedules
             shieldsToDelete.forEach { pkg ->
@@ -606,6 +611,7 @@ class FocusViewModel(
 
     fun pauseSelected(durationMinutes: Int) {
         viewModelScope.launch {
+            if (preferencesRepository.refusedByLockdown()) return@launch
             val shieldsToPause = _uiState.value.selectedShields
             val pauseEndTimestamp = if (durationMinutes == -1) 0L else System.currentTimeMillis() + (durationMinutes * 60 * 1000L)
             shieldsToPause.forEach { pkg ->

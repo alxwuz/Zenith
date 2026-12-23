@@ -11,6 +11,8 @@ import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.entity.emergencyUsesAfterSave
+import androidx.datastore.preferences.core.edit
+import com.etrisad.zenith.data.preferences.dataStore
 import com.etrisad.zenith.data.preferences.BlockListDefaults
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.UserPreferences
@@ -248,6 +250,25 @@ class BlockingRulesTest {
             assertNotNull("a new limit replaces the old goal", dao.getShieldByPackageName("com.duolingo"))
         }
         db.close()
+    }
+
+    /** Lockdown could be ended with a puzzle, and loosened from Usage Stats, the settings or a backup. */
+    @Test
+    fun lockdownCannotBeSwitchedOffDuringItsHours() = runBlocking {
+        val settings = app.userPreferencesRepository
+        settings.setLockdownStartTime("00:00")
+        settings.setLockdownEndTime("23:59")
+        settings.setLockdownEnabled(true)
+        settings.setLockdownEnabled(false)
+        settings.setLockdownDays(emptySet())
+        settings.setWhitelistedPackages(setOf(pkg))
+        val locked = settings.userPreferencesFlow.first()
+        assertTrue(locked.isInLockdown())
+        assertFalse(pkg in locked.whitelistedPackages)
+        // Clean up the way the next day would: the hours are over.
+        app.dataStore.edit { it.clear() }
+        settings.setLockdownEnabled(false)
+        assertFalse(settings.userPreferencesFlow.first().lockdownEnabled)
     }
 
     @Test

@@ -109,6 +109,9 @@ object BackupUtils {
     }
 
     suspend fun restoreDatabase(context: Context, sourceUri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        if (UserPreferencesRepository(context).refusedByLockdown()) {
+            return@withContext Result.failure(IllegalStateException("Not during Lockdown hours"))
+        }
         val stagingDir = File(context.noBackupFilesDir, "restore_staging")
         try {
             if (stagingDir.exists()) stagingDir.deleteRecursively()

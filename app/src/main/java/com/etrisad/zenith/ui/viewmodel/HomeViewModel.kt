@@ -1363,6 +1363,7 @@ class HomeViewModel(
     fun pauseShield(durationHours: Int?) {
         val shield = _appDetailUiState.value.shieldEntity ?: return
         viewModelScope.launch {
+            if (userPreferencesRepository.refusedByLockdown()) return@launch
             val updated = shieldOperationsManager.pauseShield(shield, durationHours)
             _appDetailUiState.update { it.copy(shieldEntity = updated, isPaused = true, pauseEndTimestamp = updated.pauseEndTimestamp) }
         }
@@ -1544,16 +1545,20 @@ class HomeViewModel(
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
-        shieldOperationsManager.saveFocus(
-            packageName, appName, timeLimitMinutes, maxEmergencyUses, isRemindersEnabled,
-            isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
-            isDelayAppEnabled, limitPeriod, viewModelScope, ::closeSettingsSheet, activeDays = activeDays
-        )
+        viewModelScope.launch {
+            if (userPreferencesRepository.refusedByLockdown()) return@launch closeSettingsSheet()
+            shieldOperationsManager.saveFocus(
+                packageName, appName, timeLimitMinutes, maxEmergencyUses, isRemindersEnabled,
+                isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
+                isDelayAppEnabled, limitPeriod, viewModelScope, ::closeSettingsSheet, activeDays = activeDays
+            )
+        }
     }
 
     fun deleteShieldFromDetail() {
         val shield = _appDetailUiState.value.shieldEntity ?: return
         viewModelScope.launch {
+            if (userPreferencesRepository.refusedByLockdown()) return@launch
             shieldOperationsManager.deleteShieldFromDetail(shield)
             _appDetailUiState.update { it.copy(type = null, shieldEntity = null) }
         }
@@ -1561,6 +1566,7 @@ class HomeViewModel(
 
     fun deleteShield(shield: ShieldEntity) {
         viewModelScope.launch {
+            if (userPreferencesRepository.refusedByLockdown()) return@launch
             shieldOperationsManager.deleteShield(shield)
         }
     }

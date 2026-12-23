@@ -24,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
@@ -49,7 +48,6 @@ fun LockdownSettings(
     val coroutineScope = rememberCoroutineScope()
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndTimePicker by remember { mutableStateOf(false) }
-    var showDisableSheet by remember { mutableStateOf(false) }
 
     var currentTime by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
@@ -191,7 +189,7 @@ fun LockdownSettings(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "During lockdown hours, adding, editing, or deleting shields and schedules is blocked to help you stay focused.",
+                            text = "During lockdown hours, nothing that loosens your blocks can be changed. Lockdown itself can only be switched off after its hours.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -201,15 +199,10 @@ fun LockdownSettings(
                 Spacer(modifier = Modifier.height(16.dp))
                 ZenithButton(
                     onClick = {
-                        if (inLockdownNow) {
-                            showDisableSheet = true
-                        } else {
-                            coroutineScope.launch {
-                                preferencesRepository.setLockdownEnabled(false)
-                            }
-                        }
+                        coroutineScope.launch { preferencesRepository.setLockdownEnabled(false) }
                     },
-                    text = "Disable Lockdown",
+                    text = if (inLockdownNow) "Locked until ${preferences.lockdownEndTime}" else "Disable Lockdown",
+                    enabled = !inLockdownNow,
                     icon = ZenithIcons.Lock,
                     type = ZenithButtonType.Text,
                     size = ZenithButtonSize.Large,
@@ -218,21 +211,6 @@ fun LockdownSettings(
                 )
             }
         }
-    }
-
-    if (showDisableSheet) {
-        ConfirmBottomSheet(
-            onDismiss = { showDisableSheet = false },
-            onConfirm = {
-                coroutineScope.launch {
-                    preferencesRepository.setLockdownEnabled(false)
-                }
-                showDisableSheet = false
-            },
-            leverCount = 10,
-            puzzleTimeoutSeconds = 10,
-            showTimeSelection = false
-        )
     }
 
     if (showStartTimePicker) {

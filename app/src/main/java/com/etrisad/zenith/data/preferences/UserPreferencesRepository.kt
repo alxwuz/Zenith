@@ -615,6 +615,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setScreenTimeTarget(minutes: Int) {
+        if (refusedByLockdown()) return
         val currentTarget = context.dataStore.data.first()[PreferencesKeys.SCREEN_TIME_TARGET] ?: 0
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SCREEN_TIME_TARGET] = minutes
@@ -626,32 +627,39 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setBlockAppsOnTargetReached(enabled: Boolean) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.BLOCK_APPS_ON_TARGET_REACHED] = enabled
         }
     }
 
     suspend fun setEmergencyRechargeDuration(minutes: Int) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.EMERGENCY_RECHARGE_DURATION_MINUTES] = minutes }
     }
 
     suspend fun setDelayAppDuration(seconds: Int) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.DELAY_APP_DURATION_SECONDS] = seconds }
     }
 
     suspend fun setWhitelistedPackages(packages: Set<String>) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.WHITELISTED_PACKAGES] = packages.joinToString(",") }
     }
 
     suspend fun setBlacklistedPackages(packages: Set<String>) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.BLACKLISTED_PACKAGES] = packages.joinToString(",") }
     }
 
     suspend fun setBlockingMode(mode: BlockingMode) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.BLOCKING_MODE] = mode.name }
     }
 
     suspend fun setAppExclusions(privatePackages: Set<String>, usageOnlyPackages: Set<String>) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.PRIVATE_PACKAGES] = privatePackages.joinToString(",")
             preferences[PreferencesKeys.EXCLUDED_FROM_TRACKING_PACKAGES] = usageOnlyPackages.joinToString(",")
@@ -763,6 +771,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setDayStartTime(hour: Int, minute: Int) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.DAY_START_HOUR] = hour
             preferences[PreferencesKeys.DAY_START_MINUTE] = minute
@@ -956,6 +965,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setBedtimeWhitelistedPackages(packages: Set<String>) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.BEDTIME_WHITELISTED_PACKAGES] = packages.joinToString(",") }
     }
 
@@ -1132,19 +1142,32 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
+    /** True, with a short message, while Lockdown runs. Everything that could loosen a block asks here first, whatever screen it comes from. */
+    suspend fun refusedByLockdown(): Boolean {
+        if (!userPreferencesFlow.first().isInLockdown()) return false
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(context, "Locked during Lockdown hours", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        return true
+    }
+
     suspend fun setLockdownEnabled(enabled: Boolean) {
+        if (!enabled && refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.LOCKDOWN_ENABLED] = enabled }
     }
 
     suspend fun setLockdownStartTime(time: String) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.LOCKDOWN_START_TIME] = time }
     }
 
     suspend fun setLockdownEndTime(time: String) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.LOCKDOWN_END_TIME] = time }
     }
 
     suspend fun setLockdownDays(days: Set<Int>) {
+        if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.LOCKDOWN_DAYS] = days.joinToString(",") }
     }
 

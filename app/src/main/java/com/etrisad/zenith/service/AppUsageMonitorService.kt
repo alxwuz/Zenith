@@ -86,7 +86,6 @@ class AppUsageMonitorService : Service() {
     @Volatile
     private var isScreenOn = true
 
-    private var previouslyActiveScheduleIds = setOf<Long>()
 
     @Volatile
     private var baseGlobalUsageAtSessionStart = 0L
@@ -349,14 +348,14 @@ class AppUsageMonitorService : Service() {
     private suspend fun checkWeeklyReset() {
         val prefs = SharedMonitoringState.currentPreferences
         val lastReset = prefs?.lastWeeklyResetDate ?: 0L
-        val now = Calendar.getInstance()
-        val isMonday = now.get(Calendar.DAY_OF_WEEK) == Calendar.MONDAY
-        val todayStart = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        val weekStart = monday.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-        if (isMonday && todayStart != lastReset) {
+        // Not only on Monday: the phone may have been off that day.
+        if (lastReset < weekStart) {
             shieldRepository.resetWeeklyRemainingTimes()
             periodUsageCache.clear()
-            preferencesRepository.setLastWeeklyResetDate(todayStart)
+            preferencesRepository.setLastWeeklyResetDate(weekStart)
             refreshPeriodUsageCache()
         }
     }
@@ -561,6 +560,11 @@ class AppUsageMonitorService : Service() {
             while (true) {
                 try {
                     lastLoopTick = System.currentTimeMillis()
+
+                    SharedMonitoringState.currentPreferences?.takeIf { it.pomodoroEnabled }?.let { prefs ->
+                        PomodoroRunner.tick(application as com.etrisad.zenith.ZenithApplication)
+                        updatePomodoroStatus(SharedMonitoringState.currentPreferences ?: prefs)
+                    }
 
                     if (isScreenOn && isInUnusedHours()) {
                         delay(60_000L)
@@ -1579,7 +1583,7 @@ class AppUsageMonitorService : Service() {
     }
 
     private fun updatePomodoroStatus(prefs: UserPreferences) {
-        val now = System.currentTimeMillis()
+        val now = PomodoroRunner.clock()
         val isActive = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
         val isBreak = isActive && prefs.pomodoroBreakEndTimestamp > now
         val isPaused = SharedMonitoringState.isPomodoroPaused
@@ -1606,22 +1610,11 @@ class AppUsageMonitorService : Service() {
 
     private fun checkSchedulesTransition(currentTotalMinutes: Int) {
         val currentlyActiveIds = mutableSetOf<Long>()
+        val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
         for (ps in SharedMonitoringState.parsedSchedulesCache) {
-            val isInInterval = if (ps.startMinutes <= ps.endMinutes) {
-                currentTotalMinutes in ps.startMinutes until ps.endMinutes
-            } else {
-                currentTotalMinutes >= ps.startMinutes || currentTotalMinutes < ps.endMinutes
-            }
-            if (isInInterval) {
-                currentlyActiveIds.add(ps.id)
-            }
+            if (ps.isOn(today, currentTotalMinutes)) currentlyActiveIds.add(ps.id)
         }
-
-        val endedSchedules = previouslyActiveScheduleIds - currentlyActiveIds
-        endedSchedules.forEach { id ->
-            ZenithNotificationListener.restoreNotifications(this, id)
-        }
-        previouslyActiveScheduleIds = currentlyActiveIds
+        ZenithNotificationListener.restoreEnded(this, currentlyActiveIds)
     }
 
     private fun checkSchedules(packageName: String): Boolean {

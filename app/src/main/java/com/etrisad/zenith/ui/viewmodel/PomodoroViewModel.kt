@@ -6,8 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.PomodoroNotificationHelper
+import com.etrisad.zenith.service.PomodoroRunner
 import com.etrisad.zenith.service.SharedMonitoringState
-import com.etrisad.zenith.service.ZenithNotificationListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,6 +57,7 @@ class PomodoroViewModel(
 ) : ViewModel() {
 
     private val context: Context = context.applicationContext
+    private val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
     private var allCachedApps: List<AppInfo> = emptyList()
 
     private val _uiState = MutableStateFlow(PomodoroUiState())
@@ -77,7 +78,7 @@ class PomodoroViewModel(
     init {
         viewModelScope.launch {
             userPreferencesRepository.userPreferencesFlow.collect { prefs ->
-                val now = System.currentTimeMillis()
+                val now = PomodoroRunner.clock()
                 val isActive = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
                 val isBreak = isActive && prefs.pomodoroBreakEndTimestamp > now
                 val isPaused = isActive && SharedMonitoringState.isPomodoroPaused
@@ -124,7 +125,6 @@ class PomodoroViewModel(
     }
 
     private var timerJob: Job? = null
-    private var suppressFocusRecord = false
     private var lastNotificationKey: List<Any>? = null
     private var installedAppsLoaded = false
 
@@ -139,19 +139,12 @@ class PomodoroViewModel(
         timerJob = viewModelScope.launch {
             while (true) {
                 kotlinx.coroutines.delay(1000)
-                if (SharedMonitoringState.isPomodoroPaused &&
-                    System.currentTimeMillis() - SharedMonitoringState.pomodoroPauseTimestamp > 30 * 60 * 1000L
-                ) {
-                    endSession()
-                    timerJob = null
-                    return@launch
-                }
-                val now = System.currentTimeMillis()
+                PomodoroRunner.tick(app)
+                val now = PomodoroRunner.clock()
                 val state = _uiState.value
                 val isActive = state.sessionEndTimestamp > now
                 val isBreak = isActive && state.breakEndTimestamp > now
                 val isPaused = isActive && SharedMonitoringState.isPomodoroPaused
-                val wasActive = state.isSessionActive
                 val prevFocusRemaining = state.remainingSessionMillis
                 val newFocusRemaining = if (isPaused) prevFocusRemaining else (state.sessionEndTimestamp - now).coerceAtLeast(0L)
                 _uiState.update {
@@ -162,16 +155,6 @@ class PomodoroViewModel(
                         isBreakActive = isBreak,
                         isPaused = isPaused
                     )
-                }
-                if (!isPaused && prevFocusRemaining > 0L && newFocusRemaining == 0L &&
-                    state.sessionEndTimestamp > 0L
-                ) {
-                    if (suppressFocusRecord) suppressFocusRecord = false
-                    else recordFocusCompletion(state.currentSessionNumber)
-                }
-                if (wasActive && !isActive && !isBreak) {
-                    onSessionCompleted()
-                    continue
                 }
                 val newBlockingActive = isActive && !isPaused && !state.relaxedMode
                 val relaxedNow = isActive && state.relaxedMode
@@ -228,27 +211,6 @@ class PomodoroViewModel(
             totalSessions = state.sessionCount,
             pauseable = state.pauseable
         )
-    }
-
-    private fun onSessionCompleted() {
-        viewModelScope.launch {
-            val state = _uiState.value
-            val nextSession = state.currentSessionNumber + 1
-            if (nextSession > state.sessionCount) {
-                endSession()
-                return@launch
-            }
-            userPreferencesRepository.setPomodoroCurrentSessionNumber(nextSession)
-            val isLongBreak = nextSession % state.sessionsBeforeLongBreak == 0
-            val breakDuration = if (isLongBreak) state.longBreakDurationMinutes else state.breakDurationMinutes
-            val breakEnd = System.currentTimeMillis() + (breakDuration * 60 * 1000L)
-            userPreferencesRepository.setPomodoroBreakEndTimestamp(breakEnd)
-            userPreferencesRepository.setPomodoroSessionEndTimestamp(breakEnd + (state.sessionDurationMinutes * 60 * 1000L))
-            SharedMonitoringState.isPomodoroActive = true
-            SharedMonitoringState.isPomodoroBlockingActive = !state.relaxedMode
-            SharedMonitoringState.isPomodoroRelaxedMode = state.relaxedMode
-            SharedMonitoringState.isPomodoroBreakActive = true
-        }
     }
 
     fun pauseSession() {
@@ -340,7 +302,6 @@ class PomodoroViewModel(
     fun getPresets(): Map<String, List<String>> = parsePresets(_uiState.value.presetsJson)
 
     fun startSession() {
-        suppressFocusRecord = false
         viewModelScope.launch {
             val prefs = userPreferencesRepository.userPreferencesFlow.first()
             userPreferencesRepository.setPomodoroCurrentSessionNumber(1)
@@ -364,50 +325,13 @@ class PomodoroViewModel(
     }
 
     fun endSession() {
-        suppressFocusRecord = true
-        viewModelScope.launch {
-            userPreferencesRepository.setPomodoroEnabled(false)
-            userPreferencesRepository.setPomodoroSessionEndTimestamp(0L)
-            userPreferencesRepository.setPomodoroBreakEndTimestamp(0L)
-            userPreferencesRepository.setPomodoroCurrentSessionNumber(1)
-            SharedMonitoringState.isPomodoroActive = false
-            SharedMonitoringState.isPomodoroBlockingActive = false
-            SharedMonitoringState.isPomodoroRelaxedMode = false
-            SharedMonitoringState.isPomodoroStrictLockMode = false
-            SharedMonitoringState.pomodoroSessionEndTimestamp = 0L
-            SharedMonitoringState.isPomodoroBreakActive = false
-            SharedMonitoringState.isPomodoroPaused = false
-            SharedMonitoringState.pomodoroPauseTimestamp = 0L
-            com.etrisad.zenith.service.PomodoroNotificationHelper.cancelNotification(context)
-            ZenithNotificationListener.restorePomodoroNotifications(context)
-        }
+        viewModelScope.launch { PomodoroRunner.stop(app) }
     }
 
     fun skipToNextSession() {
-        suppressFocusRecord = true
-        viewModelScope.launch {
-            val now = System.currentTimeMillis()
-            userPreferencesRepository.setPomodoroSessionEndTimestamp(now)
-            userPreferencesRepository.setPomodoroBreakEndTimestamp(now)
-        }
+        viewModelScope.launch { PomodoroRunner.skipBreak(app) }
     }
-    private fun recordFocusCompletion(sessionNumber: Int) {
-        viewModelScope.launch {
-            try {
-                val prefs = userPreferencesRepository.userPreferencesFlow.first()
-                val dateStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
-                    System.currentTimeMillis(), prefs.dayStartHour, prefs.dayStartMinute
-                )
-                val focusMillis = prefs.pomodoroSessionDurationMinutes * 60000L
-                shieldRepository.recordPomodoroSession(
-                    date = dateStr,
-                    focusMillis = focusMillis,
-                    sessionNumber = sessionNumber
-                )
-            } catch (_: Exception) {
-            }
-        }
-    }
+
 
     fun setAllowedPackages(packages: Set<String>) {
         viewModelScope.launch {

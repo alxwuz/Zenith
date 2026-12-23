@@ -6,7 +6,6 @@ import android.content.Intent
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.PomodoroNotificationHelper
 import com.etrisad.zenith.service.SharedMonitoringState
-import com.etrisad.zenith.service.ZenithNotificationListener
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -60,17 +59,7 @@ class PomodoroNotificationReceiver : BroadcastReceiver() {
                         }
                     }
                     PomodoroNotificationHelper.ACTION_STOP -> {
-                        prefsRepo.setPomodoroEnabled(false)
-                        prefsRepo.setPomodoroSessionEndTimestamp(0L)
-                        prefsRepo.setPomodoroBreakEndTimestamp(0L)
-                        SharedMonitoringState.isPomodoroActive = false
-                        SharedMonitoringState.isPomodoroBlockingActive = false
-                        SharedMonitoringState.isPomodoroRelaxedMode = false
-                        SharedMonitoringState.isPomodoroBreakActive = false
-                        SharedMonitoringState.isPomodoroPaused = false
-                        SharedMonitoringState.pomodoroPauseTimestamp = 0L
-                        PomodoroNotificationHelper.cancelNotification(appContext)
-                        ZenithNotificationListener.restorePomodoroNotifications(appContext)
+                        com.etrisad.zenith.service.PomodoroRunner.stop(appContext as com.etrisad.zenith.ZenithApplication)
                         return@launch
                     }
                 }

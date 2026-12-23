@@ -21,14 +21,10 @@ import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.HomeViewModelFactory
 
 import com.etrisad.zenith.service.DailyUsageWorker
-import android.os.Build
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -50,15 +46,6 @@ class MainActivity : ComponentActivity() {
 
         if (!safeMode) {
             DailyUsageWorker.schedule(applicationContext)
-        }
-
-        lifecycleScope.launch {
-            val prefs = userPreferencesRepository.userPreferencesFlow.first()
-            val shouldBeDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-            if (prefs.dynamicColor != shouldBeDynamic) {
-                userPreferencesRepository.setDynamicColor(shouldBeDynamic)
-            }
         }
 
         val homeViewModelFactory = HomeViewModelFactory(applicationContext, shieldRepository, userPreferencesRepository)

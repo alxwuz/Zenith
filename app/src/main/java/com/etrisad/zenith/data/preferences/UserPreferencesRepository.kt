@@ -1286,6 +1286,55 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_SESSION_DURATION_MINUTES] = minutes }
     }
 
+    suspend fun setPomodoroProgress(session: Int, breakEnd: Long, sessionEnd: Long) {
+        context.runtimeDataStore.edit { preferences ->
+            preferences[RuntimeKeys.POMODORO_CURRENT_SESSION_NUMBER] = session
+            preferences[RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP] = breakEnd
+            preferences[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] = sessionEnd
+        }
+    }
+
+    /**
+     * Takes over the settings of a restored backup. They have to go through the open stores: files copied over them
+     * were overwritten by the next change. Where backups are saved stays as it is on this phone.
+     */
+    suspend fun replaceWithBackup(settingsFile: java.io.File?, runtimeFile: java.io.File?) {
+        val kept = context.dataStore.data.first()
+        settingsFile?.let { file ->
+            val restored = readPreferencesFile(file)
+            context.dataStore.edit { preferences ->
+                preferences.clear()
+                preferences += restored
+                keep(PreferencesKeys.BACKUP_DIRECTORY_URI, kept, preferences)
+                keep(PreferencesKeys.BACKUP_INTERVAL_HOURS, kept, preferences)
+                keep(PreferencesKeys.AUTO_BACKUP_ENABLED, kept, preferences)
+            }
+        }
+        runtimeFile?.let { file ->
+            val restored = readPreferencesFile(file)
+            context.runtimeDataStore.edit { preferences ->
+                preferences.clear()
+                preferences += restored
+            }
+        }
+    }
+
+    private fun <T> keep(key: Preferences.Key<T>, from: Preferences, into: androidx.datastore.preferences.core.MutablePreferences) {
+        val value = from[key]
+        if (value == null) into.remove(key) else into[key] = value
+    }
+
+    private suspend fun readPreferencesFile(file: java.io.File): Preferences {
+        val job = kotlinx.coroutines.SupervisorJob()
+        return try {
+            androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(
+                scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + job), produceFile = { file }
+            ).data.first()
+        } finally {
+            job.cancel()
+        }
+    }
+
     suspend fun setPomodoroSessionEndTimestamp(timestamp: Long) {
         context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] = timestamp }
     }

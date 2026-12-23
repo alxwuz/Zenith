@@ -34,7 +34,7 @@ import com.etrisad.zenith.data.local.Converters
         WebsiteUsageEntity::class,
         PomodoroSessionEntity::class
     ],
-    version = 38,
+    version = ZenithDatabase.VERSION,
     exportSchema = true,
     autoMigrations = [
         androidx.room.AutoMigration(from = 12, to = 13),
@@ -58,6 +58,8 @@ abstract class ZenithDatabase : RoomDatabase() {
     }
 
     companion object {
+        const val VERSION = 38
+
         @Volatile
         private var INSTANCE: ZenithDatabase? = null
 

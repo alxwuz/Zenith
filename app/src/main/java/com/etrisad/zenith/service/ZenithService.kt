@@ -75,6 +75,7 @@ class ZenithService : AccessibilityService() {
     private var cachedTotalGlobalUsage: Long = 0L
     private var lastGlobalUsageCacheTime: Long = 0L
     private val periodUsageCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val periodUsageFetchTime = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     companion object {
         var isServiceRunning = false
@@ -977,15 +978,17 @@ class ZenithService : AccessibilityService() {
         val systemNow = getSystemUsageToday(packageName)
         val shield = SharedMonitoringState.allShieldsCache[packageName]
         if (shield != null && shield.limitPeriod == LimitPeriod.WEEKLY) {
-            val cached = periodUsageCache[packageName]
-            if (cached != null && cached > 0) return cached
-            serviceScope.launch {
+            val now = System.currentTimeMillis()
+            if (now - (periodUsageFetchTime[packageName] ?: 0L) > 60_000L) {
+                periodUsageFetchTime[packageName] = now
+                serviceScope.launch {
                 try {
                     val loaded = shieldRepository.getWeeklyUsageLive(packageName, systemNow)
                     if (loaded > 0) periodUsageCache[packageName] = loaded
                 } catch (_: Exception) { }
+                }
             }
-            return systemNow
+            return maxOf(periodUsageCache[packageName] ?: 0L, systemNow)
         }
 
         val currentTime = System.currentTimeMillis()
@@ -1305,7 +1308,7 @@ class ZenithService : AccessibilityService() {
     }
 
     private fun updatePomodoroStatus(prefs: UserPreferences) {
-        val now = System.currentTimeMillis()
+        val now = PomodoroRunner.clock()
         val isActive = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
         val isBreak = isActive && prefs.pomodoroBreakEndTimestamp > now
         val isPaused = SharedMonitoringState.isPomodoroPaused

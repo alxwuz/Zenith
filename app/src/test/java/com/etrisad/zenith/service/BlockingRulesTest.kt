@@ -73,6 +73,7 @@ class BlockingRulesTest {
         state.isWindDownActive = false
         state.isPomodoroActive = false
         state.isPomodoroRelaxedMode = false
+        state.isPomodoroPaused = false
         state.isPomodoroStrictLockMode = false
         state.pomodoroAllowedPackages = emptySet()
         state.pomodoroBlockAllowedApps = true
@@ -86,10 +87,7 @@ class BlockingRulesTest {
 
     private fun schedules(vararg list: ScheduleEntity) {
         state.activeSchedules = list.toList()
-        state.parsedSchedulesCache = list.map {
-            fun minutes(time: String) = time.split(":").let { (h, m) -> h.toInt() * 60 + m.toInt() }
-            ParsedSchedule(it.id, minutes(it.startTime), minutes(it.endTime), it.mode, it.packageNames.toSet())
-        }
+        state.parsedSchedulesCache = list.map(ParsedSchedule::from)
         state.updateRestrictedPackages()
     }
 
@@ -146,6 +144,62 @@ class BlockingRulesTest {
         assertTrue(blocked())
     }
 
+    /** Extra minutes from the evening used to carry on into the night. */
+    @Test
+    fun bedtimeEndsExtraMinutes() {
+        handler.grantUse(pkg, 10)
+        assertFalse(blocked())
+        state.isBedtimeActive = true
+        assertTrue(blocked())
+    }
+
+    @Test
+    fun aPausedPomodoroFreesAppsButKeepsTheOtherRules() {
+        state.isPomodoroActive = true
+        state.isPomodoroPaused = true
+        assertFalse(blocked())
+        schedules(allDay(ScheduleMode.BLOCK, pkg))
+        assertTrue(blocked())
+    }
+
+    @Test
+    fun aJustDeletedScheduleDoesNotHideTheNextOne() {
+        val gone = allDay(ScheduleMode.BLOCK, pkg)
+        val stays = gone.copy(id = 2)
+        schedules(gone, stays)
+        state.activeSchedules = listOf(stays)
+        assertTrue(blocked())
+    }
+
+    /** Friday 22:00-06:00 used to stop at midnight, and started early on the night before. */
+    @Test
+    fun aNightScheduleBelongsToTheDayItStarts() {
+        val friday = ParsedSchedule.from(allDay(ScheduleMode.BLOCK, pkg).copy(startTime = "22:00", endTime = "06:00", activeDays = setOf(6)))
+        assertTrue(friday.isOn(6, 23 * 60))
+        assertTrue("Saturday 02:00", friday.isOn(7, 2 * 60))
+        assertFalse("Friday 02:00", friday.isOn(6, 2 * 60))
+        assertFalse(friday.isOn(7, 23 * 60))
+    }
+
+    @Test
+    fun aPausedOrSwitchedOffLimitStaysQuiet() {
+        val limit = ShieldEntity(pkg, "Chat", timeLimitMinutes = 30)
+        assertTrue(handler.appliesNow(limit))
+        assertFalse(handler.appliesNow(limit.copy(isPaused = true)))
+        assertTrue("the pause is over", handler.appliesNow(limit.copy(isPaused = true, pauseEndTimestamp = 1L)))
+        assertFalse(handler.appliesNow(limit.copy(activeDays = emptySet())))
+    }
+
+    /** Any app with "home" in its name counted as the home screen and was never blocked. */
+    @Test
+    fun onlyRealHomeScreensAreFree() {
+        state.launcherPackages = setOf("com.phone.launcher")
+        schedules(allDay(ScheduleMode.BLOCK, "com.homeshopping"))
+        assertTrue(blocked("com.homeshopping"))
+        assertTrue(state.isHomeScreen("com.phone.launcher"))
+        state.launcherPackages = emptySet()
+    }
+
     /** Schedules saved with a linked goal must not stop blocking now that goals are gone. */
     @Test
     fun aScheduleThatHadALinkedGoalStillBlocks() {
@@ -186,6 +240,7 @@ class BlockingRulesTest {
         runBlocking {
             dao.insertShield(ShieldEntity("com.duolingo", "Duolingo", FocusType.GOAL, 30))
             dao.insertShield(ShieldEntity(pkg, "Chat", timeLimitMinutes = 30))
+            dao.insertShield(ShieldEntity("zenith-web:site.com", "Site", timeLimitMinutes = 30, isWebsite = true))
             assertEquals(listOf(pkg), dao.getAllShields().first().map { it.packageName })
             assertNull(dao.getShieldByPackageName("com.duolingo"))
             assertFalse(dao.isAppShielded("com.duolingo").first())

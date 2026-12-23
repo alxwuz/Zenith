@@ -427,9 +427,6 @@ fun SettingsCategoryScreen(
                         val currentAutoBackupEnabled = preferences.autoBackupEnabled
 
                         BackupUtils.restoreDatabase(context, pendingRestoreUri!!).onSuccess {
-                            preferencesRepository.setBackupDirectoryUri(currentBackupUri)
-                            preferencesRepository.setBackupIntervalHours(currentBackupInterval)
-                            preferencesRepository.setAutoBackupEnabled(currentAutoBackupEnabled)
 
                             if (currentAutoBackupEnabled && currentBackupUri.isNotEmpty()) {
                                 backupManager.scheduleBackup(currentBackupInterval, currentBackupUri)

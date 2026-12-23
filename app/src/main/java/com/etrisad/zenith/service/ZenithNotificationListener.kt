@@ -77,20 +77,7 @@ class ZenithNotificationListener : NotificationListenerService() {
                     pkg in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES ||
                     SharedMonitoringState.isBlockingExempt(pkg)
                 if (!isAllowed) {
-                    cancelNotification(sbn.key)
-                    val storeContent = SharedMonitoringState.storeInterceptedNotificationContent
-                    val extras = if (storeContent) sbn.notification.extras else null
-                    val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-                    val text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-                    database.interceptedNotificationDao().insert(
-                        InterceptedNotificationEntity(
-                            packageName = pkg,
-                            title = title,
-                            text = text,
-                            timestamp = System.currentTimeMillis(),
-                            scheduleId = -1L
-                        )
-                    )
+                    hold(sbn, POMODORO_ID)
                     return@launch
                 }
             }
@@ -105,11 +92,26 @@ class ZenithNotificationListener : NotificationListenerService() {
                     now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
                 )
                 if (isCurrentlyActive && schedule.packageNames.contains(sbn.packageName)) {
-                    cancelNotification(sbn.key)
+                    hold(sbn, schedule.id)
                     return@launch
                 }
             }
         }
+    }
+
+    /** Saved first and hidden after that, so a held notification always comes back when the block ends. */
+    private suspend fun hold(sbn: StatusBarNotification, scheduleId: Long) {
+        val extras = sbn.notification.extras.takeIf { SharedMonitoringState.storeInterceptedNotificationContent }
+        database.interceptedNotificationDao().insert(
+            InterceptedNotificationEntity(
+                packageName = sbn.packageName,
+                title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+                text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
+                timestamp = System.currentTimeMillis(),
+                scheduleId = scheduleId
+            )
+        )
+        cancelNotification(sbn.key)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
@@ -123,6 +125,7 @@ class ZenithNotificationListener : NotificationListenerService() {
     }
 
     companion object {
+        const val POMODORO_ID = -1L
         private const val MAX_NOTIF_ICON_PX = 192
 
         private fun loadBoundedIconBitmap(context: Context, packageName: String): Pair<Bitmap?, Boolean> {
@@ -146,68 +149,13 @@ class ZenithNotificationListener : NotificationListenerService() {
             }
         }
 
-        fun restorePomodoroNotifications(context: Context) {
+        /** Gives back what was held by schedules that are over, also after a restart or when the schedule was deleted. */
+        fun restoreEnded(context: Context, activeScheduleIds: Set<Long>) {
             val appContext = context.applicationContext
-            val database = ZenithDatabase.getDatabase(appContext)
-            val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val prefsRepo = (appContext as? com.etrisad.zenith.ZenithApplication)?.userPreferencesRepository
-                ?: UserPreferencesRepository(appContext)
-
             CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
-                val prefs = prefsRepo.userPreferencesFlow.first()
-                val excluded = prefs.privatePackages + prefs.notificationExcludedPackages
-                if (excluded.isNotEmpty()) {
-                    database.interceptedNotificationDao().deleteByPackages(excluded.toList())
-                }
-                val notifications = database.interceptedNotificationDao()
-                    .getNotificationsByScheduleId(-1L)
-                    .filterNot { it.packageName in excluded }
-                if (notifications.isEmpty()) {
-                    database.interceptedNotificationDao().deleteByScheduleId(-1L)
-                    return@launch
-                }
-
-                val channelId = "zenith_restored_notifications"
-                val channel = NotificationChannel(
-                    channelId,
-                    "Restored Notifications",
-                    NotificationManager.IMPORTANCE_DEFAULT
-                )
-                notificationManager.createNotificationChannel(channel)
-
-                notifications.forEach { intercepted ->
-                    val launchIntent = appContext.packageManager.getLaunchIntentForPackage(intercepted.packageName)
-                    val pendingIntent = if (launchIntent != null) {
-                        PendingIntent.getActivity(appContext, intercepted.id.toInt(), launchIntent, PendingIntent.FLAG_IMMUTABLE)
-                    } else null
-
-                    val appName = com.etrisad.zenith.util.InstalledAppsCache.getAppLabel(appContext, intercepted.packageName)
-                    val (appIcon, shouldRecycle) = loadBoundedIconBitmap(appContext, intercepted.packageName)
-
-                    try {
-                        val builder = NotificationCompat.Builder(appContext, channelId)
-                            .setContentTitle(intercepted.title ?: appName)
-                            .setContentText(intercepted.text)
-                            .setSubText(appName)
-                            .setSmallIcon(R.drawable.ic_notifications)
-                            .setLargeIcon(appIcon)
-                            .setAutoCancel(true)
-                            .setWhen(intercepted.timestamp)
-                            .setShowWhen(true)
-                            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-                            .setGroup("zenith_restored")
-
-                        pendingIntent?.let { builder.setContentIntent(it) }
-
-                        notificationManager.notify(intercepted.id.toInt(), builder.build())
-                    } finally {
-                        if (shouldRecycle && appIcon != null && !appIcon.isRecycled) {
-                            appIcon.recycle()
-                        }
-                    }
-                }
-                database.interceptedNotificationDao().deleteByScheduleId(-1L)
+                ZenithDatabase.getDatabase(appContext).interceptedNotificationDao().getScheduleIds()
+                    .filter { if (it == POMODORO_ID) !SharedMonitoringState.isPomodoroActive else it !in activeScheduleIds }
+                    .forEach { restoreNotifications(appContext, it) }
             }
         }
 
@@ -227,6 +175,7 @@ class ZenithNotificationListener : NotificationListenerService() {
                 val notifications = database.interceptedNotificationDao()
                     .getNotificationsByScheduleId(scheduleId)
                     .filterNot { it.packageName in excluded }
+                if (notifications.isEmpty()) return@launch
 
                 val channelId = "zenith_restored_notifications"
                 val channel = NotificationChannel(

@@ -609,7 +609,7 @@ class HomeViewModel(
                         val usm = this@HomeViewModel.context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
                         val accurateUsageMap = ScreenUsageHelper.fetchAppUsageTodayTillNow(usm, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute)
                         shields.map { shield ->
-                            val usage = accurateUsageMap[shield.packageName] ?: 0L
+                            val usage = shieldRepository.usageForLimit(shield, accurateUsageMap[shield.packageName] ?: 0L)
                             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
                             val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
                             val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
@@ -1034,7 +1034,7 @@ class HomeViewModel(
         }
 
         val liveShields = allShields.map { shield ->
-            val usage = todayDetailed.appUsageMap[shield.packageName] ?: 0L
+            val usage = shieldRepository.usageForLimit(shield, todayDetailed.appUsageMap[shield.packageName] ?: 0L)
             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
             val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
             val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {

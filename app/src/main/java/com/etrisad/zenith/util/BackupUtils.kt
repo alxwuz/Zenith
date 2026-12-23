@@ -3,6 +3,7 @@ package com.etrisad.zenith.util
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.local.database.ZenithDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -83,7 +84,7 @@ object BackupUtils {
                         }
                     }
                 }
-            }
+            } ?: return@withContext Result.failure(java.io.IOException("Unable to write the backup file"))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -190,6 +191,9 @@ object BackupUtils {
                     if (!checkResult.equals("ok", ignoreCase = true)) {
                         return@withContext Result.failure(IllegalStateException("Backup database failed integrity check: $checkResult"))
                     }
+                    if (testDb.version > ZenithDatabase.VERSION) {
+                        return@withContext Result.failure(IllegalStateException("This backup was made by a newer Zenith. Update first."))
+                    }
                 } finally {
                     testDb.close()
                 }
@@ -216,17 +220,10 @@ object BackupUtils {
                 }
             }
 
-            if (hasStagedPrefs) {
-                val prefsFile = File(context.filesDir, "datastore/$PREFS_FILE_NAME")
-                prefsFile.parentFile?.mkdirs()
-                stagedPrefs.copyTo(prefsFile, overwrite = true)
-            }
-
-            if (hasStagedRuntimePrefs) {
-                val runtimePrefsFile = File(context.filesDir, "datastore/$RUNTIME_PREFS_FILE_NAME")
-                runtimePrefsFile.parentFile?.mkdirs()
-                stagedRuntimePrefs.copyTo(runtimePrefsFile, overwrite = true)
-            }
+            UserPreferencesRepository(context).replaceWithBackup(
+                settingsFile = stagedPrefs.takeIf { hasStagedPrefs },
+                runtimeFile = stagedRuntimePrefs.takeIf { hasStagedRuntimePrefs }
+            )
 
             if (hasStagedProfile) {
                 val profileDir = File(context.filesDir, PROFILE_DIR_NAME)

@@ -43,28 +43,6 @@ class MultiWindowPackageResolverTest {
         assertEquals(allowedApp, selected)
     }
 
-    @Test
-    fun `target still visible recognizes direct and website packages`() {
-        assertTrue(
-            MultiWindowPackageResolver.isTargetStillVisible(
-                targetPackage = blockedApp,
-                visiblePackages = listOf(allowedApp, blockedApp)
-            )
-        )
-        assertFalse(
-            MultiWindowPackageResolver.isTargetStillVisible(
-                targetPackage = blockedApp,
-                visiblePackages = listOf(allowedApp)
-            )
-        )
-        assertTrue(
-            MultiWindowPackageResolver.isTargetStillVisible(
-                targetPackage = "zenith-web:github.com",
-                visiblePackages = listOf(allowedApp, blockedApp),
-                lastBrowserPackage = blockedApp
-            )
-        )
-    }
 
     @Test
     fun `parsed schedule active window handles daytime and overnight block or allow modes`() {

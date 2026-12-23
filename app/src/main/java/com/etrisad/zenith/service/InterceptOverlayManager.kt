@@ -195,7 +195,8 @@ class InterceptOverlayManager(
                             totalUsageToday = usage,
                             totalGlobalUsageToday = globalUsage,
                             delayDurationSeconds = delayDurationSeconds,
-                            onAllowUse = { minutes, isEmergency ->
+                            onAllowUse = allow@{ minutes, isEmergency ->
+                                if (isAnswered(packageName)) return@allow
                                 onAllowUse(minutes, isEmergency)
                                 hideOverlay()
                             },
@@ -282,7 +283,8 @@ class InterceptOverlayManager(
                             appName = appName,
                             schedule = schedule,
                             totalGlobalUsageToday = globalUsage,
-                            onAllowUse = { minutes, isEmergency ->
+                            onAllowUse = allow@{ minutes, isEmergency ->
+                                if (isAnswered(packageName)) return@allow
                                 onAllowUse(minutes, isEmergency)
                                 hideOverlay()
                             },
@@ -521,7 +523,8 @@ class InterceptOverlayManager(
                             appName = appName,
                             sessionUsed = sessionUsed,
                             userPreferences = userPrefs ?: com.etrisad.zenith.data.preferences.UserPreferences(),
-                            onAllowUse = { minutes ->
+                            onAllowUse = allow@{ minutes ->
+                                if (isAnswered(packageName)) return@allow
                                 onAllowUse(minutes)
                                 hideOverlay()
                             },
@@ -536,6 +539,9 @@ class InterceptOverlayManager(
         }
         setupAndAddView(composeView, lOwner)
     }
+
+    /** A second quick tap on "allow" lands after the screen was hidden; it must not cost another use. */
+    private fun isAnswered(packageName: String) = !isShowing || currentPackage != packageName
 
     private var lastOverlayError: String? = null
     private var lastOverlayErrorTime = 0L
@@ -1080,7 +1086,8 @@ class InterceptOverlayManager(
                             shield = shield,
                             totalUsageToday = totalUsageToday,
                             totalGlobalUsageToday = totalGlobalUsageToday,
-                            onAllowUse = { minutes, isEmergency ->
+                            onAllowUse = allow@{ minutes, isEmergency ->
+                                if (isAnswered(packageName)) return@allow
                                 onAllowUse(minutes, isEmergency)
                                 hideOverlay()
                             },

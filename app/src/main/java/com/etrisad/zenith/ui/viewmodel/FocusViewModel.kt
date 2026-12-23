@@ -130,7 +130,7 @@ class FocusViewModel(
                 }
 
                 val liveShields = latestShields.map { shield ->
-                    val usage = accurateUsageMap[shield.packageName] ?: 0L
+                    val usage = shieldRepository.usageForLimit(shield, accurateUsageMap[shield.packageName] ?: 0L)
                     val limitMillis = shield.timeLimitMinutes * 60 * 1000L
                     val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
                     val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {

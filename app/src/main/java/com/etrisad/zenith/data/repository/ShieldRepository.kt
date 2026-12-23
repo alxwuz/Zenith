@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
@@ -223,20 +222,20 @@ class ShieldRepository(
         return hourlyUsageDao.getUsageSince(packageName, date, hour) ?: 0L
     }
 
-    suspend fun getWeeklyUsageForPackage(packageName: String): Long {
-        val cal = java.util.Calendar.getInstance()
-        cal.firstDayOfWeek = java.util.Calendar.MONDAY
-        cal.set(java.util.Calendar.DAY_OF_WEEK, java.util.Calendar.MONDAY)
-        val weekStart = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
-        return dailyUsageDao.getTotalUsageSince(packageName, weekStart)
+    /** Stored use since Monday plus [todayLiveUsage]. A day starts at the time the user picked, like everywhere else. */
+    suspend fun getWeeklyUsageLive(packageName: String, todayLiveUsage: Long): Long {
+        val today = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+            System.currentTimeMillis(), SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute
+        )
+        val monday = java.time.LocalDate.parse(today)
+            .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)).toString()
+        val storedToday = dailyUsageDao.getUsageTimeByDateAndPackage(today, packageName) ?: 0L
+        return dailyUsageDao.getTotalUsageSince(packageName, monday) - storedToday + todayLiveUsage
     }
 
-    suspend fun getWeeklyUsageLive(packageName: String, todayLiveUsage: Long): Long {
-        val weeklyFromDb = getWeeklyUsageForPackage(packageName)
-        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val todayFromDb = dailyUsageDao.getUsageTimeByDateAndPackage(todayStr, packageName) ?: 0L
-        return weeklyFromDb - todayFromDb + todayLiveUsage
-    }
+    /** Use that counts for [shield]: today, or the whole week for a weekly limit. */
+    suspend fun usageForLimit(shield: ShieldEntity, todayUsage: Long): Long =
+        if (shield.limitPeriod == com.etrisad.zenith.data.local.entity.LimitPeriod.WEEKLY) getWeeklyUsageLive(shield.packageName, todayUsage) else todayUsage
 
     suspend fun deleteDailyUsageForDate(date: String) {
         dailyUsageDao.deleteUsageForDate(date)

@@ -83,6 +83,16 @@
             android:theme="@style/Theme.Zenith" />
 
         <activity
+            android:name=".service.MediaCurtain"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.etrisad.zenith.curtain"
+            android:excludeFromRecents="true"
+            android:screenOrientation="behind"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|locale|density|fontScale"
+            android:theme="@style/Theme.Zenith" />
+
+        <activity
             android:name=".service.AodActivity"
             android:exported="false"
             android:launchMode="singleInstance"

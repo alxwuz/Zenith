@@ -173,6 +173,7 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 startedActivityCount++
+                com.etrisad.zenith.service.MediaPauser.restoreSound(activity)
                 com.etrisad.zenith.service.AppStateHolder.isAppVisible = true
             }
 

@@ -209,6 +209,7 @@ class OverlayActionHandler(
         val currentTimeOnAllow = System.currentTimeMillis()
         val endTime = currentTimeOnAllow + (minutes * 60 * 1000L)
         allowedApps[targetPackageName] = endTime
+        overlayManager.letAppBack()
         postSessionTimer(targetPackageName, endTime, minutes * 60 * 1000L)
 
         scope.launch {
@@ -257,6 +258,7 @@ class OverlayActionHandler(
         val duration = minutes * 60 * 1000L
         val endTime = System.currentTimeMillis() + duration
         allowedApps[packageName] = endTime
+        overlayManager.letAppBack()
         postSessionTimer(packageName, endTime, duration)
     }
 

@@ -56,6 +56,45 @@ class MediaPauserTest {
     }
 
     @Test
+    fun aPlayingAppIsSentBehindTheCurtain() {
+        shadowOf(audio).setIsMusicActive(true)
+        MediaPauser.start(context, owner, "com.video")
+        pass(1)
+        assertEquals(MediaCurtain::class.java.name, shadowOf(context as Application).nextStartedActivity.component?.className)
+        assertEquals("com.video", MediaCurtain.coveredPackage)
+    }
+
+    @Test
+    fun aSilentAppNeedsNoCurtain() {
+        MediaPauser.start(context, owner, "com.reader")
+        pass(5_000)
+        org.junit.Assert.assertNull(shadowOf(context as Application).nextStartedActivity)
+    }
+
+    @Test
+    fun allowingMinutesGivesTheSoundBackAtOnce() {
+        MediaPauser.start(context, owner, "com.video")
+        pass(1)
+        MediaPauser.letAppBack(context)
+        pass(1)
+        assertFalse(audio.isStreamMute(AudioManager.STREAM_MUSIC))
+        pass(5_000)
+        assertFalse("stays on", audio.isStreamMute(AudioManager.STREAM_MUSIC))
+    }
+
+    @Test
+    fun theCurtainNeverStaysBehind() {
+        MediaCurtain.show(context, "com.video")
+        val page = org.robolectric.Robolectric.buildActivity(MediaCurtain::class.java).setup()
+        assertTrue(MediaCurtain.isUp)
+        page.pause().stop()
+        assertTrue(page.get().isFinishing)
+
+        MediaCurtain.close()
+        assertTrue("closed before it opened", org.robolectric.Robolectric.buildActivity(MediaCurtain::class.java).create().get().isFinishing)
+    }
+
+    @Test
     fun soundTheUserTurnedOffStaysOff() {
         audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
         MediaPauser.start(context, owner, "com.video")

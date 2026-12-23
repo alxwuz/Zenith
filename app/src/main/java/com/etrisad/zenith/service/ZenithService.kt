@@ -83,6 +83,13 @@ class ZenithService : AccessibilityService() {
         @Volatile
         var lastEventTime = 0L
         private var instance: ZenithService? = null
+
+        fun isSplitScreen(): Boolean = try {
+            instance?.windows?.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER } == true
+        } catch (_: Exception) {
+            false
+        }
+
         const val BEDTIME_CHANNEL_ID = "zenith_bedtime_channel"
         const val WIND_DOWN_NOTIFICATION_ID = 2006
     }

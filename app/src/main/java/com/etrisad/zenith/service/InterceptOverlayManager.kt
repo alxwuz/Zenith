@@ -768,6 +768,8 @@ class InterceptOverlayManager(
         hideOverlay(recordCooldown = false)
     }
 
+    fun letAppBack() = MediaPauser.letAppBack(context)
+
     fun hideOverlay(animated: Boolean = true, recordCooldown: Boolean = true) {
         val viewToRemove: ComposeView?
         val lOwnerToDestroy: MyLifecycleOwner?

@@ -79,6 +79,7 @@ import kotlin.math.roundToInt
  */
 class AodActivity : ComponentActivity() {
     private var pocketLock: PowerManager.WakeLock? = null
+    private val wasOpenedByHand get() = intent.getBooleanExtra(EXTRA_BY_HAND, false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,7 +94,7 @@ class AodActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         val repository = (application as ZenithApplication).userPreferencesRepository
-        val openedByHand = intent.getBooleanExtra(EXTRA_BY_HAND, false)
+        val openedByHand = wasOpenedByHand
         setContent {
             val preferences by repository.userPreferencesFlow.collectAsState(initial = null)
             ZenithTheme(darkTheme = true) {
@@ -158,7 +159,7 @@ class AodActivity : ComponentActivity() {
 
         /** True while it covers the screen, or is just about to: the app under it is not in use, so nothing gets blocked. */
         val isInFront: Boolean
-            get() = SystemClock.elapsedRealtime() - openedAt < 1_500L ||
+            get() = SystemClock.elapsedRealtime() - openedAt in 0L..1_500L ||
                 current?.get()?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true
 
         private val isOpen: Boolean get() = current?.get()?.let { !it.isFinishing && !it.isDestroyed } == true
@@ -176,8 +177,11 @@ class AodActivity : ComponentActivity() {
         fun onScreenOff(context: Context) {
             opening?.cancel()
             if (isOpen) {
-                current?.get()?.finish()
-                return
+                val page = current?.get()
+                page?.finish()
+                // Opened from a button on a phone in use: power only locks the phone, so it comes back on the lock screen.
+                if (page?.wasOpenedByHand != true) return
+                current = null
             }
             val preferences = SharedMonitoringState.currentPreferences ?: return
             if (!mayShow(context, preferences)) return

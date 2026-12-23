@@ -263,7 +263,7 @@ class BlockingRulesTest {
         settings.setLockdownDays(emptySet())
         settings.setWhitelistedPackages(setOf(pkg))
         val locked = settings.userPreferencesFlow.first()
-        assertTrue(locked.isInLockdown())
+        assertTrue("on ${locked.lockdownEnabled}, days ${locked.lockdownDays}, ${locked.lockdownStartTime} to ${locked.lockdownEndTime}", locked.isInLockdown())
         assertFalse(pkg in locked.whitelistedPackages)
         // Clean up the way the next day would: the hours are over.
         app.dataStore.edit { it.clear() }

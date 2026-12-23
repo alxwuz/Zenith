@@ -16,6 +16,30 @@ class ForegroundAppTrackerTest {
     )
 
     @Test
+    fun `the curtain counts as the app it hides`() {
+        val tracker = tracker()
+        val curtain = MediaCurtain::class.java.name
+        MediaCurtain.coveredPackage = CALC
+        val covered = tracker.processEventsAll(
+            listOf(
+                EventRecord(CALC, CALC_MAIN, EVENT_ACTIVITY_RESUMED, 1_000L),
+                EventRecord(CALC, CALC_MAIN, EVENT_ACTIVITY_PAUSED, 1_400L),
+                EventRecord("com.etrisad.zenith", curtain, EVENT_ACTIVITY_RESUMED, 1_450L),
+                EventRecord(CALC, CALC_MAIN, EVENT_ACTIVITY_STOPPED, 1_600L)
+            )
+        )
+        assertEquals(listOf(CALC), covered)
+
+        val home = tracker.processEvents(
+            listOf(
+                EventRecord("com.etrisad.zenith", curtain, EVENT_ACTIVITY_PAUSED, 3_000L),
+                EventRecord(LAUNCHER, LAUNCHER_MAIN, EVENT_ACTIVITY_RESUMED, 3_050L)
+            )
+        )
+        assertEquals(LAUNCHER, home)
+    }
+
+    @Test
     fun `cancelled recents swipe where blocked app stayed resumed recovers blocked app`() {
         val tracker = tracker()
 

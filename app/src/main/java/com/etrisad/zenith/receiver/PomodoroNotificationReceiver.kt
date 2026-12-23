@@ -58,10 +58,6 @@ class PomodoroNotificationReceiver : BroadcastReceiver() {
                                 !SharedMonitoringState.isPomodoroRelaxedMode
                         }
                     }
-                    PomodoroNotificationHelper.ACTION_STOP -> {
-                        com.etrisad.zenith.service.PomodoroRunner.stop(appContext as com.etrisad.zenith.ZenithApplication)
-                        return@launch
-                    }
                 }
 
                 val prefs = prefsRepo.userPreferencesFlow.first()

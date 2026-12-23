@@ -113,6 +113,8 @@ fun MainScreen(
     windowSizeClass: WindowSizeClass,
     initialPackageName: String? = null,
     onInitialPackageHandled: () -> Unit = {},
+    isAskedToEndFocus: Boolean = false,
+    onEndFocusAsked: () -> Unit = {},
     navController: androidx.navigation.NavHostController = rememberNavController(),
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -133,6 +135,10 @@ fun MainScreen(
         }?.let {
             activeTabRoute = it.route
         }
+    }
+
+    LaunchedEffect(isAskedToEndFocus) {
+        if (isAskedToEndFocus) navController.navigate(Screen.Pomodoro.createRoute()) { launchSingleTop = true }
     }
 
     LaunchedEffect(initialPackageName) {
@@ -974,6 +980,8 @@ fun MainScreen(
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             PomodoroScreen(
                                 viewModel = PomodoroViewModel,
+                                isAskedToEnd = isAskedToEndFocus,
+                                onEndAsked = onEndFocusAsked,
                                 innerPadding = innerPadding,
                                 preferencesRepository = userPreferencesRepository,
                                 sharedOrigin = sharedOrigin

@@ -3,6 +3,7 @@ package com.etrisad.zenith.ui.viewmodel
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.etrisad.zenith.service.WeakerRules
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
@@ -46,6 +47,8 @@ data class FocusUiState(
     val selectedAppsForSchedule: Set<String> = emptySet(),
     val isScheduleSettingsOpen: Boolean = false,
     val editingSchedule: ScheduleEntity? = null,
+    /** A change that makes a schedule weaker, waiting for a yes. */
+    val weakerSchedule: ScheduleEntity? = null,
     val isSelectionMode: Boolean = false,
     val selectedShields: Set<String> = emptySet(),
     val selectedSchedules: Set<Long> = emptySet(),
@@ -392,43 +395,53 @@ class FocusViewModel(
         val packageNames = _uiState.value.selectedAppsForSchedule.toList()
         if (packageNames.isEmpty()) return
 
+        // Read now: the sheet is closing, and that forgets which schedule it was.
+        val editing = _uiState.value.editingSchedule
+        val schedule = if (editing != null) {
+            val delta = maxEmergencyUses - editing.maxEmergencyUses
+            val updatedEmergencyCount = (editing.emergencyUseCount + delta).coerceIn(0, maxEmergencyUses)
+            editing.copy(
+                name = name,
+                packageNames = packageNames,
+                startTime = startTime,
+                endTime = endTime,
+                mode = mode,
+                interceptNotifications = interceptNotifications,
+                emergencyUseCount = updatedEmergencyCount,
+                maxEmergencyUses = maxEmergencyUses,
+                activeDays = activeDays
+            )
+        } else {
+            ScheduleEntity(
+                name = name,
+                packageNames = packageNames,
+                startTime = startTime,
+                endTime = endTime,
+                mode = mode,
+                interceptNotifications = interceptNotifications,
+                emergencyUseCount = maxEmergencyUses,
+                maxEmergencyUses = maxEmergencyUses,
+                activeDays = activeDays
+            )
+        }
+
+        closeScheduleSettings()
         viewModelScope.launch {
             if (preferencesRepository.refusedByLockdown()) return@launch
-            val editing = _uiState.value.editingSchedule
-            val schedule = if (editing != null) {
-                val delta = maxEmergencyUses - editing.maxEmergencyUses
-                val updatedEmergencyCount = (editing.emergencyUseCount + delta).coerceIn(0, maxEmergencyUses)
-                editing.copy(
-                    name = name,
-                    packageNames = packageNames,
-                    startTime = startTime,
-                    endTime = endTime,
-                    mode = mode,
-                    interceptNotifications = interceptNotifications,
-                    emergencyUseCount = updatedEmergencyCount,
-                    maxEmergencyUses = maxEmergencyUses,
-                    activeDays = activeDays
-                )
-            } else {
-                ScheduleEntity(
-                    name = name,
-                    packageNames = packageNames,
-                    startTime = startTime,
-                    endTime = endTime,
-                    mode = mode,
-                    interceptNotifications = interceptNotifications,
-                    emergencyUseCount = maxEmergencyUses,
-                    maxEmergencyUses = maxEmergencyUses,
-                    activeDays = activeDays
-                )
+            when {
+                editing == null -> shieldRepository.insertSchedule(schedule)
+                WeakerRules.weakens(editing, schedule) -> _uiState.value = _uiState.value.copy(weakerSchedule = schedule)
+                else -> shieldRepository.updateSchedule(schedule)
             }
+        }
+    }
 
-            if (editing != null) {
-                shieldRepository.updateSchedule(schedule)
-            } else {
-                shieldRepository.insertSchedule(schedule)
-            }
-            closeScheduleSettings()
+    /** The answer after the wait. */
+    fun answerWeakerSchedule(isYes: Boolean) {
+        val schedule = _uiState.value.weakerSchedule ?: return
+        _uiState.value = _uiState.value.copy(weakerSchedule = null)
+        if (isYes) viewModelScope.launch {
+            if (!preferencesRepository.refusedByLockdown()) shieldRepository.updateSchedule(schedule)
         }
     }
 

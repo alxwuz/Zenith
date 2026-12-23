@@ -295,6 +295,18 @@ fun FocusScreen(
             )
         }
 
+        uiState.weakerSchedule?.let { schedule ->
+            WaitSheet(
+                seconds = WaitSeconds.PAUSE,
+                line = "Make ${schedule.name} weaker?",
+                keep = "Keep it as it was",
+                anyway = "Change anyway",
+                icon = ZenithIcons.CalendarMonth,
+                onDismiss = { viewModel.answerWeakerSchedule(isYes = false) },
+                onConfirm = { viewModel.answerWeakerSchedule(isYes = true) }
+            )
+        }
+
         pendingDeleteShield?.let { shield ->
             WaitSheet(
                 seconds = WaitSeconds.DELETE,

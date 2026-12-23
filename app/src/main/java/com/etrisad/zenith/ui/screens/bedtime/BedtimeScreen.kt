@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
+import com.etrisad.zenith.service.BedtimeClock
+import com.etrisad.zenith.service.WeakerRules
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ui.components.AlertDialog
 import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.components.SkyHero
@@ -14,7 +18,6 @@ import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -75,6 +78,11 @@ fun BedtimeScreen(
 
     val bedtimeTargetMillis = remember(uiState.bedtimeDurationTotalMillis) { (uiState.bedtimeDurationTotalMillis * 0.1f).toLong() }
 
+    // A change that makes Bedtime weaker, waiting for a yes.
+    var weakerChange by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun change(new: com.etrisad.zenith.data.preferences.UserPreferences, apply: () -> Unit) {
+        if (WeakerRules.weakensBedtime(preferences, new)) weakerChange = apply else apply()
+    }
     var showAppPicker by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndTimePicker by remember { mutableStateOf(false) }
@@ -184,7 +192,7 @@ fun BedtimeScreen(
                 Column(modifier = Modifier.animateItem()) {
                     DaysSelectionCard(
                         selectedDays = preferences.bedtimeDays,
-                        onDaysChange = { viewModel.setBedtimeDays(it) },
+                        onDaysChange = { days -> change(preferences.copy(bedtimeDays = days)) { viewModel.setBedtimeDays(days) } },
                         containerColor = containerColor,
                         shape = RoundedCornerShape(8.dp)
                     )
@@ -469,7 +477,7 @@ fun BedtimeScreen(
                         title = strings.t(StringKey.Bedtime.windDownRestrictions),
                         subtitle = strings.t(StringKey.Bedtime.windDownRestrictionsDesc),
                         enabled = preferences.bedtimeWindDownEnabled,
-                        onToggle = { viewModel.setBedtimeWindDownEnabled(it) },
+                        onToggle = { isOn -> change(preferences.copy(bedtimeWindDownEnabled = isOn)) { viewModel.setBedtimeWindDownEnabled(isOn) } },
                         containerColor = containerColor,
                         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
@@ -479,14 +487,29 @@ fun BedtimeScreen(
     }
     }
 
+    weakerChange?.let { apply ->
+        WaitSheet(
+            seconds = WaitSeconds.bedtime(BedtimeClock.now(preferences).isBedtime),
+            line = "Make Bedtime weaker?",
+            keep = "Keep it as it was",
+            anyway = "Change anyway",
+            icon = ZenithIcons.Bedtime,
+            onDismiss = { weakerChange = null },
+            onConfirm = {
+                weakerChange = null
+                apply()
+            }
+        )
+    }
+
     if (showAppPicker) {
         AllowedBedAppsBottomSheet(
             initialWhitelisted = preferences.bedtimeWhitelistedPackages,
             generalWhitelisted = if (preferences.blockingMode == BlockingMode.BLACKLIST) emptySet()
                                  else preferences.whitelistedPackages,
             onDismiss = { showAppPicker = false },
-            onSave = {
-                viewModel.setBedtimeWhitelistedPackages(it)
+            onSave = { apps ->
+                change(preferences.copy(bedtimeWhitelistedPackages = apps)) { viewModel.setBedtimeWhitelistedPackages(apps) }
                 showAppPicker = false
             }
         )
@@ -496,8 +519,8 @@ fun BedtimeScreen(
         TimePickerDialog(
             initialTime = preferences.bedtimeStartTime,
             onDismiss = { showStartTimePicker = false },
-            onTimeSelected = {
-                viewModel.setBedtimeStartTime(it)
+            onTimeSelected = { time ->
+                change(preferences.copy(bedtimeStartTime = time)) { viewModel.setBedtimeStartTime(time) }
                 showStartTimePicker = false
             }
         )
@@ -507,8 +530,8 @@ fun BedtimeScreen(
         TimePickerDialog(
             initialTime = preferences.bedtimeEndTime,
             onDismiss = { showEndTimePicker = false },
-            onTimeSelected = {
-                viewModel.setBedtimeEndTime(it)
+            onTimeSelected = { time ->
+                change(preferences.copy(bedtimeEndTime = time)) { viewModel.setBedtimeEndTime(time) }
                 showEndTimePicker = false
             }
         )

@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
     private var initialPackageName by mutableStateOf<String?>(null)
+    private var isAskedToEndFocus by mutableStateOf(false)
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         initialPackageName = intent.getStringExtra("package_name")
+        if (savedInstanceState == null) isAskedToEndFocus = intent.getBooleanExtra(EXTRA_END_FOCUS, false)
 
         val app = application as ZenithApplication
         val shieldRepository = app.shieldRepository
@@ -100,6 +102,8 @@ class MainActivity : ComponentActivity() {
                     windowSizeClass = windowSizeClass,
                     initialPackageName = initialPackageName,
                     onInitialPackageHandled = { initialPackageName = null },
+                    isAskedToEndFocus = isAskedToEndFocus,
+                    onEndFocusAsked = { isAskedToEndFocus = false },
                 )
                 }
             }
@@ -113,6 +117,7 @@ class MainActivity : ComponentActivity() {
         if (pkg != null) {
             initialPackageName = pkg
         }
+        if (intent.getBooleanExtra(EXTRA_END_FOCUS, false)) isAskedToEndFocus = true
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -124,5 +129,10 @@ class MainActivity : ComponentActivity() {
             else -> "UNDEFINED"
         }
         com.etrisad.zenith.data.local.database.DbLogBuffer.d("ZenithDB", "CONFIG_CHANGED: uiMode=$uiModeStr orientation=${newConfig.orientation} locale=${newConfig.locale} fontScale=${newConfig.fontScale} density=${newConfig.densityDpi}")
+    }
+
+    companion object {
+        /** Opens Pomodoro with the question whether to end the focus early. */
+        const val EXTRA_END_FOCUS = "end_focus"
     }
 }

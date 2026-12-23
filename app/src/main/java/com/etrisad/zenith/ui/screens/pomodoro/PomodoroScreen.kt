@@ -72,7 +72,9 @@ fun PomodoroScreen(
     viewModel: PomodoroViewModel,
     innerPadding: PaddingValues,
     preferencesRepository: UserPreferencesRepository,
-    sharedOrigin: String? = null
+    sharedOrigin: String? = null,
+    isAskedToEnd: Boolean = false,
+    onEndAsked: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences by viewModel.userPreferences.collectAsState()
@@ -81,6 +83,12 @@ fun PomodoroScreen(
 
     var showAppPicker by remember { mutableStateOf(false) }
     var showDisableSheet by remember { mutableStateOf(false) }
+    LaunchedEffect(isAskedToEnd) {
+        if (isAskedToEnd) {
+            showDisableSheet = true
+            onEndAsked()
+        }
+    }
     var showPermissionSheet by remember { mutableStateOf(false) }
     var showPresetSaveSheet by remember { mutableStateOf(false) }
     var showPresetApplySheet by remember { mutableStateOf(false) }

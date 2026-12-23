@@ -56,7 +56,7 @@ object FeatureInfoRegistry {
     private val bedtime = FeatureInfo(
         "Bedtime",
         "Closes your apps at night. Allowed Apps stay open, but their limits still count.",
-        "Turning it off takes a short wait, longer at night."
+        "Turning it off or making it weaker takes a short wait, longer at night."
     )
 
     private val appDetail = FeatureInfo(

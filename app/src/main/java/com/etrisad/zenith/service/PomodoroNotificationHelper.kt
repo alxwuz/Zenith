@@ -21,7 +21,6 @@ object PomodoroNotificationHelper {
 
     const val ACTION_PAUSE = "com.etrisad.zenith.action.POMODORO_PAUSE"
     const val ACTION_RESUME = "com.etrisad.zenith.action.POMODORO_RESUME"
-    const val ACTION_STOP = "com.etrisad.zenith.action.POMODORO_STOP"
 
     private const val END_GRACE_MILLIS = 2_000L
 
@@ -97,13 +96,11 @@ object PomodoroNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val stopIntent = Intent(context, PomodoroNotificationReceiver::class.java).apply {
-            action = ACTION_STOP
-        }
-        val stopPendingIntent = PendingIntent.getBroadcast(
+        // Asks in the app first, like the button there: one tap here must not end a focus.
+        val stopPendingIntent = PendingIntent.getActivity(
             context,
             2,
-            stopIntent,
+            Intent(openIntent).putExtra(MainActivity.EXTRA_END_FOCUS, true),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 

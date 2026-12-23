@@ -246,7 +246,7 @@ fun UsageStatsScreen(
         usageStatsContainerSharedKey(sharedOrigin)
     }
 
-    SharedScreenContainer(key = usageStatsSharedKey) { isExiting ->
+    SharedScreenContainer(key = usageStatsSharedKey, horizon = 172.dp) { isExiting ->
     PullToRefreshBox(
         isRefreshing = uiState.isLoading,
         onRefresh = {
@@ -1690,7 +1690,8 @@ fun DashboardSmallCard(
                 alpha = animAlpha
                 scaleX = animScale
                 scaleY = animScale
-            },
+            }
+            .frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
@@ -2204,7 +2205,8 @@ fun WeeklyStatsDoubleCard(
         Card(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .frostCard(shape),
             shape = shape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
         ) {
@@ -2237,7 +2239,8 @@ fun WeeklyStatsDoubleCard(
         Card(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .frostCard(shape),
             shape = shape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
         ) {
@@ -2857,7 +2860,7 @@ private fun AnalyticsMiniCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        modifier = modifier
+        modifier = modifier.frostCard(shape)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Box(

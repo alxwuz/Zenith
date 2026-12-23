@@ -1,6 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
 
+import com.etrisad.zenith.ui.components.frostCard
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -153,7 +154,8 @@ fun AppInfoCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape),
+            .clip(shape)
+            .frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -219,7 +221,7 @@ fun DeveloperCard(
     shape: Shape
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow

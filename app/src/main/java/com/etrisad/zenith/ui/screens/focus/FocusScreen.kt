@@ -1,9 +1,19 @@
 package com.etrisad.zenith.ui.screens.focus
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.etrisad.zenith.ui.components.PAGE_TOP
+import com.etrisad.zenith.ui.components.focus.limitStatus
+import com.etrisad.zenith.ui.screens.home.GaugeCell
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,7 +37,6 @@ import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.components.RowLine
 import com.etrisad.zenith.ui.components.UninstalledAppCard
 import com.etrisad.zenith.ui.components.focus.DayAxis
-import com.etrisad.zenith.ui.components.focus.LimitRow
 import com.etrisad.zenith.ui.components.focus.ScheduleRow
 import com.etrisad.zenith.ui.components.focus.SwipeableItemContainer
 import androidx.compose.foundation.rememberScrollState
@@ -363,34 +372,47 @@ fun FocusScreenContent(
     val selecting = uiState.isSelectionMode
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(top = innerPadding.calculateTopPadding() + 4.dp, bottom = innerPadding.calculateBottomPadding() + 190.dp)
+            .padding(top = innerPadding.calculateTopPadding() + PAGE_TOP, bottom = innerPadding.calculateBottomPadding() + 190.dp)
     ) {
         val byTime = uiState.shieldSortType == ShieldSortType.REMAINING_TIME
-        PartTitle("Limits", if (uiState.activeShields.size < 2) null else if (byTime) "Least time left" else "A to Z") {
-            onShieldSortTypeChange(if (byTime) ShieldSortType.ALPHABETICAL else ShieldSortType.REMAINING_TIME)
-        }
         Group {
+            PartTitle("Time left", if (uiState.activeShields.size < 2) null else if (byTime) "Least first" else "A to Z", start = 16.dp) {
+                onShieldSortTypeChange(if (byTime) ShieldSortType.ALPHABETICAL else ShieldSortType.REMAINING_TIME)
+            }
             if (uiState.activeShields.isEmpty()) Hint("Give an app a daily limit. Tap Add to pick one.")
-            uiState.activeShields.forEachIndexed { index, shield ->
-                key(shield.packageName) {
-                    if (index > 0) RowLine(start = 74.dp)
-                    SwipeableItemContainer(onEdit = { onEditShield(shield) }, onDelete = { onDeleteShield(shield) }, shape = RectangleShape, enabled = !selecting) {
-                        LimitRow(
-                            shield, now,
-                            onClick = { onAppClick(AppClickTarget(shield.packageName, shield.appName, null)) },
-                            onLongClick = { onAppLongClick(shield.packageName) },
-                            isSelected = if (selecting) shield.packageName in uiState.selectedShields else null
-                        )
-                    }
-                    if (shield.packageName in uiState.uninstalledShields) {
-                        UninstalledAppCard(shield.appName, { onDeleteShield(shield) }, { onDismissUninstalled(shield.packageName) }, Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 12.dp)) {
+                val columns = (maxWidth / 84.dp).toInt().coerceAtLeast(3)
+                val day = remember(now) { java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) }
+                Column {
+                    uiState.activeShields.chunked(columns).forEachIndexed { row, shields ->
+                        Row(Modifier.fillMaxWidth().padding(top = if (row > 0) 8.dp else 0.dp)) {
+                            shields.forEachIndexed { index, shield ->
+                                key(shield.packageName) {
+                                    val isSelected = selecting && shield.packageName in uiState.selectedShields
+                                    GaugeCell(
+                                        shield, limitStatus(shield, now, day), 60.dp, 136.dp, row * columns + index,
+                                        Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                                            .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent)
+                                            .combinedClickable(
+                                                onClick = { onAppClick(AppClickTarget(shield.packageName, shield.appName, null)) },
+                                                onLongClick = { onAppLongClick(shield.packageName) }
+                                            ),
+                                        isTall = true
+                                    )
+                                }
+                            }
+                            if (shields.size < columns && row > 0) Spacer(Modifier.weight((columns - shields.size).toFloat()))
+                        }
                     }
                 }
             }
+            uiState.activeShields.filter { it.packageName in uiState.uninstalledShields }.forEach { shield ->
+                UninstalledAppCard(shield.appName, { onDeleteShield(shield) }, { onDismissUninstalled(shield.packageName) }, Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            }
         }
         Spacer(Modifier.height(16.dp))
-        PartTitle("Schedules")
         Group {
+            PartTitle("Schedules", start = 16.dp)
             if (uiState.activeSchedules.isEmpty()) Hint("Close apps at set times, like during homework.")
             uiState.activeSchedules.forEachIndexed { index, schedule ->
                 key(schedule.id) {

@@ -648,7 +648,8 @@ fun AppPickerItem(
         onClick = { onClick() },
         modifier = Modifier
             .fillMaxWidth()
-            .scale(itemScale),
+            .scale(itemScale)
+            .frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = containerColor

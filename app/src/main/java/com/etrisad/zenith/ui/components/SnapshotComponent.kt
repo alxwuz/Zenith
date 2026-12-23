@@ -388,7 +388,7 @@ fun SnapshotCard(
     val selectedAppIndex = selectedIndex?.let { it % 7 }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = containerColor

@@ -115,6 +115,8 @@ class HomeViewModel(
     private val shieldRepository: ShieldRepository,
     private val userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
+    /** For the line "Next" on Home. */
+    val schedules = shieldRepository.allSchedules
 
     private val context = context.applicationContext
 

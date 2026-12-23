@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.frostCard
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -635,7 +636,7 @@ private fun AppCategoryRow(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().frostCard(shape)
     ) {
         Row(
             modifier = Modifier
@@ -826,7 +827,7 @@ private fun CategoryListRow(
         onClick = onEdit,
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().frostCard(shape)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),

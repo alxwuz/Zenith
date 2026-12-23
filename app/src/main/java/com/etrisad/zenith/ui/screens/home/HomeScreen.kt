@@ -30,30 +30,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.Group
-import com.etrisad.zenith.ui.components.SUN_ARC_SHAPE
 import com.etrisad.zenith.ui.components.behindGlass
 import com.etrisad.zenith.ui.components.pageGround
+import com.etrisad.zenith.ui.components.DaySun
+import com.etrisad.zenith.ui.components.RAYS_HEIGHT
+import com.etrisad.zenith.ui.components.Sea
+import com.etrisad.zenith.ui.components.bigTime
+import com.etrisad.zenith.ui.components.sunHeight
+import com.etrisad.zenith.ui.components.sunWidth
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import com.etrisad.zenith.util.readableTime
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import com.etrisad.zenith.ui.components.PartTitle
-import com.etrisad.zenith.ui.components.SunArc
 import com.etrisad.zenith.ui.viewmodel.HomeUiState
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.runningOutFirst
 import com.etrisad.zenith.util.dayProgress
 import com.etrisad.zenith.util.readableMinutes
-import com.etrisad.zenith.util.readableTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -84,36 +86,43 @@ fun HomeScreen(
     // Usage Stats can look at another day; Home is always today.
     LaunchedEffect(Unit) { viewModel.selectDate(null) }
 
+    val schedules by viewModel.schedules.collectAsState(emptyList())
+    // From the status bar down: the number, the target, the rays, the water.
+    val horizon = 8.dp + NumberHeight + NoteHeight + sunWidth() * RAYS_HEIGHT
+    Sea(horizon) {
     PullToRefreshBox(isRefreshing = state.isLoading && state.totalScreenTime > 0L, onRefresh = viewModel::onRefresh, modifier = Modifier.fillMaxSize()) {
         val sky = rememberGraphicsLayer()
         val scroll = rememberScrollState()
         val step = with(LocalDensity.current) { 56.dp.toPx() }
-        val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 28.dp
+        val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val target = preferences.screenTimeTargetMinutes * 60_000L
         // The sun stays where it is; the cards slide over it.
-        Box(Modifier.fillMaxSize().behindGlass(sky).pageGround().padding(top = top), contentAlignment = Alignment.TopCenter) {
-            SunArc(
-                hours = remember(state.hourlyUsage, state.dayStartHour) {
-                    val byHour = state.hourlyUsage.associate { it.hour to it.usageTimeMillis }
-                    List(24) { byHour[(state.dayStartHour + it) % 24] ?: 0L }
-                },
-                now = dayProgress(now, state.dayStartHour),
-                total = state.totalScreenTime,
-                dayStartHour = state.dayStartHour,
+        Box(Modifier.fillMaxSize().behindGlass(sky).pageGround(), contentAlignment = Alignment.TopCenter) {
+            val hours = remember(state.hourlyUsage, state.dayStartHour) {
+                val byHour = state.hourlyUsage.associate { it.hour to it.usageTimeMillis }
+                List(24) { byHour[(state.dayStartHour + it) % 24] ?: 0L }
+            }
+            DaySun(
+                hours, dayProgress(now, state.dayStartHour), sunHeight(state.totalScreenTime, target),
+                horizon = with(LocalDensity.current) { (horizon + top).toPx() },
                 // It steps back a little while the cards come over it.
-                modifier = Modifier.padding(horizontal = 8.dp).graphicsLayer { alpha = 1f - 0.65f * (scroll.value / (step * 4)).coerceIn(0f, 1f) }
+                modifier = Modifier.graphicsLayer { alpha = 1f - 0.5f * (scroll.value / (step * 5)).coerceIn(0f, 1f) }
+            )
+            Text(
+                bigTime(state.totalScreenTime), maxLines = 1, softWrap = false,
+                modifier = Modifier.padding(top = top + 8.dp).height(NumberHeight).clearAndSetSemantics { contentDescription = "Screen time today: ${readableTime(state.totalScreenTime)}" }
             )
         }
         Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
-            // As tall as the sun, see SunArc.
-            Spacer(Modifier.padding(horizontal = 8.dp).padding(top = top).widthIn(max = 440.dp).fillMaxWidth().aspectRatio(SUN_ARC_SHAPE))
-            Box(Modifier.graphicsLayer { alpha = 1f - (scroll.value / step).coerceIn(0f, 1f) }) { DayNote(state, preferences) { isTargetOpen = true } }
-            QuickActions(preferences, now, onOpenPomodoro, onOpenBedtime, onOpenStats, sky)
-
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(top + 8.dp + NumberHeight))
+            Box(Modifier.height(NoteHeight).graphicsLayer { alpha = 1f - (scroll.value / (step * 0.35f)).coerceIn(0f, 1f) }, contentAlignment = Alignment.TopCenter) {
+                DayNote(state, preferences) { isTargetOpen = true }
+            }
+            Spacer(Modifier.height(sunWidth() * RAYS_HEIGHT + 20.dp))
             Group(over = sky) {
+                NextRow(schedules, preferences, now, onOpenFocus, onOpenBedtime, onOpenPomodoro)
                 if (state.activeShields.isEmpty()) NoLimits(onOpenFocus) else {
-                    PartTitle("Limits", "All", start = 16.dp, onAction = onOpenFocus)
-                    LimitRings(remember(state.activeShields) { runningOutFirst(state.activeShields) }, now) { shield ->
+                    LimitGauges(remember(state.activeShields) { runningOutFirst(state.activeShields) }, now) { shield ->
                         onAppClick(AppClickTarget(shield.packageName, shield.appName, null))
                     }
                 }
@@ -122,13 +131,14 @@ fun HomeScreen(
             Spacer(Modifier.height(14.dp))
             Group(over = sky) {
                 PartTitle("Last 7 days", "Stats", start = 16.dp, onAction = onOpenStats)
-                WeekBars(state.dailyUsageHistory, preferences.screenTimeTargetMinutes * 60_000L) { day ->
+                WeekBars(state.dailyUsageHistory, target) { day ->
                     viewModel.selectDate(day)
                     onOpenStats()
                 }
             }
             Spacer(Modifier.height(innerPadding.calculateBottomPadding() + 112.dp))
         }
+    }
     }
 
     if (isTargetOpen) {
@@ -145,25 +155,24 @@ fun HomeScreen(
     }
 }
 
-/** Compared with yesterday, and the daily target. A tap sets the target. */
+private val NumberHeight = 76.dp
+private val NoteHeight = 46.dp
+
+/** The daily target, or yesterday when there is none. A tap sets the target. */
 @Composable
 private fun DayNote(state: HomeUiState, preferences: UserPreferences, onSetTarget: () -> Unit) {
-    Column(Modifier.padding(top = 10.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        yesterdayNote(state.totalScreenTime, state.yesterdayByNow)?.let {
-            Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
-        val target = preferences.screenTimeTargetMinutes
-        val left = target * 60_000L - state.totalScreenTime
-        TextButton(onSetTarget) {
-            Text(
-                when {
-                    target <= 0 -> "Set a daily target"
-                    left > 0 -> "${readableTime(left, roundUp = true)} left of your ${readableMinutes(target)} target"
-                    else -> "${readableTime(-left)} over your ${readableMinutes(target)} target"
-                },
-                color = if (target > 0 && left <= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-            )
-        }
+    val target = preferences.screenTimeTargetMinutes
+    val left = target * 60_000L - state.totalScreenTime
+    TextButton(onSetTarget) {
+        Text(
+            when {
+                target <= 0 -> yesterdayNote(state.totalScreenTime, state.yesterdayByNow) ?: "Set a daily target"
+                left > 0 -> "${readableTime(left, roundUp = true)} left of your ${readableMinutes(target)} target"
+                else -> "${readableTime(-left)} over your ${readableMinutes(target)} target"
+            },
+            style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+            color = if (target > 0 && left <= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 

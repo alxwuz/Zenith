@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.frostCard
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -185,7 +186,7 @@ private fun AodSettings(mode: AodMode, onModeChange: (AodMode) -> Unit) {
     }
     val needsPermission = mode != AodMode.OFF && !mayOpen
     Card(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().frostCard(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
@@ -240,7 +241,7 @@ fun ForegroundNotificationStatusSelector(
     shape: Shape = RoundedCornerShape(8.dp)
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow

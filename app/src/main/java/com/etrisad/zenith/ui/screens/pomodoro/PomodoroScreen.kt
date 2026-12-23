@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import com.etrisad.zenith.ui.components.frostCard
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import android.content.Intent
 import android.net.Uri
@@ -32,7 +33,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.etrisad.zenith.ui.components.SkyHero
+import com.etrisad.zenith.ui.components.SunsetState
+import com.etrisad.zenith.ui.components.SunsetSun
+import com.etrisad.zenith.ui.components.SunsetWords
+import com.etrisad.zenith.ui.components.sunsetHorizon
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.SessionMarks
 import com.etrisad.zenith.ui.viewmodel.PomodoroUiState
@@ -121,7 +125,9 @@ fun PomodoroScreen(
     }
 
     val listState = rememberLazyListState()
-    SharedScreenContainer(key = sharedKey) { isExiting ->
+    val sunset = pomodoroSunset(uiState)
+    SharedScreenContainer(key = sharedKey, horizon = sunsetHorizon()) { isExiting ->
+        SunsetSun(sunset)
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -132,15 +138,19 @@ fun PomodoroScreen(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 16.dp,
+                top = innerPadding.calculateTopPadding(),
                 bottom = innerPadding.calculateBottomPadding() + 220.dp
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "status") {
-                if (uiState.isSessionActive) Spacer(Modifier.height(72.dp))
-                RunningPomodoro(uiState)
+                SunsetWords(sunset) {
+                    if (uiState.isSessionActive) {
+                        Spacer(Modifier.height(10.dp))
+                        SessionMarks(uiState.currentSessionNumber, uiState.sessionCount, isMoon = uiState.isBreakActive)
+                    }
+                }
             }
 
 
@@ -485,7 +495,8 @@ fun PomodoroScreen(
                                         viewModel.applyPreset(packages)
                                         showPresetApplySheet = false
                                     }
-                                },
+                                }
+                                .frostCard(shape),
                             shape = shape,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                         ) {
@@ -603,7 +614,7 @@ private fun TimeAdjustmentCard(
     containerColor: androidx.compose.ui.graphics.Color
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.frostCard(shape),
         shape = shape,
         color = containerColor
     ) {
@@ -927,7 +938,8 @@ fun AppSelectionCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(shape)
-                            .clickable { onApplyPresetPackages(packages) },
+                            .clickable { onApplyPresetPackages(packages) }
+                            .frostCard(shape),
                         shape = shape,
                         colors = CardDefaults.cardColors(containerColor = containerColor)
                     ) {
@@ -956,9 +968,9 @@ fun AppSelectionCard(
     }
 }
 
-/** The sun crosses the sky once per focus; a break has a moon. */
+/** The sun goes down once per focus; in a break the moon comes up. */
 @Composable
-private fun RunningPomodoro(state: PomodoroUiState) {
+private fun pomodoroSunset(state: PomodoroUiState): SunsetState {
     val isBreak = state.isBreakActive
     // The counter is already on the next session during a break.
     val isLongBreak = isBreak && (state.currentSessionNumber - 1) % state.sessionsBeforeLongBreak.coerceAtLeast(1) == 0
@@ -966,8 +978,7 @@ private fun RunningPomodoro(state: PomodoroUiState) {
         val sessions = state.sessionCount
         val long = (sessions - 1) / state.sessionsBeforeLongBreak.coerceAtLeast(1)
         val total = sessions * state.sessionDurationMinutes + long * state.longBreakDurationMinutes + (sessions - 1 - long) * state.breakDurationMinutes
-        SkyHero(at = 0f, label = "Ready to focus", value = "${state.sessionDurationMinutes} min", note = "$sessions sessions, ${readableTime(total * 60_000L)} with breaks")
-        return
+        return SunsetState("Ready to focus", "${state.sessionDurationMinutes} min", "$sessions sessions, ${readableTime(total * 60_000L)} with breaks")
     }
     val left = if (isBreak) state.remainingBreakMillis else state.remainingSessionMillis
     val total = 60_000L * when {
@@ -977,23 +988,19 @@ private fun RunningPomodoro(state: PomodoroUiState) {
     }
     val seconds = (left.coerceAtLeast(0L) + 999L) / 1_000L
     val until = android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(java.util.Date(System.currentTimeMillis() + left))
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        SkyHero(
-            at = 1f - (left.toFloat() / total.coerceAtLeast(1L)).coerceIn(0f, 1f),
-            label = when {
-                state.isPaused -> "Paused"
-                isLongBreak -> "Long break"
-                isBreak -> "Break"
-                else -> "Focus"
-            },
-            value = String.format(java.util.Locale.US, "%02d:%02d", seconds / 60, seconds % 60),
-            isMoon = isBreak,
-            isFaded = state.isPaused,
-            note = if (state.isPaused) "Session ${state.currentSessionNumber} of ${state.sessionCount}" else "Until $until"
-        )
-        Spacer(Modifier.height(20.dp))
-        SessionMarks(state.currentSessionNumber, state.sessionCount, isMoon = isBreak)
-    }
+    return SunsetState(
+        label = when {
+            state.isPaused -> "Paused"
+            isLongBreak -> "Long break"
+            isBreak -> "Break"
+            else -> "Focus"
+        },
+        value = String.format(java.util.Locale.US, "%02d:%02d", seconds / 60, seconds % 60),
+        note = if (state.isPaused) "Session ${state.currentSessionNumber} of ${state.sessionCount}" else "Until $until",
+        passed = 1f - (left.toFloat() / total.coerceAtLeast(1L)).coerceIn(0f, 1f),
+        isMoon = isBreak,
+        isFaded = state.isPaused
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

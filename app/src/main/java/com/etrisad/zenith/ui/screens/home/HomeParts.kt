@@ -1,5 +1,16 @@
 package com.etrisad.zenith.ui.screens.home
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.drawscope.clipRect
+import com.etrisad.zenith.data.local.entity.ScheduleEntity
+import com.etrisad.zenith.service.nextBlock
+import com.etrisad.zenith.ui.components.LimitGauge
+import com.etrisad.zenith.ui.components.focus.LimitStatus
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -8,17 +19,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,10 +41,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import com.etrisad.zenith.ui.components.cardGround
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -45,9 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.ui.components.AppIcon
 import com.etrisad.zenith.ui.components.focus.limitStatus
-import com.etrisad.zenith.ui.icons.MaterialSymbol
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
@@ -72,68 +73,78 @@ private fun rememberGrowth(index: Int): Animatable<Float, *> {
     return growth
 }
 
+/** What closes apps next, and the way to Bedtime and Pomodoro. */
 @Composable
-internal fun QuickActions(preferences: UserPreferences, now: Long, onPomodoro: () -> Unit, onBedtime: () -> Unit, onStats: () -> Unit, over: GraphicsLayer) {
+internal fun NextRow(schedules: List<ScheduleEntity>, preferences: UserPreferences, now: Long, onSchedules: () -> Unit, onBedtime: () -> Unit, onPomodoro: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val next = remember(schedules, preferences, now) {
+        val clock = Calendar.getInstance().apply { timeInMillis = now }
+        nextBlock(schedules, preferences, clock.get(Calendar.DAY_OF_WEEK), clock.get(Calendar.HOUR_OF_DAY) * 60 + clock.get(Calendar.MINUTE)) to clock.get(Calendar.DAY_OF_WEEK)
+    }
     val isRunning = preferences.pomodoroEnabled && preferences.pomodoroSessionEndTimestamp > now
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        QuickAction(ZenithIcons.Timer, "Pomodoro", if (!isRunning) "Start" else if (preferences.pomodoroBreakEndTimestamp > now) "Break" else "Running", isRunning, over, onPomodoro)
-        QuickAction(ZenithIcons.Bedtime, "Bedtime", if (preferences.bedtimeEnabled) preferences.bedtimeStartTime else "Off", false, over, onBedtime)
-        QuickAction(ZenithIcons.Analytics, "Stats", "All days", false, over, onStats)
-    }
-}
-
-@Composable
-private fun RowScope.QuickAction(icon: MaterialSymbol, title: String, status: String, isOn: Boolean, over: GraphicsLayer, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val ink = if (isOn) colors.onPrimary else colors.onSurface
-    Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).then(if (isOn) Modifier.background(colors.primary) else Modifier.cardGround(over))
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 13.dp)
-    ) {
-        ZenithIcon(icon, contentDescription = null, tint = ink)
-        Spacer(Modifier.height(10.dp))
-        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = ink, maxLines = 1)
-        Text(status, style = MaterialTheme.typography.bodySmall, color = if (isOn) ink.copy(alpha = 0.75f) else colors.onSurfaceVariant, maxLines = 1)
-    }
-}
-
-/** Every limit as a ring around the icon: the ring is the time that is left, and it empties like a clock. */
-@Composable
-internal fun LimitRings(limits: List<ShieldEntity>, now: Long, onClick: (ShieldEntity) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val day = remember(now) { Calendar.getInstance().get(Calendar.DAY_OF_WEEK) }
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 8.dp, end = 8.dp, bottom = 16.dp)) {
-        limits.forEachIndexed { index, shield ->
-            val status = limitStatus(shield, now, day)
-            val growth = rememberGrowth(index)
-            Column(
-                Modifier.width(88.dp).clip(RoundedCornerShape(16.dp)).clickable { onClick(shield) }.padding(vertical = 6.dp)
-                    .clearAndSetSemantics { contentDescription = "${shield.appName}, ${status.value} ${status.note}" },
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(Modifier.size(68.dp), contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val line = 5.dp.toPx()
-                        val area = Size(size.width - line, size.height - line)
-                        val start = Offset(line / 2, line / 2)
-                        drawArc(if (status.isLow && status.used >= 1f) colors.error else colors.surfaceVariant, 0f, 360f, false, start, area, style = Stroke(line))
-                        val left = (1f - status.used).coerceIn(0f, 1f) * growth.value
-                        if (left > 0.005f) {
-                            val tone = if (status.isQuiet) colors.outline else if (status.isLow) colors.error else colors.primary
-                            drawArc(tone, -90f, -360f * left.coerceAtMost(1f), false, start, area, style = Stroke(line, cap = StrokeCap.Round))
-                        }
-                    }
-                    AppIcon(shield.packageName, Modifier.size(44.dp), alpha = if (status.isQuiet || status.used >= 1f) 0.45f else 1f)
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(status.value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (status.isLow) colors.error else colors.onSurface, maxLines = 1)
-                Text(shield.appName, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
-            }
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 14.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val (block, today) = next
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { if (block?.isBedtime == true) onBedtime() else onSchedules() }.padding(horizontal = 10.dp, vertical = 4.dp)) {
+            Text(if (block?.isNow == true) "Now" else "Next", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(
+                when {
+                    block == null -> "Nothing planned"
+                    block.isNow -> "${block.name} until ${block.time}"
+                    block.daysAhead == 0 -> "${block.name} at ${block.time}"
+                    block.daysAhead == 1 -> "${block.name} tomorrow"
+                    else -> "${block.name} on ${DAYS[(today - 1 + block.daysAhead) % 7]}"
+                },
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis
+            )
+        }
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(colors.onSurface.copy(alpha = 0.1f)).clickable(role = Role.Button, onClick = onBedtime),
+            contentAlignment = Alignment.Center
+        ) { ZenithIcon(ZenithIcons.Bedtime, contentDescription = "Bedtime", tint = colors.onSurface) }
+        Box(
+            Modifier.heightIn(min = 48.dp).clip(CircleShape).background(colors.primary).clickable(role = Role.Button, onClick = onPomodoro).padding(horizontal = 18.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                if (!isRunning) "Pomodoro" else if (preferences.pomodoroBreakEndTimestamp > now) "On a break" else "Focusing",
+                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colors.onPrimary, maxLines = 1
+            )
         }
     }
 }
 
-/** The last seven days. Today is the sun; the dotted line is the daily target. A tap opens that day. */
+private val DAYS = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+
+/** The limits as glasses of water, the most urgent first. More than four slide in from the side. */
+@Composable
+internal fun LimitGauges(limits: List<ShieldEntity>, now: Long, onClick: (ShieldEntity) -> Unit) {
+    val day = remember(now) { Calendar.getInstance().get(Calendar.DAY_OF_WEEK) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 8.dp, end = 8.dp, bottom = 16.dp)) {
+        limits.forEachIndexed { index, shield -> GaugeCell(shield, limitStatus(shield, now, day), 54.dp, 98.dp, index, Modifier.width(88.dp).clip(RoundedCornerShape(18.dp)).clickable { onClick(shield) }) }
+    }
+}
+
+/** A gauge with its words. With [isTall] it also says what the limit is. */
+@Composable
+internal fun GaugeCell(shield: ShieldEntity, status: LimitStatus, width: Dp, height: Dp, index: Int, modifier: Modifier, isTall: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    val growth = rememberGrowth(index)
+    Column(
+        modifier.padding(vertical = 6.dp).clearAndSetSemantics { contentDescription = "${shield.appName}, ${status.value} ${status.note}" },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        LimitGauge(status, shield.packageName, width, height, growth = { growth.value })
+        Spacer(Modifier.height(8.dp))
+        Text(status.value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (status.isLow) colors.error else colors.onSurface, maxLines = 1)
+        if (isTall) Text(status.note, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Text(
+            shield.appName, style = MaterialTheme.typography.bodySmall, fontWeight = if (isTall) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = if (isTall) colors.onSurface else colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp)
+        )
+    }
+}
+
+/** The last seven days. The dotted line is the daily target; what went over it today is red. A tap opens that day. */
 @Composable
 internal fun WeekBars(history: List<DailyUsage>, targetMillis: Long, onDay: (Long) -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -168,8 +179,12 @@ internal fun WeekBars(history: List<DailyUsage>, targetMillis: Long, onDay: (Lon
                 Canvas(Modifier.weight(1f).fillMaxWidth()) {
                     val height = (size.height * used / most * growth.value).coerceIn(3.dp.toPx(), size.height)
                     val round = androidx.compose.ui.geometry.CornerRadius(minOf(8.dp.toPx(), height / 2))
-                    val color = if (used < 60_000L) colors.surfaceVariant else if (date == today) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.4f)
+                    val color = if (used < 60_000L) colors.surfaceVariant else if (date == today) colors.primary else colors.primary.copy(alpha = 0.55f)
                     drawRoundRect(color, Offset(0f, size.height - height), Size(size.width, height), round)
+                    if (date == today && targetMillis in 1 until used) {
+                        val over = height * (used - targetMillis) / used
+                        clipRect(bottom = size.height - height + over) { drawRoundRect(colors.error, Offset(0f, size.height - height), Size(size.width, height), round) }
+                    }
                 }
                 Box(Modifier.height(LABEL), contentAlignment = Alignment.BottomCenter) {
                     Text(

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.frostCard
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -319,7 +320,7 @@ fun BlockingModeBottomSheet(
                     label = "blocking_mode_sheet_content_anim"
                 ) { currentMode ->
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(24.dp)),
                         shape = RoundedCornerShape(24.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
@@ -445,7 +446,7 @@ fun EmergencyRechargeBottomSheet(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)),
                     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                     color = containerColor
                 ) {
@@ -644,7 +645,7 @@ fun DayStartTimeBottomSheet(
 
                 Surface(
                     onClick = { showTimePicker = true },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)),
                     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                     color = containerColor
                 ) {

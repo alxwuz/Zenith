@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.home
 
+import com.etrisad.zenith.ui.components.frostCard
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -328,7 +329,7 @@ fun CategoryDetailScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     CategoryHourlyChart(hourly = hourly, peakHour = peakHour, color = color, formatDuration = viewModel::formatDuration)
@@ -357,7 +358,7 @@ fun CategoryDetailScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(8.dp))
                 ) {
                     Text(
                         text = "No apps in this category have usage on $dayLabel. Use Usage Stats to tag apps or pick another day.",
@@ -419,7 +420,7 @@ private fun CategoryMiniStat(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        modifier = modifier
+        modifier = modifier.frostCard(RoundedCornerShape(8.dp))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Box(
@@ -630,6 +631,7 @@ private fun CategoryAppRow(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
+            .frostCard(shape)
     ) {
         Row(
             modifier = Modifier

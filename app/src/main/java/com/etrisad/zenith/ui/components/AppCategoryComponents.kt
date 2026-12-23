@@ -264,7 +264,8 @@ fun AppCategoryCard(
                 key = containerKey,
                 zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
                 clipShape = shape
-            ),
+            )
+            .frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -415,7 +416,7 @@ fun AppCategoryPickerSheet(
                 }
                 Surface(
                     onClick = { onSelect(category) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().frostCard(shape),
                     shape = shape,
                     color = if (isSelected) {
                         MaterialTheme.colorScheme.secondaryContainer

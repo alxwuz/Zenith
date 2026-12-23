@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
@@ -131,28 +130,20 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding() + 16.dp,
+                top = innerPadding.calculateTopPadding() + 34.dp,
                 bottom = innerPadding.calculateBottomPadding() + 100.dp
             )
         ) {
             item {
-                FeaturedCarousel(
-                    updateAvailable = latestRelease,
-                    onUpdateClick = { showUpdateSheet = true },
-                    onNavigate = { route ->
-                        if (route == Screen.Focus.route || route == Screen.Home.route) {
-                            navController.navigate(route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        } else {
-                            navController.navigate(route)
-                        }
-                    }
-                )
+                latestRelease?.let { release ->
+                    SettingsActionItem(
+                        title = "Update available",
+                        summary = "Version ${release.tagName.removePrefix("v")} is ready",
+                        onClick = { showUpdateSheet = true },
+                        icon = ZenithIcons.Update,
+                        shape = RoundedCornerShape(24.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.height(16.dp))
             }
 

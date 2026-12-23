@@ -567,8 +567,9 @@ fun Modifier.renderInSharedChromeOverlay(
 fun SharedScreenContainer(
     key: ZenithSharedKey?,
     modifier: Modifier = Modifier,
+    horizon: androidx.compose.ui.unit.Dp = HORIZON,
     content: @Composable BoxScope.(isExiting: Boolean) -> Unit
-) {
+) = Sea(horizon) {
     val animScope = LocalSharedTransitionAnimationScope.current
     val isExiting = animScope?.transition?.targetState == EnterExitState.PostExit
     val quickActionOrigin = when (key) {

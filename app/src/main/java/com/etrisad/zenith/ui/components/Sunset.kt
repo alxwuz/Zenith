@@ -1,0 +1,179 @@
+package com.etrisad.zenith.ui.components
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
+import com.etrisad.zenith.ui.theme.LocalReduceMotion
+import com.etrisad.zenith.ui.theme.SeaColors
+import com.etrisad.zenith.ui.theme.seaColors
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+private const val HOUR_MS = 3_600_000f
+
+/** The sun at the sea. [foot] is the point of the horizon under it; [up] is 1 when it just stands on the water, 0 half under, -1 gone. */
+fun DrawScope.drawSunset(foot: Offset, radius: Float, up: Float, colors: SeaColors, isMoon: Boolean = colors.isNight, alpha: Float = 1f) {
+    if (up <= -1f) return
+    val body = if (isMoon) colors.moon else colors.sun
+    val center = Offset(foot.x, foot.y - up * radius)
+    clipRect(bottom = foot.y) {
+        drawCircle(body, radius, center, alpha = alpha)
+        if (isMoon) CRATERS.forEach { (x, y, size) -> drawCircle(colors.crater, radius * size, center + Offset(radius * x, radius * y), alpha = alpha) }
+    }
+    // Its light on the water, as wide as what is left of it.
+    val seen = if (up >= 0f) 1f else sqrt(1f - up * up)
+    val unit = radius / 104f
+    LIGHT.forEach { (down, wide, high) ->
+        val size = Size(radius * wide * seen, high * unit)
+        drawRoundRect(body, Offset(foot.x - size.width / 2, foot.y + down * unit), size, CornerRadius(size.height / 2), alpha = alpha)
+    }
+}
+
+private val CRATERS = listOf(Triple(-0.38f, -0.45f, 0.13f), Triple(0.30f, -0.62f, 0.08f), Triple(0.48f, -0.20f, 0.11f), Triple(-0.05f, 0.25f, 0.18f))
+private val LIGHT = listOf(Triple(7f, 1.72f, 7f), Triple(20f, 1.28f, 7f), Triple(40f, 1.5f, 9f), Triple(66f, 1f, 9f), Triple(94f, 0.7f, 8f), Triple(124f, 0.42f, 8f))
+
+/** How high the sun stands on Home: it sinks with every minute, is half under at the target, and never quite goes. */
+fun sunHeight(usedMillis: Long, targetMillis: Long): Float {
+    val target = if (targetMillis > 0) targetMillis else 4 * 3_600_000L
+    val part = usedMillis.coerceAtLeast(0L) / target.toFloat()
+    return if (part <= 1f) 0.6f * (1f - part) else -0.7f * (1f - exp(-(part - 1f) * 0.9f))
+}
+
+/** The width everything round the sun is measured by. */
+@Composable
+fun sunWidth(): Dp = min(LocalConfiguration.current.screenWidthDp.dp, 440.dp)
+
+/** How far the rays of Home reach above the horizon. */
+const val RAYS_HEIGHT = 0.47f
+
+/** Home: the sun sinks into the sea as the phone is used, and round it stands one ray for every hour. [now] is 0 to 1 of the day. */
+@Composable
+fun DaySun(hours: List<Long>, now: Float, height: Float, horizon: Float, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val sea = colors.seaColors
+    val still = LocalReduceMotion.current
+    val rise = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { rise.animateTo(1f, tween(if (still) 0 else 1_000, easing = FastOutSlowInEasing)) }
+    val up by animateFloatAsState(height, tween(if (still) 0 else 900), label = "sun")
+    val wide = with(LocalDensity.current) { sunWidth().toPx() }
+    Canvas(modifier.fillMaxSize()) {
+        val foot = Offset(size.width / 2, horizon)
+        // On opening, it comes down from the sky to where it stands.
+        drawSunset(foot, wide * 0.235f, up + (0.6f - up) * (1f - rise.value), sea)
+        val from = wide * 0.395f
+        val thick = wide * 0.02f
+        hours.forEachIndexed { index, used ->
+            val middle = (index + 0.5f) / hours.size
+            val angle = Math.PI * (1 - middle)
+            fun at(distance: Float) = Offset(foot.x + (cos(angle) * distance).toFloat(), foot.y - (sin(angle) * distance).toFloat())
+            val isPast = middle <= now + 0.5f / hours.size
+            if (used >= 60_000L && isPast) {
+                val length = wide * 0.07f * (used / HOUR_MS).coerceIn(0.1f, 1f) * rise.value
+                drawLine(colors.primary, at(from), at(from + length), thick, StrokeCap.Round)
+            } else {
+                drawCircle(colors.primary, thick * 0.3f, at(from), alpha = if (isPast) 0.75f else 0.35f)
+            }
+        }
+    }
+}
+
+/** What a page with a big sun shows: at the top the time, under it the sun on its way down, or the moon on its way up. */
+data class SunsetState(
+    val label: String,
+    val value: String,
+    val note: String? = null,
+    /** 0 to 1. */
+    val passed: Float = 0f,
+    /** The moon comes up instead of the sun going down. */
+    val isMoon: Boolean = false,
+    val isFaded: Boolean = false
+)
+
+private val SunsetText = 168.dp
+
+/** Below the status bar: the top bar, the words, and the whole sun. */
+@Composable
+fun sunsetHorizon(): Dp = 64.dp + SunsetText + sunWidth() * 0.54f
+
+/** The sun of a page. It stands still behind the content. */
+@Composable
+fun SunsetSun(state: SunsetState) {
+    val sea = MaterialTheme.colorScheme.seaColors
+    val still = LocalReduceMotion.current
+    val passed by animateFloatAsState(state.passed.coerceIn(0f, 1f), tween(if (still) 0 else 900), label = "sunset")
+    val strength by animateFloatAsState(if (state.isFaded) 0.45f else 1f, label = "faded")
+    val horizon = LocalLandscape.current?.horizon ?: return
+    val wide = with(LocalDensity.current) { sunWidth().toPx() }
+    Canvas(Modifier.fillMaxSize()) {
+        val up = if (state.isMoon) 2f * passed - 1f else 1f - 2f * passed
+        drawSunset(Offset(size.width / 2, horizon), wide * 0.265f, up, sea, isMoon = state.isMoon || sea.isNight, alpha = strength)
+    }
+}
+
+/** The words over the sun, as tall as the sky. */
+@Composable
+fun SunsetWords(state: SunsetState, modifier: Modifier = Modifier, marks: @Composable ColumnScope.() -> Unit = {}) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.height(SunsetText + sunWidth() * 0.54f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(state.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
+            val size = with(LocalDensity.current) { (sunWidth() * (if (state.value.length > 8) 0.13f else if (state.value.length > 5) 0.17f else 0.22f)).toSp() }
+            Text(
+                state.value, maxLines = 1, softWrap = false, color = colors.onSurface,
+                style = TextStyle(fontSize = size, lineHeight = size * 1.12f, fontWeight = FontWeight.Bold, letterSpacing = size * -0.03f, fontFeatureSettings = "tnum")
+            )
+            if (state.note != null) Text(state.note, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            marks()
+        }
+    }
+}
+
+/** Large bold numbers with small units. */
+fun bigTime(millis: Long): AnnotatedString = buildAnnotatedString {
+    val number = SpanStyle(fontSize = 62.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp)
+    val unit = SpanStyle(fontSize = 25.sp, fontWeight = FontWeight.Medium)
+    val minutes = millis / 60_000L
+    if (minutes >= 60) {
+        withStyle(number) { append("${minutes / 60}") }
+        withStyle(unit) { append("\u2009h\u2002") }
+    }
+    withStyle(number) { append("${minutes % 60}") }
+    withStyle(unit) { append("\u2009min") }
+}

@@ -58,7 +58,7 @@ private val EdgeRadius = 1.5.dp
 private const val EdgeStrength = 0.3f
 
 /** How milky the glass is. The same everywhere. */
-const val VEIL = 0.6f
+const val VEIL = 0.56f
 private val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /** Keeps a picture of the page, so what floats over it can show it blurred. */

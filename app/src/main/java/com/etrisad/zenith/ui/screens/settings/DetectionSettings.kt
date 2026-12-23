@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.frostCard
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
@@ -163,7 +164,7 @@ fun DetectionSettings(
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 Surface(
                     onClick = { showStartPicker = true },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).frostCard(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 8.dp)),
                     shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 8.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
@@ -182,7 +183,7 @@ fun DetectionSettings(
                 }
                 Surface(
                     onClick = { showEndPicker = true },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).frostCard(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 28.dp)),
                     shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {

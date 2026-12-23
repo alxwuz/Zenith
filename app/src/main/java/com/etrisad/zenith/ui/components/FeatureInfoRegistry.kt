@@ -29,15 +29,15 @@ object FeatureInfoRegistry {
 
     private val home = FeatureInfo(
         "Home",
-        "Every ray is one hour. A longer ray is more phone time.",
-        "Rings show how much time your limits have left.",
+        "The sun sinks as you use your phone. Every ray is one hour.",
+        "The water in a glass is the time a limit has left.",
         "Tap the line below the sun to set a daily target."
     )
 
     private val focus = FeatureInfo(
         "Focus",
         "Limits give an app a time per day. Schedules close apps at fixed hours.",
-        "Swipe a limit left to change it, or right to delete it.",
+        "The water is the time that is left. Tap an app to change its limit.",
         "Long-press to pick several."
     )
 

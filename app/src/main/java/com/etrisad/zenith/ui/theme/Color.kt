@@ -4,86 +4,101 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
-private val Ink = Color(0xFF12222F)
-private val Paper = Color(0xFFEEF4F8)
-private val Deep = Color(0xFF1C4766)
+private val Ink = Color(0xFF0F2D35)
+private val Paper = Color(0xFFEFF5F3)
+private val Deep = Color(0xFF14525B)
 
-/** A cool, clear day: blue-grey hills, deep blue ink. Besides that only the sun, a warning, and the icons of the apps. */
+/** Peach sky, teal sea, deep teal ink. Yellow belongs to the sun, red to a limit that is used up. */
 val DayColors = lightColorScheme(
     primary = Deep,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCE8F0),
+    primaryContainer = Color(0xFFCDE6E7),
     onPrimaryContainer = Ink,
-    secondary = Color(0xFF46596A),
+    secondary = Color(0xFF2B4A52),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDCE8F0),
+    secondaryContainer = Color(0xFFCDE6E7),
     onSecondaryContainer = Ink,
-    tertiary = Color(0xFF46596A),
+    tertiary = Color(0xFF2B4A52),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFDCE8F0),
+    tertiaryContainer = Color(0xFFCDE6E7),
     onTertiaryContainer = Ink,
-    error = Color(0xFFB3261E),
+    error = Color(0xFF8E1C12),
     onError = Color.White,
     errorContainer = Color(0xFFFBDDD6),
     onErrorContainer = Color(0xFF551006),
-    background = Color(0xFFF3F7FA),
+    background = Color(0xFFF9E1D4),
     onBackground = Ink,
-    surface = Color(0xFFF3F7FA),
+    surface = Color(0xFFF3FAFA),
     onSurface = Ink,
-    surfaceVariant = Color(0xFFD3DFE8),
-    onSurfaceVariant = Color(0xFF3F5263),
+    surfaceVariant = Color(0xFFC3DCDE),
+    onSurfaceVariant = Color(0xFF24434A),
     surfaceTint = Deep,
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
-    surfaceContainer = Color(0xFFF8FBFD),
-    surfaceContainerHigh = Color(0xFFE4ECF2),
-    surfaceContainerHighest = Color(0xFFD8E3EB),
-    outline = Color(0xFF647888),
-    outlineVariant = Color(0xFFC9D6E0),
+    surfaceContainer = Color(0xFFFAFDFD),
+    surfaceContainerHigh = Color(0xFFE0EEEF),
+    surfaceContainerHighest = Color(0xFFD2E5E7),
+    outline = Color(0xFF4E6C73),
+    outlineVariant = Color(0xFFB6D0D3),
 )
 
-/** The same hills on a clear night. */
+/** The same sea under the moon. */
 val NightColors = darkColorScheme(
-    primary = Color(0xFFBFDAEC),
-    onPrimary = Color(0xFF0C2232),
-    primaryContainer = Color(0xFF1F3A4D),
+    primary = Color(0xFFA8DDD5),
+    onPrimary = Color(0xFF0C2A30),
+    primaryContainer = Color(0xFF1D4A52),
     onPrimaryContainer = Paper,
-    secondary = Color(0xFFB4C6D3),
-    onSecondary = Color(0xFF0C2232),
-    secondaryContainer = Color(0xFF1F3A4D),
+    secondary = Color(0xFFBFD2D1),
+    onSecondary = Color(0xFF0C2A30),
+    secondaryContainer = Color(0xFF1D4A52),
     onSecondaryContainer = Paper,
-    tertiary = Color(0xFFB4C6D3),
-    onTertiary = Color(0xFF0C2232),
-    tertiaryContainer = Color(0xFF1F3A4D),
+    tertiary = Color(0xFFBFD2D1),
+    onTertiary = Color(0xFF0C2A30),
+    tertiaryContainer = Color(0xFF1D4A52),
     onTertiaryContainer = Paper,
-    error = Color(0xFFFF8A75),
+    error = Color(0xFFFFA694),
     onError = Color(0xFF3F0B03),
     errorContainer = Color(0xFF5C1C10),
     onErrorContainer = Color(0xFFFFDAD2),
-    background = Color(0xFF08121A),
+    background = Color(0xFF1F284C),
     onBackground = Paper,
-    surface = Color(0xFF0D1922),
+    surface = Color(0xFF0C2129),
     onSurface = Paper,
-    surfaceVariant = Color(0xFF263D4E),
-    onSurfaceVariant = Color(0xFFABBDCA),
+    surfaceVariant = Color(0xFF27525B),
+    onSurfaceVariant = Color(0xFFC4D6D5),
     surfaceTint = Paper,
-    surfaceContainerLowest = Color(0xFF060E15),
-    surfaceContainerLow = Color(0xFF1B303F),
-    surfaceContainer = Color(0xFF172935),
-    surfaceContainerHigh = Color(0xFF1E3342),
-    surfaceContainerHighest = Color(0xFF294152),
-    outline = Color(0xFF7F96A7),
-    outlineVariant = Color(0xFF2E4658),
+    surfaceContainerLowest = Color(0xFF07161B),
+    surfaceContainerLow = Color(0xFF0A2029),
+    surfaceContainer = Color(0xFF12303A),
+    surfaceContainerHigh = Color(0xFF183B45),
+    surfaceContainerHighest = Color(0xFF214A55),
+    outline = Color(0xFF86A5A8),
+    outlineVariant = Color(0xFF356069),
 )
 
-/** From far to near. */
-val DayHills = listOf(Color(0xFFDFE9F0), Color(0xFFC5D7E3), Color(0xFFA3BFD1))
-val NightHills = listOf(Color(0xFF0F2130), Color(0xFF163448), Color(0xFF1F4860))
+/** The picture behind every page. */
+data class SeaColors(
+    val sky: Color, val sea: Color, val light: Color, val deep: Color, val sun: Color, val moon: Color, val crater: Color, val isNight: Boolean
+)
+
+private val DaySea = SeaColors(DayColors.background, Color(0xFF8CC3C6), Color(0xFFA0D0D1), Color(0xFF80B9BD), Color(0xFFF5B01C), Color(0xFFFFF6E3), Color(0xFFEBDDC0), false)
+private val NightSea = SeaColors(NightColors.background, Color(0xFF124B54), Color(0xFF185A62), Color(0xFF0E3F49), Color(0xFFF2B43A), Color(0xFFF2D27A), Color(0xFFDDBC62), true)
+
+val ColorScheme.seaColors: SeaColors
+    get() = when (background) {
+        DayColors.background -> DaySea
+        NightColors.background -> NightSea
+        // With wallpaper colours.
+        else -> (if (onSurface.luminance() < 0.5f) DaySea else NightSea).copy(
+            sky = background, sea = lerp(background, primary, 0.30f), light = lerp(background, primary, 0.22f), deep = lerp(background, primary, 0.36f)
+        )
+    }
 
 /** Only for the sun itself and its path, never for buttons, bars or progress. Always yellow, also with wallpaper colours. */
-val ColorScheme.sun: Color get() = if (onSurface.luminance() < 0.5f) Color(0xFFFFB000) else Color(0xFFFFB637)
+val ColorScheme.sun: Color get() = if (onSurface.luminance() < 0.5f) Color(0xFFF5B01C) else Color(0xFFF2C04E)
 
 /** A flat poster of a sunset: the sky, then bands that get lighter towards the sun. */
 data class Poster(val sky: Color, val bands: List<Color>, val sun: Color)

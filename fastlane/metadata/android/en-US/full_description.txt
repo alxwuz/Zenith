@@ -4,7 +4,7 @@ Zenith is fully free and open-source. You can find the source code and report bu
 
 <b>Features:</b>
 
-- Quiet blue hills behind frosted glass, light and dark
+- A sun that sinks into the sea as you use your phone, light and dark
 - Limits: a daily or weekly time for each app, and a few emergency uses
 - Schedules: close apps at fixed hours
 - Bedtime, Pomodoro and Lockdown

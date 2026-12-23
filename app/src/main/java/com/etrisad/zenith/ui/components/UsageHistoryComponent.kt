@@ -75,7 +75,7 @@ fun UsageHistoryCard(
     }
 
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(if (containerColor.alpha > 0f) Modifier.frostCard(shape) else Modifier),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
@@ -493,7 +493,7 @@ fun UsageGraph(
                                 Text(
                                     text = labelText,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(start = 2.dp)
                                 )
                             }

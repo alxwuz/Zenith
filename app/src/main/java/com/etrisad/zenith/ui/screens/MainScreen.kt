@@ -33,10 +33,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.etrisad.zenith.ui.components.GlassTabBar
 import com.etrisad.zenith.ui.components.behindGlass
-import com.etrisad.zenith.ui.components.LocalLandscape
+import com.etrisad.zenith.ui.components.ProvideLandscapes
+import com.etrisad.zenith.ui.components.HORIZON
+import com.etrisad.zenith.ui.components.Sea
 import com.etrisad.zenith.ui.components.VEIL
 import com.etrisad.zenith.ui.components.pageGround
-import com.etrisad.zenith.ui.components.rememberLandscape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.etrisad.zenith.data.preferences.ThemeConfig
@@ -398,7 +399,7 @@ fun MainScreen(
     ) {
     var screenSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val colors = MaterialTheme.colorScheme
-    CompositionLocalProvider(LocalLandscape provides rememberLandscape(screenSize)) {
+    ProvideLandscapes(screenSize) {
     // Cards are see-through on the pages; under them lie the frosted hills.
     MaterialTheme(colorScheme = remember(colors) { colors.copy(surfaceContainerLow = colors.surfaceContainerLow.copy(alpha = VEIL)) }, typography = MaterialTheme.typography) {
     SharedTransitionLayout(modifier = Modifier.fillMaxSize().onSizeChanged { screenSize = it }.background(colors.background)) {
@@ -898,6 +899,8 @@ fun MainScreen(
                     composable(Screen.Focus.route) {
                         val focusScope = rememberCoroutineScope()
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                        Sea(horizon = HORIZON, hasSun = true) {
+Box(Modifier.fillMaxSize().pageGround()) {
                         FocusScreen(
                             focusViewModel,
                             innerPadding,
@@ -921,9 +924,13 @@ fun MainScreen(
                             }
                         )
                         }
+                        }
+                        }
                     }
                     composable(Screen.Settings.route) {
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                        Sea(horizon = HORIZON, hasSun = true) {
+Box(Modifier.fillMaxSize().pageGround()) {
                             SettingsScreen(
                                 preferencesRepository = userPreferencesRepository,
                                 onOpenPermissions = { showPermissionSheet = true },
@@ -931,6 +938,8 @@ fun MainScreen(
                                 navController = navController,
                                 permissionsMissing = permissionsMissing,
                             )
+                        }
+                        }
                         }
                     }
                     composable(
@@ -1053,7 +1062,8 @@ fun MainScreen(
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         val initialAppName = backStackEntry.arguments?.getString("appName") ?: ""
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                        com.etrisad.zenith.ui.screens.home.AppDetailScreen(
+                        Sea(horizon = 430.dp) {
+com.etrisad.zenith.ui.screens.home.AppDetailScreen(
                             packageName = packageName,
                             initialAppName = initialAppName,
                             sharedOrigin = sharedOrigin,
@@ -1078,6 +1088,7 @@ fun MainScreen(
                                 )
                             }
                         )
+                        }
                         }
                     }
                     composable(

@@ -7,7 +7,10 @@ import com.etrisad.zenith.ui.components.WaitSeconds
 import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ui.components.AlertDialog
 import com.etrisad.zenith.ui.components.PartTitle
-import com.etrisad.zenith.ui.components.SkyHero
+import com.etrisad.zenith.ui.components.SunsetState
+import com.etrisad.zenith.ui.components.SunsetSun
+import com.etrisad.zenith.ui.components.SunsetWords
+import com.etrisad.zenith.ui.components.sunsetHorizon
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.ZenithButton
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -134,7 +137,10 @@ fun BedtimeScreen(
     }
 
     val listState = rememberLazyListState()
-    SharedScreenContainer(key = sharedKey) { isExiting ->
+    val sunset = if (preferences.bedtimeEnabled) bedtimeSunset(preferences.bedtimeStartTime, preferences.bedtimeEndTime, currentTime)
+        else SunsetState("Apps close at", preferences.bedtimeStartTime, "They open again at ${preferences.bedtimeEndTime}.", passed = 0.5f, isMoon = true)
+    SharedScreenContainer(key = sharedKey, horizon = sunsetHorizon()) { isExiting ->
+    SunsetSun(sunset)
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -144,16 +150,13 @@ fun BedtimeScreen(
         userScrollEnabled = !isExiting,
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(
-            top = innerPadding.calculateTopPadding() + 16.dp,
+            top = innerPadding.calculateTopPadding(),
             bottom = innerPadding.calculateBottomPadding() + 24.dp
         )
     ) {
         item(key = "bedtime_sky") {
-            if (preferences.bedtimeEnabled) {
-                BedtimeSky(preferences.bedtimeStartTime, preferences.bedtimeEndTime, currentTime)
-            } else {
-                SkyHero(at = 0.5f, label = "Apps close at", value = preferences.bedtimeStartTime, isMoon = true, note = "They open again at ${preferences.bedtimeEndTime}.")
-            }
+            SunsetWords(sunset)
+            Spacer(Modifier.height(20.dp))
         }
 
         if (!preferences.bedtimeEnabled) {
@@ -539,18 +542,13 @@ fun BedtimeScreen(
     }
 }
 
-/** By day the sun walks to bedtime, by night the moon walks to the morning. */
-@Composable
-private fun BedtimeSky(start: String, end: String, now: LocalTime) {
+/** By day the sun goes down until bedtime, by night the moon comes up until the morning. */
+private fun bedtimeSunset(start: String, end: String, now: LocalTime): SunsetState {
     fun minutes(time: String) = try { LocalTime.parse(time).toSecondOfDay() / 60 } catch (_: Exception) { 0 }
     val sky = bedtimeSky(minutes(start), minutes(end), now.toSecondOfDay() / 60)
-    SkyHero(
-        at = sky.passed,
-        label = if (sky.isNight) "Apps open in" else "Bedtime in",
-        value = readableTime(sky.minutesLeft * 60_000L),
-        isMoon = sky.isNight,
-        from = if (sky.isNight) start else end,
-        to = if (sky.isNight) end else start
+    return SunsetState(
+        label = if (sky.isNight) "Apps open in" else "Bedtime in", value = readableTime(sky.minutesLeft * 60_000L),
+        note = if (sky.isNight) "Until $end" else "From $start to $end", passed = sky.passed, isMoon = sky.isNight
     )
 }
 
@@ -868,7 +866,7 @@ fun TimeSelectionRow(
 @Composable
 private fun RowScope.TimeTile(label: String, time: String, onClick: () -> Unit) {
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
+        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).frostCard(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(onClickLabel = "Change", onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -885,7 +883,7 @@ fun DaysSelectionCard(
 ) {
     val strings = LocalAppStrings.current
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
@@ -1063,7 +1061,7 @@ fun AllowedAppsCard(
     val strings = LocalAppStrings.current
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
@@ -1104,7 +1102,7 @@ fun FeatureCard(
     shape: androidx.compose.ui.graphics.Shape
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {

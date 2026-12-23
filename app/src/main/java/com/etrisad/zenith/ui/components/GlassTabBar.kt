@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
@@ -82,7 +83,7 @@ fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSele
             .padding(bottom = 16.dp)
             .shadow(14.dp, CircleShape, ambientColor = Color(0x59000000), spotColor = Color(0x59000000))
             .clip(CircleShape)
-            .frosted(behind, if (isNight) Color(0xFF1B2F3D) else Color(0xFFF8FBFD))
+            .frosted(behind, if (isNight) Color(0xFF0A2029) else Color(0xFFFFFFFF))
             .border(edge, CircleShape)
             .pointerInput(tabs.size) {
                 detectHorizontalDragGestures(
@@ -112,7 +113,7 @@ fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSele
                     scaleY = 1f - stretch * 0.6f
                 }
                 .size(TabWidth, TabHeight)
-                .drawBehind { drawRoundRect(if (isNight) Color(0x2EFFFFFF) else Color(0x1F1A1A18), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
+                .drawBehind { drawRoundRect(colors.primary, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
         )
         Row(Modifier.selectableGroup()) {
             tabs.forEachIndexed { index, screen ->
@@ -124,7 +125,7 @@ fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSele
                         .selectable(isOn, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(index) },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                 ) {
-                    val tint = colors.onSurface
+                    val tint by animateColorAsState(if (isOn) colors.onPrimary else colors.onSurface, label = "tab")
                     ZenithIcon(screen.icon, contentDescription = null, filled = isOn, tint = tint)
                     Text(screen.title, style = MaterialTheme.typography.labelMedium, fontWeight = if (isOn) FontWeight.Bold else FontWeight.Medium, color = tint, maxLines = 1)
                 }

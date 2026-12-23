@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import com.etrisad.zenith.ui.components.frostCard
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -96,7 +97,7 @@ fun PomodoroStatsSection(
         Card(
             shape = shape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().frostCard(shape)
         ) {
             LongTermSection(
                 title = strings.t(StringKey.Pomodoro.sessionHistory),

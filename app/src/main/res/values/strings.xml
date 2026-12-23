@@ -24,8 +24,8 @@
     <string name="i18n_hub_features_summary">Block screens, schedules, Pomodoro, and more</string>
     <string name="i18n_hub_appearance">Appearance</string>
     <string name="i18n_hub_appearance_summary">Theme, Fonts, Dynamic Colors, and Layout</string>
-    <string name="i18n_hub_performance">Performance</string>
-    <string name="i18n_hub_performance_summary">Responsiveness &amp; battery balance</string>
+    <string name="i18n_hub_detection">Detection</string>
+    <string name="i18n_hub_detection_summary">How Zenith notices which app is open</string>
     <string name="i18n_hub_privacy">Privacy &amp; Data</string>
     <string name="i18n_hub_privacy_summary">Private &amp; hidden apps, accessibility mode, notification privacy</string>
     <string name="i18n_hub_data">Data Management</string>

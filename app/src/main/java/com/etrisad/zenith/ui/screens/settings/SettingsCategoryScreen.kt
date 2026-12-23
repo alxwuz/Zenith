@@ -2,7 +2,6 @@ package com.etrisad.zenith.ui.screens.settings
 
 import androidx.compose.foundation.background
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.EnterExitState
@@ -11,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -38,8 +36,6 @@ import com.etrisad.zenith.ui.viewmodel.FocusViewModelFactory
 import com.etrisad.zenith.util.BackupUtils
 import com.etrisad.zenith.worker.BackupManager
 import kotlinx.coroutines.launch
-import com.etrisad.zenith.ui.icons.ZenithIcon
-import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun SettingsCategoryScreen(
@@ -47,7 +43,6 @@ fun SettingsCategoryScreen(
     preferencesRepository: UserPreferencesRepository,
     navController: NavController,
     innerPadding: PaddingValues,
-    performanceBackInterceptor: MutableState<() -> Boolean> = remember { mutableStateOf({ false }) }
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
     val coroutineScope = rememberCoroutineScope()
@@ -147,45 +142,6 @@ fun SettingsCategoryScreen(
             }
         }
     )
-
-    val performanceApplyAction = remember { mutableStateOf<() -> Unit>({}) }
-    var perfSelectedLevel by remember(preferences.performanceLevel) { mutableStateOf(preferences.performanceLevel) }
-    var perfBackPressedOnce by remember { mutableStateOf(false) }
-
-    if (category.lowercase() == "performance") {
-        val hasPerfUnsavedChanges = perfSelectedLevel != preferences.performanceLevel
-
-        LaunchedEffect(perfSelectedLevel) {
-            if (hasPerfUnsavedChanges) perfBackPressedOnce = false
-        }
-
-        LaunchedEffect(hasPerfUnsavedChanges) {
-            performanceBackInterceptor.value = {
-                if (hasPerfUnsavedChanges) {
-                    if (perfBackPressedOnce) {
-                        perfBackPressedOnce = false
-                        false
-                    } else {
-                        perfBackPressedOnce = true
-                        Toast.makeText(context, "Apply settings first before leaving", Toast.LENGTH_SHORT).show()
-                        true
-                    }
-                } else {
-                    false
-                }
-            }
-        }
-
-        BackHandler(enabled = hasPerfUnsavedChanges) {
-            if (perfBackPressedOnce) {
-                perfBackPressedOnce = false
-                navController.popBackStack()
-            } else {
-                perfBackPressedOnce = true
-                Toast.makeText(context, "Apply settings first before leaving", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
 
     val categoryScrollState = rememberScrollState()
 
@@ -318,56 +274,16 @@ fun SettingsCategoryScreen(
                             }
                         },
                     )
-                    "performance" -> {
-                        PerformanceSettings(
-                            preferences = preferences,
-                            selectedLevel = perfSelectedLevel,
-                            onSelectLevel = { level -> perfSelectedLevel = level },
-                            preferencesRepository = preferencesRepository,
-                            coroutineScope = coroutineScope,
-                            onDisableTrackingAtUnusedHoursChange = { enabled -> coroutineScope.launch { preferencesRepository.setDisableTrackingAtUnusedHours(enabled) } },
-                            onDisableTrackingStartHourChange = { hour -> coroutineScope.launch { preferencesRepository.setDisableTrackingStartHour(hour) } },
-                            onDisableTrackingEndHourChange = { hour -> coroutineScope.launch { preferencesRepository.setDisableTrackingEndHour(hour) } },
-                        )
-                        Spacer(modifier = Modifier.height(24.dp))
-                        PerformanceTuningPanel(
-                            preferences = preferences,
-                            selectedLevel = perfSelectedLevel,
-                            onSelectedLevelChange = { perfSelectedLevel = it },
-                            onApplyCustomSettings = { config ->
-                                coroutineScope.launch {
-                                    preferencesRepository.applyPerformanceSettings(config)
-                                }
-                            },
-                            onSetPerformanceLevel = { level ->
-                                coroutineScope.launch {
-                                    preferencesRepository.setPerformanceLevel(level)
-                                }
-                            },
-                            onRegisterApplyAction = { action -> performanceApplyAction.value = action },
-                            onResetPerfMonDelays = { coroutineScope.launch { preferencesRepository.resetPerfMonDelays() } },
-                            onAccessibilityRequiredChange = { required -> coroutineScope.launch { preferencesRepository.setAccessibilityRequired(required) } },
-                            preferencesRepository = preferencesRepository,
-                        )
-                    }
+                    "detection" -> DetectionSettings(
+                        preferences = preferences,
+                        preferencesRepository = preferencesRepository,
+                        onAccessibilityRequiredChange = { required -> coroutineScope.launch { preferencesRepository.setAccessibilityRequired(required) } },
+                        onDisableTrackingAtUnusedHoursChange = { enabled -> coroutineScope.launch { preferencesRepository.setDisableTrackingAtUnusedHours(enabled) } },
+                        onDisableTrackingStartHourChange = { hour -> coroutineScope.launch { preferencesRepository.setDisableTrackingStartHour(hour) } },
+                        onDisableTrackingEndHourChange = { hour -> coroutineScope.launch { preferencesRepository.setDisableTrackingEndHour(hour) } }
+                    )
                 }
             }
-
-        if (category.lowercase() == "performance") {
-            ExtendedFloatingActionButton(
-                onClick = { performanceApplyAction.value.invoke() },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                        end = 24.dp
-                    ),
-                icon = { ZenithIcon(ZenithIcons.Check, contentDescription = null) },
-                text = { Text("Apply Settings") },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            )
-        }
 
         if (showWhatsNewSheet && whatsNewRelease != null) {
             val isDarkWhatsNew = when (preferences.themeConfig) {

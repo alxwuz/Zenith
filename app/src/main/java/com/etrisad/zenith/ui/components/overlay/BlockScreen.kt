@@ -113,7 +113,7 @@ fun BlockScreen(
     val shown = remember { Animatable(if (still) 1f else 0f) }
     val sun = remember { Animatable(if (still) height else (height + 0.6f).coerceAtMost(1.2f)) }
     val bands = remember { Animatable(if (still) 1f else 0.55f) }
-    LaunchedEffect(Unit) { shown.animateTo(1f, tween(180)) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(80)) }
     LaunchedEffect(Unit) { if (!still) bands.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 90f)) }
     LaunchedEffect(height) { if (still) sun.snapTo(height) else sun.animateTo(height, spring(dampingRatio = 0.85f, stiffness = 60f)) }
 

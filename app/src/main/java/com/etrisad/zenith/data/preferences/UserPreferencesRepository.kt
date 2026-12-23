@@ -77,153 +77,21 @@ enum class ThemeConfig {
     FOLLOW_SYSTEM, LIGHT, DARK
 }
 
-enum class PerformanceLevel(val labelRes: String, val descriptionRes: String) {
-    MAX_RESPONSIVENESS("Max Responsiveness", "Maximum speed for gaming and time-sensitive moments."),
-    RESPONSIVE("Responsive", "A snappier experience than the default profile."),
-    BALANCED("Balanced", "Tuned for everyday use."),
-    BATTERY_SAVER("Battery Saver", "Gentler on battery with reduced background checks."),
-    MAX_BATTERY("Max Battery", "Maximum battery savings with minimal background activity."),
-    CUSTOM("Custom", "Your personalized configuration.")
-}
-
-fun PerformanceLevel.isPreset() = this != PerformanceLevel.CUSTOM
-
+/** How often Zenith looks. There is one speed: fast while the phone is in use, slow when it rests or saves battery. */
 data class PerformanceConfig(
-    val a11yActiveDelay: Long = 120_000L,
-    val a11yInactiveDelay: Long = 3_000L,
+    val a11yActiveDelay: Long = 30_000L,
     val screenOffDelay: Long = 300_000L,
-    val powerSaveDelay: Long = 300_000L,
-    val usageStatsCacheMs: Long = 600_000L,
-    val shieldDbWriteMs: Long = 300_000L,
-    val shieldDbWriteNearMs: Long = 120_000L,
-    val launcherCacheMs: Long = 3_600_000L,
-    val goalReminderTick: Long = 2L,
-    val dayChangeTick: Long = 2L,
-    val monPowerSave: Long = 5000L,
-    val monOverlayShowing: Long = 8000L,
-    val monGoalNear: Long = 600L,
-    val monGoalMid: Long = 1200L,
-    val monGoalFar: Long = 1800L,
-    val monShieldNear: Long = 600L,
-    val monShieldMid: Long = 1500L,
-    val monShieldFar: Long = 3000L,
-    val monShieldVeryFar: Long = 5000L,
-    val monDefault: Long = 1200L,
+    val usageStatsCacheMs: Long = 60_000L,
+    val shieldDbWriteMs: Long = 60_000L,
+    val shieldDbWriteNearMs: Long = 30_000L,
+    val monPowerSave: Long = 2_000L,
+    val monOverlayShowing: Long = 3_000L,
+    val monShieldNear: Long = 300L,
+    val monShieldMid: Long = 500L,
+    val monShieldFar: Long = 600L,
+    val monShieldVeryFar: Long = 800L,
+    val monDefault: Long = 500L,
 )
-
-fun PerformanceLevel.toConfig(): PerformanceConfig = when (this) {
-    PerformanceLevel.MAX_RESPONSIVENESS -> PerformanceConfig(
-        a11yActiveDelay = 30_000L,
-        a11yInactiveDelay = 1_000L,
-        screenOffDelay = 60_000L,
-        powerSaveDelay = 60_000L,
-        usageStatsCacheMs = 10_000L,
-        shieldDbWriteMs = 60_000L,
-        shieldDbWriteNearMs = 30_000L,
-        launcherCacheMs = 1_800_000L,
-        goalReminderTick = 1L,
-        dayChangeTick = 1L,
-        monPowerSave = 2000L,
-        monOverlayShowing = 3000L,
-        monGoalNear = 300L,
-        monGoalMid = 600L,
-        monGoalFar = 600L,
-        monShieldNear = 300L,
-        monShieldMid = 800L,
-        monShieldFar = 800L,
-        monShieldVeryFar = 2500L,
-        monDefault = 600L,
-    )
-    PerformanceLevel.RESPONSIVE -> PerformanceConfig(
-        a11yActiveDelay = 60_000L,
-        a11yInactiveDelay = 2_000L,
-        screenOffDelay = 120_000L,
-        powerSaveDelay = 120_000L,
-        usageStatsCacheMs = 30_000L,
-        shieldDbWriteMs = 120_000L,
-        shieldDbWriteNearMs = 60_000L,
-        launcherCacheMs = 3_600_000L,
-        goalReminderTick = 1L,
-        dayChangeTick = 1L,
-        monPowerSave = 3000L,
-        monOverlayShowing = 5000L,
-        monGoalNear = 400L,
-        monGoalMid = 800L,
-        monGoalFar = 1200L,
-        monShieldNear = 400L,
-        monShieldMid = 1000L,
-        monShieldFar = 2000L,
-        monShieldVeryFar = 3000L,
-        monDefault = 800L,
-    )
-    PerformanceLevel.BALANCED -> PerformanceConfig(
-        a11yActiveDelay = 120_000L,
-        a11yInactiveDelay = 5_000L,
-        screenOffDelay = 600_000L,
-        powerSaveDelay = 600_000L,
-        usageStatsCacheMs = 900_000L,
-        shieldDbWriteMs = 600_000L,
-        shieldDbWriteNearMs = 300_000L,
-        launcherCacheMs = 3_600_000L,
-        goalReminderTick = 3L,
-        dayChangeTick = 3L,
-        monPowerSave = 7000L,
-        monOverlayShowing = 10000L,
-        monGoalNear = 1000L,
-        monGoalMid = 2000L,
-        monGoalFar = 3000L,
-        monShieldNear = 1000L,
-        monShieldMid = 2500L,
-        monShieldFar = 5000L,
-        monShieldVeryFar = 10000L,
-        monDefault = 2000L,
-    )
-    PerformanceLevel.BATTERY_SAVER -> PerformanceConfig(
-        a11yActiveDelay = 300_000L,
-        a11yInactiveDelay = 15_000L,
-        screenOffDelay = 900_000L,
-        powerSaveDelay = 900_000L,
-        usageStatsCacheMs = 1_800_000L,
-        shieldDbWriteMs = 900_000L,
-        shieldDbWriteNearMs = 450_000L,
-        launcherCacheMs = 7_200_000L,
-        goalReminderTick = 10L,
-        dayChangeTick = 10L,
-        monPowerSave = 15000L,
-        monOverlayShowing = 15000L,
-        monGoalNear = 2000L,
-        monGoalMid = 5000L,
-        monGoalFar = 10000L,
-        monShieldNear = 2000L,
-        monShieldMid = 5000L,
-        monShieldFar = 10000L,
-        monShieldVeryFar = 20000L,
-        monDefault = 15000L,
-    )
-    PerformanceLevel.MAX_BATTERY -> PerformanceConfig(
-        a11yActiveDelay = 900_000L,
-        a11yInactiveDelay = 60_000L,
-        screenOffDelay = 3_600_000L,
-        powerSaveDelay = 3_600_000L,
-        usageStatsCacheMs = 7_200_000L,
-        shieldDbWriteMs = 3_600_000L,
-        shieldDbWriteNearMs = 1_800_000L,
-        launcherCacheMs = 28_800_000L,
-        goalReminderTick = 30L,
-        dayChangeTick = 30L,
-        monPowerSave = 30000L,
-        monOverlayShowing = 45000L,
-        monGoalNear = 5000L,
-        monGoalMid = 15000L,
-        monGoalFar = 30000L,
-        monShieldNear = 5000L,
-        monShieldMid = 15000L,
-        monShieldFar = 30000L,
-        monShieldVeryFar = 60000L,
-        monDefault = 30000L,
-    )
-    PerformanceLevel.CUSTOM -> PerformanceConfig()
-}
 
 enum class ForegroundNotificationStatusMode {
     DAILY_USAGE, ACTIVE_FOCUS, DEFAULT
@@ -290,27 +158,6 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_BANKING_APPS_COUNT = intPreferencesKey("last_banking_apps_count")
         val ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED = booleanPreferencesKey("accessibility_active_notification_enabled")
 
-        val PERFORMANCE_LEVEL = stringPreferencesKey("performance_level")
-        val PERF_A11Y_ACTIVE_DELAY = longPreferencesKey("perf_a11y_active_delay")
-        val PERF_A11Y_INACTIVE_DELAY = longPreferencesKey("perf_a11y_inactive_delay")
-        val PERF_SCREEN_OFF_DELAY = longPreferencesKey("perf_screen_off_delay")
-        val PERF_POWER_SAVE_DELAY = longPreferencesKey("perf_power_save_delay")
-        val PERF_USAGE_STATS_CACHE = longPreferencesKey("perf_usage_stats_cache")
-        val PERF_SHIELD_DB_WRITE = longPreferencesKey("perf_shield_db_write")
-        val PERF_SHIELD_DB_WRITE_NEAR = longPreferencesKey("perf_shield_db_write_near")
-        val PERF_LAUNCHER_CACHE = longPreferencesKey("perf_launcher_cache")
-        val PERF_GOAL_REMINDER_TICK = longPreferencesKey("perf_goal_reminder_tick")
-        val PERF_DAY_CHANGE_TICK = longPreferencesKey("perf_day_change_tick")
-        val PERF_MON_POWER_SAVE = longPreferencesKey("perf_mon_power_save")
-        val PERF_MON_OVERLAY_SHOWING = longPreferencesKey("perf_mon_overlay_showing")
-        val PERF_MON_GOAL_NEAR = longPreferencesKey("perf_mon_goal_near")
-        val PERF_MON_GOAL_MID = longPreferencesKey("perf_mon_goal_mid")
-        val PERF_MON_GOAL_FAR = longPreferencesKey("perf_mon_goal_far")
-        val PERF_MON_SHIELD_NEAR = longPreferencesKey("perf_mon_shield_near")
-        val PERF_MON_SHIELD_MID = longPreferencesKey("perf_mon_shield_mid")
-        val PERF_MON_SHIELD_FAR = longPreferencesKey("perf_mon_shield_far")
-        val PERF_MON_SHIELD_VERY_FAR = longPreferencesKey("perf_mon_shield_very_far")
-        val PERF_MON_DEFAULT = longPreferencesKey("perf_mon_default")
 
         val DAY_START_HOUR = intPreferencesKey("day_start_hour")
         val DAY_START_MINUTE = intPreferencesKey("day_start_minute")
@@ -453,29 +300,6 @@ class UserPreferencesRepository(private val context: Context) {
             usageGlimpseEnabled = settings[PreferencesKeys.USAGE_GLIMPSE_ENABLED] ?: false,
             lastBankingAppsCount = settings[PreferencesKeys.LAST_BANKING_APPS_COUNT] ?: -1,
             accessibilityActiveNotificationEnabled = settings[PreferencesKeys.ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED] ?: true,
-            performanceLevel = PerformanceLevel.valueOf(settings[PreferencesKeys.PERFORMANCE_LEVEL] ?: PerformanceLevel.BALANCED.name),
-            performanceConfig = PerformanceConfig(
-                a11yActiveDelay = settings[PreferencesKeys.PERF_A11Y_ACTIVE_DELAY] ?: PerformanceConfig().a11yActiveDelay,
-                a11yInactiveDelay = settings[PreferencesKeys.PERF_A11Y_INACTIVE_DELAY] ?: PerformanceConfig().a11yInactiveDelay,
-                screenOffDelay = settings[PreferencesKeys.PERF_SCREEN_OFF_DELAY] ?: PerformanceConfig().screenOffDelay,
-                powerSaveDelay = settings[PreferencesKeys.PERF_POWER_SAVE_DELAY] ?: PerformanceConfig().powerSaveDelay,
-                usageStatsCacheMs = settings[PreferencesKeys.PERF_USAGE_STATS_CACHE] ?: PerformanceConfig().usageStatsCacheMs,
-                shieldDbWriteMs = settings[PreferencesKeys.PERF_SHIELD_DB_WRITE] ?: PerformanceConfig().shieldDbWriteMs,
-                shieldDbWriteNearMs = settings[PreferencesKeys.PERF_SHIELD_DB_WRITE_NEAR] ?: PerformanceConfig().shieldDbWriteNearMs,
-                launcherCacheMs = settings[PreferencesKeys.PERF_LAUNCHER_CACHE] ?: PerformanceConfig().launcherCacheMs,
-                goalReminderTick = settings[PreferencesKeys.PERF_GOAL_REMINDER_TICK] ?: PerformanceConfig().goalReminderTick,
-                dayChangeTick = settings[PreferencesKeys.PERF_DAY_CHANGE_TICK] ?: PerformanceConfig().dayChangeTick,
-                monPowerSave = settings[PreferencesKeys.PERF_MON_POWER_SAVE] ?: PerformanceConfig().monPowerSave,
-                monOverlayShowing = settings[PreferencesKeys.PERF_MON_OVERLAY_SHOWING] ?: PerformanceConfig().monOverlayShowing,
-                monGoalNear = settings[PreferencesKeys.PERF_MON_GOAL_NEAR] ?: PerformanceConfig().monGoalNear,
-                monGoalMid = settings[PreferencesKeys.PERF_MON_GOAL_MID] ?: PerformanceConfig().monGoalMid,
-                monGoalFar = settings[PreferencesKeys.PERF_MON_GOAL_FAR] ?: PerformanceConfig().monGoalFar,
-                monShieldNear = settings[PreferencesKeys.PERF_MON_SHIELD_NEAR] ?: PerformanceConfig().monShieldNear,
-                monShieldMid = settings[PreferencesKeys.PERF_MON_SHIELD_MID] ?: PerformanceConfig().monShieldMid,
-                monShieldFar = settings[PreferencesKeys.PERF_MON_SHIELD_FAR] ?: PerformanceConfig().monShieldFar,
-                monShieldVeryFar = settings[PreferencesKeys.PERF_MON_SHIELD_VERY_FAR] ?: PerformanceConfig().monShieldVeryFar,
-                monDefault = settings[PreferencesKeys.PERF_MON_DEFAULT] ?: PerformanceConfig().monDefault,
-            ),
             lastChargeTimestamp = runtime[RuntimeKeys.LAST_CHARGE_TIMESTAMP] ?: 0L,
             manualResetTimestamps = runtime[RuntimeKeys.MANUAL_RESET_TIMESTAMPS]?.split(",")
                 ?.filter { it.contains(":") }
@@ -986,80 +810,6 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.WEEKLY_INSIGHT_ENABLED] = enabled }
     }
 
-    suspend fun setPerformanceLevel(level: PerformanceLevel) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.PERFORMANCE_LEVEL] = level.name
-        }
-    }
-
-    suspend fun applyPerformanceSettings(config: PerformanceConfig) {
-        context.dataStore.edit { prefs ->
-            prefs[PreferencesKeys.PERF_A11Y_ACTIVE_DELAY] = config.a11yActiveDelay
-            prefs[PreferencesKeys.PERF_A11Y_INACTIVE_DELAY] = config.a11yInactiveDelay
-            prefs[PreferencesKeys.PERF_SCREEN_OFF_DELAY] = config.screenOffDelay
-            prefs[PreferencesKeys.PERF_POWER_SAVE_DELAY] = config.powerSaveDelay
-            prefs[PreferencesKeys.PERF_USAGE_STATS_CACHE] = config.usageStatsCacheMs
-            prefs[PreferencesKeys.PERF_SHIELD_DB_WRITE] = config.shieldDbWriteMs
-            prefs[PreferencesKeys.PERF_SHIELD_DB_WRITE_NEAR] = config.shieldDbWriteNearMs
-            prefs[PreferencesKeys.PERF_LAUNCHER_CACHE] = config.launcherCacheMs
-            prefs[PreferencesKeys.PERF_MON_POWER_SAVE] = config.monPowerSave
-            prefs[PreferencesKeys.PERF_MON_OVERLAY_SHOWING] = config.monOverlayShowing
-            prefs[PreferencesKeys.PERF_MON_GOAL_NEAR] = config.monGoalNear
-            prefs[PreferencesKeys.PERF_MON_GOAL_MID] = config.monGoalMid
-            prefs[PreferencesKeys.PERF_MON_GOAL_FAR] = config.monGoalFar
-            prefs[PreferencesKeys.PERF_MON_SHIELD_NEAR] = config.monShieldNear
-            prefs[PreferencesKeys.PERF_MON_SHIELD_MID] = config.monShieldMid
-            prefs[PreferencesKeys.PERF_MON_SHIELD_FAR] = config.monShieldFar
-            prefs[PreferencesKeys.PERF_MON_SHIELD_VERY_FAR] = config.monShieldVeryFar
-            prefs[PreferencesKeys.PERF_MON_DEFAULT] = config.monDefault
-        }
-    }
-
-    suspend fun setPerfMonPowerSave(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_POWER_SAVE] = delay }
-    }
-    suspend fun setPerfMonOverlayShowing(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_OVERLAY_SHOWING] = delay }
-    }
-    suspend fun setPerfMonGoalNear(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_GOAL_NEAR] = delay }
-    }
-    suspend fun setPerfMonGoalMid(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_GOAL_MID] = delay }
-    }
-    suspend fun setPerfMonGoalFar(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_GOAL_FAR] = delay }
-    }
-    suspend fun setPerfMonShieldNear(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_NEAR] = delay }
-    }
-    suspend fun setPerfMonShieldMid(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_MID] = delay }
-    }
-    suspend fun setPerfMonShieldFar(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_FAR] = delay }
-    }
-    suspend fun setPerfMonShieldVeryFar(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_SHIELD_VERY_FAR] = delay }
-    }
-    suspend fun setPerfMonDefault(delay: Long) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PERF_MON_DEFAULT] = delay }
-    }
-    suspend fun resetPerfMonDelays() {
-        context.dataStore.edit { preferences ->
-            preferences.remove(PreferencesKeys.PERF_MON_POWER_SAVE)
-            preferences.remove(PreferencesKeys.PERF_MON_OVERLAY_SHOWING)
-            preferences.remove(PreferencesKeys.PERF_MON_GOAL_NEAR)
-            preferences.remove(PreferencesKeys.PERF_MON_GOAL_MID)
-            preferences.remove(PreferencesKeys.PERF_MON_GOAL_FAR)
-            preferences.remove(PreferencesKeys.PERF_MON_SHIELD_NEAR)
-            preferences.remove(PreferencesKeys.PERF_MON_SHIELD_MID)
-            preferences.remove(PreferencesKeys.PERF_MON_SHIELD_FAR)
-            preferences.remove(PreferencesKeys.PERF_MON_SHIELD_VERY_FAR)
-            preferences.remove(PreferencesKeys.PERF_MON_DEFAULT)
-        }
-    }
-
     suspend fun updateLastChargeTimestamp(timestamp: Long) {
         context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.LAST_CHARGE_TIMESTAMP] = timestamp }
     }
@@ -1428,8 +1178,6 @@ data class UserPreferences(
     val lastSeenVersionCode: Int = 0,
     val batteryStatsResetEnabled: Boolean = false,
     val weeklyInsightEnabled: Boolean = true,
-    val performanceLevel: PerformanceLevel = PerformanceLevel.BALANCED,
-    val performanceConfig: PerformanceConfig = PerformanceConfig(),
     val lastChargeTimestamp: Long = 0L,
     val manualResetTimestamps: Map<String, Long> = emptyMap(),
     val lockdownEnabled: Boolean = false,
@@ -1492,37 +1240,6 @@ data class UserPreferences(
         }
     }
 
-    fun buildPerformanceConfig(): PerformanceConfig {
-        if (performanceLevel.isPreset()) return performanceLevel.toConfig()
-        return performanceConfig
-    }
-}
-
-fun PerformanceConfig.detectPreset(): PerformanceLevel {
-    PerformanceLevel.entries.forEach { level ->
-        if (level.isPreset()) {
-            val preset = level.toConfig()
-            if (a11yActiveDelay == preset.a11yActiveDelay &&
-                a11yInactiveDelay == preset.a11yInactiveDelay &&
-                screenOffDelay == preset.screenOffDelay &&
-                powerSaveDelay == preset.powerSaveDelay &&
-                usageStatsCacheMs == preset.usageStatsCacheMs &&
-                shieldDbWriteMs == preset.shieldDbWriteMs &&
-                shieldDbWriteNearMs == preset.shieldDbWriteNearMs &&
-                launcherCacheMs == preset.launcherCacheMs &&
-                monPowerSave == preset.monPowerSave &&
-                monOverlayShowing == preset.monOverlayShowing &&
-                monGoalNear == preset.monGoalNear &&
-                monGoalMid == preset.monGoalMid &&
-                monGoalFar == preset.monGoalFar &&
-                monShieldNear == preset.monShieldNear &&
-                monShieldMid == preset.monShieldMid &&
-                monShieldFar == preset.monShieldFar &&
-                monShieldVeryFar == preset.monShieldVeryFar &&
-                monDefault == preset.monDefault) return level
-        }
-    }
-    return PerformanceLevel.CUSTOM
 }
 
 /** Limits for apps that are only on the "blocked apps" list. */

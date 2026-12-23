@@ -189,7 +189,6 @@ fun MainScreen(
 
     val scope = rememberCoroutineScope()
     var showPauseSheet by remember { mutableStateOf(false) }
-    val performanceBackInterceptor = remember { mutableStateOf<() -> Boolean>({ false }) }
 
     var showBatchDeleteSheet by remember { mutableStateOf(false) }
     var showBatchPauseSheet by remember { mutableStateOf(false) }
@@ -470,14 +469,7 @@ fun MainScreen(
                     categoryName = navBackStackEntry?.arguments?.getString("category"),
                     categoryDetailName = navBackStackEntry?.arguments?.getString("category")
                         ?.let { com.etrisad.zenith.data.model.CategoryCatalog(preferences).get(it).label },
-                    onBack = {
-                        val intercepted = when {
-                            currentRoute?.startsWith("settings_category") == true ->
-                                performanceBackInterceptor.value()
-                            else -> false
-                        }
-                        if (!intercepted) navController.popBackStack()
-                    },
+                    onBack = { navController.popBackStack() },
                     showInfoButton = preferences.headerInfoButtonEnabled && (
                         (FeatureInfoRegistry.infoFor(
                             currentRoute,
@@ -1132,7 +1124,6 @@ fun MainScreen(
                                 preferencesRepository = userPreferencesRepository,
                                 navController = navController,
                                 innerPadding = innerPadding,
-                                performanceBackInterceptor = performanceBackInterceptor
                             )
                         }
                     }

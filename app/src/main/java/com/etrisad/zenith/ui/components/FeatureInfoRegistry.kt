@@ -18,7 +18,7 @@ object FeatureInfoRegistry {
         route?.startsWith("settings_category") == true -> when (category?.lowercase()) {
             "features" -> featuresCategory
             "appearance" -> appearanceCategory
-            "performance" -> performanceCategory
+            "detection" -> detectionCategory
             "privacy" -> privacyCategory
             "data management" -> dataManagementCategory
             else -> null
@@ -68,7 +68,7 @@ object FeatureInfoRegistry {
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Controls global behavior: screen-time target, emergency recharge, delay-app duration, day start time, and permissions.",
-                "Routes into categorized settings: Features, Appearance, Performance, Privacy, and Data Management.",
+                "Routes into categorized settings: Features, Appearance, Detection, Privacy, and Data Management.",
                 "Handles app updates and changelog access."
             ),
             FeatureInfoSections.whatYoullSee(
@@ -242,22 +242,13 @@ object FeatureInfoRegistry {
         )
     )
 
-    private val performanceCategory = FeatureInfo(
-        title = "Performance",
-        summary = "Balance responsiveness vs battery: preset profiles, overnight monitoring pauses, and detection tuning.",
+    private val detectionCategory = FeatureInfo(
+        title = "Detection",
+        summary = "How Zenith notices which app is open. It is always as fast as it can be.",
         sections = listOf(
             FeatureInfoSections.whatItDoes(
-                "Performance Profile sets how aggressively Zenith detects app opens (higher = snappier, more battery).",
-                "Unused Hours pauses monitoring overnight; Instant Detection uses the Accessibility Service for immediate checks.",
-                "Custom Tuning exposes polling-delay sliders per context."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Selectable profile circles, unused-hours time pickers, and threshold sliders with reset buttons."
-            ),
-            FeatureInfoSections.tips(
-                "Changes here must be applied via the floating Apply Settings button before leaving, Back is intercepted until then.",
-                "If detection feels slow, raise the profile first before touching custom sliders.",
-                "Enabling Instant Detection improves accuracy but asks for the accessibility service."
+                "With the accessibility service, Android tells Zenith at once when an app opens. Without it, Zenith has to look again and again, which is slower.",
+                "Unused Hours stops looking at night to save battery. Without the accessibility service, nothing is blocked in those hours."
             )
         )
     )

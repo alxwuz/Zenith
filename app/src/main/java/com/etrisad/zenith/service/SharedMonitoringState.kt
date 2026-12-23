@@ -5,7 +5,6 @@ import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.PerformanceConfig
-import com.etrisad.zenith.data.preferences.PerformanceLevel
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.util.DateTimeUtils
 import java.util.concurrent.ConcurrentHashMap
@@ -90,8 +89,7 @@ object SharedMonitoringState {
     val dailyUsageCache = ConcurrentHashMap<String, Long>()
     val lastKnownPackageUsage = ConcurrentHashMap<String, Long>()
     @Volatile var activeSchedules = listOf<ScheduleEntity>()
-    @Volatile var performanceLevel: PerformanceLevel = PerformanceLevel.BALANCED
-    @Volatile var performanceConfig: PerformanceConfig = PerformanceConfig()
+    val performanceConfig: PerformanceConfig = PerformanceConfig()
 
     val autoQuitTracker = AutoQuitTracker()
 

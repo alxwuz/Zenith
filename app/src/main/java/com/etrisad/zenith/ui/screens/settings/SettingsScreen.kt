@@ -7,12 +7,10 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -24,7 +22,6 @@ import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.data.preferences.detectPreset
 import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.ui.components.settingsCategoryContainerSharedKey
 import com.etrisad.zenith.ui.navigation.Screen
@@ -218,28 +215,13 @@ fun SettingsScreen(
                 )
                 
                 Spacer(modifier = Modifier.height(4.dp))
-                val perfPreset = preferences.buildPerformanceConfig().detectPreset()
                 SettingsActionItem(
-                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.performance),
-                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.performanceSummary),
-                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Performance")) },
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.detection),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.detectionSummary),
+                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Detection")) },
                     icon = ZenithIcons.Timer,
                     shape = RoundedCornerShape(8.dp),
-                    containerSharedKey = remember { settingsCategoryContainerSharedKey("performance") },
-                    badge = {
-                        Surface(
-                            color = MaterialTheme.colorScheme.tertiary,
-                            shape = CircleShape
-                        ) {
-                            Text(
-                                text = perfPreset.labelRes,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onTertiary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("detection") }
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))

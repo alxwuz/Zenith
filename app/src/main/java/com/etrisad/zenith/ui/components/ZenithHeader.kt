@@ -143,7 +143,7 @@ fun ZenithHeader(
                     when (raw.lowercase()) {
                         "features" -> "Features"
                         "appearance" -> "Appearance"
-                        "performance" -> "Performance"
+                        "detection" -> "Detection"
                         "data management" -> "Data Management"
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { "Settings" }

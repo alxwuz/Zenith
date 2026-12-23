@@ -235,10 +235,7 @@ class AppUsageMonitorService : Service() {
                         SharedMonitoringState.currentPreferences = prefs
                         SharedMonitoringState.excludedFromTrackingPackages = prefs.excludedFromTrackingPackages
                         SharedMonitoringState.privatePackages = prefs.privatePackages
-                        SharedMonitoringState.performanceLevel = prefs.performanceLevel
-                        val initCfg = prefs.buildPerformanceConfig()
-                        SharedMonitoringState.performanceConfig = initCfg
-                        com.etrisad.zenith.util.ScreenUsageHelper.updateCacheDuration(initCfg.usageStatsCacheMs)
+                        com.etrisad.zenith.util.ScreenUsageHelper.updateCacheDuration(SharedMonitoringState.performanceConfig.usageStatsCacheMs)
                         SharedMonitoringState.whitelistedPackages = prefs.whitelistedPackages
                         SharedMonitoringState.blacklistedPackages = prefs.blacklistedPackages
                         SharedMonitoringState.blockingMode = prefs.blockingMode
@@ -481,10 +478,7 @@ class AppUsageMonitorService : Service() {
         serviceScope.launch {
             preferencesRepository.userPreferencesFlow.collect { preferences ->
                 SharedMonitoringState.currentPreferences = preferences
-                SharedMonitoringState.performanceLevel = preferences.performanceLevel
-                val cfg = preferences.buildPerformanceConfig()
-                SharedMonitoringState.performanceConfig = cfg
-                com.etrisad.zenith.util.ScreenUsageHelper.updateCacheDuration(cfg.usageStatsCacheMs)
+                com.etrisad.zenith.util.ScreenUsageHelper.updateCacheDuration(SharedMonitoringState.performanceConfig.usageStatsCacheMs)
                 SharedMonitoringState.whitelistedPackages = preferences.whitelistedPackages
                 SharedMonitoringState.blacklistedPackages = preferences.blacklistedPackages
                 SharedMonitoringState.blockingMode = preferences.blockingMode

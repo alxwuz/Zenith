@@ -21,7 +21,7 @@
     <!-- In-app UI strings (Weblate / Android XML) -->
     <string name="i18n_hub_categories">Categories</string>
     <string name="i18n_hub_features">Features</string>
-    <string name="i18n_hub_features_summary">Block screens, schedules, Pomodoro, websites, and more</string>
+    <string name="i18n_hub_features_summary">Block screens, schedules, Pomodoro, and more</string>
     <string name="i18n_hub_appearance">Appearance</string>
     <string name="i18n_hub_appearance_summary">Theme, Fonts, Dynamic Colors, and Layout</string>
     <string name="i18n_hub_performance">Performance</string>
@@ -115,7 +115,6 @@
     <string name="i18n_features_short_video">Short Video</string>
     <string name="i18n_features_protection">Protection</string>
     <string name="i18n_features_triggers">Triggers</string>
-    <string name="i18n_features_website">Website</string>
     <string name="i18n_features_usage_tracking">Usage Tracking</string>
     <string name="i18n_features_total_usage_pill">Total Usage Pill</string>
     <string name="i18n_features_total_usage_pill_desc">Show your total screen time in the mindful pause overlay</string>
@@ -138,18 +137,10 @@
     <string name="i18n_features_pause_media_desc">Automatically pause media when an overlay appears</string>
     <string name="i18n_features_battery_reset">Battery Usage Reset</string>
     <string name="i18n_features_battery_reset_desc">Track app usage since last charge and provide a reset option in app details</string>
-    <string name="i18n_features_auto_track_websites">Auto Track Websites</string>
-    <string name="i18n_features_auto_track_websites_desc">Automatically record time spent on all websites (not just shielded ones) and show them in usage stats</string>
-    <string name="i18n_features_block_adult_websites">Block Adult Websites</string>
-    <string name="i18n_features_block_adult_websites_desc">Automatically block known adult content websites</string>
-    <string name="i18n_features_blocked_keywords">Blocked Keywords &amp; Patterns</string>
-    <string name="i18n_features_blocked_keywords_summary">%1$d custom keywords/patterns configured</string>
     <string name="i18n_features_app_categories">App Categories</string>
     <string name="i18n_features_app_categories_empty">Built-in suggestions for common apps — or create your own categories</string>
     <string name="i18n_features_app_categories_count">%1$d manual overrides · suggestions applied automatically</string>
     <string name="i18n_privacy_title">Privacy &amp; Data</string>
-    <string name="i18n_privacy_recorded_websites">Recorded Websites</string>
-    <string name="i18n_privacy_recorded_websites_desc">Review and remove websites Zenith has tracked</string>
     <string name="i18n_privacy_guarantees">Privacy &amp; Data Guarantees</string>
     <string name="i18n_privacy_guarantees_desc">How Zenith handles access, storage, and backups</string>
     <string name="i18n_privacy_accessibility_mode">Accessibility Mode</string>
@@ -301,8 +292,6 @@
     <string name="i18n_bedtime_usage">Usage</string>
     <string name="i18n_bedtime_recent">Recent</string>
     <string name="i18n_bedtime_apps_used_at">Apps used at %1$s</string>
-    <string name="i18n_bedtime_other_websites">Other Websites</string>
-    <string name="i18n_bedtime_domains_visited">%1$d domains visited</string>
     <string name="i18n_bedtime_other_apps">Other Apps</string>
     <string name="i18n_bedtime_minimal_usage_apps">%1$d apps with minimal usage</string>
     <string name="i18n_bedtime_history">History</string>

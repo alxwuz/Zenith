@@ -87,7 +87,6 @@
 - **Heatmap & History**: Long-term weekly/monthly/yearly summaries, per-app breakdown, week detail with delta, unlimited swipe-back history.
 - **Blocked Apps List**: Switch from "block everything but these" to "block only these".
 - **Reels Shield**: Count and block short videos.
-- **Website Tracking & Shielding**: Track time spent on specific websites and apply shields to domains across 12+ browsers.
 - **Widgets**: Total screen time, time left until your daily target, and phone-free time on your home screen.
 - **Weekly Insight**: A weekly notification that compares your focus trends.
 - **Backup & Restore**: Securely save your settings and schedules with automated periodic backups or manual exports.
@@ -95,7 +94,7 @@
 
 ## Privacy
 
-Zenith has no analytics, advertising, crash-reporting, or telemetry SDKs. Website icons are loaded directly from the site you added. no third-party favicon service is used. The Store variant has no `INTERNET` permission at all, so it cannot make network requests. The Full variant only uses the network for the optional GitHub update check and for opening links in your browser.
+Zenith has no analytics, advertising, crash-reporting, or telemetry SDKs. The Store variant has no `INTERNET` permission at all, so it cannot make network requests. The Full variant only uses the network for the optional GitHub update check and for opening links in your browser.
 
 ## Installation Guide
 
@@ -144,7 +143,7 @@ These are optional, but they make Zenith much more reliable and powerful.
 10. **Battery Optimization**: This tells Android not to close Zenith in the background, ensuring your focus time is always tracked accurately.
 11. **Precise Timing (`SCHEDULE_EXACT_ALARM`)**: Makes sure your daily resets, bedtime schedules, and reminders happen exactly when they're supposed to.
 12. **Storage Access (`READ_EXTERNAL_STORAGE`)**: Only used if you want to use the Backup & Restore feature to save or load your settings.
-13. **Internet Access (`INTERNET`)**: Full variant only. Used to check for app updates via GitHub API and to let you visit our GitHub or community pages from the settings. Website icons are fetched directly from the website itself; Zenith does not use a third-party favicon service. The Store variant (`Zenith-store-*.apk` for IzzyOnDroid/OpenAPK) removes this permission and hides the in-app update UI — updates come from the store instead.
+13. **Internet Access (`INTERNET`)**: Full variant only. Used to check for app updates via GitHub API and to let you visit our GitHub or community pages from the settings. The Store variant (`Zenith-store-*.apk` for IzzyOnDroid/OpenAPK) removes this permission and hides the in-app update UI — updates come from the store instead.
 
 ## Contributing
 

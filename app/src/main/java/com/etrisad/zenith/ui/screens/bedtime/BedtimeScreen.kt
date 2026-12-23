@@ -38,7 +38,6 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.preferences.BlockingMode
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
@@ -83,12 +82,9 @@ fun BedtimeScreen(
     val hourlyAppsData = remember(uiState.hourlyUsage, selectedHour, hourlySortType) {
         val hourData = uiState.hourlyUsage.find { it.hour == selectedHour }
         if (hourData != null && hourData.apps.isNotEmpty()) {
-            val nonWebsiteApps = hourData.apps.filterNot {
-                WebsiteRepository.isWebsitePackageName(it.packageName)
-            }
             val sortedApps = when(hourlySortType) {
-                HourlySortType.USAGE_TIME -> nonWebsiteApps.sortedByDescending { it.totalTimeVisible }
-                HourlySortType.RECENTLY_USED -> nonWebsiteApps.sortedByDescending { it.lastTimeUsed }
+                HourlySortType.USAGE_TIME -> hourData.apps.sortedByDescending { it.totalTimeVisible }
+                HourlySortType.RECENTLY_USED -> hourData.apps.sortedByDescending { it.lastTimeUsed }
             }
             val (regular, low) = sortedApps.partition { it.totalTimeVisible >= 60000L }
             val totalLowTime = low.sumOf { it.totalTimeVisible }
@@ -96,26 +92,14 @@ fun BedtimeScreen(
         } else null
     }
 
-    val hourlyWebsiteUsage = remember(uiState.hourlyUsage, selectedHour) {
-        val hourData = uiState.hourlyUsage.find { it.hour == selectedHour }
-        if (hourData != null && hourData.apps.isNotEmpty()) {
-            hourData.apps.filter {
-                WebsiteRepository.isWebsitePackageName(it.packageName)
-            }
-        } else emptyList()
-    }
-
-    var isWebsiteExpanded by remember(selectedHour) { mutableStateOf(false) }
-
-    val hourlyGroupTotal = remember(hourlyAppsData, isOtherHourAppsExpanded, hourlyWebsiteUsage.size, isWebsiteExpanded) {
+    val hourlyGroupTotal = remember(hourlyAppsData, isOtherHourAppsExpanded) {
         val appsCount = if (hourlyAppsData != null) {
             val (_, regular, lowData) = hourlyAppsData
             val (low, totalLowTime, _) = lowData
             val appsListSize = regular.size + (if (totalLowTime > 0) (if (isOtherHourAppsExpanded) 1 + low.size else 1) else 0)
             1 + appsListSize
         } else 0
-        val webSize = if (hourlyWebsiteUsage.isNotEmpty()) 1 + (if (isWebsiteExpanded) hourlyWebsiteUsage.size else 0) else 0
-        2 + appsCount + webSize
+        2 + appsCount
     }
     
     var currentTime by remember { mutableStateOf(LocalTime.now()) }
@@ -325,99 +309,8 @@ fun BedtimeScreen(
                     }
                 }
 
-                if (hourlyWebsiteUsage.isNotEmpty()) {
-                    val otherWebIndex = 2 + regularHourApps.size
-                    item(key = "hourly_other_web_header_$currentTargetHour") {
-                        Column(modifier = Modifier.animateItem()) {
-                            GroupedCard(
-                                index = otherWebIndex,
-                                total = hourlyGroupTotal,
-                                onClick = { isWebsiteExpanded = !isWebsiteExpanded },
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
-                            ) {
-                                ListItem(
-                                    headlineContent = {
-                                        Text(
-                                            text = strings.t(StringKey.Bedtime.otherWebsites),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    },
-                                    supportingContent = {
-                                        Text(
-                                            text = strings.t(StringKey.Bedtime.domainsVisited, hourlyWebsiteUsage.size),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.tertiary
-                                        )
-                                    },
-                                    trailingContent = {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(
-                                                text = viewModel.formatDuration(hourlyWebsiteUsage.sumOf { it.totalTimeVisible }),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.tertiary
-                                            )
-                                            ZenithIcon(
-                                                symbol = if (isWebsiteExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(20.dp).padding(start = 4.dp),
-                                                tint = MaterialTheme.colorScheme.tertiary
-                                            )
-                                        }
-                                    },
-                                    leadingContent = {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(40.dp)
-                                                .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            ZenithIcon(
-                                                symbol = ZenithIcons.Language,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(24.dp),
-                                                tint = MaterialTheme.colorScheme.tertiary
-                                            )
-                                        }
-                                    },
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                                )
-                            }
-                            if (isWebsiteExpanded) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                            }
-                        }
-                    }
-
-                    if (isWebsiteExpanded) {
-                        itemsIndexed(
-                            items = hourlyWebsiteUsage,
-                            key = { _, site -> "hourly-web-$currentTargetHour-${site.packageName}" }
-                        ) { index, site ->
-                            Column(modifier = Modifier.animateItem()) {
-                                UsageItem(
-                                    app = site,
-                                    type = "WEBSITE",
-                                    formatDuration = viewModel::formatDuration,
-                                    index = otherWebIndex + 1 + index,
-                                    total = hourlyGroupTotal,
-                                    onClick = { },
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                                    accentColor = MaterialTheme.colorScheme.tertiary
-                                )
-                                if (index < hourlyWebsiteUsage.size - 1) {
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-
                 if (totalLowUsageHourTime > 0) {
-                    val otherWebSectionSize = if (hourlyWebsiteUsage.isNotEmpty()) 1 + (if (isWebsiteExpanded) hourlyWebsiteUsage.size else 0) else 0
-                    val otherIndexInGroup = 2 + regularHourApps.size + otherWebSectionSize
+                    val otherIndexInGroup = 2 + regularHourApps.size
                     item(key = "hourly_other_header_$currentTargetHour") {
                         Column(modifier = Modifier.animateItem()) {
                             Spacer(modifier = Modifier.height(4.dp))
@@ -485,8 +378,7 @@ fun BedtimeScreen(
                             items = lowUsageHourApps,
                             key = { _, app -> "hourly-low-$currentTargetHour-${app.packageName}" }
                         ) { index, app ->
-                            val otherWebSectionSize = if (hourlyWebsiteUsage.isNotEmpty()) 1 + (if (isWebsiteExpanded) hourlyWebsiteUsage.size else 0) else 0
-                            val groupIndex = 2 + regularHourApps.size + otherWebSectionSize + 1 + index
+                            val groupIndex = 2 + regularHourApps.size + 1 + index
                             Column(modifier = Modifier.animateItem()) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 UsageItem(
@@ -1450,7 +1342,6 @@ fun UsageItem(
                         .clip(CircleShape),
                     contentScale = ContentScale.Crop,
                     error = {
-                        val isWebsite = app.packageName.startsWith("zenith-web:")
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
@@ -1459,7 +1350,7 @@ fun UsageItem(
                             contentAlignment = Alignment.Center
                         ) {
                             ZenithIcon(
-                                symbol = if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
+                                symbol = ZenithIcons.Android,
                                 contentDescription = null,
                                 modifier = Modifier.size(24.dp)
                             )

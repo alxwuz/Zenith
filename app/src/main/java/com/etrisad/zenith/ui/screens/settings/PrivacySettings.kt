@@ -20,7 +20,6 @@ fun PrivacySettings(
     onNotificationInterceptionEnabledChange: (Boolean) -> Unit,
     onNotificationExcludedPackagesChange: (Set<String>) -> Unit,
     onStoreInterceptedNotificationContentChange: (Boolean) -> Unit,
-    onManageRecordedWebsites: () -> Unit = {}
 ) {
     var showAppExclusionsSheet by remember { mutableStateOf(false) }
     var showNotifExcludedSheet by remember { mutableStateOf(false) }
@@ -40,16 +39,6 @@ fun PrivacySettings(
             onClick = { showAppExclusionsSheet = true },
             icon = ZenithIcons.Security,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        SettingsActionItem(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.recordedWebsites),
-            summary = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.recordedWebsitesDesc),
-            onClick = onManageRecordedWebsites,
-            icon = ZenithIcons.Language,
-            shape = RoundedCornerShape(8.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))

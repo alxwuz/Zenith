@@ -15,7 +15,6 @@ import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.local.database.UsageGraphLogBuffer
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.service.UsageSyncManager
@@ -83,7 +82,6 @@ data class HomeUiState(
     val snapshotStamps: List<AppUsageInfo> = emptyList(),
     val topApps: List<AppUsageInfo> = emptyList(),
     val allAppsUsage: List<AppUsageInfo> = emptyList(),
-    val websiteUsage: List<AppUsageInfo> = emptyList(),
     val activeShields: List<ShieldEntity> = emptyList(),
     val shieldSortType: ShieldSortType = ShieldSortType.ALPHABETICAL,
     val hourlySortType: HourlySortType = HourlySortType.USAGE_TIME,
@@ -310,10 +308,7 @@ class HomeViewModel(
             appInfoCache[pkg] = name
             name
         } catch (_: Exception) {
-            if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(pkg)) {
-                val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(pkg)
-                com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
-            } else pkg
+            pkg
         }
     }
 
@@ -353,28 +348,20 @@ class HomeViewModel(
     }
     suspend fun getPerAppWeekHistory(packageName: String, chunkOffset: Int): List<DailyUsage> = withContext(Dispatchers.IO) {
         val dateFormat = usageHistoryManager.getDateFormat()
-        val isWebsite = com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(packageName)
-        val domain = if (isWebsite) com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(packageName) else null
         val dbgDays = ArrayList<String>(7)
         val result = (6 downTo 0).map { k ->
             val daysAgo = chunkOffset * 7 + k
             val dStart = usageHistoryManager.getMidnight(daysAgo)
             val dStr = dateFormat.format(Date(dStart))
-            if (isWebsite) {
-                val row = shieldRepository.getWebsiteUsage(dStr, domain!!)
-                val total = row?.usageTimeMillis ?: 0L
-                dbgDays.add(graphDay(dStr, total, if (row != null) total else null, null))
-                DailyUsage(dStart, total, row != null, false, false)
-            } else {
-                val row = shieldRepository.getUsageByDateAndPackage(dStr, packageName)
-                val total = row?.usageTimeMillis ?: 0L
-                dbgDays.add(graphDay(dStr, total, if (row != null) total else null, null))
-                DailyUsage(dStart, total, row != null, false, false)
-            }
+            val row = shieldRepository.getUsageByDateAndPackage(dStr, packageName)
+            val total = row?.usageTimeMillis ?: 0L
+            dbgDays.add(graphDay(dStr, total, if (row != null) total else null, null))
+            DailyUsage(dStart, total, row != null, false, false)
+            
         }
         val filled = result.count { it.totalTime > 0 }
-        DbLogBuffer.d("ZenithDB", "HIST_CHUNK_APP: offset=$chunkOffset filled=$filled/7 isWebsite=$isWebsite")
-        UsageGraphLogBuffer.d("GRAPH_WEEK", "OLDER_CHUNK_APP: offset=$chunkOffset pkg=$packageName isWebsite=$isWebsite days=[${dbgDays.joinToString(" ")}]")
+        DbLogBuffer.d("ZenithDB", "HIST_CHUNK_APP: offset=$chunkOffset filled=$filled/7")
+        UsageGraphLogBuffer.d("GRAPH_WEEK", "OLDER_CHUNK_APP: offset=$chunkOffset pkg=$packageName days=[${dbgDays.joinToString(" ")}]")
         result
     }
     suspend fun getSnapshotWeekStamps(chunkOffset: Int): List<AppUsageInfo> = withContext(Dispatchers.IO) {
@@ -622,13 +609,7 @@ class HomeViewModel(
                         val usm = this@HomeViewModel.context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
                         val accurateUsageMap = ScreenUsageHelper.fetchAppUsageTodayTillNow(usm, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute)
                         shields.map { shield ->
-                            val usage = if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(shield.packageName)) {
-                                val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(shield.packageName)
-                                val todayDate = DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), dayStartHour, dayStartMinute)
-                                shieldRepository.getWebsiteUsage(todayDate, domain)?.usageTimeMillis ?: 0L
-                            } else {
-                                accurateUsageMap[shield.packageName] ?: 0L
-                            }
+                            val usage = accurateUsageMap[shield.packageName] ?: 0L
                             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
                             val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
                             val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
@@ -697,48 +678,6 @@ class HomeViewModel(
             }
         }
 
-        observeWebsiteUsage()
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observeWebsiteUsage() {
-        viewModelScope.launch {
-            var attempt = 0
-            while (currentCoroutineContext().isActive) {
-                try {
-                    _uiState.map { it.selectedDateMillis }
-                        .distinctUntilChanged()
-                        .flatMapLatest { millis ->
-                            val dateStr = usageHistoryManager.getDateFormat().format(Date(millis))
-                            shieldRepository.getWebsiteUsageForDate(dateStr)
-                        }
-                        .flowOn(Dispatchers.Default)
-                        .collect { entities ->
-                            val usage = entities.map { entity ->
-                                val domain = entity.domain
-                                val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
-                                val pkgName = com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(domain)
-                                AppUsageInfo(
-                                    packageName = pkgName,
-                                    appName = displayName,
-                                    totalTimeVisible = entity.usageTimeMillis,
-                                    hasDatabaseRecord = true,
-                                    isLive = false
-                                )
-                            }.sortedByDescending { it.totalTimeVisible }
-                            _uiState.update { it.copy(websiteUsage = usage) }
-                        }
-                    break
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    attempt++
-                    DbLogBuffer.e("ZenithDB", "WEBSITE_OBSERVER_DIED[$attempt]: ${e::class.simpleName}: ${e.message}, rebinding and retrying")
-                    rebindDatabaseHandles("websiteObserver")
-                    delay(5000)
-                }
-            }
-        }
     }
 
     fun onRefresh() {
@@ -1085,29 +1024,6 @@ class HomeViewModel(
         val allAppsUsage = appList.sortedByDescending { it.totalTimeVisible }
         val topApps = allAppsUsage.take(5)
 
-        val websiteUsage = try {
-            val websiteEntities = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                shieldRepository.getWebsiteUsageListForDate(selectedDateStr)
-            }
-            websiteEntities.map { entity ->
-                val domain = entity.domain
-                val displayName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
-                val pkgName = com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(domain)
-                AppUsageInfo(
-                    packageName = pkgName,
-                    appName = displayName,
-                    totalTimeVisible = entity.usageTimeMillis,
-                    hasDatabaseRecord = true,
-                    isLive = false
-                )
-            }.sortedByDescending { it.totalTimeVisible }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            DbLogBuffer.e("ZenithDB", "REFRESH[$refreshId]: WEBSITE_FAILED ${e::class.simpleName}: ${e.message}")
-            emptyList()
-        }
-        DbLogBuffer.d("ZenithDB", "REFRESH[$refreshId]: STEP_WEBSITE_DONE websiteSize=${websiteUsage.size}")
         val appSum = allAppsUsage.sumOf { it.totalTimeVisible }
 
         val storedShieldUsage = selectedDayHistory.find { it.packageName == "SHIELD_TOTAL" }?.usageTimeMillis
@@ -1118,14 +1034,7 @@ class HomeViewModel(
         }
 
         val liveShields = allShields.map { shield ->
-            val usage = if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(shield.packageName)) {
-                val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(shield.packageName)
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    shieldRepository.getWebsiteUsage(todayDateStr, domain)?.usageTimeMillis ?: 0L
-                }
-            } else {
-                todayDetailed.appUsageMap[shield.packageName] ?: 0L
-            }
+            val usage = todayDetailed.appUsageMap[shield.packageName] ?: 0L
             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
             val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
             val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
@@ -1169,8 +1078,7 @@ class HomeViewModel(
         val filteredDbHourlyByHour = dbHourly
             .filter {
                 it.packageName != "TOTAL" &&
-                    it.packageName !in excludePackages &&
-                    !WebsiteRepository.isWebsitePackageName(it.packageName)
+                    it.packageName !in excludePackages
             }
             .groupBy { it.hour }
 
@@ -1333,7 +1241,6 @@ class HomeViewModel(
             snapshotStamps       = if (freshIsTransientlyEmpty || barsLostAllData) state.snapshotStamps else snapshotStamps.reversed(),
             topApps              = if (freshIsTransientlyEmpty) state.topApps else topApps,
             allAppsUsage         = if (freshIsTransientlyEmpty) state.allAppsUsage else allAppsUsage,
-            websiteUsage         = websiteUsage,
             shieldUsage          = if (freshIsTransientlyEmpty) state.shieldUsage else finalShieldUsage,
             otherUsage           = if (freshIsTransientlyEmpty) state.otherUsage else finalOtherUsage,
             activeShields = sortShields(liveShields, state.shieldSortType),
@@ -1341,7 +1248,7 @@ class HomeViewModel(
             isLoading = false
         ) }
 
-        DbLogBuffer.d("ZenithDB", "REFRESH_DONE[$refreshId]: totalScreenTime=${_uiState.value.totalScreenTime} appListSize=${_uiState.value.allAppsUsage.size} hourlySize=${_uiState.value.hourlyUsage.size} shields=${_uiState.value.activeShields.size} websiteSize=${_uiState.value.websiteUsage.size}")
+        DbLogBuffer.d("ZenithDB", "REFRESH_DONE[$refreshId]: totalScreenTime=${_uiState.value.totalScreenTime} appListSize=${_uiState.value.allAppsUsage.size} hourlySize=${_uiState.value.hourlyUsage.size} shields=${_uiState.value.activeShields.size}")
 
         } catch (e: kotlinx.coroutines.CancellationException) {
             val scopeActive = viewModelScope.isActive
@@ -1369,138 +1276,82 @@ class HomeViewModel(
                 val usm = this@HomeViewModel.context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
                 val pm = this@HomeViewModel.context.packageManager; val dateFormat = usageHistoryManager.getDateFormat()
                 var appName = packageName
-                if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(packageName)) {
-                    val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(packageName)
-                    appName = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(domain, "https://$domain")
-                } else {
-                    try {
-                        val appInfo = pm.getApplicationInfo(packageName, 0)
-                        appName = pm.getApplicationLabel(appInfo).toString()
-                        appInfoCache[packageName] = appName
-                    } catch (_: Exception) {}
-                }
+                try {
+                    val appInfo = pm.getApplicationInfo(packageName, 0)
+                    appName = pm.getApplicationLabel(appInfo).toString()
+                    appInfoCache[packageName] = appName
+                } catch (_: Exception) {}
+                
 
                 _appDetailUiState.update { it.copy(appName = appName) }
-                if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(packageName)) {
-                    val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(packageName)
-                    combine(shieldRepository.getWebsiteUsageForDomain(domain), shieldRepository.getShieldByPackageNameFlow(packageName), userPreferencesRepository.userPreferencesFlow) { websiteHistory, shield, prefs ->
-                        try {
-                            val todayStr = dateFormat.format(Date(usageHistoryManager.getMidnight(0)))
-                            val yesterdayStr = dateFormat.format(Date(usageHistoryManager.getMidnight(1)))
-                            val todayWeb = websiteHistory.find { it.date == todayStr }
-                            val yesterdayWeb = websiteHistory.find { it.date == yesterdayStr }
-                            val todayU = todayWeb?.usageTimeMillis ?: 0L
-                            val yesterdayU = yesterdayWeb?.usageTimeMillis ?: 0L
-
-                            val hourlyEntities = withContext(Dispatchers.IO) { shieldRepository.getHourlyUsageForDateSync(todayStr) }
-                            val hourlyU = MutableList(24) { 0L }
-                            hourlyEntities.filter { it.packageName == packageName }.forEach { hourlyU[it.hour] = it.usageTimeMillis }
-                            val peakH = hourlyU.indices.maxByOrNull { hourlyU[it] } ?: -1
-
-                            val history = (0 until 21).map { i ->
-                                val dStart = usageHistoryManager.getMidnight(i)
-                                val dStr = dateFormat.format(Date(dStart))
-                                val we = websiteHistory.find { it.date == dStr }
-                                DailyUsage(dStart, we?.usageTimeMillis ?: 0L, we != null, false, i == 0)
-                            }
-
-                            _appDetailUiState.update { it.copy(
-                                packageName = packageName,
-                                appName = appName,
-                                type = shield?.type,
-                                todayUsage = todayU,
-                                yesterdayUsage = yesterdayU,
-                                averageUsage = if (history.any { it.totalTime > 0 }) history.filter { it.totalTime > 0 }.map { it.totalTime }.average().toLong() else 0L,
-                                totalSessions = 0,
-                                peakHour = peakH,
-                                percentageChange = if (yesterdayU > 0) (todayU - yesterdayU).toFloat() / yesterdayU * 100 else if (todayU > 0) 100f else 0f,
-                                usageHistory = history.reversed(),
-                                hourlyUsage = hourlyU,
-                                shieldEntity = shield,
-                                isPaused = shield?.isPaused ?: false,
-                                pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
-                                sinceLastChargeUsage = 0L,
-                                lastResetTimestamp = 0L,
-                                batteryStatsResetEnabled = false,
-                                isLoading = false
-                            ) }
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            _appDetailUiState.update { it.copy(isLoading = false) }
+                detailFallbackMap = withContext(Dispatchers.IO) { if (detailFallbackMap.isEmpty() || forceRefresh || isNew) usageHistoryManager.updatePackageFallback(packageName) else detailFallbackMap }
+                combine(shieldRepository.getLastNDaysUsageForPackage(packageName, 21), shieldRepository.getShieldByPackageNameFlow(packageName), userPreferencesRepository.userPreferencesFlow) { historyDB, shield, prefs ->
+                    try {
+                        val detailed = withContext(Dispatchers.IO) { kotlinx.coroutines.withTimeoutOrNull(5000) { ScreenUsageHelper.fetchDetailedUsageToday(usm, includeHourly = true, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute) } }
+                        val todayStrForDetail = dateFormat.format(Date(usageHistoryManager.getMidnight(0)))
+                        val dbFallbackHourly = if (detailed == null) {
+                            withContext(Dispatchers.IO) { shieldRepository.getHourlyUsageForDateSync(todayStrForDetail) }
+                                .filter { it.packageName == packageName }
+                        } else null
+                        val todayU = if (detailed != null) {
+                            detailed.appUsageMap[packageName] ?: 0L
+                        } else {
+                            historyDB.find { it.date == todayStrForDetail }?.usageTimeMillis ?: 0L
                         }
-                    }.catch { e ->
-                        _appDetailUiState.update { it.copy(isLoading = false) }
-                    }.collect()
-                } else {
-                    detailFallbackMap = withContext(Dispatchers.IO) { if (detailFallbackMap.isEmpty() || forceRefresh || isNew) usageHistoryManager.updatePackageFallback(packageName) else detailFallbackMap }
-                    combine(shieldRepository.getLastNDaysUsageForPackage(packageName, 21), shieldRepository.getShieldByPackageNameFlow(packageName), userPreferencesRepository.userPreferencesFlow) { historyDB, shield, prefs ->
-                        try {
-                            val detailed = withContext(Dispatchers.IO) { kotlinx.coroutines.withTimeoutOrNull(5000) { ScreenUsageHelper.fetchDetailedUsageToday(usm, includeHourly = true, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute) } }
-                            val todayStrForDetail = dateFormat.format(Date(usageHistoryManager.getMidnight(0)))
-                            val dbFallbackHourly = if (detailed == null) {
-                                withContext(Dispatchers.IO) { shieldRepository.getHourlyUsageForDateSync(todayStrForDetail) }
-                                    .filter { it.packageName == packageName }
-                            } else null
-                            val todayU = if (detailed != null) {
-                                detailed.appUsageMap[packageName] ?: 0L
-                            } else {
-                                historyDB.find { it.date == todayStrForDetail }?.usageTimeMillis ?: 0L
-                            }
-                            val sessions = detailed?.sessionCounts?.get(packageName) ?: 0
-                            val hourlyU = MutableList(24) { h ->
-                                detailed?.hourlyUsageMap?.get(h)?.get(packageName)
-                                    ?: dbFallbackHourly?.find { it.hour == h }?.usageTimeMillis ?: 0L
-                            }; val peakH = hourlyU.indices.maxByOrNull { hourlyU[it] } ?: -1
-                            val yesterdayStr = dateFormat.format(Date(usageHistoryManager.getMidnight(1)))
-                            val yesterdayU = historyDB.find { it.date == yesterdayStr }?.usageTimeMillis ?: if (prefs.preferSystemUsageHistory) detailFallbackMap[yesterdayStr] ?: 0L else 0L
-                            val history = (0 until 21).map { i -> val dStart = usageHistoryManager.getMidnight(i); val dStr = dateFormat.format(Date(dStart)); val dbE = historyDB.find { it.date == dStr }; val dTotal = if (i == 0) todayU else dbE?.usageTimeMillis ?: if (prefs.preferSystemUsageHistory) detailFallbackMap[dStr] ?: 0L else 0L; DailyUsage(dStart, dTotal, dbE != null, detailFallbackMap[dStr] != null, i == 0) }
+                        val sessions = detailed?.sessionCounts?.get(packageName) ?: 0
+                        val hourlyU = MutableList(24) { h ->
+                            detailed?.hourlyUsageMap?.get(h)?.get(packageName)
+                                ?: dbFallbackHourly?.find { it.hour == h }?.usageTimeMillis ?: 0L
+                        }; val peakH = hourlyU.indices.maxByOrNull { hourlyU[it] } ?: -1
+                        val yesterdayStr = dateFormat.format(Date(usageHistoryManager.getMidnight(1)))
+                        val yesterdayU = historyDB.find { it.date == yesterdayStr }?.usageTimeMillis ?: if (prefs.preferSystemUsageHistory) detailFallbackMap[yesterdayStr] ?: 0L else 0L
+                        val history = (0 until 21).map { i -> val dStart = usageHistoryManager.getMidnight(i); val dStr = dateFormat.format(Date(dStart)); val dbE = historyDB.find { it.date == dStr }; val dTotal = if (i == 0) todayU else dbE?.usageTimeMillis ?: if (prefs.preferSystemUsageHistory) detailFallbackMap[dStr] ?: 0L else 0L; DailyUsage(dStart, dTotal, dbE != null, detailFallbackMap[dStr] != null, i == 0) }
 
-                            val detailDays = history.joinToString(" ") { day ->
-                                val dayStr = dateFormat.format(Date(day.date))
-                                graphDay(dayStr, day.totalTime, historyDB.find { it.date == dayStr }?.usageTimeMillis, detailFallbackMap[dayStr])
-                            }
-                            UsageGraphLogBuffer.d("GRAPH_APP_DETAIL", "HISTORY: pkg=$packageName preferSystem=${prefs.preferSystemUsageHistory} window=${history.size} days=[$detailDays]")
-
-                            val lastCharge = prefs.lastChargeTimestamp
-                            val manualReset = prefs.manualResetTimestamps[packageName] ?: 0L
-                            val resetTime = maxOf(lastCharge, manualReset)
-                            var sinceLastCharge = 0L
-
-                            if (resetTime > 0) {
-                                val usageSince = withContext(Dispatchers.IO) { ScreenUsageHelper.fetchAppUsageSince(usm, resetTime) }
-                                sinceLastCharge = usageSince[packageName] ?: 0L
-                            }
-
-                            _appDetailUiState.update { it.copy(
-                                packageName = packageName,
-                                appName = appName,
-                                type = shield?.type,
-                                todayUsage = todayU,
-                                yesterdayUsage = yesterdayU,
-                                averageUsage = if (history.any { it.totalTime > 0 }) history.filter { it.totalTime > 0 }.map { it.totalTime }.average().toLong() else 0L,
-                                totalSessions = sessions.coerceAtLeast(if (todayU > 0) 1 else 0),
-                                peakHour = peakH,
-                                percentageChange = if (yesterdayU > 0) (todayU - yesterdayU).toFloat() / yesterdayU * 100 else if (todayU > 0) 100f else 0f,
-                                usageHistory = history.reversed(),
-                                hourlyUsage = hourlyU,
-                                shieldEntity = shield,
-                                isPaused = shield?.isPaused ?: false,
-                                pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
-                                sinceLastChargeUsage = sinceLastCharge,
-                                lastResetTimestamp = resetTime,
-                                batteryStatsResetEnabled = prefs.batteryStatsResetEnabled,
-                                isLoading = false
-                            ) }
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            _appDetailUiState.update { it.copy(isLoading = false) }
+                        val detailDays = history.joinToString(" ") { day ->
+                            val dayStr = dateFormat.format(Date(day.date))
+                            graphDay(dayStr, day.totalTime, historyDB.find { it.date == dayStr }?.usageTimeMillis, detailFallbackMap[dayStr])
                         }
-                    }.catch { e ->
+                        UsageGraphLogBuffer.d("GRAPH_APP_DETAIL", "HISTORY: pkg=$packageName preferSystem=${prefs.preferSystemUsageHistory} window=${history.size} days=[$detailDays]")
+
+                        val lastCharge = prefs.lastChargeTimestamp
+                        val manualReset = prefs.manualResetTimestamps[packageName] ?: 0L
+                        val resetTime = maxOf(lastCharge, manualReset)
+                        var sinceLastCharge = 0L
+
+                        if (resetTime > 0) {
+                            val usageSince = withContext(Dispatchers.IO) { ScreenUsageHelper.fetchAppUsageSince(usm, resetTime) }
+                            sinceLastCharge = usageSince[packageName] ?: 0L
+                        }
+
+                        _appDetailUiState.update { it.copy(
+                            packageName = packageName,
+                            appName = appName,
+                            type = shield?.type,
+                            todayUsage = todayU,
+                            yesterdayUsage = yesterdayU,
+                            averageUsage = if (history.any { it.totalTime > 0 }) history.filter { it.totalTime > 0 }.map { it.totalTime }.average().toLong() else 0L,
+                            totalSessions = sessions.coerceAtLeast(if (todayU > 0) 1 else 0),
+                            peakHour = peakH,
+                            percentageChange = if (yesterdayU > 0) (todayU - yesterdayU).toFloat() / yesterdayU * 100 else if (todayU > 0) 100f else 0f,
+                            usageHistory = history.reversed(),
+                            hourlyUsage = hourlyU,
+                            shieldEntity = shield,
+                            isPaused = shield?.isPaused ?: false,
+                            pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
+                            sinceLastChargeUsage = sinceLastCharge,
+                            lastResetTimestamp = resetTime,
+                            batteryStatsResetEnabled = prefs.batteryStatsResetEnabled,
+                            isLoading = false
+                        ) }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
                         _appDetailUiState.update { it.copy(isLoading = false) }
-                    }.collect()
-                }
+                    }
+                }.catch { e ->
+                    _appDetailUiState.update { it.copy(isLoading = false) }
+                }.collect()
+                
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1559,16 +1410,13 @@ class HomeViewModel(
                 allShields
                     .map { it.packageName }
                     .filter { pkg ->
-                        if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(pkg)) {
+                        try {
+                            pm.getApplicationInfo(pkg, 0)
                             false
-                        } else {
-                            try {
-                                pm.getApplicationInfo(pkg, 0)
-                                false
-                            } catch (e: android.content.pm.PackageManager.NameNotFoundException) {
-                                true
-                            }
+                        } catch (e: android.content.pm.PackageManager.NameNotFoundException) {
+                            true
                         }
+                        
                     }
                     .filter { pkg -> dismissedUninstalledApps[pkg] != todayStr }
                     .toSet()
@@ -1641,63 +1489,32 @@ class HomeViewModel(
         val pkg = _appDetailUiState.value.packageName
         if (pkg.isEmpty()) return
 
-        if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(pkg)) {
-            val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(pkg)
-            val dateFormat = usageHistoryManager.getDateFormat()
-            val todayStr = dateFormat.format(Date(usageHistoryManager.getMidnight(0)))
-            val websiteUsage = withContext(Dispatchers.IO) {
-                shieldRepository.getWebsiteUsage(todayStr, domain)
-            }
-            val currentTodayUsage = websiteUsage?.usageTimeMillis ?: 0L
-
-            val hourlyEntities = withContext(Dispatchers.IO) {
-                shieldRepository.getHourlyUsageForDateSync(todayStr)
-            }
-            val appHourlyUsage = MutableList(24) { 0L }
-            hourlyEntities.filter { it.packageName == pkg }.forEach { appHourlyUsage[it.hour] = it.usageTimeMillis }
-            val peakHour = appHourlyUsage.indices.maxByOrNull { appHourlyUsage[it] } ?: -1
-
-            val yesterdayUsage = _appDetailUiState.value.yesterdayUsage
-            val percentageChange = when {
-                yesterdayUsage > 0 -> ((currentTodayUsage - yesterdayUsage).toFloat() / yesterdayUsage) * 100
-                currentTodayUsage > 0 -> 100f
-                else -> 0f
-            }
-
-            _appDetailUiState.update { it.copy(
-                todayUsage = currentTodayUsage,
-                percentageChange = percentageChange,
-                totalSessions = 0,
-                hourlyUsage = appHourlyUsage,
-                peakHour = peakHour
-            ) }
-        } else {
-            val usm = this@HomeViewModel.context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-            val detailedUsage = withContext(Dispatchers.IO) {
-                ScreenUsageHelper.fetchDetailedUsageToday(usm, includeHourly = true, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute)
-            }
-            val currentTodayUsage = detailedUsage.appUsageMap[pkg] ?: 0L
-
-            val appHourlyUsage = MutableList(24) { hour ->
-                detailedUsage.hourlyUsageMap[hour]?.get(pkg) ?: 0L
-            }
-            val peakHour = appHourlyUsage.indices.maxByOrNull { appHourlyUsage[it] } ?: -1
-
-            val yesterdayUsage = _appDetailUiState.value.yesterdayUsage
-            val percentageChange = when {
-                yesterdayUsage > 0 -> ((currentTodayUsage - yesterdayUsage).toFloat() / yesterdayUsage) * 100
-                currentTodayUsage > 0 -> 100f
-                else -> 0f
-            }
-
-            _appDetailUiState.update { it.copy(
-                todayUsage = currentTodayUsage,
-                percentageChange = percentageChange,
-                totalSessions = detailedUsage.sessionCounts[pkg]?.coerceAtLeast(if (currentTodayUsage > 0) 1 else 0) ?: it.totalSessions,
-                hourlyUsage = appHourlyUsage,
-                peakHour = peakHour
-            ) }
+        val usm = this@HomeViewModel.context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val detailedUsage = withContext(Dispatchers.IO) {
+            ScreenUsageHelper.fetchDetailedUsageToday(usm, includeHourly = true, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute)
         }
+        val currentTodayUsage = detailedUsage.appUsageMap[pkg] ?: 0L
+
+        val appHourlyUsage = MutableList(24) { hour ->
+            detailedUsage.hourlyUsageMap[hour]?.get(pkg) ?: 0L
+        }
+        val peakHour = appHourlyUsage.indices.maxByOrNull { appHourlyUsage[it] } ?: -1
+
+        val yesterdayUsage = _appDetailUiState.value.yesterdayUsage
+        val percentageChange = when {
+            yesterdayUsage > 0 -> ((currentTodayUsage - yesterdayUsage).toFloat() / yesterdayUsage) * 100
+            currentTodayUsage > 0 -> 100f
+            else -> 0f
+        }
+
+        _appDetailUiState.update { it.copy(
+            todayUsage = currentTodayUsage,
+            percentageChange = percentageChange,
+            totalSessions = detailedUsage.sessionCounts[pkg]?.coerceAtLeast(if (currentTodayUsage > 0) 1 else 0) ?: it.totalSessions,
+            hourlyUsage = appHourlyUsage,
+            peakHour = peakHour
+        ) }
+        
     }
 
     fun clearAppDetail(packageName: String) {
@@ -1756,14 +1573,7 @@ class HomeViewModel(
         val apps = shieldRepository.getDailyUsagesForDateSync(dateStr)
             .filter { it.packageName !in TOTAL_SUMMARY_PACKAGES && it.packageName !in excludePackages }
             .map { AppUsageInfo(it.packageName, appDisplayName(it.packageName), it.usageTimeMillis) }
-        val websites = try {
-            shieldRepository.getWebsiteUsageListForDate(dateStr).map {
-                val pkg = com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(it.domain)
-                val label = com.etrisad.zenith.data.website.WebsiteRepository.getDisplayName(it.domain, "https://${it.domain}")
-                AppUsageInfo(pkg, label, it.usageTimeMillis)
-            }
-        } catch (_: Exception) { emptyList() }
-        (apps + websites).sortedByDescending { it.totalTimeVisible }
+        apps.sortedByDescending { it.totalTimeVisible }
     }
 
     fun onVisibleWeekChanged(chunkOffset: Int) {

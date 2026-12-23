@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import com.etrisad.zenith.ui.components.focus.appIconShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -565,8 +564,7 @@ fun AppHeader(
             .padding(top = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        val isWebsite = com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(packageName)
-        val detailIconShape = appIconShape(isWebsite)
+        val detailIconShape = CircleShape
         val iconSharedKey = remember(packageName, sharedOrigin) {
             appIconSharedKey(packageName, sharedOrigin)
         }
@@ -588,12 +586,6 @@ fun AppHeader(
                 contentDescription = null,
                 modifier = Modifier
                     .size(80.dp)
-                    .then(
-                        if (isWebsite) Modifier.background(
-                            MaterialTheme.colorScheme.surfaceVariant,
-                            detailIconShape
-                        ) else Modifier
-                    )
                     .clip(detailIconShape),
                 contentScale = ContentScale.Crop,
                 colorFilter = colorFilter,
@@ -607,7 +599,7 @@ fun AppHeader(
                         contentAlignment = Alignment.Center
                     ) {
                         ZenithIcon(
-                            symbol = if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
+                            symbol = ZenithIcons.Android,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = iconAlpha)

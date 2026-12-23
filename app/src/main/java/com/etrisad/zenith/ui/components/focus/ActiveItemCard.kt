@@ -48,10 +48,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.Tab
-import androidx.compose.material3.toShape
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -79,7 +75,6 @@ import androidx.compose.foundation.layout.*
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedTransition
@@ -92,43 +87,6 @@ import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
-
-enum class AppTypeTab { APPS, WEBSITES }
-
-fun ShieldEntity.isWebsiteType(): Boolean =
-    isWebsite || WebsiteRepository.isWebsitePackageName(packageName)
-
-fun ScheduleEntity.containsApps(): Boolean =
-    packageNames.any { !it.startsWith(WebsiteRepository.WEBSITE_PREFIX) }
-
-fun ScheduleEntity.containsWebsites(): Boolean =
-    packageNames.any { it.startsWith(WebsiteRepository.WEBSITE_PREFIX) }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AppTypeTabRow(
-    selectedTab: AppTypeTab,
-    onTabChange: (AppTypeTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    TabRow(
-        selectedTabIndex = if (selectedTab == AppTypeTab.APPS) 0 else 1,
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.primary,
-        modifier = modifier.clip(RoundedCornerShape(24.dp))
-    ) {
-        Tab(
-            selected = selectedTab == AppTypeTab.APPS,
-            onClick = { onTabChange(AppTypeTab.APPS) },
-            text = { Text("Apps") }
-        )
-        Tab(
-            selected = selectedTab == AppTypeTab.WEBSITES,
-            onClick = { onTabChange(AppTypeTab.WEBSITES) },
-            text = { Text("Websites") }
-        )
-    }
-}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -241,8 +199,6 @@ fun ActiveShieldCard(
                       else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = spring(stiffness = Spring.StiffnessLow)
     )
-
-    val isWebsite = shield.isWebsiteType()
     val iconSharedKey = remember(shield.packageName, sharedOrigin) {
         appIconSharedKey(shield.packageName, sharedOrigin)
     }
@@ -313,19 +269,14 @@ fun ActiveShieldCard(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    val iconShape = appIconShape(isWebsite)
+                    val iconShape = CircleShape
                     SubcomposeAsyncImage(
                         model = ImageRequest.Builder(LocalContext.current)
                             .data("app-icon://${shield.packageName}")
                             .crossfade(true)
                             .build(),
                         contentDescription = null,
-                        modifier = Modifier.size(40.dp).then(
-                            if (isWebsite) Modifier.background(
-                                MaterialTheme.colorScheme.surfaceVariant,
-                                iconShape
-                            ) else Modifier
-                        ).clip(iconShape),
+                        modifier = Modifier.size(40.dp).clip(iconShape),
                         contentScale = ContentScale.Crop,
                         colorFilter = colorFilter,
                         alpha = iconAlpha,
@@ -336,7 +287,7 @@ fun ActiveShieldCard(
                                 contentAlignment = Alignment.Center
                             ) {
                                 ZenithIcon(
-                                    symbol = if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
+                                    symbol = ZenithIcons.Android,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = iconAlpha)
                                 )
@@ -412,15 +363,6 @@ fun ActiveShieldCard(
                             zIndexInOverlay = AppSharedTransition.Z_TITLE
                         )
                     )
-
-                    if (!isHomeScreen && shield.isWebsite && shield.url != null) {
-                        Text(
-                            text = shield.url,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = secondaryColor,
-                            maxLines = 1
-                        )
-                    }
 
                     if (!isHomeScreen) {
                         val hours = shield.timeLimitMinutes / 60
@@ -793,7 +735,6 @@ fun LazyListScope.activeShieldSection(
     shields: List<ShieldEntity>,
     sortType: ShieldSortType,
     onSortTypeChange: (ShieldSortType) -> Unit,
-    tabValue: AppTypeTab,
     isHomeScreen: Boolean,
     onClick: (AppClickTarget) -> Unit,
     sharedOrigin: String? = null,
@@ -808,9 +749,6 @@ fun LazyListScope.activeShieldSection(
     onToggleSelection: (String) -> Unit = {},
     showHeader: Boolean = true
 ) {
-    val filteredShields = shields.filter { shield ->
-        if (tabValue == AppTypeTab.APPS) !shield.isWebsiteType() else shield.isWebsiteType()
-    }
 
     if (showHeader) {
         item(key = "${key}_header") {
@@ -819,7 +757,7 @@ fun LazyListScope.activeShieldSection(
         }
     }
 
-    if (filteredShields.isEmpty()) {
+    if (shields.isEmpty()) {
         item(key = "${key}_empty") {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -831,12 +769,12 @@ fun LazyListScope.activeShieldSection(
         }
     } else {
         itemsIndexed(
-            items = filteredShields,
+            items = shields,
             key = { _, shield -> "${key}_${shield.packageName}" }
         ) { index, shield ->
-            val isSingle = filteredShields.size == 1
+            val isSingle = shields.size == 1
             val isFirst = index == 0
-            val isLast = index == filteredShields.size - 1
+            val isLast = index == shields.size - 1
             val shape = when {
                 isSingle -> RoundedCornerShape(24.dp)
                 isFirst -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -897,7 +835,7 @@ fun LazyListScope.activeShieldSection(
                     )
                 }
 
-                if (index < filteredShields.size - 1) {
+                if (index < shields.size - 1) {
                     Spacer(modifier = Modifier.height(4.dp))
                 }
             }
@@ -909,7 +847,6 @@ fun LazyListScope.activeShieldSection(
 fun LazyListScope.activeScheduleSection(
     key: String,
     schedules: List<ScheduleEntity>,
-    tabValue: AppTypeTab,
     isHomeScreen: Boolean,
     onEditSchedule: (ScheduleEntity) -> Unit,
     nowMillis: Long = System.currentTimeMillis(),
@@ -919,9 +856,6 @@ fun LazyListScope.activeScheduleSection(
     onLongClick: (Long) -> Unit = {},
     onToggleSelection: (Long) -> Unit = {}
 ) {
-    val filteredSchedules = schedules.filter { schedule ->
-        if (tabValue == AppTypeTab.APPS) schedule.containsApps() else schedule.containsWebsites()
-    }
 
     item(key = "${key}_header") {
         Text(
@@ -933,7 +867,7 @@ fun LazyListScope.activeScheduleSection(
         )
     }
 
-    if (filteredSchedules.isEmpty()) {
+    if (schedules.isEmpty()) {
         item(key = "${key}_empty") {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -945,13 +879,13 @@ fun LazyListScope.activeScheduleSection(
         }
     } else {
         itemsIndexed(
-            items = filteredSchedules,
+            items = schedules,
             key = { _, schedule -> "${key}_${schedule.id}" }
         ) { index, schedule ->
             val shape = when {
-                filteredSchedules.size == 1 -> RoundedCornerShape(24.dp)
+                schedules.size == 1 -> RoundedCornerShape(24.dp)
                 index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                index == filteredSchedules.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                index == schedules.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                 else -> RoundedCornerShape(8.dp)
             }
 
@@ -998,29 +932,10 @@ fun LazyListScope.activeScheduleSection(
                     }
                 }
 
-                if (index < filteredSchedules.size - 1) {
+                if (index < schedules.size - 1) {
                     Spacer(modifier = Modifier.height(4.dp))
                 }
             }
         }
     }
 }
-
-fun LazyListScope.activeTypeTabRow(
-    tabValue: AppTypeTab,
-    onTabChange: (AppTypeTab) -> Unit
-) {
-    item(key = "global_tab") {
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier
-        ) {
-            AppTypeTabRow(selectedTab = tabValue, onTabChange = onTabChange)
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-    }
-}
-
-@Composable
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-fun appIconShape(isWebsite: Boolean): Shape =
-    if (isWebsite) MaterialShapes.Square.toShape() else CircleShape

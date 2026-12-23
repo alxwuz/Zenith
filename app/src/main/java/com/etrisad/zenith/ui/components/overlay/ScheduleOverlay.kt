@@ -19,12 +19,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import coil.compose.SubcomposeAsyncImage
-import coil.request.ImageRequest
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.util.DateTimeUtils
 import kotlinx.coroutines.delay
@@ -102,11 +99,8 @@ fun ScheduleOverlaySheetContent(
         }
     }
     val currentTotalGlobalUsageToday = currentTotalGlobalUsageTodayState.value
-
-    val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
     val appIcon = remember(packageName) {
-        if (isWebsite) null
-        else try {
+        try {
             val drawable = context.packageManager.getApplicationIcon(packageName)
             drawable.toBitmap(width = 120, height = 120).asImageBitmap()
         } catch (_: Exception) {
@@ -187,7 +181,6 @@ fun ScheduleOverlaySheetContent(
                 currentOnAllowUse(minutes, isEmergencyUnlocked)
             },
             onCloseApp = currentOnCloseApp,
-            isWebsite = isWebsite,
             packageName = packageName,
         )
     } else {
@@ -206,7 +199,6 @@ fun ScheduleOverlaySheetContent(
                 currentOnAllowUse(minutes, isEmergencyUnlocked)
             },
             onCloseApp = currentOnCloseApp,
-            isWebsite = isWebsite,
             packageName = packageName,
         )
     }
@@ -227,7 +219,6 @@ fun PortraitScheduleLayout(
     onEmergencyClick: () -> Unit,
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit,
-    isWebsite: Boolean = false,
     packageName: String = "",
 ) {
     Column(
@@ -253,20 +244,7 @@ fun PortraitScheduleLayout(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center
             ) {
-                if (isWebsite) {
-                    SubcomposeAsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data("app-icon://$packageName")
-                            .crossfade(500)
-                            .build(),
-                        contentDescription = null,
-                        modifier = Modifier.size(60.dp).clip(CircleShape),
-                        contentScale = ContentScale.Crop,
-                        error = {
-                            ZenithIcon(ZenithIcons.Language, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-                        }
-                    )
-                } else if (appIcon != null) {
+                if (appIcon != null) {
                     Image(
                         bitmap = appIcon,
                         contentDescription = null,
@@ -365,7 +343,7 @@ fun PortraitScheduleLayout(
                 Spacer(modifier = Modifier.height(20.dp))
             }
 
-            CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
+            CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.ExtraLarge)
         }
     }
 }
@@ -386,7 +364,6 @@ fun LandscapeScheduleLayout(
     onEmergencyClick: () -> Unit,
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit,
-    isWebsite: Boolean = false,
     packageName: String = "",
 ) {
     Column(
@@ -439,20 +416,7 @@ fun LandscapeScheduleLayout(
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (isWebsite) {
-                        SubcomposeAsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data("app-icon://$packageName")
-                                .crossfade(500)
-                                .build(),
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp).clip(CircleShape),
-                            contentScale = ContentScale.Crop,
-                            error = {
-                                ZenithIcon(ZenithIcons.Language, null, modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
-                            }
-                        )
-                    } else if (appIcon != null) {
+                    if (appIcon != null) {
                         Image(
                             bitmap = appIcon,
                             contentDescription = null,
@@ -559,7 +523,7 @@ fun LandscapeScheduleLayout(
                 }
                 Spacer(modifier = Modifier.weight(1f))
 
-                CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
+                CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large)
             }
         }
     }

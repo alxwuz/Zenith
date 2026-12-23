@@ -177,7 +177,6 @@ object DiagnosticReportUtils {
         sb.appendLine("    \"reelsShieldTotalCount\": ${p.reelsShieldTotalCount},")
         sb.appendLine("    \"reelsShieldTrackedApps\": ${p.reelsShieldPackages.size},")
         sb.appendLine("    \"usageGlimpse\": ${p.usageGlimpseEnabled},")
-        sb.appendLine("    \"websiteAutoTracking\": ${p.websiteAutoTrackingEnabled},")
         sb.appendLine("    \"weeklyInsight\": ${p.weeklyInsightEnabled},")
         sb.appendLine("    \"batteryStatsReset\": ${p.batteryStatsResetEnabled},")
         sb.appendLine("    \"refreshOnOpenStats\": ${p.refreshOnOpenUsageStats},")
@@ -246,7 +245,6 @@ object DiagnosticReportUtils {
             "schedules",
             "daily_usage",
             "hourly_usage",
-            "website_usage",
             "intercepted_notifications",
             "pomodoro_sessions"
         )

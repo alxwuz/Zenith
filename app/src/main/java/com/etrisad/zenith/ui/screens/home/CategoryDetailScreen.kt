@@ -111,9 +111,7 @@ fun CategoryDetailScreen(
         )
     }
 
-    val allUsage = remember(uiState.allAppsUsage, uiState.websiteUsage) {
-        uiState.allAppsUsage + uiState.websiteUsage
-    }
+    val allUsage = uiState.allAppsUsage
     val categoryApps = remember(allUsage, categoryCatalog, category) {
         allUsage.filter {
             it.totalTimeVisible > 0 &&

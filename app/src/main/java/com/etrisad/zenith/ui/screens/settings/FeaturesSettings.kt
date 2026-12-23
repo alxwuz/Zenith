@@ -33,9 +33,6 @@ fun FeaturesSettings(
     onInterceptAudioFocusEnabledChange: (Boolean) -> Unit,
     onBatteryStatsResetEnabledChange: (Boolean) -> Unit,
     onWeeklyInsightEnabledChange: (Boolean) -> Unit,
-    onWebsiteAutoTrackingEnabledChange: (Boolean) -> Unit,
-    onWebsiteBlockerBlockAdultChange: (Boolean) -> Unit,
-    onWebsiteBlockerKeywordsChange: (List<String>) -> Unit,
     onNavigateToLockdown: () -> Unit,
     onNavigateToTamperProtection: () -> Unit,
     onNavigateToPomodoro: () -> Unit,
@@ -46,15 +43,6 @@ fun FeaturesSettings(
     val context = LocalContext.current
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val F = com.etrisad.zenith.i18n.StringKey.Features
-    var showKeywordsSheet by remember { mutableStateOf(false) }
-
-    if (showKeywordsSheet) {
-        WebsiteBlockerKeywordsBottomSheet(
-            initialKeywords = preferences.websiteBlockerKeywords,
-            onDismiss = { showKeywordsSheet = false },
-            onSave = onWebsiteBlockerKeywordsChange
-        )
-    }
 
     Column {
         PreferenceCategory(title = strings.t(F.overlays))
@@ -169,39 +157,6 @@ fun FeaturesSettings(
             checked = preferences.batteryStatsResetEnabled,
             onCheckedChange = onBatteryStatsResetEnabledChange,
             icon = ZenithIcons.BatteryChargingFull,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = strings.t(F.website))
-
-        SettingsToggle(
-            title = strings.t(F.autoTrackWebsites),
-            description = strings.t(F.autoTrackWebsitesDesc),
-            checked = preferences.websiteAutoTrackingEnabled,
-            onCheckedChange = onWebsiteAutoTrackingEnabledChange,
-            icon = ZenithIcons.Language,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        SettingsToggle(
-            title = strings.t(F.blockAdultWebsites),
-            description = strings.t(F.blockAdultWebsitesDesc),
-            checked = preferences.websiteBlockerBlockAdult,
-            onCheckedChange = onWebsiteBlockerBlockAdultChange,
-            icon = ZenithIcons.Security,
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        SettingsActionItem(
-            title = strings.t(F.blockedKeywords),
-            summary = strings.t(F.blockedKeywordsSummary, preferences.websiteBlockerKeywords.size),
-            onClick = { showKeywordsSheet = true },
-            icon = ZenithIcons.Description,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 

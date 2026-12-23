@@ -15,8 +15,6 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.toShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.OutlinedTextField
@@ -41,7 +39,6 @@ import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.AppCategoryPickerSheet
 import com.etrisad.zenith.ui.components.CategoryChip
 import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
@@ -70,7 +67,6 @@ import com.etrisad.zenith.ui.icons.ZenithIcons
 private data class CategorisedApp(
     val packageName: String,
     val appName: String,
-    val isWebsite: Boolean = false
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -82,7 +78,6 @@ fun AppCategoriesScreen(
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as ZenithApplication
-    val shieldRepository = remember(application) { application.shieldRepository }
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
     val categoryCatalog = remember(preferences) { CategoryCatalog(preferences) }
     val defaultCategories = remember(preferences.defaultCategoryOverrides) {
@@ -90,7 +85,6 @@ fun AppCategoriesScreen(
     }
     val coroutineScope = rememberCoroutineScope()
     var sortMode by remember { mutableStateOf(CategoryBrowseSort.APP_NAME) }
-    var recentWebsites by remember { mutableStateOf<List<String>>(emptyList()) }
     var apps by remember { mutableStateOf<List<CategorisedApp>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var searchQuery by remember { mutableStateOf("") }
@@ -103,27 +97,11 @@ fun AppCategoriesScreen(
     var wizardIndex by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
-        recentWebsites = withContext(Dispatchers.IO) {
-            runCatching { shieldRepository.getWebsiteDomains() }.getOrDefault(emptyList())
-        }
-    }
-
-    LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             val launchable = com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(context)
 
-            val websiteItems = runCatching {
-                shieldRepository.getWebsiteDomains().map { domain ->
-                    CategorisedApp(
-                        packageName = WebsiteRepository.createPackageName(domain),
-                        appName = domain.removePrefix("www."),
-                        isWebsite = true
-                    )
-                }
-            }.getOrDefault(emptyList())
-
             apps = (
-                launchable.map { CategorisedApp(it.packageName, it.label) } + websiteItems
+                launchable.map { CategorisedApp(it.packageName, it.label) }
                 ).sortedBy { it.appName.lowercase() }
             isLoading = false
         }
@@ -131,13 +109,7 @@ fun AppCategoriesScreen(
 
     val allItems = remember(apps, preferences.appCategories) {
         val known = apps.map { it.packageName }.toSet()
-        val taggedWebsites = preferences.appCategories.keys
-            .filter { WebsiteRepository.isWebsitePackageName(it) && it !in known }
-            .map { packageName ->
-                val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-                CategorisedApp(packageName, domain.removePrefix("www."), isWebsite = true)
-            }
-        apps + taggedWebsites
+        apps
     }
     val filtered = remember(searchQuery, allItems) {
         if (searchQuery.isBlank()) allItems
@@ -146,11 +118,8 @@ fun AppCategoriesScreen(
                 it.packageName.contains(searchQuery, ignoreCase = true)
         }
     }
-    val websiteItems = remember(filtered, categoryCatalog, sortMode) {
-        filtered.filter { it.isWebsite }.sortedWith(browseComparator(categoryCatalog, sortMode))
-    }
     val appItems = remember(filtered, categoryCatalog, sortMode) {
-        filtered.filterNot { it.isWebsite }.sortedWith(browseComparator(categoryCatalog, sortMode))
+        filtered.sortedWith(browseComparator(categoryCatalog, sortMode))
     }
     val taggedCount = remember(allItems, categoryCatalog) {
         allItems.count {
@@ -160,8 +129,7 @@ fun AppCategoriesScreen(
     val totalCount = allItems.size
     val uncategorizedCount = (totalCount - taggedCount).coerceAtLeast(0)
     val progressFraction = if (totalCount > 0) taggedCount.toFloat() / totalCount else 0f
-    val installCount = remember(allItems) { allItems.count { !it.isWebsite } }
-    val websiteCount = remember(allItems) { allItems.count { it.isWebsite } }
+    val installCount = remember(allItems) { allItems.size }
     val appOptions = remember(allItems) {
         allItems.map { AppInfo(it.packageName, it.appName) }
     }
@@ -238,7 +206,6 @@ fun AppCategoriesScreen(
                         totalCount = totalCount,
                         progressFraction = progressFraction,
                         installCount = installCount,
-                        websiteCount = websiteCount,
                         customCount = preferences.customCategories.size,
                         isLoading = isLoading
                     )
@@ -254,7 +221,7 @@ fun AppCategoriesScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp),
-                        placeholder = { Text("Search apps and websites...") },
+                        placeholder = { Text("Search apps...") },
                         leadingIcon = { ZenithIcon(ZenithIcons.Search, contentDescription = null) },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
@@ -345,7 +312,7 @@ fun AppCategoriesScreen(
                 item(key = "category_sort_header") {
                     Box(modifier = Modifier.animateItem()) {
                         CategorySortHeader(
-                            title = "Apps & Websites",
+                            title = "Apps",
                             sortMode = sortMode,
                             onSortModeChange = { sortMode = it },
                             modifier = Modifier.padding(top = 8.dp)
@@ -369,7 +336,7 @@ fun AppCategoriesScreen(
 
                 filtered.isEmpty() -> item(key = "category_empty") {
                     Text(
-                        text = if (searchQuery.isBlank()) "No apps or websites found" else "Nothing matches \"$searchQuery\"",
+                        text = if (searchQuery.isBlank()) "No apps found" else "Nothing matches \"$searchQuery\"",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -379,28 +346,6 @@ fun AppCategoriesScreen(
                 }
 
                 else -> {
-                    if (websiteItems.isNotEmpty()) {
-                        item(key = "category_websites_header") {
-                            Box(modifier = Modifier.animateItem()) {
-                                CategorySectionHeader(title = "Websites", count = websiteItems.size)
-                            }
-                        }
-                        itemsIndexed(
-                            items = websiteItems,
-                            key = { _, app -> app.packageName }
-                        ) { index, app ->
-                            val category = categoryCatalog.resolve(app.packageName, app.appName)
-                            Box(modifier = Modifier.animateItem()) {
-                                AppCategoryRow(
-                                    app = app,
-                                    category = category,
-                                    isSuggested = categoryCatalog.isSuggested(app.packageName, app.appName),
-                                    shape = categoryRowShape(index, websiteItems.size),
-                                    onClick = { editingApp = app }
-                                )
-                            }
-                        }
-                    }
                     if (appItems.isNotEmpty()) {
                         item(key = "category_apps_header") {
                             Box(modifier = Modifier.animateItem()) {
@@ -479,7 +424,6 @@ fun AppCategoriesScreen(
             existingCategory = sheetCategory,
             apps = appOptions,
             assignedApps = sheetCategory?.let { assignedPackages(it) } ?: emptySet(),
-            recentWebsites = recentWebsites,
             onAppsChange = { selected ->
                 if (sheetCategory != null) {
                     val previous = assignedPackages(sheetCategory)
@@ -549,7 +493,6 @@ fun AppCategoriesScreen(
         CategorySetupWizardSheet(
             appName = wizardApp.appName,
             packageName = wizardApp.packageName,
-            isWebsite = wizardApp.isWebsite,
             categories = categoryCatalog.categories.filter { it != AppCategory.UNCATEGORIZED },
             remaining = wizardQueue.size - wizardIndex,
             total = wizardQueue.size,
@@ -570,7 +513,6 @@ private fun CategoryStatusProgress(
     totalCount: Int,
     progressFraction: Float,
     installCount: Int,
-    websiteCount: Int,
     customCount: Int,
     isLoading: Boolean
 ) {
@@ -643,7 +585,6 @@ private fun CategoryStatusProgress(
             verticalAlignment = Alignment.CenterVertically
         ) {
             CategoryMiniPill(icon = ZenithIcons.Apps, label = "$installCount apps")
-            CategoryMiniPill(icon = ZenithIcons.Language, label = "$websiteCount sites")
             CategoryMiniPill(icon = ZenithIcons.Add, label = "$customCount custom")
         }
     }
@@ -685,9 +626,9 @@ private fun AppCategoryRow(
     shape: RoundedCornerShape,
     onClick: () -> Unit
 ) {
-    val fallbackIcon = if (app.isWebsite) ZenithIcons.Language else appCategoryIcon(category)
+    val fallbackIcon = appCategoryIcon(category)
     val context = LocalContext.current
-    val iconShape = if (app.isWebsite) MaterialShapes.Square.toShape() else CircleShape
+    val iconShape = CircleShape
     Card(
         onClick = onClick,
         shape = shape,
@@ -711,7 +652,7 @@ private fun AppCategoryRow(
                 modifier = Modifier
                     .size(40.dp)
                     .background(
-                        if (app.isWebsite) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+                        Color.Transparent,
                         iconShape
                     )
                     .clip(iconShape),
@@ -727,7 +668,7 @@ private fun AppCategoryRow(
                         ZenithIcon(
                             symbol = fallbackIcon,
                             contentDescription = null,
-                            tint = if (app.isWebsite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -743,7 +684,7 @@ private fun AppCategoryRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (app.isWebsite) "Website" else app.packageName,
+                    text = app.packageName,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

@@ -36,20 +36,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.etrisad.zenith.util.isAccessibilityServiceEnabled
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
-import android.content.Intent
-import android.provider.Settings
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.viewmodel.AppInfo
-import com.etrisad.zenith.util.isAccessibilityServiceEnabled
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.etrisad.zenith.ui.icons.MaterialSymbol
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
@@ -68,7 +65,7 @@ fun MultiAppIconGroup(
         return "app-icon://$pkg"
     }
 
-    @Composable fun iconShape(pkg: String) = appIconShape(WebsiteRepository.isWebsitePackageName(pkg))
+    @Composable fun iconShape(pkg: String) = CircleShape
 
     Box(
         modifier = modifier
@@ -95,13 +92,7 @@ fun MultiAppIconGroup(
                         .build(),
                     contentDescription = null,
                     modifier = Modifier.size(size)
-                        .clip(iconShape(pkg))
-                        .then(
-                            if (WebsiteRepository.isWebsitePackageName(pkg)) Modifier.background(
-                                MaterialTheme.colorScheme.surfaceVariant,
-                                iconShape(pkg)
-                            ) else Modifier
-                        ),
+                        .clip(iconShape(pkg)),
                     contentScale = ContentScale.Crop
                 )
             }
@@ -124,13 +115,7 @@ fun MultiAppIconGroup(
                                     .build(),
                                 contentDescription = null,
                                 modifier = Modifier.size(iconSize)
-                                    .clip(shape)
-                                    .then(
-                                        if (WebsiteRepository.isWebsitePackageName(pkg)) Modifier.background(
-                                            MaterialTheme.colorScheme.surfaceVariant,
-                                            shape
-                                        ) else Modifier
-                                    ),
+                                    .clip(shape),
                                 contentScale = ContentScale.Crop
                             )
                         }
@@ -146,13 +131,7 @@ fun MultiAppIconGroup(
                                         .build(),
                                     contentDescription = null,
                                     modifier = Modifier.size(iconSize)
-                                        .clip(shape)
-                                        .then(
-                                            if (WebsiteRepository.isWebsitePackageName(pkg)) Modifier.background(
-                                                MaterialTheme.colorScheme.surfaceVariant,
-                                                shape
-                                            ) else Modifier
-                                        ),
+                                        .clip(shape),
                                     contentScale = ContentScale.Crop
                                 )
                             }
@@ -166,13 +145,7 @@ fun MultiAppIconGroup(
                                             .build(),
                                         contentDescription = null,
                                         modifier = Modifier.size(iconSize)
-                                            .clip(shape)
-                                            .then(
-                                                if (WebsiteRepository.isWebsitePackageName(pkg)) Modifier.background(
-                                                    MaterialTheme.colorScheme.surfaceVariant,
-                                                    shape
-                                                ) else Modifier
-                                            ),
+                                            .clip(shape),
                                         contentScale = ContentScale.Crop
                                     )
                                 }
@@ -697,8 +670,7 @@ fun AppPickerItem(
             leadingContent = {
                 val iconSize = 44.dp
                 val imageModel = "app-icon://${app.packageName}"
-                val isWebsite = app.packageName.startsWith("zenith-web:")
-                val shape = appIconShape(isWebsite)
+                val shape = CircleShape
                 SubcomposeAsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(imageModel)
@@ -707,12 +679,6 @@ fun AppPickerItem(
                     contentDescription = null,
                     modifier = Modifier
                         .size(iconSize)
-                        .then(
-                            if (isWebsite) Modifier.background(
-                                MaterialTheme.colorScheme.surfaceVariant,
-                                shape
-                            ) else Modifier
-                        )
                         .clip(shape),
                     contentScale = ContentScale.Crop,
                     error = {
@@ -724,7 +690,7 @@ fun AppPickerItem(
                             contentAlignment = Alignment.Center
                         ) {
                             ZenithIcon(
-                                symbol = if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
+                                symbol = ZenithIcons.Android,
                                 contentDescription = null
                             )
                         }
@@ -783,79 +749,4 @@ fun rememberAccessibilityServiceEnabled(): Boolean {
         }
     }
     return enabled
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    Surface(
-        onClick = {
-            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        },
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                ZenithIcon(
-                    symbol = ZenithIcons.AccessibilityNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "Accessibility Required",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "Website blocking requires the Accessibility Service to be enabled.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Surface(
-                color = MaterialTheme.colorScheme.primary,
-                shape = CircleShape
-            ) {
-                Text(
-                    text = "Enable",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-        }
-    }
 }

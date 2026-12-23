@@ -41,7 +41,7 @@ object FeatureInfoRegistry {
             FeatureInfoSections.whatYoullSee(
                 "Animated usage dashboard with a wavy progress bar and Yesterday/Trend cards.",
                 "Usage history calendar (tap a bar to inspect a specific day) and an expandable Top Used Apps list.",
-                "Quick Actions row (Bedtime, Stats, Pomodoro) and Apps/Websites tabs with active Shields."
+                "Quick Actions row (Bedtime, Stats, Pomodoro) and your active Shields."
             ),
             FeatureInfoSections.tips(
                 "Tap the dashboard to change your daily target, presets like 2h/4h/6h are available.",
@@ -53,21 +53,20 @@ object FeatureInfoRegistry {
 
     private val focus = FeatureInfo(
         title = "Focus",
-        summary = "The central hub for building distraction controls: app & website Shields and blocking Schedules.",
+        summary = "The central hub for building distraction controls: app Shields and blocking Schedules.",
         sections = listOf(
             FeatureInfoSections.whatItDoes(
-                "Shields block or gate chosen apps and websites whenever you try to open them.",
+                "Shields block or gate chosen apps whenever you try to open them.",
                 "Schedules activate shields automatically at set days and times."
             ),
             FeatureInfoSections.whatYoullSee(
-                "Apps/Websites tabs listing Active Shields and Schedules with sortable headers.",
+                "Lists of Active Shields and Schedules with sortable headers.",
                 "An expanding + button to add a Shield or Schedule.",
                 "A red banner when editing is restricted by Lockdown hours."
             ),
             FeatureInfoSections.tips(
                 "Long-press any item to enter multi-selection mode, then long-press again to toggle more items.",
-                "Deleting requires completing the 3-lever confirmation puzzle on purpose, friction helps you reconsider.",
-                "Website shielding needs the Accessibility Service enabled."
+                "Deleting requires completing the 3-lever confirmation puzzle on purpose, friction helps you reconsider."
             )
         )
     )
@@ -95,7 +94,7 @@ object FeatureInfoRegistry {
 
     private val usageStats = FeatureInfo(
         title = "Usage Stats",
-        summary = "Deep-dive analytics of your screen time by day, hour, app, website, and focus category, plus personal insights.",
+        summary = "Deep-dive analytics of your screen time by day, hour, app, and focus category, plus personal insights.",
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Breaks usage down into Shield / Other categories and shows where your hours actually go.",
@@ -288,7 +287,7 @@ object FeatureInfoRegistry {
             FeatureInfoSections.whatItDoes(
                 "Interface Overlays: total usage pill and usage glimpse.",
                 "Entry Control: Pomodoro and Lockdown.",
-                "Triggers: pause media on overlay, battery reset tracking; plus website auto-tracking."
+                "Triggers: pause media on overlay, battery reset tracking."
             ),
             FeatureInfoSections.whatYoullSee(
                 "Grouped sections of switches and sub-settings, with links to Pomodoro, Lockdown, and Reels Shield."
@@ -340,7 +339,7 @@ object FeatureInfoRegistry {
         sections = listOf(
             FeatureInfoSections.whatItDoes(
                 "Private & Hidden Apps is one sheet with two levels: Private apps are fully ignored and purged; Hidden apps remain monitored but are excluded from stats.",
-                "Limited Accessibility Mode restricts the service to app-switch events only, disabling browser URL tracking and content/text inspection.",
+                "Limited Accessibility Mode restricts the service to app-switch events only, without reading any screen content.",
                 "Notification privacy controls exempt apps from interception and can avoid storing message titles/body text."
             ),
             FeatureInfoSections.whatYoullSee(
@@ -379,20 +378,20 @@ object FeatureInfoRegistry {
 
     private val appCategories = FeatureInfo(
         title = "App Categories",
-        summary = "Organize your installed apps and websites into functional categories for clearer insights and streamlined blocking.",
+        summary = "Organize your installed apps into functional categories for clearer insights and streamlined blocking.",
         sections = listOf(
             FeatureInfoSections.whatItDoes(
-                "Categorizes apps and websites into built-in categories (Social, Productivity, Games, Entertainment, etc.) or custom user categories.",
-                "Tracks categorized vs uncategorized completion percentage with a wavy progress indicator and app/website counters.",
+                "Categorizes apps into built-in categories (Social, Productivity, Games, Entertainment, etc.) or custom user categories.",
+                "Tracks categorized vs uncategorized completion percentage with a wavy progress indicator and app counters.",
                 "Provides category filters and bulk or individual categorization options."
             ),
             FeatureInfoSections.whatYoullSee(
-                "A circular wavy progress header showing your total categorization percentage and mini pills for apps, websites, and custom categories.",
-                "A search bar to quickly find apps and websites.",
-                "Grouped lists of your custom categories, websites, and installed apps with their assigned category chips and suggested badges."
+                "A circular wavy progress header showing your total categorization percentage and mini pills for apps and custom categories.",
+                "A search bar to quickly find apps.",
+                "Grouped lists of your custom categories and installed apps with their assigned category chips and suggested badges."
             ),
             FeatureInfoSections.tips(
-                "Tap any app or website row to open the category picker and assign it to a new category.",
+                "Tap any app row to open the category picker and assign it to a new category.",
                 "Create custom categories using the Floating Action Button (FAB) at the bottom right.",
                 "Suggested categories are automatically detected to help you categorize common apps instantly."
             )

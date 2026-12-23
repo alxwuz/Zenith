@@ -62,8 +62,6 @@ fun SettingsCategoryScreen(
     var whatsNewRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var showRestoreSheet by remember { mutableStateOf(false) }
     var showCategorySettingsSheet by remember { mutableStateOf(false) }
-    var showRecordedWebsitesSheet by remember { mutableStateOf(false) }
-    var recordedWebsites by remember { mutableStateOf<List<String>>(emptyList()) }
     var latestRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var backupMetadata by remember { mutableStateOf<BackupUtils.BackupMetadata?>(null) }
     var pendingRestoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -230,9 +228,6 @@ fun SettingsCategoryScreen(
                         onInterceptAudioFocusEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setInterceptAudioFocusEnabled(enabled) } },
                         onBatteryStatsResetEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setBatteryStatsResetEnabled(enabled) } },
                         onWeeklyInsightEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWeeklyInsightEnabled(enabled) } },
-                        onWebsiteAutoTrackingEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWebsiteAutoTrackingEnabled(enabled) } },
-                        onWebsiteBlockerBlockAdultChange = { enabled -> coroutineScope.launch { preferencesRepository.setWebsiteBlockerBlockAdult(enabled) } },
-                        onWebsiteBlockerKeywordsChange = { keywords -> coroutineScope.launch { preferencesRepository.setWebsiteBlockerKeywords(keywords) } },
                         onNavigateToLockdown = { navController.navigate(Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onNavigateToTamperProtection = { navController.navigate(Screen.TamperProtection.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
@@ -327,15 +322,6 @@ fun SettingsCategoryScreen(
                                 preferencesRepository.setStoreInterceptedNotificationContent(enabled)
                                 if (!enabled) {
                                     app.shieldRepository.scrubInterceptedNotificationContent()
-                                }
-                            }
-                        },
-                        onManageRecordedWebsites = {
-                            showRecordedWebsitesSheet = true
-                            coroutineScope.launch {
-                                recordedWebsites = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                    runCatching { app.shieldRepository.getWebsiteDomains() }
-                                        .getOrDefault(emptyList())
                                 }
                             }
                         },
@@ -472,18 +458,6 @@ fun SettingsCategoryScreen(
             )
         }
 
-        if (showRecordedWebsitesSheet) {
-            RecordedWebsitesBottomSheet(
-                domains = recordedWebsites,
-                onDismiss = { showRecordedWebsitesSheet = false },
-                onDelete = { domain ->
-                    coroutineScope.launch {
-                        runCatching { app.shieldRepository.deleteWebsiteDomain(domain) }
-                        recordedWebsites = recordedWebsites - domain
-                    }
-                }
-            )
-        }
         if (showCategorySettingsSheet) {
             CategorySettingsBottomSheet(
                 existingCategory = null,

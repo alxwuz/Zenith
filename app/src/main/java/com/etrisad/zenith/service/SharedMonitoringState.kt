@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.BlockingMode
@@ -16,7 +17,33 @@ class ParsedSchedule(
     val mode: ScheduleMode,
     val packageNames: Set<String>,
     val activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
-)
+) {
+    /** [dayOfWeek] is 1 (Sunday) to 7. After midnight a night schedule still belongs to the day it started on. */
+    fun isOn(dayOfWeek: Int, minuteOfDay: Int): Boolean {
+        if (startMinutes <= endMinutes) return dayOfWeek in activeDays && minuteOfDay in startMinutes until endMinutes
+        val yesterday = if (dayOfWeek == 1) 7 else dayOfWeek - 1
+        return (dayOfWeek in activeDays && minuteOfDay >= startMinutes) || (yesterday in activeDays && minuteOfDay < endMinutes)
+    }
+
+    fun covers(packageName: String, dayOfWeek: Int, minuteOfDay: Int): Boolean =
+        isOn(dayOfWeek, minuteOfDay) && (packageName in packageNames) == (mode == ScheduleMode.BLOCK)
+
+    companion object {
+        fun from(schedule: ScheduleEntity): ParsedSchedule = ParsedSchedule(
+            id = schedule.id,
+            startMinutes = minutesOf(schedule.startTime),
+            endMinutes = minutesOf(schedule.endTime),
+            mode = schedule.mode,
+            packageNames = schedule.packageNames.toSet(),
+            activeDays = schedule.activeDays
+        )
+
+        private fun minutesOf(time: String): Int {
+            val parts = time.split(":")
+            return (parts.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (parts.getOrNull(1)?.toIntOrNull() ?: 0)
+        }
+    }
+}
 
 object SharedMonitoringState {
     @Volatile var allShieldsCache = emptyMap<String, ShieldEntity>()
@@ -62,7 +89,7 @@ object SharedMonitoringState {
     val systemAppCache = ConcurrentHashMap<String, Boolean>()
     val dailyUsageCache = ConcurrentHashMap<String, Long>()
     val lastKnownPackageUsage = ConcurrentHashMap<String, Long>()
-    @Volatile var activeSchedules = listOf<com.etrisad.zenith.data.local.entity.ScheduleEntity>()
+    @Volatile var activeSchedules = listOf<ScheduleEntity>()
     @Volatile var performanceLevel: PerformanceLevel = PerformanceLevel.BALANCED
     @Volatile var performanceConfig: PerformanceConfig = PerformanceConfig()
 
@@ -132,20 +159,24 @@ object SharedMonitoringState {
     fun isPrivatePackage(packageName: String): Boolean =
         packageName.isNotEmpty() && packageName in privatePackages
 
+    /** A running Pomodoro decides what is blocked. Paused or in relaxed mode it leaves that to the other rules. */
+    val isPomodoroInCharge: Boolean
+        get() = isPomodoroActive && !isPomodoroRelaxedMode && !isPomodoroPaused
+
     val isBlacklistMode: Boolean
         get() = blockingMode == BlockingMode.BLACKLIST
 
-    fun isBlacklisted(packageName: String): Boolean =
-        isBlacklistMode && packageName.isNotEmpty() &&
-            com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, blacklistedPackages) != null
+    fun isBlacklisted(packageName: String): Boolean = isBlacklistMode && packageName in blacklistedPackages
 
     fun isBlockingExempt(packageName: String): Boolean = when (blockingMode) {
-        BlockingMode.WHITELIST ->
-            com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, whitelistedPackages) != null
-        BlockingMode.BLACKLIST ->
-            com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, blacklistedPackages) == null &&
-                com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, targetedPackages) == null
+        BlockingMode.WHITELIST -> packageName in whitelistedPackages
+        BlockingMode.BLACKLIST -> packageName !in blacklistedPackages && packageName !in targetedPackages
     }
+
+    /** Only real home screens. The name alone is a guess (Google Home is an app), used until Android told us the list. */
+    fun isHomeScreen(packageName: String): Boolean =
+        packageName in launcherPackages || packageName == defaultLauncherPackage ||
+            (launcherPackages.isEmpty() && defaultLauncherPackage == null && packageName.contains("launcher", ignoreCase = true))
 
     fun isNotificationExcluded(packageName: String): Boolean =
         packageName.isNotEmpty() &&

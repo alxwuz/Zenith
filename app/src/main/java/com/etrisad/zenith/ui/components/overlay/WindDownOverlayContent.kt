@@ -23,9 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import coil.compose.SubcomposeAsyncImage
-import coil.request.ImageRequest
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -44,10 +41,8 @@ fun WindDownOverlayContent(
     onCloseApp: () -> Unit
 ) {
     val context = LocalContext.current
-    val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
     val appIcon = remember(packageName) {
-        if (isWebsite) null
-        else try {
+        try {
             val drawable = context.packageManager.getApplicationIcon(packageName)
             drawable.toBitmap(width = 120, height = 120).asImageBitmap()
         } catch (_: Exception) {
@@ -182,7 +177,6 @@ fun WindDownOverlayContent(
                         onCloseApp()
                     }
                 },
-                isWebsite = isWebsite,
                 packageName = packageName
             )
         } else {
@@ -210,7 +204,6 @@ fun WindDownOverlayContent(
                         onCloseApp()
                     }
                 },
-                isWebsite = isWebsite,
                 packageName = packageName
             )
         }
@@ -230,7 +223,6 @@ fun PortraitWindDownLayout(
     userPrefs: com.etrisad.zenith.data.preferences.UserPreferences? = null,
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit,
-    isWebsite: Boolean = false,
     packageName: String = ""
 ) {
     Column(
@@ -249,7 +241,7 @@ fun PortraitWindDownLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, isWebsite = isWebsite, packageName = packageName)
+                WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, packageName = packageName)
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -277,7 +269,7 @@ fun PortraitWindDownLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, isWebsite = isWebsite, packageName = packageName)
+                WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, packageName = packageName)
 
                 Spacer(modifier = Modifier.height(32.dp))
 
@@ -315,7 +307,6 @@ fun LandscapeWindDownLayout(
     userPrefs: com.etrisad.zenith.data.preferences.UserPreferences? = null,
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit,
-    isWebsite: Boolean = false,
     packageName: String = ""
 ) {
     if (userPrefs?.overlayFullScreen == true) {
@@ -332,7 +323,7 @@ fun LandscapeWindDownLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, isSmall = true, isWebsite = isWebsite, packageName = packageName)
+                WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, isSmall = true, packageName = packageName)
             }
             Column(
                 modifier = Modifier.weight(1.2f),
@@ -377,7 +368,7 @@ fun LandscapeWindDownLayout(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, isSmall = true, isWebsite = isWebsite, packageName = packageName)
+                    WindDownHeader(appName = appName, appIcon = appIcon, sessionUsed = sessionUsed, isSmall = true, packageName = packageName)
                 }
 
                 Column(
@@ -414,7 +405,6 @@ private fun WindDownHeader(
     appIcon: androidx.compose.ui.graphics.ImageBitmap?,
     sessionUsed: Boolean,
     isSmall: Boolean = false,
-    isWebsite: Boolean = false,
     packageName: String = ""
 ) {
     Box(
@@ -424,20 +414,7 @@ private fun WindDownHeader(
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
-        if (isWebsite) {
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data("app-icon://$packageName")
-                    .crossfade(500)
-                    .build(),
-                contentDescription = null,
-                modifier = Modifier.size(if (isSmall) 48.dp else 60.dp).clip(CircleShape),
-                contentScale = ContentScale.Crop,
-                error = {
-                    ZenithIcon(ZenithIcons.Language, null, modifier = Modifier.size(if (isSmall) 36.dp else 48.dp), tint = MaterialTheme.colorScheme.primary)
-                }
-            )
-        } else if (appIcon != null) {
+        if (appIcon != null) {
             Image(
                 bitmap = appIcon,
                 contentDescription = null,

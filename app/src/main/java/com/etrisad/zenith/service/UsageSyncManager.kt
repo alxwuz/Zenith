@@ -10,7 +10,6 @@ import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.widget.PhoneFreeTimeWidget
 import com.etrisad.zenith.ui.widget.RemainingTargetWidget
 import com.etrisad.zenith.ui.widget.TotalScreenTimeWidget
@@ -260,12 +259,8 @@ class UsageSyncManager(
 
         val now = System.currentTimeMillis()
         val existingHourly = repository.getHourlyUsageForDateSync(dateStr)
-        val preservedWebsiteHourly = existingHourly.filter {
-            WebsiteRepository.isWebsitePackageName(it.packageName) && it.packageName !in excludePackages
-        }
 
         val hourlyEntities = ArrayList<HourlyUsageEntity>()
-        hourlyEntities.addAll(preservedWebsiteHourly)
 
         for (hour in 0..23) {
             val rawHourMap = windowResult.hourlyUsageMap[hour].orEmpty()

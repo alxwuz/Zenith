@@ -21,10 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import coil.compose.SubcomposeAsyncImage
-import coil.request.ImageRequest
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -42,10 +39,8 @@ fun BedtimeOverlayContent(
     onCloseApp: () -> Unit
 ) {
     val context = LocalContext.current
-    val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
     val appIcon = remember(packageName) {
-        if (isWebsite) null
-        else try {
+        try {
             val drawable = context.packageManager.getApplicationIcon(packageName)
             drawable.toBitmap(width = 120, height = 120).asImageBitmap()
         } catch (_: Exception) {
@@ -158,7 +153,6 @@ fun BedtimeOverlayContent(
                         onCloseApp()
                     }
                 },
-                isWebsite = isWebsite,
                 packageName = packageName
             )
         } else {
@@ -175,7 +169,6 @@ fun BedtimeOverlayContent(
                         onCloseApp()
                     }
                 },
-                isWebsite = isWebsite,
                 packageName = packageName
             )
         }
@@ -190,7 +183,6 @@ fun PortraitBedtimeLayout(
     exitProgress: Float,
     userPrefs: com.etrisad.zenith.data.preferences.UserPreferences? = null,
     onCloseApp: () -> Unit,
-    isWebsite: Boolean = false,
     packageName: String = ""
 ) {
     val isFullScreen = exitProgress > 0f || userPrefs?.overlayFullScreen == true
@@ -212,7 +204,7 @@ fun PortraitBedtimeLayout(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
         ) {
-            BedtimeHeader(appName = appName, appIcon = appIcon, isWebsite = isWebsite, packageName = packageName)
+            BedtimeHeader(appName = appName, appIcon = appIcon, packageName = packageName)
 
             BedtimeProgress(bedtimeUiState, isFullScreen = isFullScreen)
 
@@ -235,7 +227,6 @@ fun LandscapeBedtimeLayout(
     exitProgress: Float,
     userPrefs: com.etrisad.zenith.data.preferences.UserPreferences? = null,
     onCloseApp: () -> Unit,
-    isWebsite: Boolean = false,
     packageName: String = ""
 ) {
     val isFullScreen = exitProgress > 0f || userPrefs?.overlayFullScreen == true
@@ -257,7 +248,7 @@ fun LandscapeBedtimeLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                BedtimeHeader(appName = appName, appIcon = appIcon, isSmall = !isFullScreen, isWebsite = isWebsite, packageName = packageName)
+                BedtimeHeader(appName = appName, appIcon = appIcon, isSmall = !isFullScreen, packageName = packageName)
                 Spacer(modifier = Modifier.height(20.dp))
                 BedtimeDescription()
             }
@@ -280,7 +271,7 @@ fun LandscapeBedtimeLayout(
 }
 
 @Composable
-private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics.ImageBitmap?, isSmall: Boolean = false, isWebsite: Boolean = false, packageName: String = "") {
+private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics.ImageBitmap?, isSmall: Boolean = false, packageName: String = "") {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             modifier = Modifier
@@ -289,20 +280,7 @@ private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
-            if (isWebsite) {
-                SubcomposeAsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data("app-icon://$packageName")
-                        .crossfade(500)
-                        .build(),
-                    contentDescription = null,
-                    modifier = Modifier.size(if (isSmall) 48.dp else 60.dp).clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                    error = {
-                        ZenithIcon(ZenithIcons.Language, null, modifier = Modifier.size(if (isSmall) 36.dp else 48.dp), tint = MaterialTheme.colorScheme.primary)
-                    }
-                )
-            } else if (appIcon != null) {
+            if (appIcon != null) {
                 Image(
                     bitmap = appIcon,
                     contentDescription = null,

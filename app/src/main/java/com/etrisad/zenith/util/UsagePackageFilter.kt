@@ -6,7 +6,6 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.view.inputmethod.InputMethodManager
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.service.SharedMonitoringState
 import java.util.concurrent.ConcurrentHashMap
 
@@ -170,7 +169,6 @@ object UsagePackageFilter {
     ): Boolean {
         if (packageName.isBlank()) return false
         if (packageName in excludedPackages) return false
-        if (WebsiteRepository.isWebsitePackageName(packageName)) return true
         if (packageName in snapshot.launcherApps) return true
         if (packageName == snapshot.defaultLauncherPackage) return false
 

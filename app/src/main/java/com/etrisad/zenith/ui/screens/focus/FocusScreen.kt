@@ -272,12 +272,6 @@ fun FocusScreen(
                     isAppPickerOpen.value = false
                 },
                 onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
-                onTabChange = { viewModel.setPickerTab(it) },
-                onWebsiteSearchChange = { viewModel.onWebsiteSearchQueryChange(it) },
-                onWebsiteSelected = {
-                    viewModel.confirmWebsite(it)
-                    isAppPickerOpen.value = false
-                }
             )
         }
 
@@ -302,9 +296,6 @@ fun FocusScreen(
                 onAppToggled = { viewModel.toggleAppSelectionForSchedule(it) },
                 onConfirm = { viewModel.proceedToScheduleSettings() },
                 onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
-                onTabChange = { viewModel.setPickerTab(it) },
-                onWebsiteSearchChange = { viewModel.onWebsiteSearchQueryChange(it) },
-                onWebsiteToggled = { viewModel.confirmWebsiteForSchedule(it) }
             )
         }
 
@@ -393,10 +384,6 @@ fun FocusScreenContent(
         }
     }
 
-    val isAccessibilityEnabled = rememberAccessibilityServiceEnabled()
-
-    var activeTab by remember { mutableStateOf(AppTypeTab.APPS) }
-
     val listState = rememberLazyListState()
     val canScroll by remember {
         derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
@@ -410,82 +397,59 @@ fun FocusScreenContent(
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + 16.dp))
-        AppTypeTabRow(
-            selectedTab = activeTab,
-            onTabChange = { activeTab = it }
-        )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            AnimatedContent(
-                targetState = activeTab,
-                transitionSpec = {
-                    val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                    (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
-                        .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
-                },
-                label = "TabContent"
-            ) { tab ->
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        top = 24.dp,
-                        bottom = 150.dp
-                    )
-                ) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            top = 24.dp,
+                            bottom = 150.dp
+                        )
+                    ) {
 
-            item(key = "shields_header") {
-                ShieldSortHeader(
-                    title = strings.t(StringKey.Focus.activeShields),
-                    currentSortType = uiState.shieldSortType,
-                    onSortTypeChange = onShieldSortTypeChange
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-    
-            if (tab == AppTypeTab.WEBSITES && !isAccessibilityEnabled) {
-                item(key = "accessibility_warning") {
-                    AccessibilityWarningCard()
+                item(key = "shields_header") {
+                    ShieldSortHeader(
+                        title = strings.t(StringKey.Focus.activeShields),
+                        currentSortType = uiState.shieldSortType,
+                        onSortTypeChange = onShieldSortTypeChange
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
-            }
-
-            activeShieldSection(
-                key = "shields",
-                title = strings.t(StringKey.Focus.activeShields),
-                shields = uiState.activeShields,
-                sortType = uiState.shieldSortType,
-                onSortTypeChange = onShieldSortTypeChange,
-                tabValue = tab,
-                isHomeScreen = false,
-                onClick = onAppClick,
-                sharedOrigin = AppSharedTransition.ORIGIN_FOCUS,
-                nowMillis = nowMillis,
-                uninstalledPackages = uiState.uninstalledShields,
-                onDeleteShield = onDeleteShield,
-                onDismissUninstalled = onDismissUninstalled,
-                isSelectionMode = isSelectionMode,
-                selectedShields = selectedShields,
-                onEditShield = onEditShield,
-                onLongClick = onAppLongClick,
-                onToggleSelection = onToggleShieldSelection,
-                showHeader = false
-            )
     
-            item { Spacer(modifier = Modifier.height(24.dp)) }
-            activeScheduleSection(
-                key = "schedules",
-                schedules = uiState.activeSchedules,
-                tabValue = tab,
-                isHomeScreen = false,
-                onEditSchedule = onEditSchedule,
-                nowMillis = nowMillis,
-                isSelectionMode = isSelectionMode,
-                selectedSchedules = selectedSchedules,
-                onDeleteSchedule = onDeleteSchedule,
-                onLongClick = { onScheduleLongClick(it) },
-                onToggleSelection = onToggleScheduleSelection
-            )
-        }
+                activeShieldSection(
+                    key = "shields",
+                    title = strings.t(StringKey.Focus.activeShields),
+                    shields = uiState.activeShields,
+                    sortType = uiState.shieldSortType,
+                    onSortTypeChange = onShieldSortTypeChange,
+                    isHomeScreen = false,
+                    onClick = onAppClick,
+                    sharedOrigin = AppSharedTransition.ORIGIN_FOCUS,
+                    nowMillis = nowMillis,
+                    uninstalledPackages = uiState.uninstalledShields,
+                    onDeleteShield = onDeleteShield,
+                    onDismissUninstalled = onDismissUninstalled,
+                    isSelectionMode = isSelectionMode,
+                    selectedShields = selectedShields,
+                    onEditShield = onEditShield,
+                    onLongClick = onAppLongClick,
+                    onToggleSelection = onToggleShieldSelection,
+                    showHeader = false
+                )
+    
+                item { Spacer(modifier = Modifier.height(24.dp)) }
+                activeScheduleSection(
+                    key = "schedules",
+                    schedules = uiState.activeSchedules,
+                    isHomeScreen = false,
+                    onEditSchedule = onEditSchedule,
+                    nowMillis = nowMillis,
+                    isSelectionMode = isSelectionMode,
+                    selectedSchedules = selectedSchedules,
+                    onDeleteSchedule = onDeleteSchedule,
+                    onLongClick = { onScheduleLongClick(it) },
+                    onToggleSelection = onToggleScheduleSelection
+                )
             }
         Box(
             modifier = Modifier

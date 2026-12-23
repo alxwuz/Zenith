@@ -116,19 +116,12 @@ fun ShieldSettingsBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        val isWebsite = appInfo.packageName.startsWith("zenith-web:")
-                        val settingsIconShape = appIconShape(isWebsite)
+                        val settingsIconShape = CircleShape
                         SubcomposeAsyncImage(
                             model = "app-icon://${appInfo.packageName}",
                             contentDescription = null,
                             modifier = Modifier
                                 .size(72.dp)
-                                .then(
-                                    if (isWebsite) Modifier.background(
-                                        MaterialTheme.colorScheme.surfaceVariant,
-                                        settingsIconShape
-                                    ) else Modifier
-                                )
                                 .clip(settingsIconShape),
                             contentScale = ContentScale.Crop,
                             error = {
@@ -140,7 +133,7 @@ fun ShieldSettingsBottomSheet(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     ZenithIcon(
-                                        if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
+                                        ZenithIcons.Android,
                                         contentDescription = null,
                                         modifier = Modifier.size(36.dp)
                                     )

@@ -33,7 +33,6 @@ import coil.request.ImageRequest
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
-import com.etrisad.zenith.ui.components.focus.appIconShape
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.StatsRange
@@ -813,23 +812,7 @@ private fun DayAppRow(
                     }
                     val badgeText = when (type) {
                         "SHIELD" -> "Shield"
-                        "WEBSITE" -> "Website"
                         else -> "Other"
-                    }
-                    val isWebsitePackage = app.packageName.startsWith("zenith-web:")
-                    if (isWebsitePackage && type == "SHIELD") {
-                        Box(
-                            modifier = Modifier.size(16.dp).clip(CircleShape).background(badgeColor.copy(alpha = 0.1f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ZenithIcon(
-                                symbol = ZenithIcons.Language,
-                                contentDescription = "Website",
-                                tint = badgeColor,
-                                modifier = Modifier.size(10.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
                     }
                     Surface(
                         color = badgeColor.copy(alpha = 0.1f),
@@ -854,8 +837,7 @@ private fun DayAppRow(
                 )
             },
             leadingContent = {
-                val isWebsite = app.packageName.startsWith("zenith-web:")
-                val shape = appIconShape(isWebsite)
+                val shape = CircleShape
                 Box(
                     modifier = Modifier
                         .size(48.dp)
@@ -869,16 +851,11 @@ private fun DayAppRow(
                     SubcomposeAsyncImage(
                         model = ImageRequest.Builder(LocalContext.current).data("app-icon://${app.packageName}").crossfade(500).build(),
                         contentDescription = null,
-                        modifier = Modifier.size(40.dp).then(
-                            if (isWebsite) Modifier.background(
-                                MaterialTheme.colorScheme.surfaceVariant,
-                                shape
-                            ) else Modifier
-                        ).clip(shape),
+                        modifier = Modifier.size(40.dp).clip(shape),
                         contentScale = ContentScale.Crop,
                         error = {
                             Box(Modifier.size(40.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                                ZenithIcon(if (isWebsite) ZenithIcons.Language else ZenithIcons.Android, null, modifier = Modifier.size(24.dp))
+                                ZenithIcon(ZenithIcons.Android, null, modifier = Modifier.size(24.dp))
                             }
                         }
                     )

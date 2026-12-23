@@ -27,19 +27,19 @@ interface DailyUsageDao {
     @Query("SELECT * FROM daily_usage WHERE packageName = 'TOTAL' ORDER BY date DESC LIMIT :days")
     fun getLastNDaysGlobalUsage(days: Int): Flow<List<DailyUsageEntity>>
 
-    @Query("SELECT * FROM daily_usage ORDER BY date DESC, lastUpdated DESC LIMIT :limit")
+    @Query("SELECT * FROM daily_usage WHERE packageName NOT LIKE 'zenith-web:%' ORDER BY date DESC, lastUpdated DESC LIMIT :limit")
     fun getAllUsage(limit: Int = 1000): Flow<List<DailyUsageEntity>>
 
-    @Query("SELECT * FROM daily_usage WHERE date >= :sinceDate ORDER BY date DESC, lastUpdated DESC")
+    @Query("SELECT * FROM daily_usage WHERE packageName NOT LIKE 'zenith-web:%' AND date >= :sinceDate ORDER BY date DESC, lastUpdated DESC")
     fun getRecentUsage(sinceDate: String): Flow<List<DailyUsageEntity>>
 
-    @Query("SELECT * FROM daily_usage WHERE date BETWEEN :startDate AND :endDate")
+    @Query("SELECT * FROM daily_usage WHERE packageName NOT LIKE 'zenith-web:%' AND date BETWEEN :startDate AND :endDate")
     fun getUsageBetween(startDate: String, endDate: String): Flow<List<DailyUsageEntity>>
 
-    @Query("SELECT * FROM daily_usage WHERE date = :date")
+    @Query("SELECT * FROM daily_usage WHERE packageName NOT LIKE 'zenith-web:%' AND date = :date")
     suspend fun getUsagesForDate(date: String): List<DailyUsageEntity>
 
-    @Query("SELECT * FROM daily_usage WHERE date > :sinceDate")
+    @Query("SELECT * FROM daily_usage WHERE packageName NOT LIKE 'zenith-web:%' AND date > :sinceDate")
     suspend fun getUsagesSince(sinceDate: String): List<DailyUsageEntity>
 
     @Query("SELECT COUNT(DISTINCT date) FROM daily_usage")
@@ -48,7 +48,7 @@ interface DailyUsageDao {
     @Query("SELECT DISTINCT date FROM daily_usage")
     suspend fun getDistinctDates(): List<String>
 
-    @Query("SELECT * FROM daily_usage WHERE date = :date")
+    @Query("SELECT * FROM daily_usage WHERE packageName NOT LIKE 'zenith-web:%' AND date = :date")
     fun getUsagesForDateFlow(date: String): Flow<List<DailyUsageEntity>>
 
     @Query("SELECT COALESCE(SUM(usageTimeMillis), 0) FROM daily_usage WHERE packageName = :packageName AND date >= :sinceDate")

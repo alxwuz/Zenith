@@ -58,11 +58,7 @@ import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.components.UninstalledAppCard
-import com.etrisad.zenith.ui.components.focus.AppTypeTab
-import com.etrisad.zenith.ui.components.focus.AccessibilityWarningCard
-import com.etrisad.zenith.ui.components.focus.rememberAccessibilityServiceEnabled
 import com.etrisad.zenith.ui.components.focus.activeShieldSection
-import com.etrisad.zenith.ui.components.focus.activeTypeTabRow
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
@@ -209,14 +205,12 @@ fun HomeScreenContent(
             .mapValues { (_, apps) -> apps.sumOf { it.totalTimeVisible } }
             .filter { it.value > 0L }
     }
-    var activeTab by remember { mutableStateOf(AppTypeTab.APPS) }
     val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
             delay(60000)
             value = System.currentTimeMillis()
         }
     }
-    val isAccessibilityEnabled = rememberAccessibilityServiceEnabled()
 
     val listState = rememberLazyListState()
     var isResumed by remember { mutableStateOf(false) }
@@ -522,8 +516,6 @@ fun HomeScreenContent(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            activeTypeTabRow(tabValue = activeTab, onTabChange = { activeTab = it })
-
             item(key = "shields_header") {
                 ShieldSortHeader(
                     title = strings.t(StringKey.Home.activeShields),
@@ -533,20 +525,12 @@ fun HomeScreenContent(
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            if (activeTab == AppTypeTab.WEBSITES && !isAccessibilityEnabled) {
-                item(key = "accessibility_warning") {
-                    AccessibilityWarningCard()
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-
             activeShieldSection(
                 key = "shields",
                 title = strings.t(StringKey.Home.shields),
                 shields = uiState.activeShields,
                 sortType = uiState.shieldSortType,
                 onSortTypeChange = onShieldSortTypeChange,
-                tabValue = activeTab,
                 isHomeScreen = true,
                 onClick = onAppClick,
                 sharedOrigin = AppSharedTransition.ORIGIN_HOME,

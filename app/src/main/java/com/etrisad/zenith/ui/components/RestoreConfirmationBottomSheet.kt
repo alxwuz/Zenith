@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
@@ -368,14 +367,11 @@ private fun SnapshotDetail(
             if (topApp != null) {
                 val pkg = topApp.second
                 var appName = pkg
-                if (WebsiteRepository.isWebsitePackageName(pkg)) {
-                    appName = WebsiteRepository.extractDomainFromPackageName(pkg)
-                } else {
-                    try {
-                        val appInfo = pm.getApplicationInfo(pkg, 0)
-                        appName = pm.getApplicationLabel(appInfo).toString()
-                    } catch (_: Exception) {}
-                }
+                try {
+                    val appInfo = pm.getApplicationInfo(pkg, 0)
+                    appName = pm.getApplicationLabel(appInfo).toString()
+                } catch (_: Exception) {}
+                
 
                 AppUsageInfo(
                     packageName = pkg,
@@ -471,15 +467,12 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
         val pm = remember { context.packageManager }
         val appLabels = remember(metadata.latestPiechartData) {
             metadata.latestPiechartData.keys.associateWith { pkg ->
-                if (WebsiteRepository.isWebsitePackageName(pkg)) {
-                    WebsiteRepository.extractDomainFromPackageName(pkg)
-                } else {
-                    try {
-                        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-                    } catch (_: Exception) {
-                        pkg
-                    }
+                try {
+                    pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+                } catch (_: Exception) {
+                    pkg
                 }
+                
             }
         }
         
@@ -530,8 +523,7 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
                                 contentDescription = null,
                                 modifier = Modifier.fillMaxSize(),
                                 error = {
-                                    val isWebsite = pkg.startsWith("zenith-web:")
-                                    ZenithIcon(if (isWebsite) ZenithIcons.Language else ZenithIcons.Android, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
+                                    ZenithIcon(ZenithIcons.Android, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
                                 }
                             )
                         }

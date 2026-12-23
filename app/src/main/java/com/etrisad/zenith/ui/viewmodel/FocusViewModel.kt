@@ -3,8 +3,6 @@ package com.etrisad.zenith.ui.viewmodel
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.etrisad.zenith.data.website.TldSuggestions
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
@@ -15,8 +13,6 @@ import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,8 +24,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-enum class PickerTab { APPS, WEBSITES }
 
 data class AppInfo(
     val packageName: String,
@@ -56,12 +50,6 @@ data class FocusUiState(
     val selectedShields: Set<String> = emptySet(),
     val selectedSchedules: Set<Long> = emptySet(),
     val uninstalledShields: Set<String> = emptySet(),
-    val pickerTab: PickerTab = PickerTab.APPS,
-    val websiteSearchQuery: String = "",
-    val websiteSuggestions: List<String> = emptyList(),
-    val websiteSuggestionsLoading: Boolean = false,
-    val selectedWebsiteUrl: String? = null,
-    val recentWebsites: List<String> = emptyList()
 )
 
 @OptIn(kotlinx.coroutines.FlowPreview::class)
@@ -73,28 +61,6 @@ class FocusViewModel(
 
     private val context: Context = context.applicationContext
 
-    companion object {
-        private val websiteProbeClient: okhttp3.OkHttpClient by lazy {
-            val safeDns = object : okhttp3.Dns {
-                override fun lookup(hostname: String): List<java.net.InetAddress> {
-                    return try {
-                        okhttp3.Dns.SYSTEM.lookup(hostname)
-                    } catch (e: SecurityException) {
-                        throw java.net.UnknownHostException("Network permission denied for $hostname").apply {
-                            initCause(e)
-                        }
-                    }
-                }
-            }
-            okhttp3.OkHttpClient.Builder()
-                .dns(safeDns)
-                .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
-                .followRedirects(true)
-                .build()
-        }
-    }
-
     private val _uiState = MutableStateFlow(FocusUiState())
     val uiState: StateFlow<FocusUiState> = _uiState.asStateFlow()
 
@@ -102,7 +68,6 @@ class FocusViewModel(
     private val _installedPackages = MutableStateFlow<Set<String>>(emptySet())
     private var allShields: List<ShieldEntity> = emptyList()
     private var loadAppsJob: kotlinx.coroutines.Job? = null
-    private var websiteValidationJob: kotlinx.coroutines.Job? = null
     private var dismissedUninstalledApps: Map<String, String> = emptyMap()
 
     init {
@@ -140,13 +105,7 @@ class FocusViewModel(
                     }
                 }
         }
-        viewModelScope.launch { refreshRecentWebsites() }
         startRealTimeUpdates()
-    }
-
-    private suspend fun refreshRecentWebsites() {
-        val domains = runCatching { shieldRepository.getWebsiteDomains() }.getOrDefault(emptyList())
-        _uiState.update { it.copy(recentWebsites = domains) }
     }
 
     fun onShieldSortTypeChange(sortType: ShieldSortType) {
@@ -171,13 +130,7 @@ class FocusViewModel(
                 }
 
                 val liveShields = latestShields.map { shield ->
-                    val usage = if (WebsiteRepository.isWebsitePackageName(shield.packageName)) {
-                        val domain = WebsiteRepository.extractDomainFromPackageName(shield.packageName)
-                        val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                        shieldRepository.getWebsiteUsage(todayDate, domain)?.usageTimeMillis ?: 0L
-                    } else {
-                        accurateUsageMap[shield.packageName] ?: 0L
-                    }
+                    val usage = accurateUsageMap[shield.packageName] ?: 0L
                     val limitMillis = shield.timeLimitMinutes * 60 * 1000L
                     val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
                     val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
@@ -325,7 +278,6 @@ class FocusViewModel(
         val uninstalled = allShields
             .map { it.packageName }
             .filter { pkg -> pkg !in installedPkgs }
-            .filter { pkg -> !WebsiteRepository.isWebsitePackageName(pkg) }
             .filter { pkg -> dismissedUninstalledApps[pkg] != todayStr }
             .toSet()
         _uiState.update { it.copy(uninstalledShields = uninstalled) }
@@ -351,68 +303,6 @@ class FocusViewModel(
         updateInstalledAppsFilter()
     }
 
-    fun setPickerTab(tab: PickerTab) {
-        websiteValidationJob?.cancel()
-        _uiState.value = _uiState.value.copy(pickerTab = tab, websiteSearchQuery = "", websiteSuggestions = emptyList(), websiteSuggestionsLoading = false)
-        if (tab == PickerTab.WEBSITES) viewModelScope.launch { refreshRecentWebsites() }
-    }
-
-    fun onWebsiteSearchQueryChange(query: String) {
-        websiteValidationJob?.cancel()
-        val suggestions = if (query.isBlank()) emptyList() else TldSuggestions.suggest(query)
-        _uiState.value = _uiState.value.copy(
-            websiteSearchQuery = query,
-            websiteSuggestions = suggestions,
-            websiteSuggestionsLoading = query.isNotBlank()
-        )
-        if (query.isBlank()) return
-        websiteValidationJob = viewModelScope.launch {
-            delay(3000)
-            if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
-                withContext(Dispatchers.IO) {
-                    val client = websiteProbeClient
-                    val deferreds = suggestions.map { domain ->
-                        async {
-                            val ok = try {
-                                val request = okhttp3.Request.Builder()
-                                    .url("https://$domain")
-                                    .head()
-                                    .build()
-                                client.newCall(request).execute().use { it.isSuccessful || it.code == 405 }
-                            } catch (_: Exception) {
-                                false
-                            }
-                            Pair(domain, ok)
-                        }
-                    }
-                    val reachable = deferreds.awaitAll().filter { it.second }.map { it.first }
-                    _uiState.value = _uiState.value.copy(
-                        websiteSuggestions = if (reachable.isNotEmpty()) reachable else suggestions,
-                        websiteSuggestionsLoading = false
-                    )
-                }
-            } else {
-                _uiState.value = _uiState.value.copy(websiteSuggestionsLoading = false)
-            }
-        }
-    }
-
-    fun confirmWebsite(domain: String) {
-        websiteValidationJob?.cancel()
-        val fullUrl = WebsiteRepository.normalizeUrl(domain)
-        val domainOnly = WebsiteRepository.extractDomain(domain)
-        val displayName = WebsiteRepository.getDisplayName(domainOnly, fullUrl)
-        val packageName = WebsiteRepository.createPackageName(domainOnly)
-        val app = AppInfo(packageName = packageName, appName = displayName)
-        _uiState.value = _uiState.value.copy(
-            websiteSearchQuery = "",
-            websiteSuggestions = emptyList(),
-            websiteSuggestionsLoading = false,
-            selectedWebsiteUrl = fullUrl
-        )
-        selectAppForFocus(app)
-    }
-
     fun selectAppForFocus(app: AppInfo?) {
         if (app == null) {
             _uiState.update {
@@ -420,11 +310,7 @@ class FocusViewModel(
                     selectedAppForFocus = null,
                     isSettingsSheetOpen = false,
                     selectedAppUsageToday = 0L,
-                    selectedWebsiteUrl = null,
                     searchQuery = "",
-                    websiteSearchQuery = "",
-                    websiteSuggestions = emptyList(),
-                    websiteSuggestionsLoading = false,
                     isSchedulePickerOpen = false,
                     isScheduleSettingsOpen = false
                 )
@@ -462,18 +348,8 @@ class FocusViewModel(
             isSettingsSheetOpen = false,
             editingSchedule = if (resetSelection) null else _uiState.value.editingSchedule,
             searchQuery = "",
-            websiteSearchQuery = "",
-            websiteSuggestions = emptyList(),
-            websiteSuggestionsLoading = false
         )
         loadInstalledApps()
-        viewModelScope.launch { refreshRecentWebsites() }
-    }
-
-    fun confirmWebsiteForSchedule(domain: String) {
-        val domainOnly = WebsiteRepository.extractDomain(domain)
-        val packageName = WebsiteRepository.createPackageName(domainOnly)
-        toggleAppSelectionForSchedule(packageName)
     }
 
     fun toggleAppSelectionForSchedule(packageName: String) {
@@ -495,7 +371,7 @@ class FocusViewModel(
     }
 
     fun closeSchedulePicker() {
-        _uiState.value = _uiState.value.copy(isSchedulePickerOpen = false, pickerTab = PickerTab.APPS, searchQuery = "", websiteSearchQuery = "", websiteSuggestions = emptyList(), websiteSuggestionsLoading = false)
+        _uiState.value = _uiState.value.copy(isSchedulePickerOpen = false, searchQuery = "")
     }
 
     fun closeScheduleSettings() {
@@ -583,7 +459,6 @@ class FocusViewModel(
         _uiState.value = _uiState.value.copy(
             isSettingsSheetOpen = false,
             selectedAppForFocus = null,
-            selectedWebsiteUrl = null
         )
     }
 
@@ -600,14 +475,11 @@ class FocusViewModel(
         refreshPeriodMinutes: Int = 60,
         isDelayAppEnabled: Boolean = false,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
-        url: String? = null,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
-        val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
-        val websiteUrl = if (isWebsite) (url ?: _uiState.value.selectedWebsiteUrl) else null
         viewModelScope.launch {
             try {
-                DbLogBuffer.d("ZenithShield", "SAVE_START: pkg=$packageName isWebsite=$isWebsite appName=$appName timeLimit=${timeLimitMinutes}m")
+                DbLogBuffer.d("ZenithShield", "SAVE_START: pkg=$packageName appName=$appName timeLimit=${timeLimitMinutes}m")
                 val existing = allShields.find { it.packageName == packageName }
                 DbLogBuffer.d("ZenithShield", "SAVE_EXISTING: ${if (existing != null) "UPDATE existing" else "NEW insert"}")
 
@@ -636,8 +508,6 @@ class FocusViewModel(
                     pauseEndTimestamp = existing?.pauseEndTimestamp ?: 0L,
                     lastDelayStartTimestamp = existing?.lastDelayStartTimestamp ?: 0L,
                     timeAdded = existing?.timeAdded?.takeIf { it > 0L } ?: System.currentTimeMillis(),
-                    isWebsite = isWebsite,
-                    url = websiteUrl,
                     activeDays = activeDays
                 )
                 shieldRepository.insertShield(shield)

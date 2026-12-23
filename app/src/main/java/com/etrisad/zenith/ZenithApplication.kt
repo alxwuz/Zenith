@@ -60,7 +60,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                 database.scheduleDao(),
                 database.dailyUsageDao(),
                 database.hourlyUsageDao(),
-                database.websiteUsageDao(),
                 database,
                 userPreferencesRepository
             )
@@ -76,7 +75,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                 database.scheduleDao(),
                 database.dailyUsageDao(),
                 database.hourlyUsageDao(),
-                database.websiteUsageDao(),
                 database,
                 userPreferencesRepository
             )
@@ -136,7 +134,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                 com.etrisad.zenith.util.InstalledAppsCache.onPackageChanged(pkgName)
                 com.etrisad.zenith.util.UsagePackageFilter.invalidateCache()
                 com.etrisad.zenith.service.SharedMonitoringState.systemAppCache.clear()
-                com.etrisad.zenith.data.website.WebsiteRepository.clearBrowserCache(pkgName)
             }
         }
         try {
@@ -156,7 +153,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                 com.etrisad.zenith.util.InstalledAppsCache.onPackageChanged(null)
                 com.etrisad.zenith.util.UsagePackageFilter.invalidateCache()
                 com.etrisad.zenith.service.SharedMonitoringState.systemAppCache.clear()
-                com.etrisad.zenith.data.website.WebsiteRepository.clearBrowserCache(null)
             }
         }
         try {
@@ -279,8 +275,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
             .components {
                 add(com.etrisad.zenith.util.coil.AppIconMapper())
                 add(com.etrisad.zenith.util.coil.AppIconFetcher.Factory(this@ZenithApplication))
-                add(com.etrisad.zenith.util.coil.FaviconMapper())
-                add(com.etrisad.zenith.util.coil.FaviconFetcher.Factory(this@ZenithApplication))
             }
             .memoryCache {
                 MemoryCache.Builder(this)

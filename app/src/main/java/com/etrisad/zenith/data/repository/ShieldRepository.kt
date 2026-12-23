@@ -4,16 +4,12 @@ import com.etrisad.zenith.data.local.dao.DailyUsageDao
 import com.etrisad.zenith.data.local.dao.HourlyUsageDao
 import com.etrisad.zenith.data.local.dao.ScheduleDao
 import com.etrisad.zenith.data.local.dao.ShieldDao
-import com.etrisad.zenith.data.local.dao.WebsiteUsageDao
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.data.local.entity.WebsiteUsageEntity
-import com.etrisad.zenith.data.model.AppCategory
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.SharedMonitoringState
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +30,6 @@ class ShieldRepository(
     private var scheduleDao: ScheduleDao,
     private var dailyUsageDao: DailyUsageDao,
     private var hourlyUsageDao: HourlyUsageDao,
-    private var websiteUsageDao: WebsiteUsageDao,
     private var database: ZenithDatabase,
     private val userPreferencesRepository: UserPreferencesRepository
 ) {
@@ -77,7 +72,6 @@ class ShieldRepository(
         scheduleDao = db.scheduleDao()
         dailyUsageDao = db.dailyUsageDao()
         hourlyUsageDao = db.hourlyUsageDao()
-        websiteUsageDao = db.websiteUsageDao()
         startShieldCollectors()
         DbLogBuffer.d("ZenithDB", "DB_REBOUND: repository DAO handles re-pointed at a fresh instance")
     }
@@ -90,9 +84,8 @@ class ShieldRepository(
             val shieldCount = db.query("SELECT COUNT(*) FROM shields").use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
             val dailyCount = db.query("SELECT COUNT(*) FROM daily_usage").use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
             val hourlyCount = db.query("SELECT COUNT(*) FROM hourly_usage").use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-            val websiteCount = db.query("SELECT COUNT(*) FROM website_usage").use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
             val scheduleCount = db.query("SELECT COUNT(*) FROM schedules").use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-            DbLogBuffer.d("ZenithDB", "HEALTH_CHECK: shields=$shieldCount daily=$dailyCount hourly=$hourlyCount website=$websiteCount schedules=$scheduleCount")
+            DbLogBuffer.d("ZenithDB", "HEALTH_CHECK: shields=$shieldCount daily=$dailyCount hourly=$hourlyCount schedules=$scheduleCount")
             if (shieldCount > 0 && dailyCount == 0) {
                 DbLogBuffer.w("ZenithDB", "DATA_INCONSISTENCY: shields=$shieldCount but daily_usage=0 - stats data is MISSING!")
             }
@@ -160,10 +153,6 @@ class ShieldRepository(
         return try { database.pomodoroSessionDao().getTotalCount() } catch (_: Exception) { 0 }
     }
 
-    suspend fun getWebsiteDomainCount(): Int {
-        return try { websiteUsageDao.getDistinctDomainCount() } catch (_: Exception) { 0 }
-    }
-
     suspend fun getInterceptedNotificationCount(): Int {
         return try { database.interceptedNotificationDao().getTotalCount() } catch (_: Exception) { 0 }
     }
@@ -180,10 +169,6 @@ class ShieldRepository(
 
     suspend fun getAllTrackedDates(): List<String> {
         return try { dailyUsageDao.getDistinctDates() } catch (_: Exception) { emptyList() }
-    }
-
-    suspend fun getWebsiteTotalMillis(): Long {
-        return try { websiteUsageDao.getTotalMillis() } catch (_: Exception) { 0L }
     }
 
     fun getPomodoroTotalCountFlow(): Flow<Int> {
@@ -439,56 +424,9 @@ class ShieldRepository(
         return scheduleDao.getScheduleById(id)
     }
 
-    suspend fun getWebsiteUsage(date: String, domain: String): WebsiteUsageEntity? {
-        return websiteUsageDao.getUsageByDateAndDomain(date, domain)
-    }
-
-    fun getWebsiteUsageFlow(date: String, domain: String): Flow<WebsiteUsageEntity?> {
-        return websiteUsageDao.getUsageByDateAndDomainFlow(date, domain)
-    }
-
-    fun getWebsiteUsageForDate(date: String): Flow<List<WebsiteUsageEntity>> {
-        return websiteUsageDao.getUsageForDate(date)
-    }
-
-    suspend fun getWebsiteUsageListForDate(date: String): List<WebsiteUsageEntity> {
-        return websiteUsageDao.getUsageForDateSnapshot(date)
-    }
-
-    suspend fun getWebsiteDomains(): List<String> {
-        return websiteUsageDao.getAllDomains()
-    }
-
-    suspend fun deleteWebsiteDomain(domain: String) {
-        val packageName = WebsiteRepository.createPackageName(domain)
-        deleteAllUsageHistoryForPackage(packageName)
-        userPreferencesRepository.setAppCategory(packageName, AppCategory.UNCATEGORIZED)
-    }
-
     suspend fun deleteAllUsageHistoryForPackage(packageName: String) {
         dailyUsageDao.deleteByPackages(listOf(packageName))
         hourlyUsageDao.deleteByPackages(listOf(packageName))
-        if (WebsiteRepository.isWebsitePackageName(packageName)) {
-            websiteUsageDao.deleteByDomain(
-                WebsiteRepository.extractDomainFromPackageName(packageName)
-            )
-        }
-    }
-
-    suspend fun getWebsiteTotalUsageSince(domain: String, sinceDate: String): Long {
-        return websiteUsageDao.getTotalUsageSince(domain, sinceDate) ?: 0L
-    }
-
-    fun getWebsiteUsageForDomain(domain: String): Flow<List<WebsiteUsageEntity>> {
-        return websiteUsageDao.getUsageForDomain(domain)
-    }
-
-    suspend fun insertWebsiteUsage(usage: WebsiteUsageEntity) {
-        websiteUsageDao.insertUsage(usage)
-    }
-
-    suspend fun deleteOldWebsiteUsage(thresholdDate: String) {
-        websiteUsageDao.deleteOldUsage(thresholdDate)
     }
 
     suspend fun recordPomodoroSession(date: String, focusMillis: Long, sessionNumber: Int) {

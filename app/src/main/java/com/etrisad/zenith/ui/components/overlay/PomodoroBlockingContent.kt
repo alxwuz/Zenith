@@ -35,7 +35,6 @@ import coil.request.ImageRequest
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
@@ -252,7 +251,6 @@ private fun ShieldAfterContent(
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit
 ) {
-    val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
     val remainingMinutes = shield?.let {
         if (it.timeLimitMinutes <= 0) null
         else {
@@ -338,7 +336,7 @@ private fun ShieldAfterContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        CloseAppTextButton(onCloseApp, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
+        CloseAppTextButton(onCloseApp, size = ZenithButtonSize.ExtraLarge)
     }
 }
 

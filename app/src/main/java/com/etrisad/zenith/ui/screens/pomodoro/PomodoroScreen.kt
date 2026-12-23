@@ -55,7 +55,6 @@ import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.focus.SettingsToggle
 import com.etrisad.zenith.ui.components.focus.ZenithDropdown
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
-import com.etrisad.zenith.ui.viewmodel.PickerTab
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModel
 import kotlinx.coroutines.launch
@@ -346,8 +345,7 @@ fun PomodoroScreen(
                 installedApps = installedApps,
                 topApps = emptyList(),
                 searchQuery = searchQuery,
-                selectedAppsForSchedule = tempSelection,
-                pickerTab = PickerTab.APPS
+                selectedAppsForSchedule = tempSelection
             )
         }
 
@@ -368,7 +366,6 @@ fun PomodoroScreen(
                 showAppPicker = false
             },
             onSearchQueryChange = { searchQuery = it },
-            showTabs = false,
             title = strings.t(StringKey.Pomodoro.selectAllowedApps),
             maxSelection = uiState.maxSelection
         )

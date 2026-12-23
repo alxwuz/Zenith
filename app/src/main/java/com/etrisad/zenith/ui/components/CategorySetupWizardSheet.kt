@@ -62,7 +62,6 @@ import com.etrisad.zenith.ui.icons.ZenithIcons
 fun CategorySetupWizardSheet(
     appName: String,
     packageName: String,
-    isWebsite: Boolean,
     categories: List<AppCategory>,
     remaining: Int,
     total: Int,
@@ -120,7 +119,7 @@ fun CategorySetupWizardSheet(
                             contentAlignment = Alignment.Center
                         ) {
                             ZenithIcon(
-                                symbol = if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
+                                symbol = ZenithIcons.Android,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(24.dp)
@@ -144,7 +143,7 @@ fun CategorySetupWizardSheet(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (isWebsite) "Website" else packageName,
+                        text = packageName,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

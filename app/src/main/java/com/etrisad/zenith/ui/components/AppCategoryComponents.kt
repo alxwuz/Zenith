@@ -386,19 +386,14 @@ fun AppCategoryPickerSheet(
                 fontWeight = FontWeight.Medium
             )
             if (packageName.isNotEmpty()) {
-                val website = com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(packageName)
                 Text(
-                    text = if (website) {
-                        "Website · ${com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(packageName)}"
-                    } else {
-                        packageName
-                    },
+                    text = packageName,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
-                text = "Zenith suggests a category for well-known apps and sites. Pick one to override it, or choose Uncategorized to clear your choice.",
+                text = "Zenith suggests a category for well-known apps. Pick one to override it, or choose Uncategorized to clear your choice.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp)

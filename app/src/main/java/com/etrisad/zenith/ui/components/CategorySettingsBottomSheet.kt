@@ -39,8 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.model.AppCategory
-import com.etrisad.zenith.data.website.TldSuggestions
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.components.focus.MultiAppIconGroup
 import com.etrisad.zenith.ui.components.focus.MultiAppPickerBottomSheet
@@ -51,7 +49,6 @@ import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
-import com.etrisad.zenith.ui.viewmodel.PickerTab
 import kotlinx.coroutines.launch
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
@@ -66,7 +63,6 @@ fun CategorySettingsBottomSheet(
     apps: List<AppInfo> = emptyList(),
     assignedApps: Set<String> = emptySet(),
     onAppsChange: ((Set<String>) -> Unit)? = null,
-    recentWebsites: List<String> = emptyList()
 ) {
     val configuration = LocalConfiguration.current
     val scope = rememberCoroutineScope()
@@ -91,8 +87,6 @@ fun CategorySettingsBottomSheet(
     var selectedApps by remember { mutableStateOf(assignedApps) }
     var showAppPicker by remember { mutableStateOf(false) }
     var pickerQuery by remember { mutableStateOf("") }
-    var pickerTab by remember { mutableStateOf(PickerTab.APPS) }
-    var websiteQuery by remember { mutableStateOf("") }
 
     val initialHsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(colorArgb, it) } }
     var showCustomColor by remember { mutableStateOf(false) }
@@ -726,17 +720,10 @@ fun CategorySettingsBottomSheet(
                 installedPackages = apps.mapTo(mutableSetOf()) { it.packageName },
                 selectedAppsForSchedule = selectedApps,
                 searchQuery = pickerQuery,
-                pickerTab = pickerTab,
-                websiteSearchQuery = websiteQuery,
-                websiteSuggestions = TldSuggestions.suggest(websiteQuery),
-                websiteSuggestionsLoading = false,
-                recentWebsites = recentWebsites
             ),
             onDismiss = {
                 showAppPicker = false
                 pickerQuery = ""
-                websiteQuery = ""
-                pickerTab = PickerTab.APPS
             },
             onAppToggled = { packageName ->
                 selectedApps = if (packageName in selectedApps) {
@@ -748,24 +735,9 @@ fun CategorySettingsBottomSheet(
             onConfirm = {
                 showAppPicker = false
                 pickerQuery = ""
-                websiteQuery = ""
-                pickerTab = PickerTab.APPS
             },
             onSearchQueryChange = { pickerQuery = it },
-            onTabChange = { pickerTab = it },
-            onWebsiteSearchChange = { websiteQuery = it },
-            onWebsiteToggled = { domain ->
-                val packageName = WebsiteRepository.createPackageName(
-                    WebsiteRepository.extractDomain(domain)
-                )
-                selectedApps = if (packageName in selectedApps) {
-                    selectedApps - packageName
-                } else {
-                    selectedApps + packageName
-                }
-            },
-            showTabs = true,
-            title = "Select Apps & Websites",
+            title = "Select Apps",
             allowEmptySelection = true
         )
     }

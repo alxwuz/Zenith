@@ -9,16 +9,16 @@ import androidx.room.Update
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import kotlinx.coroutines.flow.Flow
 
-/** Goals were removed in 2.0.0. Their rows stay in the table, and every read skips them so a goal app is never blocked as if it had a limit. */
+/** Goals and website limits were removed in 2.0.0. Their rows stay in the table, and every read skips them. A goal app must never be blocked as if it had a limit. */
 @Dao
 interface ShieldDao {
-    @Query("SELECT * FROM shields WHERE type != 'GOAL'")
+    @Query("SELECT * FROM shields WHERE type != 'GOAL' AND isWebsite = 0")
     fun getAllShields(): Flow<List<ShieldEntity>>
 
-    @Query("SELECT * FROM shields WHERE packageName = :packageName AND type != 'GOAL'")
+    @Query("SELECT * FROM shields WHERE packageName = :packageName AND type != 'GOAL' AND isWebsite = 0")
     suspend fun getShieldByPackageName(packageName: String): ShieldEntity?
 
-    @Query("SELECT * FROM shields WHERE packageName = :packageName AND type != 'GOAL'")
+    @Query("SELECT * FROM shields WHERE packageName = :packageName AND type != 'GOAL' AND isWebsite = 0")
     fun getShieldByPackageNameFlow(packageName: String): Flow<ShieldEntity?>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -39,6 +39,6 @@ interface ShieldDao {
     @Delete
     suspend fun deleteShield(shield: ShieldEntity)
 
-    @Query("SELECT EXISTS(SELECT 1 FROM shields WHERE packageName = :packageName AND type != 'GOAL' LIMIT 1)")
+    @Query("SELECT EXISTS(SELECT 1 FROM shields WHERE packageName = :packageName AND type != 'GOAL' AND isWebsite = 0 LIMIT 1)")
     fun isAppShielded(packageName: String): Flow<Boolean>
 }

@@ -15,7 +15,6 @@ import com.etrisad.zenith.data.local.dao.PomodoroSessionDao
 import com.etrisad.zenith.data.local.dao.DailyUsageDao
 import com.etrisad.zenith.data.local.dao.HourlyUsageDao
 import com.etrisad.zenith.data.local.dao.InterceptedNotificationDao
-import com.etrisad.zenith.data.local.dao.WebsiteUsageDao
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
@@ -50,7 +49,6 @@ abstract class ZenithDatabase : RoomDatabase() {
     abstract fun dailyUsageDao(): DailyUsageDao
     abstract fun hourlyUsageDao(): HourlyUsageDao
     abstract fun interceptedNotificationDao(): InterceptedNotificationDao
-    abstract fun websiteUsageDao(): WebsiteUsageDao
     abstract fun pomodoroSessionDao(): PomodoroSessionDao
 
     @Transaction

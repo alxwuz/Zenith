@@ -495,10 +495,6 @@ class AppUsageMonitorService : Service() {
                     com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
                 }
 
-                val startParts = preferences.bedtimeStartTime.split(":")
-                val endParts = preferences.bedtimeEndTime.split(":")
-                SharedMonitoringState.cachedBedtimeStartMinutes = (startParts.getOrNull(0)?.toIntOrNull() ?: 22) * 60 + (startParts.getOrNull(1)?.toIntOrNull() ?: 0)
-                SharedMonitoringState.cachedBedtimeEndMinutes = (endParts.getOrNull(0)?.toIntOrNull() ?: 7) * 60 + (endParts.getOrNull(1)?.toIntOrNull() ?: 0)
 
                 SharedMonitoringState.cachedDayStartHour = preferences.dayStartHour
                 SharedMonitoringState.cachedDayStartMinute = preferences.dayStartMinute
@@ -566,6 +562,7 @@ class AppUsageMonitorService : Service() {
                         continue
                     }
 
+                    if (isScreenOn) syncBedtime()
                     if (isScreenOn) {
                         val a11yRunning = ZenithService.isServiceRunning
 
@@ -655,6 +652,10 @@ class AppUsageMonitorService : Service() {
     }
 
     private suspend fun handleForegroundChange(currentApp: String) {
+        if (!ZenithService.isServiceRunning && !InterceptOverlayManager.isSystemUiPackage(currentApp) && !isKeyboardApp(currentApp)) {
+            // An app that only stays visible while it closes is not really in front.
+            JustClosed.onInFront(currentApp, isRealPage = foregroundTracker.currentForeground() == currentApp)
+        }
         ShieldLatencyTracker.onDetected(currentApp, if (ZenithService.isServiceRunning) "poll-a11y" else "poll")
         val currentTime = System.currentTimeMillis()
 
@@ -689,15 +690,6 @@ class AppUsageMonitorService : Service() {
 
         val isLauncher = isHomeLauncherPackage(currentApp) || currentApp == packageName
         if (isLauncher && !isStrictLockActive) {
-            val nowMs = System.currentTimeMillis()
-            if (nowMs - InterceptOverlayManager.lastKickTime >= 500) {
-                InterceptOverlayManager.lastKickTime = 0L
-                InterceptOverlayManager.lastKickedPackage = null
-            }
-            if (nowMs - InterceptOverlayManager.lastClosedTime >= 500) {
-                InterceptOverlayManager.lastClosedTime = 0L
-                InterceptOverlayManager.lastClosedPackage = null
-            }
             if (!ZenithService.isServiceRunning) {
                 if (currentApp == packageName) {
                     launcherRecheckJob?.cancel()
@@ -863,8 +855,7 @@ class AppUsageMonitorService : Service() {
                 if (isAllowedExpired || (remainingMs <= 0L && (allowedUntilVal == null || currentTime > allowedUntilVal))) {
                     if (shield.isAutoQuitEnabled && !SharedMonitoringState.autoQuitTracker.wasClosed(currentApp)) {
                         SharedMonitoringState.autoQuitTracker.markClosed(currentApp)
-                        lastKickTime = System.currentTimeMillis()
-                        lastKickedPackage = currentApp
+                        JustClosed.onClosed(currentApp)
                         goToHomeScreen()
                         allowedApps.remove(currentApp)
                     } else if (!InterceptOverlayManager.isShowing) {
@@ -905,8 +896,7 @@ class AppUsageMonitorService : Service() {
                     if (sh != null && sh.isAutoQuitEnabled && allowedUntilVal != null && allowedUntilVal > 0) {
                         if (!SharedMonitoringState.autoQuitTracker.wasClosed(currentApp)) {
                             SharedMonitoringState.autoQuitTracker.markClosed(currentApp)
-                            lastKickTime = System.currentTimeMillis()
-                            lastKickedPackage = currentApp
+                            JustClosed.onClosed(currentApp)
                             goToHomeScreen()
                             allowedApps.remove(currentApp)
                             if (sh.isDelayAppEnabled) {
@@ -947,7 +937,8 @@ class AppUsageMonitorService : Service() {
         if (!isScreenOn) return cfg.screenOffDelay
 
         if (AppStateHolder.isPowerSaveMode.value) return cfg.monPowerSave
-        if (InterceptOverlayManager.isShowing) return cfg.monOverlayShowing
+        // Without the accessibility service, keep looking: the app may be closed and opened again right away.
+        if (InterceptOverlayManager.isShowing) return if (ZenithService.isServiceRunning) cfg.monOverlayShowing else cfg.monDefault
 
         val currentApp = lastForegroundApp
         val allowedUntil = currentApp?.let { allowedApps[it] } ?: 0L
@@ -1252,8 +1243,6 @@ class AppUsageMonitorService : Service() {
         manager.notify(999, notification)
     }
 
-    private var lastKickedPackage: String? = null
-    private var lastKickTime = 0L
 
     private val overlayCheckInProgress = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -1274,9 +1263,7 @@ class AppUsageMonitorService : Service() {
 
         if (InterceptOverlayManager.isShowing && InterceptOverlayManager.currentPackage == targetPackageName) return
 
-        if (targetPackageName == InterceptOverlayManager.lastKickedPackage && System.currentTimeMillis() - InterceptOverlayManager.lastKickTime < 500) return
-        if (targetPackageName == InterceptOverlayManager.lastClosedPackage && System.currentTimeMillis() - InterceptOverlayManager.lastClosedTime < 2000) return
-        if (targetPackageName == InterceptOverlayManager.lastHiddenPackage && System.currentTimeMillis() - InterceptOverlayManager.lastHiddenTime < 2000) return
+        if (JustClosed.isClosing(targetPackageName)) return
 
         val currentForeground = getForegroundApp() ?: lastForegroundApp
         if (targetPackageName != currentForeground && targetPackageName != lastForegroundApp) return
@@ -1307,8 +1294,7 @@ class AppUsageMonitorService : Service() {
                 !SharedMonitoringState.autoQuitTracker.wasClosed(targetPackageName)
             ) {
                 SharedMonitoringState.autoQuitTracker.markClosed(targetPackageName)
-                lastKickTime = System.currentTimeMillis()
-                lastKickedPackage = targetPackageName
+                JustClosed.onClosed(targetPackageName)
                 allowedApps.remove(targetPackageName)
                 goToHomeScreen()
                 return
@@ -1470,7 +1456,7 @@ class AppUsageMonitorService : Service() {
     }
 
     private fun goToHomeScreen() {
-        val closedTarget = InterceptOverlayManager.lastClosedPackage ?: lastForegroundApp
+        val closedTarget = JustClosed.current() ?: lastForegroundApp
         lastForegroundApp = null
         cachedForegroundApp = null
         cachedForegroundAppTime = 0L
@@ -1497,10 +1483,7 @@ class AppUsageMonitorService : Service() {
             }
             val activePkgs = foregroundTracker.queryActivePackages(usageStatsManager)
             if (closedPackage in activePkgs && isBlockingCandidate(closedPackage)) {
-                InterceptOverlayManager.lastClosedTime = 0L
-                InterceptOverlayManager.lastClosedPackage = null
-                InterceptOverlayManager.lastKickTime = 0L
-                InterceptOverlayManager.lastKickedPackage = null
+                JustClosed.forget()
                 cachedForegroundApp = closedPackage
                 cachedForegroundAppTime = System.currentTimeMillis()
                 lastForegroundApp = closedPackage
@@ -1509,47 +1492,16 @@ class AppUsageMonitorService : Service() {
         }
     }
 
+    /** Bedtime starts and ends on time, not when some setting happens to change. */
+    private fun syncBedtime(): Boolean {
+        val preferences = SharedMonitoringState.currentPreferences ?: return false
+        if (!BedtimeClock.hasChanged(preferences)) return false
+        updateBedtimeStatus(preferences)
+        return true
+    }
+
     private fun updateBedtimeStatus(prefs: UserPreferences) {
-        val now = Instant.now().atZone(systemZone)
-        val currentDay = now.dayOfWeek.let { if (it == java.time.DayOfWeek.SUNDAY) 1 else it.value + 1 }
-        val currentMinutes = now.hour * 60 + now.minute
-
-        val yesterdayDay = now.minusDays(1).dayOfWeek.let { if (it == java.time.DayOfWeek.SUNDAY) 1 else it.value + 1 }
-
-        val startMinutes = SharedMonitoringState.cachedBedtimeStartMinutes
-        val endMinutes = SharedMonitoringState.cachedBedtimeEndMinutes
-
-        var active = false
-        var windDownActive = false
-
-        if (prefs.bedtimeEnabled) {
-            if (startMinutes <= endMinutes) {
-                if (currentDay in prefs.bedtimeDays) {
-                    active = currentMinutes in startMinutes until endMinutes
-                }
-            } else {
-                if (currentDay in prefs.bedtimeDays && currentMinutes >= startMinutes) {
-                    active = true
-                } else if (yesterdayDay in prefs.bedtimeDays && currentMinutes < endMinutes) {
-                    active = true
-                }
-            }
-
-            if (!active) {
-                val windDownStartMinutes = (startMinutes - 30 + 1440) % 1440
-                if (windDownStartMinutes < startMinutes) {
-                    if (currentDay in prefs.bedtimeDays) {
-                        windDownActive = currentMinutes in windDownStartMinutes until startMinutes
-                    }
-                } else {
-                    if (currentDay in prefs.bedtimeDays && currentMinutes >= windDownStartMinutes) {
-                        windDownActive = true
-                    } else if (yesterdayDay in prefs.bedtimeDays && currentMinutes < startMinutes) {
-                        windDownActive = true
-                    }
-                }
-            }
-        }
+        val (active, windDownActive) = BedtimeClock.now(prefs)
 
         val wasWindDownActive = SharedMonitoringState.isWindDownActive
         if (windDownActive && !wasWindDownActive) {

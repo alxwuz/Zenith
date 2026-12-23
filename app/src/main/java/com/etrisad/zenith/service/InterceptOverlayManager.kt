@@ -71,18 +71,6 @@ class InterceptOverlayManager(
         @Volatile
         var isStrictLockOverlayShowing: Boolean = false
         @Volatile
-        var lastKickedPackage: String? = null
-        @Volatile
-        var lastKickTime: Long = 0L
-        @Volatile
-        var lastClosedPackage: String? = null
-        @Volatile
-        var lastClosedTime: Long = 0L
-        @Volatile
-        var lastHiddenPackage: String? = null
-        @Volatile
-        var lastHiddenTime: Long = 0L
-        @Volatile
         private var launcherHideJob: kotlinx.coroutines.Job? = null
 
         val SYSTEM_UI_PACKAGES = setOf(
@@ -781,13 +769,7 @@ class InterceptOverlayManager(
             isShowing = false
             isScheduleOverlayShowing = false
             isStrictLockOverlayShowing = false
-            if (recordCooldown) {
-                lastHiddenPackage = hiddenPkg
-                lastHiddenTime = System.currentTimeMillis()
-            } else {
-                lastHiddenPackage = null
-                lastHiddenTime = 0L
-            }
+            if (recordCooldown) JustClosed.onClosed(hiddenPkg)
             currentPackage = null
 
             OverlayLogBuffer.d("OverlayMgr", "hideOverlay: $hiddenPkg")

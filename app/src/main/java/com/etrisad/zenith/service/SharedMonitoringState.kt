@@ -65,8 +65,6 @@ object SharedMonitoringState {
     @Volatile var launcherPackages = emptySet<String>()
     @Volatile var defaultLauncherPackage: String? = null
     @Volatile var lastLauncherAppsRefreshTime = 0L
-    @Volatile var cachedBedtimeStartMinutes = -1
-    @Volatile var cachedBedtimeEndMinutes = -1
     @Volatile var isBedtimeActive = false
     @Volatile var isWindDownActive = false
     @Volatile var isBedtimeBlockingActive = false

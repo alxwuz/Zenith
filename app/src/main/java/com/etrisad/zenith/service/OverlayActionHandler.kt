@@ -311,11 +311,7 @@ class OverlayActionHandler(
         targetPackageName: String,
         updateShieldCache: (ShieldEntity?) -> Unit,
     ) {
-        val now = System.currentTimeMillis()
-        InterceptOverlayManager.lastKickTime = now
-        InterceptOverlayManager.lastKickedPackage = targetPackageName
-        InterceptOverlayManager.lastClosedPackage = targetPackageName
-        InterceptOverlayManager.lastClosedTime = now
+        JustClosed.onClosed(targetPackageName)
         OverlayLogBuffer.d("OverlayAct", "handleCloseApp: $targetPackageName")
 
         scope.launch {
@@ -359,11 +355,7 @@ class OverlayActionHandler(
                     }
                 },
                 onCloseApp = {
-                    val now = System.currentTimeMillis()
-                    InterceptOverlayManager.lastKickTime = now
-                    InterceptOverlayManager.lastKickedPackage = packageName
-                    InterceptOverlayManager.lastClosedPackage = packageName
-                    InterceptOverlayManager.lastClosedTime = now
+                    JustClosed.onClosed(packageName)
                     goToHomeScreen()
                 }
             )
@@ -382,11 +374,7 @@ class OverlayActionHandler(
                 packageName = packageName,
                 appName = appName,
                 onCloseApp = {
-                    val now = System.currentTimeMillis()
-                    InterceptOverlayManager.lastKickTime = now
-                    InterceptOverlayManager.lastKickedPackage = packageName
-                    InterceptOverlayManager.lastClosedPackage = packageName
-                    InterceptOverlayManager.lastClosedTime = now
+                    JustClosed.onClosed(packageName)
                     goToHomeScreen()
                 }
             )
@@ -413,11 +401,7 @@ class OverlayActionHandler(
                     SharedMonitoringState.windDownUsedPackages[packageName] = true
                 },
                 onCloseApp = {
-                    val now = System.currentTimeMillis()
-                    InterceptOverlayManager.lastKickTime = now
-                    InterceptOverlayManager.lastKickedPackage = packageName
-                    InterceptOverlayManager.lastClosedPackage = packageName
-                    InterceptOverlayManager.lastClosedTime = now
+                    JustClosed.onClosed(packageName)
                     goToHomeScreen()
                 }
             )
@@ -551,11 +535,7 @@ class OverlayActionHandler(
                     }
                 },
                 onCloseApp = {
-                    val now = System.currentTimeMillis()
-                    InterceptOverlayManager.lastKickTime = now
-                    InterceptOverlayManager.lastKickedPackage = packageName
-                    InterceptOverlayManager.lastClosedPackage = packageName
-                    InterceptOverlayManager.lastClosedTime = now
+                    JustClosed.onClosed(packageName)
                     goToHomeScreen()
                 }
             )

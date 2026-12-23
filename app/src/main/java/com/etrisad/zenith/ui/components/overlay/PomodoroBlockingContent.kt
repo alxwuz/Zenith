@@ -10,6 +10,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -135,7 +137,7 @@ private fun BreakSheet(visible: Boolean, content: @Composable ColumnScope.() -> 
                 color = MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
             ) {
-                Column(Modifier.padding(top = 24.dp), content = content)
+                Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = 24.dp), content = content)
             }
         }
     }

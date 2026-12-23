@@ -88,10 +88,24 @@ fun WaitSheet(
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var isChoosing by remember { mutableStateOf(false) }
+    var isClosing by remember { mutableStateOf(false) }
+    // The first answer counts: a second tap while the sheet slides away must not undo it or run it twice.
     fun close(then: () -> Unit) {
+        if (isClosing) return
+        isClosing = true
         scope.launch { sheet.hide() }.invokeOnCompletion { then() }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { isChoosing = false } }
+    ModalBottomSheet(
+        onDismissRequest = {
+            if (!isClosing) {
+                isClosing = true
+                onDismiss()
+            }
+        },
+        sheetState = sheet
+    ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().animateContentSize()) {
             if (isChoosing) PauseChoices { hours -> close { onConfirm(hours) } }
             else Waiting(
@@ -122,13 +136,18 @@ fun Waiting(
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             passed = 0f
             // Real frames, not an animation: those are over at once when animations are switched off on the phone.
-            val start = withFrameNanos { it }
-            while (passed < 1f) passed = withFrameNanos { ((it - start) / (seconds * 1e9f)).coerceIn(0f, 1f) }
+            var last = withFrameNanos { it }
+            while (passed < 1f) {
+                val now = withFrameNanos { it }
+                // A long gap means the screen was off: over other apps nothing else tells.
+                passed = if (now - last > 1_000_000_000L) 0f else (passed + (now - last) / (seconds * 1e9f)).coerceAtMost(1f)
+                last = now
+            }
         }
     }
     val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
+    DisposableEffect(view, isOver) {
+        view.keepScreenOn = !isOver
         onDispose { view.keepScreenOn = false }
     }
 

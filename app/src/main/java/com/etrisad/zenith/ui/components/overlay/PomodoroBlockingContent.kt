@@ -205,7 +205,7 @@ private fun PuzzleSheet(visible: Boolean, content: @Composable ColumnScope.() ->
         AnimatedVisibility(visible, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             Surface(
                 modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
             ) {
                 Column(Modifier.padding(top = 24.dp), content = content)

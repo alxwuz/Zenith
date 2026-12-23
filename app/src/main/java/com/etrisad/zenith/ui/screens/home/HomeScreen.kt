@@ -36,6 +36,16 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.Group
+import com.etrisad.zenith.ui.components.SUN_ARC_SHAPE
+import com.etrisad.zenith.ui.components.behindGlass
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.components.SunArc
 import com.etrisad.zenith.ui.theme.OnSun
@@ -77,8 +87,12 @@ fun HomeScreen(
     LaunchedEffect(Unit) { viewModel.selectDate(null) }
 
     PullToRefreshBox(isRefreshing = state.isLoading && state.totalScreenTime > 0L, onRefresh = viewModel::onRefresh, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 28.dp))
+        val sky = rememberGraphicsLayer()
+        val scroll = rememberScrollState()
+        val step = with(LocalDensity.current) { 56.dp.toPx() }
+        val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 28.dp
+        // The sun stays where it is; the cards slide over it.
+        Box(Modifier.fillMaxSize().behindGlass(sky).background(MaterialTheme.colorScheme.background).padding(top = top), contentAlignment = Alignment.TopCenter) {
             SunArc(
                 hours = remember(state.hourlyUsage, state.dayStartHour) {
                     val byHour = state.hourlyUsage.associate { it.hour to it.usageTimeMillis }
@@ -87,13 +101,18 @@ fun HomeScreen(
                 now = dayProgress(now, state.dayStartHour),
                 total = state.totalScreenTime,
                 dayStartHour = state.dayStartHour,
-                modifier = Modifier.padding(horizontal = 8.dp)
+                // It steps back a little while the cards come over it.
+                modifier = Modifier.padding(horizontal = 8.dp).graphicsLayer { alpha = 1f - 0.65f * (scroll.value / (step * 4)).coerceIn(0f, 1f) }
             )
-            DayNote(state, preferences) { isTargetOpen = true }
-            QuickActions(preferences, now, onOpenPomodoro, onOpenBedtime, onOpenStats)
+        }
+        Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
+            // As tall as the sun, see SunArc.
+            Spacer(Modifier.padding(horizontal = 8.dp).padding(top = top).widthIn(max = 440.dp).fillMaxWidth().aspectRatio(SUN_ARC_SHAPE))
+            Box(Modifier.graphicsLayer { alpha = 1f - (scroll.value / step).coerceIn(0f, 1f) }) { DayNote(state, preferences) { isTargetOpen = true } }
+            QuickActions(preferences, now, onOpenPomodoro, onOpenBedtime, onOpenStats, sky)
 
             Spacer(Modifier.height(14.dp))
-            Group {
+            Group(over = sky) {
                 if (state.activeShields.isEmpty()) NoLimits(onOpenFocus) else {
                     PartTitle("Limits", "All", start = 16.dp, onAction = onOpenFocus)
                     LimitRings(remember(state.activeShields) { runningOutFirst(state.activeShields) }, now) { shield ->
@@ -103,7 +122,7 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(14.dp))
-            Group {
+            Group(over = sky) {
                 PartTitle("Last 7 days", "Stats", start = 16.dp, onAction = onOpenStats)
                 WeekBars(state.dailyUsageHistory, preferences.screenTimeTargetMinutes * 60_000L) { day ->
                     viewModel.selectDate(day)

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import android.content.Intent
 import android.net.Uri
 import android.os.Build

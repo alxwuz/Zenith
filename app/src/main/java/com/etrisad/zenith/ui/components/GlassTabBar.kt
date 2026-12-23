@@ -1,8 +1,5 @@
 package com.etrisad.zenith.ui.components
 
-import android.graphics.RenderEffect
-import android.graphics.Shader
-import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
@@ -37,20 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -64,16 +53,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 private val TabWidth = 98.dp
 private val TabHeight = 54.dp
 private val Edge = 6.dp
-
-/** Keeps a picture of the page, so the bar can show it blurred. Costs nothing while [isUsed] is false. */
-fun Modifier.behindGlass(layer: GraphicsLayer, isUsed: Boolean): Modifier = if (!canBlur || !isUsed) this else drawWithContent {
-    layer.record { this@drawWithContent.drawContent() }
-    drawLayer(layer)
-}
 
 /** A floating bar of frosted glass. A bubble slides to the chosen page, and follows a finger that slides over the bar. */
 @Composable
@@ -87,10 +69,8 @@ fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSele
     val tab = with(LocalDensity.current) { TabWidth.toPx() }
     val bubble = remember { Animatable(selected.toFloat()) }
     var isSliding by remember { mutableStateOf(false) }
-    var place by remember { mutableStateOf(Offset.Zero) }
     val current by rememberUpdatedState(selected)
     val select by rememberUpdatedState(onSelect)
-    val blurred = rememberGraphicsLayer()
 
     LaunchedEffect(selected, isSliding) {
         if (!isSliding) if (stillness) bubble.snapTo(selected.toFloat()) else bubble.animateTo(selected.toFloat(), spring(dampingRatio = 0.68f, stiffness = 420f))
@@ -101,17 +81,8 @@ fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSele
             .navigationBarsPadding()
             .padding(bottom = 16.dp)
             .shadow(14.dp, CircleShape, ambientColor = Color(0x59000000), spotColor = Color(0x59000000))
-            .onPlaced { place = it.positionInRoot() }
             .clip(CircleShape)
-            .drawBehind {
-                if (canBlur) {
-                    blurred.renderEffect = RenderEffect.createBlurEffect(22.dp.toPx(), 22.dp.toPx(), Shader.TileMode.CLAMP).asComposeRenderEffect()
-                    blurred.record { translate(-place.x, -place.y) { drawLayer(behind) } }
-                    drawLayer(blurred)
-                }
-                val veil = if (isNight) Color(0xFF262523) else Color(0xFFFAFAF9)
-                drawRect(veil, alpha = if (canBlur) 0.62f else 0.95f)
-            }
+            .frosted(behind, if (isNight) Color(0xFF262523) else Color(0xFFFAFAF9))
             .border(edge, CircleShape)
             .pointerInput(tabs.size) {
                 detectHorizontalDragGestures(

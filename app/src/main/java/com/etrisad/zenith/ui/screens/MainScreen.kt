@@ -455,6 +455,7 @@ fun MainScreen(
             }
         }
 
+        val page = rememberGraphicsLayer()
         Scaffold(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -471,6 +472,7 @@ fun MainScreen(
                 ZenithHeader(
                     currentRoute = currentRoute,
                     scrollBehavior = scrollBehavior,
+                    behind = page,
                     isNavRailVisible = useNavigationRail && !isDeepScreen,
                     categoryName = navBackStackEntry?.arguments?.getString("category"),
                     categoryDetailName = navBackStackEntry?.arguments?.getString("category")
@@ -775,12 +777,11 @@ fun MainScreen(
             }
         )
     }
-            val page = rememberGraphicsLayer()
             Box(modifier = Modifier.fillMaxSize()) {
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Home.route,
-                    modifier = Modifier.fillMaxSize().behindGlass(page, isUsed = !useNavigationRail && !isDeepScreen).background(MaterialTheme.colorScheme.background),
+                    modifier = Modifier.fillMaxSize().behindGlass(page).background(MaterialTheme.colorScheme.background),
                     enterTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route

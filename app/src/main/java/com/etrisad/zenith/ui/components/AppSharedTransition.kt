@@ -2,8 +2,8 @@
 
 package com.etrisad.zenith.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.EnterExitState

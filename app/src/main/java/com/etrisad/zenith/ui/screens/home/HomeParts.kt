@@ -35,6 +35,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import com.etrisad.zenith.ui.components.cardGround
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -72,21 +74,21 @@ private fun rememberGrowth(index: Int): Animatable<Float, *> {
 }
 
 @Composable
-internal fun QuickActions(preferences: UserPreferences, now: Long, onPomodoro: () -> Unit, onBedtime: () -> Unit, onStats: () -> Unit) {
+internal fun QuickActions(preferences: UserPreferences, now: Long, onPomodoro: () -> Unit, onBedtime: () -> Unit, onStats: () -> Unit, over: GraphicsLayer) {
     val isRunning = preferences.pomodoroEnabled && preferences.pomodoroSessionEndTimestamp > now
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        QuickAction(ZenithIcons.Timer, "Pomodoro", if (!isRunning) "Start" else if (preferences.pomodoroBreakEndTimestamp > now) "Break" else "Running", isRunning, onPomodoro)
-        QuickAction(ZenithIcons.Bedtime, "Bedtime", if (preferences.bedtimeEnabled) preferences.bedtimeStartTime else "Off", false, onBedtime)
-        QuickAction(ZenithIcons.Analytics, "Stats", "All days", false, onStats)
+        QuickAction(ZenithIcons.Timer, "Pomodoro", if (!isRunning) "Start" else if (preferences.pomodoroBreakEndTimestamp > now) "Break" else "Running", isRunning, over, onPomodoro)
+        QuickAction(ZenithIcons.Bedtime, "Bedtime", if (preferences.bedtimeEnabled) preferences.bedtimeStartTime else "Off", false, over, onBedtime)
+        QuickAction(ZenithIcons.Analytics, "Stats", "All days", false, over, onStats)
     }
 }
 
 @Composable
-private fun RowScope.QuickAction(icon: MaterialSymbol, title: String, status: String, isOn: Boolean, onClick: () -> Unit) {
+private fun RowScope.QuickAction(icon: MaterialSymbol, title: String, status: String, isOn: Boolean, over: GraphicsLayer, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val ink = if (isOn) colors.onPrimary else colors.onSurface
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(if (isOn) colors.primary else colors.surfaceContainerLow)
+        Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).then(if (isOn) Modifier.background(colors.primary) else Modifier.cardGround(over))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 13.dp)
     ) {
         ZenithIcon(icon, contentDescription = null, tint = ink)

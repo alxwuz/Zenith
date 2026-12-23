@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState

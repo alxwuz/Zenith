@@ -1,6 +1,5 @@
 package com.etrisad.zenith.ui.components
 
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

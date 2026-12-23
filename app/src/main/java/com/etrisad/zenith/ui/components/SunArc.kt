@@ -37,6 +37,7 @@ import com.etrisad.zenith.util.readableTime
 import kotlin.math.cos
 import kotlin.math.sin
 
+const val SUN_ARC_SHAPE = 1.62f
 private const val HOUR_MS = 3_600_000f
 
 /**
@@ -51,7 +52,7 @@ fun SunArc(hours: List<Long>, now: Float, total: Long, dayStartHour: Int, modifi
     LaunchedEffect(Unit) { rise.animateTo(1f, tween(if (reduceMotion) 0 else 900, easing = FastOutSlowInEasing)) }
 
     Box(
-        modifier.widthIn(max = 440.dp).fillMaxWidth().aspectRatio(1.62f)
+        modifier.widthIn(max = 440.dp).fillMaxWidth().aspectRatio(SUN_ARC_SHAPE)
             .clearAndSetSemantics { contentDescription = "Screen time today: ${readableTime(total)}" },
         contentAlignment = Alignment.BottomCenter
     ) {

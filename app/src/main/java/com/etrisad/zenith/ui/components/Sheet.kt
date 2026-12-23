@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,11 +33,11 @@ fun PartTitle(text: String, action: String? = null, start: Dp = 24.dp, onAction:
     }
 }
 
-/** One white card that holds rows. */
+/** One white card that holds rows. With [over] it is frosted glass over that picture. */
 @Composable
-fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Group(modifier: Modifier = Modifier, over: GraphicsLayer? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp)).cardGround(over),
         content = content
     )
 }
@@ -43,3 +45,9 @@ fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 /** The thin line between two rows, starting where their text starts. */
 @Composable
 fun RowLine(start: Dp) = HorizontalDivider(Modifier.padding(start = start), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
+/** White like every card, or frosted when it lies over something. */
+fun Modifier.cardGround(over: GraphicsLayer?): Modifier = composed {
+    val card = MaterialTheme.colorScheme.surfaceContainerLow
+    if (over == null) background(card) else frosted(over, card, density = 0.7f)
+}

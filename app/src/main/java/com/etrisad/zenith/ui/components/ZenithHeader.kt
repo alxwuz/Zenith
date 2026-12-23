@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -24,6 +23,7 @@ import com.etrisad.zenith.ui.navigation.Screen
 import kotlin.math.roundToInt
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 
 private class SmoothedHeaderValues(
     val alpha: State<Float>,
@@ -50,6 +50,7 @@ private fun rememberSmoothedHeaderValues(state: TopAppBarState): SmoothedHeaderV
 fun ZenithHeader(
     currentRoute: String?,
     scrollBehavior: TopAppBarScrollBehavior,
+    behind: GraphicsLayer,
     isNavRailVisible: Boolean = false,
     categoryName: String? = null,
     categoryDetailName: String? = null,
@@ -77,33 +78,15 @@ fun ZenithHeader(
 
     val smoothed = rememberSmoothedHeaderValues(scrollBehavior.state)
     val smoothedAlpha = smoothed.alpha
-    val top = MaterialTheme.colorScheme.background
     val smoothedOffset = smoothed.offset
-
-    val topBgAlpha by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "HeaderTopBgAlpha"
-    )
-    val midBgAlpha by animateFloatAsState(
-        targetValue = 0.8f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "HeaderMidBgAlpha"
-    )
+    // Glass only while something really lies under the bar.
+    val frost = animateFloatAsState(if (scrollBehavior.state.contentOffset < -4f) 1f else 0f, label = "HeaderFrost")
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = smoothedAlpha.value }
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        top.copy(alpha = topBgAlpha),
-                        top.copy(alpha = midBgAlpha),
-                        Color.Transparent
-                    )
-                )
-            )
+            .frosted(behind, MaterialTheme.colorScheme.background, softEdge = true, density = 0.74f, strength = { frost.value })
     ) {
         CenterAlignedTopAppBar(
             scrollBehavior = scrollBehavior,

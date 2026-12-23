@@ -1,6 +1,6 @@
 package com.etrisad.zenith.ui.components.onboarding
 
-import androidx.compose.material3.ModalBottomSheet
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background

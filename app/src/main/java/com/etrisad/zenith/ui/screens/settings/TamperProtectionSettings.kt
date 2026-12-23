@@ -1,6 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import androidx.compose.material3.ModalBottomSheet
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.featureContainerSharedKey
 import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize

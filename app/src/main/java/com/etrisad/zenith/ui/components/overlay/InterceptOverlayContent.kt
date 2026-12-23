@@ -45,10 +45,20 @@ private fun rememberLiveUsage(shield: ShieldEntity, start: Long): Long {
 }
 
 @Composable
-private fun EmergencyMinutes(count: Int, onHoldingChange: (Boolean) -> Unit, onPick: (Int) -> Unit) {
+private fun EmergencyMinutes(count: Int, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
     if (count <= 0) return
-    BlockNote("Really need it? Hold for $HOLD_SECONDS seconds.\n$count emergency ${if (count == 1) "use" else "uses"} left.")
-    HoldMinuteButtons(EMERGENCY_MINUTES, onHoldingChange, onPick)
+    MoreChoices("Emergency, $count left", isOpen, onOpen) {
+        BlockNote("Hold for $HOLD_SECONDS seconds")
+        HoldMinuteButtons(EMERGENCY_MINUTES, onPick)
+    }
+}
+
+@Composable
+private fun OpenMinutes(minutes: List<Int>, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
+    MoreChoices("Open anyway", isOpen, onOpen) {
+        BlockNote("For how long?")
+        MinuteButtons(minutes, onPick)
+    }
 }
 
 @Composable
@@ -79,24 +89,23 @@ fun InterceptOverlayContent(
     val reason = limitReason(shield, appName, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute)
     val waitSeconds = ((waitUntil - now + 999) / 1000).coerceAtLeast(0L)
     val isWaiting = !reason.isBlocked && waitSeconds > 0
-    var isHolding by remember { mutableStateOf(false) }
+    var isChoosing by remember { mutableStateOf(false) }
 
     BlockScreen(
         packageName = packageName,
-        appName = appName,
         title = reason.title,
         body = reason.body + totalNote(preferences, totalGlobalUsageToday),
         timeLeft = reason.timeLeft,
+        opens = reason.opens,
         onClose = onCloseApp,
-        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else 8000L, isPaused = isHolding || isWaiting, onCloseApp)
+        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else 8000L, isPaused = isChoosing || isWaiting, onCloseApp)
     ) {
         when {
-            reason.isBlocked -> EmergencyMinutes(shield.emergencyUseCount, { isHolding = it }) { onAllowUse(it, true) }
-            isWaiting -> BlockNote("Wait ${waitText(waitSeconds)}, then you can open it.")
+            reason.isBlocked -> EmergencyMinutes(shield.emergencyUseCount, isChoosing, { isChoosing = true }) { onAllowUse(it, true) }
+            isWaiting -> BlockNote("You can open it in ${waitText(waitSeconds)}")
             else -> {
-                BlockNote("Open it for")
                 val minutesLeft = if (shield.timeLimitMinutes > 0) ((shield.timeLimitMinutes * 60_000L - usage) / 60_000L).toInt() else null
-                MinuteButtons(remember(minutesLeft) { minuteChoices(minutesLeft) }) { onAllowUse(it, false) }
+                OpenMinutes(remember(minutesLeft) { minuteChoices(minutesLeft) }, isChoosing, { isChoosing = true }) { onAllowUse(it, false) }
             }
         }
     }
@@ -112,19 +121,18 @@ fun ScheduleOverlayContent(
     onAllowUse: (Int, Boolean) -> Unit,
     onCloseApp: () -> Unit
 ) {
-    var isHolding by remember { mutableStateOf(false) }
+    var isChoosing by remember { mutableStateOf(false) }
     val reason = scheduleReason(
         schedule, appName, preferences?.screenTimeTargetMinutes ?: 0, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute
     )
     BlockScreen(
         packageName = packageName,
-        appName = appName,
         title = reason.title,
         body = reason.body + totalNote(preferences, totalGlobalUsageToday),
         onClose = onCloseApp,
-        closeProgress = rememberAutoClose(3000L, isPaused = isHolding, onCloseApp)
+        closeProgress = rememberAutoClose(3000L, isPaused = isChoosing, onCloseApp)
     ) {
-        EmergencyMinutes(schedule.emergencyUseCount, { isHolding = it }) { onAllowUse(it, true) }
+        EmergencyMinutes(schedule.emergencyUseCount, isChoosing, { isChoosing = true }) { onAllowUse(it, true) }
     }
 }
 
@@ -132,7 +140,7 @@ fun ScheduleOverlayContent(
 fun BedtimeOverlayContent(packageName: String, appName: String, userPreferences: UserPreferences, onCloseApp: () -> Unit) {
     val reason = bedtimeReason(appName, userPreferences.bedtimeEndTime)
     BlockScreen(
-        packageName, appName, reason.title, reason.body,
+        packageName, reason.title, reason.body,
         isNight = true,
         onClose = onCloseApp,
         closeProgress = rememberAutoClose(3000L, isPaused = false, onCloseApp)
@@ -149,6 +157,7 @@ fun WindDownOverlayContent(
     onCloseApp: () -> Unit
 ) {
     val reason = windDownReason(appName, userPreferences.bedtimeStartTime, sessionUsed)
+    var isChoosing by remember { mutableStateOf(false) }
     var waitSeconds by remember { mutableLongStateOf(if (sessionUsed) 0L else WIND_DOWN_WAIT_SECONDS) }
     LaunchedEffect(Unit) {
         while (waitSeconds > 0) {
@@ -158,26 +167,24 @@ fun WindDownOverlayContent(
     }
     BlockScreen(
         packageName = packageName,
-        appName = appName,
         title = reason.title,
         body = reason.body,
         timeLeft = reason.timeLeft,
         onClose = onCloseApp,
-        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else 8000L, isPaused = waitSeconds > 0, onCloseApp)
+        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else 8000L, isPaused = isChoosing || waitSeconds > 0, onCloseApp)
     ) {
         if (!sessionUsed) {
             if (waitSeconds > 0) {
-                BlockNote("Wait ${waitText(waitSeconds)}, then you can open it.")
+                BlockNote("You can open it in ${waitText(waitSeconds)}")
             } else {
-                BlockNote("Open it for")
-                MinuteButtons(WIND_DOWN_MINUTES, onAllowUse)
+                OpenMinutes(WIND_DOWN_MINUTES, isChoosing, { isChoosing = true }, onAllowUse)
             }
         }
     }
 }
 
 private const val WIND_DOWN_WAIT_SECONDS = 30L
-private val WIND_DOWN_MINUTES = listOf(2, 5, 8, 10)
+private val WIND_DOWN_MINUTES = listOf(2, 5, 10)
 
 /** Focus time of a Pomodoro, for an app that stays closed until the break. */
 @Composable
@@ -185,8 +192,8 @@ fun PomodoroBlockedContent(packageName: String, appName: String, onCloseApp: () 
     val end = remember { SharedMonitoringState.pomodoroSessionEndTimestamp }
     val left = readableTime((end - System.currentTimeMillis()).coerceAtLeast(0L), roundUp = true)
     BlockScreen(
-        packageName, appName, "It's focus time",
-        if (SharedMonitoringState.isPomodoroBreakActive) "$appName stays closed until the Pomodoro is over." else "$appName stays closed. $left of focus to go.",
+        packageName, "It's focus time",
+        if (SharedMonitoringState.isPomodoroBreakActive) "$appName stays closed until the Pomodoro is over." else "$left to go. $appName stays closed.",
         onClose = onCloseApp,
         closeProgress = rememberAutoClose(3000L, isPaused = false, onCloseApp)
     )

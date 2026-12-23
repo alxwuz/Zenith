@@ -8,7 +8,7 @@ import com.etrisad.zenith.util.readableMinutes
 import com.etrisad.zenith.util.readableTime
 
 /** What a block screen says, and how high its sun stands. */
-data class BlockReason(val title: String, val body: String, val timeLeft: Float = 0f, val isBlocked: Boolean = true)
+data class BlockReason(val title: String, val body: String, val timeLeft: Float = 0f, val isBlocked: Boolean = true, val opens: Pair<Int, Int>? = null)
 
 private fun clock(hour: Int, minute: Int): String =
     if (hour == 0 && minute == 0) "midnight" else String.format(java.util.Locale.US, "%02d:%02d", hour, minute)
@@ -30,7 +30,7 @@ fun limitReason(
     if (limit > 0 && usageMillis >= limit) {
         return BlockReason(
             title = "$appName is done for ${if (weekly) "this week" else "today"}",
-            body = "You used all ${readableMinutes(shield.timeLimitMinutes)}.\nIt opens again " +
+            body = "Opens again " +
                 (if (weekly) "on Monday." else "at ${clock(dayStartHour, dayStartMinute)}.")
         )
     }
@@ -39,29 +39,27 @@ fun limitReason(
         val wait = (shield.lastPeriodResetTimestamp + shield.refreshPeriodMinutes * 60_000L - now).coerceAtLeast(0L)
         return BlockReason(
             title = "Take a break from $appName",
-            body = "You opened it ${times(uses)}.\nIt opens again in ${readableTime(wait, roundUp = true)}."
+            body = "Opens again in ${readableTime(wait, roundUp = true)}.",
+            opens = uses to shield.maxUsesPerPeriod
         )
     }
-    val usesText = "You opened it $uses of ${shield.maxUsesPerPeriod} times."
-    if (limit <= 0) return BlockReason("Open $appName?", usesText, timeLeft = 1f - uses.toFloat() / shield.maxUsesPerPeriod, isBlocked = false)
+    val opens = uses to shield.maxUsesPerPeriod
+    val question = "Do you want to open $appName?"
+    if (limit <= 0) {
+        val open = shield.maxUsesPerPeriod - uses
+        return BlockReason("$open ${if (open == 1) "open" else "opens"} left", question, 1f - uses.toFloat() / shield.maxUsesPerPeriod, isBlocked = false, opens)
+    }
     val left = limit - usageMillis
-    return BlockReason(
-        title = "Open $appName?",
-        body = "${readableTime(left, roundUp = true)} left ${if (weekly) "this week" else "today"}.\n$usesText",
-        timeLeft = left.toFloat() / limit,
-        isBlocked = false
-    )
+    return BlockReason("${readableTime(left, roundUp = true)} left${if (weekly) " this week" else ""}", question, left.toFloat() / limit, isBlocked = false, opens)
 }
-
-private fun times(count: Int) = if (count == 1) "1 time" else "$count times"
 
 fun scheduleReason(schedule: ScheduleEntity, appName: String, targetMinutes: Int, dayStartHour: Int = 0, dayStartMinute: Int = 0): BlockReason = when {
     schedule.id == DAILY_TARGET_ID -> BlockReason(
         "That was your screen time for today",
-        "You reached ${readableMinutes(targetMinutes)}.\nApps open again at ${clock(dayStartHour, dayStartMinute)}."
+        "You reached ${readableMinutes(targetMinutes)}. Apps open again at ${clock(dayStartHour, dayStartMinute)}."
     )
     schedule.mode == ScheduleMode.ALLOW -> BlockReason("${schedule.name} is on", "Only the apps you picked are open until ${clock(schedule.endTime)}.")
-    else -> BlockReason("${schedule.name} is on", "$appName is closed until ${clock(schedule.endTime)}.")
+    else -> BlockReason("${schedule.name} is on", "$appName opens again at ${clock(schedule.endTime)}.")
 }
 
 /** The id of the made-up schedule that stands for the reached daily target. */
@@ -71,7 +69,7 @@ fun bedtimeReason(appName: String, endTime: String) = BlockReason("It's bedtime"
 
 fun windDownReason(appName: String, startTime: String, wasUsed: Boolean) = BlockReason(
     title = "Bedtime starts at ${clock(startTime)}",
-    body = if (wasUsed) "You already opened $appName once this evening." else "You can open $appName one more time, for a few minutes.",
+    body = if (wasUsed) "You already opened $appName once." else "You can open $appName one more time.",
     timeLeft = if (wasUsed) 0f else 0.3f,
     isBlocked = wasUsed
 )
@@ -80,10 +78,10 @@ fun windDownReason(appName: String, startTime: String, wasUsed: Boolean) = Block
 fun effectivePeriodUses(uses: Int, periodStart: Long, periodMinutes: Int, now: Long): Int =
     if (periodMinutes > 0 && now - periodStart > periodMinutes * 60_000L) 0 else uses
 
-/** Up to four choices that fit in the time that is left. */
+/** Up to three choices that fit in the time that is left. */
 fun minuteChoices(minutesLeft: Int?): List<Int> {
-    val all = listOf(2, 5, 10, 20)
+    val all = listOf(2, 5, 15)
     if (minutesLeft == null) return all
     val left = minutesLeft.coerceAtLeast(1)
-    return (all.filter { it < left } + left.coerceAtMost(20)).distinct()
+    return (all.filter { it < left } + left.coerceAtMost(15)).distinct()
 }

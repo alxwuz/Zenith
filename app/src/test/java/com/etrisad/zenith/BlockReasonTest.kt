@@ -35,7 +35,7 @@ class BlockReasonTest {
         val today = limitReason(limit, "Chat", 30 * minute, now)
         assertTrue(today.isBlocked)
         assertEquals("Chat is done for today", today.title)
-        assertEquals("You used all 30 min.\nIt opens again at midnight.", today.body)
+        assertEquals("Opens again at midnight.", today.body)
         assertTrue(limitReason(limit, "Chat", 31 * minute, now, dayStartHour = 4).body.endsWith("at 04:00."))
         assertTrue(limitReason(limit.copy(limitPeriod = LimitPeriod.WEEKLY), "Chat", 30 * minute, now).body.endsWith("on Monday."))
     }
@@ -44,7 +44,8 @@ class BlockReasonTest {
     fun tooManyOpensIsABreak() {
         val reason = limitReason(limit.copy(currentPeriodUses = 5), "Chat", 0L, now)
         assertTrue(reason.isBlocked)
-        assertEquals("You opened it 5 times.\nIt opens again in 12 min.", reason.body)
+        assertEquals("Opens again in 12 min.", reason.body)
+        assertEquals(5 to 5, reason.opens)
         assertFalse("the hour is over", limitReason(limit.copy(currentPeriodUses = 5, lastPeriodResetTimestamp = now - 61 * minute), "Chat", 0L, now).isBlocked)
     }
 
@@ -53,13 +54,15 @@ class BlockReasonTest {
         val reason = limitReason(limit, "Chat", 15 * minute, now)
         assertFalse(reason.isBlocked)
         assertEquals(0.5f, reason.timeLeft, 0.001f)
-        assertEquals("15 min left today.\nYou opened it 2 of 5 times.", reason.body)
+        assertEquals("15 min left", reason.title)
+        assertEquals(2 to 5, reason.opens)
+        assertEquals("3 opens left", limitReason(limit.copy(timeLimitMinutes = 0), "Chat", 0L, now).title)
     }
 
     @Test
     fun theChoicesNeverGiveMoreThanIsLeft() {
-        assertEquals(listOf(2, 5, 10, 20), minuteChoices(null))
-        assertEquals(listOf(2, 5, 10, 20), minuteChoices(45))
+        assertEquals(listOf(2, 5, 15), minuteChoices(null))
+        assertEquals(listOf(2, 5, 15), minuteChoices(45))
         assertEquals(listOf(2, 5, 6), minuteChoices(6))
         assertEquals(listOf(1), minuteChoices(0))
     }
@@ -96,7 +99,7 @@ class BlockReasonTest {
         assertEquals("Starts at 21:30" to false, scheduleStatus(night, 2, 12 * 60))
         assertEquals("Tomorrow at 21:30" to false, scheduleStatus(night.copy(activeDays = setOf(4)), 3, 12 * 60))
         assertEquals("Sunday at 21:30" to false, scheduleStatus(night, 4, 12 * 60))
-        assertEquals("Chat is closed until 06:30.", scheduleReason(night, "Chat", 0).body)
+        assertEquals("Chat opens again at 06:30.", scheduleReason(night, "Chat", 0).body)
     }
 
     @Test

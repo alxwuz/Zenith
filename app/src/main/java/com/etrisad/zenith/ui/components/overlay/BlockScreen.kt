@@ -1,10 +1,25 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.IntOffset
+import com.etrisad.zenith.ui.theme.Poster
+import kotlin.math.roundToInt
 import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,13 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
@@ -68,7 +77,7 @@ import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.ui.components.AppIcon
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import com.etrisad.zenith.ui.theme.OnSun
-import com.etrisad.zenith.ui.theme.SkyColors
+import com.etrisad.zenith.ui.theme.PosterColors
 import kotlinx.coroutines.delay
 
 const val HOLD_SECONDS = 5
@@ -84,138 +93,167 @@ private suspend fun Animatable<Float, AnimationVector1D>.fillIn(millis: Long) {
 }
 
 /**
- * The one look of every block: a sky with the app and the reason, and land with the buttons.
- * [timeLeft] is how high the sun stands: 1 for all of the time left, 0 when it is used up and the sun has set.
+ * The one look of every block: a flat sunset poster with the app on the sun, one sentence and one button.
+ * [timeLeft] is how high the sun stands and how full its ring is; at 0 it sets. [opens] are the dots: how often it was opened, of how many.
  */
 @Composable
 fun BlockScreen(
     packageName: String,
-    appName: String,
     title: String,
     body: String,
     onClose: () -> Unit,
     timeLeft: Float = 0f,
+    opens: Pair<Int, Int>? = null,
     isNight: Boolean = false,
     closeProgress: () -> Float = { 0f },
     actions: @Composable ColumnScope.() -> Unit = {}
 ) {
-    val reduceMotion = LocalReduceMotion.current
+    val still = LocalReduceMotion.current
     val height = timeLeft.coerceIn(0f, 1f)
-    val shown = remember { Animatable(if (reduceMotion) 1f else 0f) }
-    val sun = remember { Animatable(if (reduceMotion) height else (height + 0.7f).coerceAtMost(1.3f)) }
+    val shown = remember { Animatable(if (still) 1f else 0f) }
+    val sun = remember { Animatable(if (still) height else (height + 0.6f).coerceAtMost(1.2f)) }
+    val bands = remember { Animatable(if (still) 1f else 0.55f) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(180)) }
-    LaunchedEffect(height) { sun.animateTo(height, tween(if (reduceMotion) 0 else 1100, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(Unit) { if (!still) bands.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 90f)) }
+    LaunchedEffect(height) { if (still) sun.snapTo(height) else sun.animateTo(height, spring(dampingRatio = 0.85f, stiffness = 60f)) }
 
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    // Little room, or very large text: the words get all of the sky.
-    val isTight = !isLandscape && configuration.screenHeightDp / configuration.fontScale < 600
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val sky = Brush.verticalGradient(
-        when {
-            isNight -> SkyColors.night
-            isDark -> SkyColors.sunsetNight
-            else -> SkyColors.sunsetDay
-        }.let { if (isTight && !isNight) listOf(it[0], it[1], it[1]) else it }
-    )
-    val drawSky: DrawScope.() -> Unit = {
-        drawRect(sky)
-        val radius = (size.minDimension * 0.19f).coerceAtMost(76.dp.toPx())
-        val center = Offset(size.width * (if (isLandscape) 0.82f else 0.5f), size.height - sun.value * size.height * 0.2f)
-        if (!isTight) clipRect { if (isNight) moon(Offset(size.width * 0.76f, size.height * 0.72f), radius * 0.62f) else drawCircle(SkyColors.glow, radius, center) }
+    val poster = when {
+        isNight -> PosterColors.night
+        MaterialTheme.colorScheme.surface.luminance() < 0.5f -> PosterColors.dusk
+        else -> PosterColors.day
     }
-
-    val message: @Composable (Modifier) -> Unit = { modifier ->
-        Column(modifier.verticalScroll(rememberScrollState())) {
-            AppIcon(packageName, Modifier.size(if (isTight) 36.dp else 56.dp))
-            Spacer(Modifier.height(if (isTight) 10.dp else 20.dp))
-            Text(
-                title, color = Color.White, fontSize = if (isTight) 22.sp else 36.sp, lineHeight = if (isTight) 26.sp else 41.sp, letterSpacing = (-0.8).sp,
-                fontWeight = FontWeight.Medium, maxLines = 4, overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(if (isTight) 6.dp else 14.dp))
-            Text(body, color = Color.White.copy(alpha = 0.9f), fontSize = if (isTight) 14.sp else 18.sp, lineHeight = if (isTight) 19.sp else 26.sp)
-        }
+    // Taps must never reach the blocked app behind.
+    val screen = Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.pointerInput(Unit) { detectTapGestures { } }.background(PosterColors.land)
+    val words: @Composable (Color) -> Unit = { color ->
+        Text(
+            title, color = color, fontSize = 32.sp, lineHeight = 37.sp, letterSpacing = (-0.7).sp, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis
+        )
     }
-    val buttons: @Composable ColumnScope.() -> Unit = {
-        CloseButton("Close $appName", closeProgress, onClose)
+    val land: @Composable ColumnScope.() -> Unit = {
+        Text(body, color = PosterColors.landText, fontSize = 18.sp, lineHeight = 25.sp, textAlign = TextAlign.Center)
+        opens?.let { (used, most) -> Opens(used, most) }
+        Spacer(Modifier.height(24.dp))
+        CloseButton(closeProgress, onClose)
         actions()
     }
 
-    // Taps must never reach the blocked app behind.
-    val screen = Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.pointerInput(Unit) { detectTapGestures { } }
-    if (isLandscape) {
-        Row(screen.background(SkyColors.land)) {
-            Box(Modifier.weight(1.2f).fillMaxHeight().drawBehind(drawSky)) {
-                message(Modifier.displayCutoutPadding().statusBarsPadding().padding(horizontal = 32.dp, vertical = 20.dp))
-            }
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        Row(screen) {
+            Sunset(packageName, poster, isNight, sun.value, bands.value, topSpace = 0f, Modifier.weight(1f).fillMaxHeight())
             Column(
-                Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(24.dp),
-                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally, content = buttons
-            )
+                Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()).navigationBarsPadding().displayCutoutPadding().padding(24.dp),
+                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                words(Color.White)
+                Spacer(Modifier.height(10.dp))
+                land()
+            }
         }
     } else {
-        Column(screen.background(SkyColors.land), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.weight(1f).fillMaxWidth().drawBehind(drawSky)) {
-                message(Modifier.statusBarsPadding().padding(start = 32.dp, end = 32.dp, top = if (isTight) 16.dp else 44.dp))
+        var wordsHeight by remember { mutableFloatStateOf(0f) }
+        Column(screen, horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Sunset(packageName, poster, isNight, sun.value, bands.value, topSpace = wordsHeight, Modifier.fillMaxSize())
+                Box(
+                    Modifier.onSizeChanged { wordsHeight = it.height.toFloat() }.verticalScroll(rememberScrollState()).statusBarsPadding()
+                        .padding(start = 32.dp, end = 32.dp, top = 40.dp, bottom = 16.dp)
+                ) { words(Color.White) }
             }
             Column(
-                Modifier
-                    .fillMaxWidth()
-                    .drawBehind { if (!isNight && !isTight) reflection(sun.value) }
-                    .navigationBarsPadding()
-                    .padding(start = 24.dp, end = 24.dp, top = if (isTight) 16.dp else 84.dp, bottom = if (isTight) 14.dp else 28.dp)
-                    .widthIn(max = 520.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, content = buttons
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 18.dp).widthIn(max = 520.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, content = land
             )
         }
     }
 }
 
-private fun DrawScope.moon(center: Offset, radius: Float) {
-    fun disc(at: Offset, r: Float) = Path().apply { addOval(androidx.compose.ui.geometry.Rect(at, r)) }
-    val shadow = disc(center + Offset(radius * 0.45f, -radius * 0.28f), radius * 0.88f)
-    drawPath(Path().apply { op(disc(center, radius), shadow, PathOperation.Difference) }, SkyColors.moon)
-    listOf(0.12f to 0.66f, 0.3f to 0.8f, 0.52f to 0.62f, 0.9f to 0.52f, 0.44f to 0.9f).forEach { (x, y) ->
-        drawCircle(SkyColors.moon, 1.6.dp.toPx(), Offset(size.width * x, size.height * y), alpha = 0.7f)
+/** The picture. The sun carries the icon and never sinks deeper than that; without room for it only the bands stay. */
+@Composable
+private fun Sunset(packageName: String, poster: Poster, isNight: Boolean, height: Float, spread: Float, topSpace: Float, modifier: Modifier) {
+    BoxWithConstraints(modifier.clipToBounds().background(poster.sky)) {
+        val density = LocalDensity.current
+        val width = constraints.maxWidth.toFloat()
+        val horizon = constraints.maxHeight.toFloat()
+        val gap = with(density) { 14.dp.toPx() }
+        val radius = minOf(width * 0.27f, (horizon - topSpace) * 0.36f, with(density) { 118.dp.toPx() })
+        val hasRoom = radius >= with(density) { 42.dp.toPx() }
+        val icon = radius * 0.72f
+        val lowest = icon / 2 + gap * 0.6f
+        val centerY = horizon - lowest - (radius + gap * 1.8f - lowest) * height
+        Canvas(Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2, centerY)
+            poster.bands.forEachIndexed { index, color -> drawCircle(color, radius + size.width * 0.17f * (poster.bands.size - index) * spread, center) }
+            if (isNight) listOf(0.1f to 0.12f, 0.27f to 0.05f, 0.86f to 0.09f, 0.72f to 0.2f, 0.07f to 0.42f, 0.93f to 0.38f).forEach { (x, y) ->
+                drawCircle(poster.sun, 1.7.dp.toPx(), Offset(size.width * x, size.height * y))
+            }
+            if (!hasRoom) return@Canvas
+            drawCircle(poster.sun, radius, center)
+            if (height > 0.01f) {
+                val at = radius + gap
+                val stroke = Stroke(5.dp.toPx(), cap = StrokeCap.Round)
+                val corner = Offset(center.x - at, center.y - at)
+                drawArc(Color.White.copy(alpha = 0.3f), 0f, 360f, false, corner, Size(at * 2, at * 2), style = stroke)
+                drawArc(Color.White, -90f, -360f * height.coerceAtMost(1f), false, corner, Size(at * 2, at * 2), style = stroke)
+            }
+        }
+        if (hasRoom) {
+            AppIcon(
+                packageName,
+                Modifier.size(with(density) { icon.toDp() }).offset { IntOffset(((width - icon) / 2).roundToInt(), (centerY - icon / 2).roundToInt()) }
+            )
+        }
     }
 }
 
-/** The sun on the water; it fades while the sun is high. */
-private fun DrawScope.reflection(sunHeight: Float) {
-    val strength = 1f - sunHeight.coerceIn(0f, 1f) * 0.6f
-    listOf(58f to 0.75f, 40f to 0.5f, 22f to 0.3f).forEachIndexed { index, (half, alpha) ->
-        val y = (20 + index * 17).dp.toPx()
-        drawLine(
-            SkyColors.glow, Offset(size.width / 2 - half.dp.toPx(), y), Offset(size.width / 2 + half.dp.toPx(), y),
-            strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round, alpha = alpha * strength
-        )
+/** One dot for every time the app may be opened; the full ones are used. */
+@Composable
+private fun Opens(used: Int, most: Int) {
+    if (most !in 2..10) return
+    Row(
+        Modifier.padding(top = 16.dp).semantics(mergeDescendants = true) { contentDescription = "Opened $used of $most times" },
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        repeat(most) { Box(Modifier.size(11.dp).clip(CircleShape).background(if (it < used) Color.White else Color.White.copy(alpha = 0.22f))) }
+    }
+}
+
+/** The quiet way out of a block: one line that turns into [choices] when it is tapped. */
+@Composable
+fun MoreChoices(label: String, isOpen: Boolean, onOpen: () -> Unit, choices: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.85f, stiffness = 380f)), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (isOpen) choices() else {
+            Box(
+                Modifier.padding(top = 6.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onOpen).heightIn(min = 52.dp).padding(horizontal = 24.dp),
+                contentAlignment = Alignment.Center
+            ) { Text(label, color = PosterColors.landText, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
+        }
     }
 }
 
 @Composable
-private fun CloseButton(text: String, progress: () -> Float, onClick: () -> Unit) {
+private fun CloseButton(progress: () -> Float, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(32.dp))
-            .background(SkyColors.button)
+            .background(PosterColors.button)
             // Fills up while the app is about to close by itself.
             .drawBehind { drawRect(Color.White.copy(alpha = 0.45f), size = Size(size.width * progress(), size.height)) }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = OnSun, fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text("Close", color = OnSun, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
 fun BlockNote(text: String) {
     Text(
-        text, color = SkyColors.landText, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = 22.dp, bottom = 12.dp)
+        text, color = PosterColors.landText, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 20.dp, bottom = 12.dp)
     )
 }
 
@@ -242,8 +280,7 @@ fun MinuteButtons(minutes: List<Int>, onPick: (Int) -> Unit) {
 
 /** Emergency minutes: they have to be held, so they are never a reflex. */
 @Composable
-fun HoldMinuteButtons(minutes: List<Int>, onHoldingChange: (Boolean) -> Unit, onPick: (Int) -> Unit) {
-    val holdingChanged by rememberUpdatedState(onHoldingChange)
+fun HoldMinuteButtons(minutes: List<Int>, onPick: (Int) -> Unit) {
     val picked by rememberUpdatedState(onPick)
     MinuteGrid(minutes) { _, value ->
             val held = remember(value) { Animatable(0f) }
@@ -261,10 +298,8 @@ fun HoldMinuteButtons(minutes: List<Int>, onHoldingChange: (Boolean) -> Unit, on
                 Modifier.weight(1f).semantics { role = Role.Button }.pointerInput(value) {
                     detectTapGestures(onPress = {
                         isPressed = true
-                        holdingChanged(true)
                         tryAwaitRelease()
                         isPressed = false
-                        holdingChanged(false)
                     })
                 }
             )

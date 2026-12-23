@@ -81,14 +81,15 @@ val NightColors = darkColorScheme(
 val ColorScheme.sun: Color get() = if (onSurface.luminance() < 0.5f) Color(0xFFFFB000) else Color(0xFFFFB637)
 val OnSun = Ink
 
-/** Colours of the block screens. They look the same whatever the theme is. */
-object SkyColors {
-    val sunsetDay = listOf(Color(0xFF27407C), Color(0xFF6A5A9B), Color(0xFFD9788A), Color(0xFFF8B26A))
-    val sunsetNight = listOf(Color(0xFF0C1530), Color(0xFF2B2C5E), Color(0xFF7D4470), Color(0xFFC9785C))
-    val night = listOf(Color(0xFF060B1C), Color(0xFF101C40), Color(0xFF1C2F63), Color(0xFF2C4583))
-    val land = Color(0xFF142143)
-    val landText = Color(0xFFC9D5EE)
-    val glow = Color(0xFFFFD27A)
-    val moon = Color(0xFFE9EEFA)
-    val button = Color(0xFFFFB71F)
+/** A flat poster of a sunset: the sky, then bands that get lighter towards the sun. */
+data class Poster(val sky: Color, val bands: List<Color>, val sun: Color)
+
+/** Colours of the block screens. */
+object PosterColors {
+    val day = Poster(Color(0xFFE4502A), listOf(Color(0xFFEC6830), Color(0xFFF38436), Color(0xFFFAA23E)), Color(0xFFFFCB52))
+    val dusk = Poster(Color(0xFF9E2F1C), listOf(Color(0xFFB64423), Color(0xFFCD5E2A), Color(0xFFE27E33)), Color(0xFFFFB637))
+    val night = Poster(Color(0xFF0C1128), listOf(Color(0xFF141B3D), Color(0xFF1E2855), Color(0xFF2B376F)), Color(0xFFE9EEFA))
+    val land = Color(0xFF141414)
+    val landText = Color(0xFFC9C6BF)
+    val button = Color(0xFFFFB000)
 }

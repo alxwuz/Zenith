@@ -49,7 +49,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 // Frosted glass only for what really lies over something: the menu bar, the top bar, a sheet, and the cards on Home that slide over the sun.
 
 /** Soft, but shapes behind the glass can still be told apart. */
-private val BlurRadius = 11.dp
+private val BlurRadius = 6.dp
 private val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /** Keeps a picture of the page, so what floats over it can show it blurred. */
@@ -113,7 +113,7 @@ fun ModalBottomSheet(
 private fun BlurBehindWindow(isOn: Boolean) {
     val view = LocalView.current
     val window = remember(view) { view.dialogWindow() } ?: return
-    val animated = animateIntAsState(if (isOn) 24 else 0, tween(260), label = "blur behind")
+    val animated = animateIntAsState(if (isOn) 12 else 0, tween(260), label = "blur behind")
     // Read here and not inside the effect, or the effect would never run again.
     val radius = animated.value
     SideEffect {

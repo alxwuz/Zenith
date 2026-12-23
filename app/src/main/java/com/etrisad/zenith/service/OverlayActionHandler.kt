@@ -254,6 +254,7 @@ class OverlayActionHandler(
                 return@Runnable
             }
             if (shield.isAutoQuitEnabled) {
+                JustClosed.onClosed(packageName)
                 goToHomeScreen()
             } else {
                 showShieldOverlay(
@@ -492,6 +493,8 @@ class OverlayActionHandler(
 
     fun checkSchedules(packageName: String): Boolean {
         if (shouldBypassBlocking(packageName)) return false
+        // Or the block screen would come back over the home screen.
+        if (JustClosed.isClosing(packageName) && !SharedMonitoringState.isPomodoroStrictLockMode) return false
 
         if (SharedMonitoringState.isPomodoroInCharge) {
             val strictLockActive = SharedMonitoringState.isPomodoroStrictLockMode &&

@@ -9,9 +9,10 @@ plugins {
 
 // The version name is the only number to manage. The release workflow passes -PappVersionName
 // (auto-bumped), and versionCode is derived from it so newer names always install over older ones.
-val appVersionName = (findProperty("appVersionName") as String?) ?: "2.0.0"
+// The numbers began again at 1.0.0 after 1.9.9. The 100 000 lets 1.0.0 install over the old ones.
+val appVersionName = (findProperty("appVersionName") as String?) ?: "1.0.0"
 val appVersionCode = appVersionName.split(".").map(String::toInt)
-    .let { (major, minor, patch) -> major * 10000 + minor * 100 + patch } // minor and patch must stay below 100
+    .let { (major, minor, patch) -> 100_000 + major * 10000 + minor * 100 + patch } // minor and patch must stay below 100
 
 android {
     namespace = "com.etrisad.zenith"

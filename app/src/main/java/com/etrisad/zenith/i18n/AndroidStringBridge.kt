@@ -35,6 +35,7 @@ object AndroidStringBridge {
         StringKey.Hub.upToDate to R.string.i18n_hub_up_to_date,
         StringKey.Hub.updateFailed to R.string.i18n_hub_update_failed,
         StringKey.Hub.changelogFailed to R.string.i18n_hub_changelog_failed,
+        StringKey.Hub.noUpdateNotes to R.string.i18n_hub_no_update_notes,
         StringKey.General.title to R.string.i18n_general_title,
         StringKey.General.permissions to R.string.i18n_general_permissions,
         StringKey.General.permissionsMissing to R.string.i18n_general_permissions_missing,

@@ -22,7 +22,8 @@ object BaseStrings {
         StringKey.Hub.restoreFailed to "Restore failed: %1\$s",
         StringKey.Hub.upToDate to "Zenith is up to date!",
         StringKey.Hub.updateFailed to "Update check failed: %1\$s",
-        StringKey.Hub.changelogFailed to "Failed to fetch changelog",
+        StringKey.Hub.changelogFailed to "Could not load the update notes",
+        StringKey.Hub.noUpdateNotes to "No update notes yet",
 
         StringKey.General.title to "General",
         StringKey.General.permissions to "Permissions",
@@ -132,7 +133,7 @@ object BaseStrings {
         StringKey.About.checkingForUpdate to "Checking for update...",
         StringKey.About.checkUpdateOnStart to "Check update on start",
         StringKey.About.checkUpdateOnStartDesc to "Automatically check for updates when the app starts",
-        StringKey.About.viewChangelog to "View Changelog",
+        StringKey.About.viewChangelog to "Update Notes",
         StringKey.About.reportBug to "Report a Bug",
         StringKey.About.viewRepository to "View Repository",
         StringKey.About.license to "GNU General Public Licence v3.0",

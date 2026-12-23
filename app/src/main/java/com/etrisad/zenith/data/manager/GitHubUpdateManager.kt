@@ -71,7 +71,7 @@ class GitHubUpdateManager(private val context: Context) {
         if (!canUseNetwork()) return null
         return try {
             val response = service.getLatestRelease()
-            if (response.isSuccessful) response.body() else null
+            if (response.isSuccessful) response.body()?.takeIf { it.isSinceRestart } else null
         } catch (e: Exception) {
             null
         }
@@ -84,16 +84,14 @@ class GitHubUpdateManager(private val context: Context) {
             try {
                 val response = service.getAllReleases()
                 if (response.isSuccessful) {
-                    val body = response.body()
-                    if (!body.isNullOrEmpty()) {
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            try {
-                                cacheFile.writeText(listAdapter.toJson(body))
-                            } catch (_: Exception) {
-                            }
+                    val releases = response.body().orEmpty().filter { it.isSinceRestart }
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        try {
+                            cacheFile.writeText(listAdapter.toJson(releases))
+                        } catch (_: Exception) {
                         }
-                        return body
                     }
+                    return releases
                 }
             } catch (_: Exception) {
             }
@@ -107,7 +105,7 @@ class GitHubUpdateManager(private val context: Context) {
     private fun getCachedReleasesFallback(cacheFile: java.io.File): List<GitHubRelease>? {
         return if (cacheFile.exists()) {
             try {
-                listAdapter.fromJson(cacheFile.readText())
+                listAdapter.fromJson(cacheFile.readText())?.filter { it.isSinceRestart }
             } catch (e: Exception) {
                 null
             }
@@ -137,7 +135,7 @@ class GitHubUpdateManager(private val context: Context) {
                     val currentVersion = BuildConfig.VERSION_NAME
                     val latestVersion = release.tagName.removePrefix("v")
                     
-                    if (isNewerVersion(latestVersion, currentVersion)) {
+                    if (release.isSinceRestart && isNewerVersion(latestVersion, currentVersion)) {
                         UpdateResult.NewUpdate(release)
                     } else {
                         UpdateResult.NoUpdate

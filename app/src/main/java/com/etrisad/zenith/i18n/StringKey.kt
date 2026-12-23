@@ -23,6 +23,7 @@ object StringKey {
         const val upToDate = "hub.up_to_date"
         const val updateFailed = "hub.update_failed"
         const val changelogFailed = "hub.changelog_failed"
+        const val noUpdateNotes = "hub.no_update_notes"
     }
 
     object General {

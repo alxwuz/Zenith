@@ -88,7 +88,7 @@ fun FeaturedCarousel(
             ),
             FeaturedItem(
                 title = "Customize Appearance",
-                description = "Change themes, fonts, and colors",
+                description = "Change the theme and colors",
                 icon = ZenithIcons.Palette,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Appearance")) }
             ),
@@ -115,15 +115,6 @@ fun FeaturedCarousel(
                 description = "See months of usage patterns",
                 icon = ZenithIcons.Insights,
                 onClick = { onNavigate(Screen.UsageStats.createRoute()) }
-            ),
-            FeaturedItem(
-                title = "Join Community",
-                description = "View development and sneak peaks",
-                icon = ZenithIcons.Chat,
-                onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"))
-                    context.startActivity(intent)
-                }
             )
         ).shuffled().take(3)
     }
@@ -143,18 +134,6 @@ fun FeaturedCarousel(
             )
         }
         
-        list.add(
-            FeaturedItem(
-                title = "Support Development",
-                description = "Fuel our mission with a tip on Ko-fi",
-                icon = ZenithIcons.Favorite,
-                isTertiary = true,
-                onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/1372slash"))
-                    context.startActivity(intent)
-                }
-            )
-        )
         list.add(
             FeaturedItem(
                 title = "Star on GitHub",

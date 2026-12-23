@@ -82,7 +82,7 @@ fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSele
             .padding(bottom = 16.dp)
             .shadow(14.dp, CircleShape, ambientColor = Color(0x59000000), spotColor = Color(0x59000000))
             .clip(CircleShape)
-            .frosted(behind, if (isNight) Color(0xFF262523) else Color(0xFFFAFAF9))
+            .frosted(behind, if (isNight) Color(0xFF262523) else Color(0xFFFAFAF9), density = 0.55f)
             .border(edge, CircleShape)
             .pointerInput(tabs.size) {
                 detectHorizontalDragGestures(
@@ -124,7 +124,7 @@ fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSele
                         .selectable(isOn, remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(index) },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                 ) {
-                    val tint = if (isOn) colors.onSurface else colors.onSurfaceVariant
+                    val tint = colors.onSurface
                     ZenithIcon(screen.icon, contentDescription = null, filled = isOn, tint = tint)
                     Text(screen.title, style = MaterialTheme.typography.labelMedium, fontWeight = if (isOn) FontWeight.Bold else FontWeight.Medium, color = tint, maxLines = 1)
                 }

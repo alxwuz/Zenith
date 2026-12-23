@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -22,7 +21,6 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposePath
 import com.etrisad.zenith.BuildConfig
-import com.etrisad.zenith.data.config.UpdateConfig
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -41,7 +39,6 @@ fun AboutSettings(
     isCheckingForUpdate: Boolean,
     onCheckForUpdate: () -> Unit,
     onViewChangelog: () -> Unit,
-    onViewMajorChangelog: () -> Unit,
     onExportDiagnostics: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -53,7 +50,6 @@ fun AboutSettings(
 
         AppInfoCard(
             versionName = versionName,
-            onViewMajorChangelog = onViewMajorChangelog,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
@@ -88,17 +84,9 @@ fun AboutSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         DeveloperCard(
-            name = "1372Slash",
+            name = "alxwuz",
             onGithubClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/1372Slash"))
-                context.startActivity(intent)
-            },
-            onWebsiteClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://1372slash.vercel.app"))
-                context.startActivity(intent)
-            },
-            onWhatsAppClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"))
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/alxwuz"))
                 context.startActivity(intent)
             },
             shape = RoundedCornerShape(8.dp)
@@ -132,6 +120,14 @@ Spacer(modifier = Modifier.height(4.dp))
                 context.startActivity(intent)
             }
         )
+
+        // The licence asks every copy to say whose work it builds on.
+        Text(
+            "Based on Zenith by 1372Slash. Free software under the GPL, without any warranty.",
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -139,7 +135,6 @@ Spacer(modifier = Modifier.height(4.dp))
 @Composable
 fun AppInfoCard(
     versionName: String,
-    onViewMajorChangelog: () -> Unit,
     shape: Shape = RoundedCornerShape(24.dp)
 ) {
     val context = LocalContext.current
@@ -200,24 +195,6 @@ fun AppInfoCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = CircleShape,
-                        modifier = if (BuildConfig.SHOW_UPDATES) {
-                            Modifier.clickable { onViewMajorChangelog() }
-                        } else {
-                            Modifier
-                        }
-                    ) {
-                        Text(
-                            text = UpdateConfig.CURRENT_UPDATE_CODENAME,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Surface(
                         color = MaterialTheme.colorScheme.tertiary,
                         shape = CircleShape
                     ) {
@@ -239,8 +216,6 @@ fun AppInfoCard(
 fun DeveloperCard(
     name: String,
     onGithubClick: () -> Unit,
-    onWebsiteClick: () -> Unit,
-    onWhatsAppClick: () -> Unit,
     shape: Shape
 ) {
     Card(
@@ -276,32 +251,13 @@ fun DeveloperCard(
             Spacer(modifier = Modifier.width(16.dp))
             
             Text(
-                text = "Created by $name",
+                text = "Forked by $name",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                QuickLinkButton(
-                    icon = ZenithIcons.Code,
-                    shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp),
-                    onClick = onGithubClick
-                )
-                QuickLinkButton(
-                    icon = ZenithIcons.Language,
-                    shape = RoundedCornerShape(6.dp),
-                    onClick = onWebsiteClick
-                )
-                QuickLinkButton(
-                    icon = ZenithIcons.Chat,
-                    shape = RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp, topStart = 6.dp, bottomStart = 6.dp),
-                    onClick = onWhatsAppClick
-                )
-            }
+            QuickLinkButton(icon = ZenithIcons.Code, shape = CircleShape, onClick = onGithubClick)
         }
     }
 }

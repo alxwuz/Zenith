@@ -38,7 +38,8 @@
     <string name="i18n_hub_restore_failed">Restore failed: %1$s</string>
     <string name="i18n_hub_up_to_date">Zenith is up to date!</string>
     <string name="i18n_hub_update_failed">Update check failed: %1$s</string>
-    <string name="i18n_hub_changelog_failed">Failed to fetch changelog</string>
+    <string name="i18n_hub_changelog_failed">Could not load the update notes</string>
+    <string name="i18n_hub_no_update_notes">No update notes yet</string>
     <string name="i18n_general_title">General</string>
     <string name="i18n_general_permissions">Permissions</string>
     <string name="i18n_general_permissions_missing">Some required permissions are not granted</string>
@@ -143,7 +144,7 @@
     <string name="i18n_about_checking_for_update">Checking for update...</string>
     <string name="i18n_about_check_update_on_start">Check update on start</string>
     <string name="i18n_about_check_update_on_start_desc">Automatically check for updates when the app starts</string>
-    <string name="i18n_about_view_changelog">View Changelog</string>
+    <string name="i18n_about_view_changelog">Update Notes</string>
     <string name="i18n_about_report_bug">Report a Bug</string>
     <string name="i18n_about_view_repository">View Repository</string>
     <string name="i18n_about_license">GNU General Public Licence v3.0</string>

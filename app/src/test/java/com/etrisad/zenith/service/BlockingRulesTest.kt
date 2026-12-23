@@ -67,6 +67,7 @@ class BlockingRulesTest {
     @After
     fun reset() {
         rechecked.clear()
+        JustClosed.forget()
         usedToday = 0L
         app.shieldRepository.allowedApps.clear()
         app.shieldRepository.blockListStates.clear()
@@ -102,6 +103,17 @@ class BlockingRulesTest {
 
     @Test
     fun nothingIsBlockedWithoutARule() = assertFalse(blocked())
+
+    @Test
+    fun aBlockScreenDoesNotComeBackWhileItsAppCloses() {
+        state.isBedtimeActive = true
+        assertTrue(blocked())
+        JustClosed.onClosed(pkg)
+        assertFalse(blocked())
+        assertTrue("other apps are still blocked", blocked("com.other"))
+        JustClosed.forget()
+        assertTrue(blocked())
+    }
 
     @Test
     fun schedulesBlock() {

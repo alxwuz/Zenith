@@ -16,7 +16,6 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.ZenithApplication
-import com.etrisad.zenith.data.config.UpdateConfig
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.ThemeConfig
@@ -48,10 +47,8 @@ fun SettingsScreen(
     var checkingForUpdate by remember { mutableStateOf(false) }
     var showUpdateSheet by remember { mutableStateOf(false) }
     var showChangelogSheet by remember { mutableStateOf(false) }
-    var showMajorChangelogSheet by remember { mutableStateOf(false) }
     var latestRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var allReleases by remember { mutableStateOf<List<GitHubRelease>>(emptyList()) }
-    var majorReleases by remember { mutableStateOf<List<GitHubRelease>>(emptyList()) }
     var showWhitelistSheet by remember { mutableStateOf(false) }
     var showAppExclusionsSheet by remember { mutableStateOf(false) }
     var showDiagnosticSheet by remember { mutableStateOf(false) }
@@ -116,30 +113,14 @@ fun SettingsScreen(
         if (BuildConfig.SHOW_UPDATES) {
             coroutineScope.launch {
                 val releases = updateManager.fetchAllReleases()
-                if (releases != null) {
+                if (!releases.isNullOrEmpty()) {
                     allReleases = releases
                     showChangelogSheet = true
+                } else if (releases != null) {
+                    Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.noUpdateNotes), Toast.LENGTH_SHORT).show()
                 } else {
                     Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.changelogFailed), Toast.LENGTH_SHORT).show()
                 }
-            }
-        }
-    }
-
-    val onViewMajorChangelog: () -> Unit = {
-        if (BuildConfig.SHOW_UPDATES) {
-            coroutineScope.launch {
-                val releases = updateManager.fetchAllReleases()
-                val filtered = releases?.filter { 
-                    it.tagName.removePrefix("v").startsWith("1.6") 
-                } ?: emptyList()
-
-                majorReleases = if (filtered.isNotEmpty()) {
-                    filtered
-                } else {
-                    UpdateConfig.FALLBACK_MAJOR_RELEASES
-                }
-                showMajorChangelogSheet = true
             }
         }
     }
@@ -255,7 +236,6 @@ fun SettingsScreen(
                     isCheckingForUpdate = checkingForUpdate,
                     onCheckForUpdate = onCheckForUpdate,
                     onViewChangelog = onViewChangelog,
-                    onViewMajorChangelog = onViewMajorChangelog,
                     onExportDiagnostics = {
                         diagnosticError = null
                         diagnosticSuccess = false
@@ -265,21 +245,6 @@ fun SettingsScreen(
                 )
             }
         }
-    }
-
-    if (showMajorChangelogSheet && majorReleases.isNotEmpty()) {
-        val isDark = when (preferences.themeConfig) {
-            ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
-            ThemeConfig.LIGHT -> false
-            ThemeConfig.DARK -> true
-        }
-        com.etrisad.zenith.ui.components.ChangelogBottomSheet(
-            releases = majorReleases,
-            isDark = isDark,
-            title = UpdateConfig.CHANGELOG_TITLE,
-            subtitle = "Updates & Improvements in v1.6",
-            onDismiss = { showMajorChangelogSheet = false }
-        )
     }
 
     if (showUpdateSheet && latestRelease != null) {

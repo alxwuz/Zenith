@@ -290,6 +290,7 @@ class ZenithService : AccessibilityService() {
                 delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
                 val status = SharedMonitoringState.currentPreferences?.let(BedtimeClock::now) ?: continue
                 syncBedtime()
+                if (seen != null && status != seen) withContext(Dispatchers.Main) { overlayManager.hideNightScreen() }
                 if (status != seen && AppStateHolder.isScreenOn.value) checkAgain()
                 seen = status
             }
@@ -424,7 +425,7 @@ class ZenithService : AccessibilityService() {
         if (SharedMonitoringState.isPrivatePackage(packageName)) {
             lastForegroundApp = packageName
             AppStateHolder.foregroundApp.value = packageName
-            overlayManager.hideOverlay()
+            overlayManager.hideOverlay(recordCooldown = false)
             return
         }
 

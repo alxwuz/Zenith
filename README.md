@@ -20,44 +20,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/1372Slash/Zenith/releases">
-    <img src="https://img.shields.io/github/v/release/1372Slash/Zenith?label=Download%20Zenith&style=for-the-badge&color=6750A4&logo=android&logoColor=white">
-  </a>&nbsp;&nbsp;
-  <a href="https://github.com/1372Slash/Zenith/releases">
-    <img src="https://img.shields.io/github/downloads/1372Slash/Zenith/total?style=for-the-badge&color=6750A4&logo=github&logoColor=white">
+  <a href="https://github.com/alxwuz/Zenith/releases">
+    <img src="https://img.shields.io/github/v/release/alxwuz/Zenith?label=Download%20Zenith&style=for-the-badge&color=141414&logo=android&logoColor=white">
   </a>
-  <br>
-  <a href="https://ko-fi.com/1372slash">
-    <img src="https://img.shields.io/badge/Support%20me%20on%20Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white">
-  </a>&nbsp;&nbsp;
-  <br><br>
-  <a href="https://trendshift.io/repositories/44401?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-44401" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/44401" alt="1372Slash%2FZenith | Trendshift" width="250" height="55"/></a>&nbsp;&nbsp;
-  <a href="https://trendshift.io/repositories/44401?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-44401" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/44401/daily?language=Kotlin" alt="1372Slash%2FZenith | Trendshift" width="250" height="55"/></a>&nbsp;&nbsp;
-  <a href="https://trendshift.io/repositories/44401?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-44401" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/44401/weekly?language=Kotlin" alt="1372Slash%2FZenith | Trendshift" width="250" height="55"/></a>
 </p>
 
-<div align="center">
-
-<table>
-  <tr>
-    <th align="center">IzzyOnDroid</th>
-    <th align="center">OpenAPK</th>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="https://apt.izzysoft.de/packages/com.etrisad.zenith">
-        <img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroidButtonGreyBorder_nofont.png" height="55" alt="Get it at IzzyOnDroid">
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://www.openapk.net/zenith/com.etrisad.zenith/">
-        <img src="https://www.openapk.net/images/openapk-badge.png" height="80" alt="Get it on OpenAPK">
-      </a>
-    </td>
-  </tr>
-</table>
-
-</div>
+<p align="center">Forked by <a href="https://github.com/alxwuz">alxwuz</a>. Based on <a href="https://github.com/1372Slash/Zenith">Zenith by 1372Slash</a>.</p>
 
 ## Screenshots
 
@@ -111,13 +79,13 @@ Same app ID (`com.etrisad.zenith`), same features. Only distribution and update 
 | | Full | Store |
 | --- | --- | --- |
 | File | `Zenith-full-<version>.apk` | `Zenith-store-<version>.apk` |
-| Get it at | GitHub Releases | IzzyOnDroid / OpenAPK |
+| Get it at | GitHub Releases | Build it yourself |
 | `INTERNET` permission | Yes (`app/src/main/AndroidManifest.xml`) | Removed (`app/src/store/AndroidManifest.xml` uses `tools:node="remove"`) |
 | `BuildConfig.SHOW_UPDATES` | `true` (`app/build.gradle.kts`) | `false` |
-| In-app update check (GitHub API via `GitHubUpdateManager`) | Yes: Settings > About > Check for Update, Check update on start, View Changelog, update banner/onboarding | No: all of those are hidden, update via the store instead |
-| External links (View Repository, GitHub profile, website, WhatsApp channel) | Yes | Yes (opened via browser intent, no `INTERNET` needed) |
+| In-app update check (GitHub API via `GitHubUpdateManager`) | Yes: Settings > About > Check for Update, Check update on start, Update Notes, update banner/onboarding | No: all of those are hidden, update via the store instead |
+| External links (View Repository, GitHub profile) | Yes | Yes (opened via browser intent, no `INTERNET` needed) |
 
-In short: use Full if you download from GitHub and want self-update; use Store if you download from IzzyOnDroid/OpenAPK and want a fully offline build.
+In short: use Full if you download from GitHub and want self-update; use Store if you want a fully offline build.
 
 ## Required Permissions
 
@@ -143,7 +111,7 @@ These are optional, but they make Zenith much more reliable and powerful.
 10. **Battery Optimization**: This tells Android not to close Zenith in the background, ensuring your focus time is always tracked accurately.
 11. **Precise Timing (`SCHEDULE_EXACT_ALARM`)**: Makes sure your daily resets, bedtime schedules, and reminders happen exactly when they're supposed to.
 12. **Storage Access (`READ_EXTERNAL_STORAGE`)**: Only used if you want to use the Backup & Restore feature to save or load your settings.
-13. **Internet Access (`INTERNET`)**: Full variant only. Used to check for app updates via GitHub API and to let you visit our GitHub or community pages from the settings. The Store variant (`Zenith-store-*.apk` for IzzyOnDroid/OpenAPK) removes this permission and hides the in-app update UI — updates come from the store instead.
+13. **Internet Access (`INTERNET`)**: Full variant only. Used to check for app updates via GitHub API and to let you visit our GitHub page from the settings. The Store variant (`Zenith-store-*.apk`) removes this permission and hides the in-app update UI — updates come from the store instead.
 
 ## Contributing
 
@@ -151,7 +119,7 @@ Contributions of all kinds are welcome, whether you report bugs, suggest ideas, 
 
 ### Bug Reports & Feature Requests
 
-- Found a bug? Open an issue on [GitHub Issues](https://github.com/1372Slash/Zenith/issues) with your Android version, device model, and steps to reproduce.
+- Found a bug? Open an issue on [GitHub Issues](https://github.com/alxwuz/Zenith/issues) with your Android version, device model, and steps to reproduce.
 - Have an idea for a new feature or UX improvement? Check existing issues first, then open a feature request describing your use case.
 
 ### Code Contributions
@@ -164,20 +132,11 @@ Contributions of all kinds are welcome, whether you report bugs, suggest ideas, 
 ### Other Ways to Help
 
 - Star this repository and share Zenith with others who might find it useful.
-- Help answer questions or verify bug reports in [GitHub Issues](https://github.com/1372Slash/Zenith/issues).
-
-## Support the Project
-
-If you find Zenith helpful and would like to support its development, you can support me on Ko-fi. Your contribution helps keep the project alive and improving! :)
-
-<p align="left">
-  <a href="https://ko-fi.com/1372slash">
-    <img src="https://img.shields.io/badge/Support%20me%20on%20Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support me on Ko-fi">
-  </a>
-</p>
+- Help answer questions or verify bug reports in [GitHub Issues](https://github.com/alxwuz/Zenith/issues).
 
 ## Special Thanks
 
+- **[Zenith by 1372Slash](https://github.com/1372Slash/Zenith)** - The original app this fork is built on.
 - **[Tomato](https://github.com/nsh07/Tomato)** - Interface and promotional material inspiration.
 - **[Curbox](https://github.com/curbox-app/curbox-android)** - Short-video detection scripts, accessibility-node counting, and website keyword matching adapted from Curbox. Credit to the Curbox contributors.
 - **[Mochy Music](https://github.com/realidkroo/Mochy-Music)** - Inspiration for the Recap feature, including several recap screens, animations, and the export method.

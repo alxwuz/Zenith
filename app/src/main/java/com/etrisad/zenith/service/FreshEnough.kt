@@ -13,6 +13,7 @@ class FreshEnough(private val maxAgeMillis: Long, private val scope: CoroutineSc
     private val isLoading = AtomicBoolean(false)
     @Volatile private var day: String? = null
     @Volatile private var loadedAt = 0L
+    @Volatile private var timesForgotten = 0
 
     fun ensure(today: String, now: Long, hasNumbers: Boolean = true, onFresh: () -> Unit = {}) {
         if (day != today || !hasNumbers) {
@@ -31,12 +32,14 @@ class FreshEnough(private val maxAgeMillis: Long, private val scope: CoroutineSc
 
     /** The old numbers are wrong, for example because another app counts now. */
     fun forget() {
+        timesForgotten++
         day = null
     }
 
     private fun run(today: String, now: Long) {
+        val before = timesForgotten
         load()
-        day = today
+        day = today.takeIf { before == timesForgotten }
         loadedAt = now
     }
 }

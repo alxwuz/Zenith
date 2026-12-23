@@ -6,6 +6,8 @@ package com.etrisad.zenith.service
  */
 object JustClosed {
     private const val SETTLE_MS = 2_000L
+    /** Nobody opens an app again faster than this. Pages that come sooner belong to an app that was still starting. */
+    private const val LATE_PAGE_MS = 500L
 
     @Volatile private var app: String? = null
     @Volatile private var closedAt = 0L
@@ -20,8 +22,8 @@ object JustClosed {
     }
 
     /** [isRealPage] is false for pop-ups and for guesses: a closing app can still show those. */
-    fun onInFront(packageName: String, isRealPage: Boolean) {
-        if (packageName != app) hasLeft = true else if (hasLeft && isRealPage) forget()
+    fun onInFront(packageName: String, isRealPage: Boolean, now: Long = System.currentTimeMillis()) {
+        if (packageName != app) hasLeft = true else if (hasLeft && isRealPage && now - closedAt >= LATE_PAGE_MS) forget()
     }
 
     /** The app that is closing right now, if any. */

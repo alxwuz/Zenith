@@ -545,6 +545,7 @@ class AppUsageMonitorService : Service() {
         monitoringJob?.cancel()
         monitoringJob = serviceScope.launch(Dispatchers.Default) {
             var maintenanceTick = 0L
+            var seenNight: BedtimeClock.Status? = null
             val startTime = System.currentTimeMillis()
 
             while (true) {
@@ -562,7 +563,12 @@ class AppUsageMonitorService : Service() {
                         continue
                     }
 
-                    if (isScreenOn) syncBedtime()
+                    if (isScreenOn) {
+                        syncBedtime()
+                        val night = SharedMonitoringState.currentPreferences?.let(BedtimeClock::now)
+                        if (seenNight != null && night != seenNight) withContext(Dispatchers.Main) { overlayManager.hideNightScreen() }
+                        seenNight = night
+                    }
                     if (isScreenOn) {
                         val a11yRunning = ZenithService.isServiceRunning
 

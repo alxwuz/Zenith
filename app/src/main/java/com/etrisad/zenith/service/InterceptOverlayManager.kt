@@ -385,6 +385,7 @@ class InterceptOverlayManager(
             
             if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
             
+            isNightScreen = true
             isShowing = true
             currentPackage = packageName
         }
@@ -453,6 +454,7 @@ class InterceptOverlayManager(
 
             if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
+            isNightScreen = true
             isShowing = true
             currentPackage = packageName
         }
@@ -751,6 +753,14 @@ class InterceptOverlayManager(
 
     fun letAppBack() = MediaPauser.letAppBack(context)
 
+    /** Bedtime or wind down is on this screen. Only the manager that shows a screen can take it away. */
+    @Volatile private var isNightScreen = false
+
+    /** The night began or ended: this screen is out of date. */
+    fun hideNightScreen() {
+        if (isNightScreen) hideOverlay(recordCooldown = false)
+    }
+
     fun hideOverlay(animated: Boolean = true, recordCooldown: Boolean = true) {
         val viewToRemove: ComposeView?
         val lOwnerToDestroy: MyLifecycleOwner?
@@ -767,6 +777,7 @@ class InterceptOverlayManager(
             isShowing = false
             isScheduleOverlayShowing = false
             isStrictLockOverlayShowing = false
+            isNightScreen = false
             if (recordCooldown) JustClosed.onClosed(hiddenPkg)
             currentPackage = null
 

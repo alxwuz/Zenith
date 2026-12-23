@@ -52,6 +52,16 @@ class FastDetectionTest {
     }
 
     @Test
+    fun numbersThatWereForgottenWhileLoadingAreLoadedAgain() {
+        lateinit var numbers: FreshEnough
+        var loads = 0
+        numbers = FreshEnough(60_000L, CoroutineScope(test.coroutineContext)) { if (++loads == 1) numbers.forget() }
+        numbers.ensure("mon", now = 0L)
+        numbers.ensure("mon", now = 1L)
+        assertEquals(2, loads)
+    }
+
+    @Test
     fun onlyRealPagesCount() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName("com.chat", "com.chat.Main"))

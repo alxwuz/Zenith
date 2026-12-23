@@ -48,8 +48,8 @@ import androidx.compose.ui.window.DialogWindowProvider
 
 // Frosted glass only for what really lies over something: the menu bar, the top bar, a sheet, and the cards on Home that slide over the sun.
 
-/** Soft, but shapes behind the glass can still be told apart. */
-private val BlurRadius = 6.dp
+/** Strong blur under a thin veil: the colors behind shine through, but no shapes that get in the way of the text. */
+private val BlurRadius = 18.dp
 private val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /** Keeps a picture of the page, so what floats over it can show it blurred. */
@@ -63,7 +63,7 @@ fun Modifier.behindGlass(layer: GraphicsLayer): Modifier = if (!canBlur) this el
  * Before Android 12 there is no blur, so the veil is almost solid there.
  * [strength] fades it in, from 0 to 1.
  */
-fun Modifier.frosted(behind: GraphicsLayer, veil: Color, softEdge: Boolean = false, density: Float = 0.62f, strength: () -> Float = { 1f }): Modifier = composed {
+fun Modifier.frosted(behind: GraphicsLayer, veil: Color, softEdge: Boolean = false, density: Float = 0.42f, strength: () -> Float = { 1f }): Modifier = composed {
     val blurred = rememberGraphicsLayer()
     val pane = rememberGraphicsLayer()
     var place by remember { mutableStateOf(Offset.Zero) }
@@ -113,7 +113,7 @@ fun ModalBottomSheet(
 private fun BlurBehindWindow(isOn: Boolean) {
     val view = LocalView.current
     val window = remember(view) { view.dialogWindow() } ?: return
-    val animated = animateIntAsState(if (isOn) 12 else 0, tween(260), label = "blur behind")
+    val animated = animateIntAsState(if (isOn) 28 else 0, tween(260), label = "blur behind")
     // Read here and not inside the effect, or the effect would never run again.
     val radius = animated.value
     SideEffect {

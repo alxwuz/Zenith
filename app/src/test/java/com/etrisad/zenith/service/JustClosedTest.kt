@@ -15,9 +15,9 @@ class JustClosedTest {
     @Test
     fun aClosingAppIsLeftAlone() {
         JustClosed.onClosed("chat", now = 0L)
-        JustClosed.onInFront("chat", isRealPage = true)
+        JustClosed.onInFront("chat", isRealPage = true, now = 900L)
         assertTrue("it never left", JustClosed.isClosing("chat", now = 500L))
-        JustClosed.onInFront("home", isRealPage = true)
+        JustClosed.onInFront("home", isRealPage = true, now = 900L)
         JustClosed.onInFront("chat", isRealPage = false)
         assertTrue("only a pop-up of the closing app", JustClosed.isClosing("chat", now = 500L))
         assertFalse("another app is always checked", JustClosed.isClosing("game", now = 500L))
@@ -27,11 +27,19 @@ class JustClosedTest {
     @Test
     fun openingItAgainIsCheckedAtOnce() {
         JustClosed.onClosed("chat", now = 0L)
-        JustClosed.onInFront("home", isRealPage = true)
+        JustClosed.onInFront("home", isRealPage = true, now = 900L)
         // The block screen is gone a little later than the button was pressed.
         JustClosed.onClosed("chat", now = 250L)
-        JustClosed.onInFront("chat", isRealPage = true)
-        assertFalse(JustClosed.isClosing("chat", now = 400L))
+        JustClosed.onInFront("chat", isRealPage = true, now = 900L)
+        assertFalse(JustClosed.isClosing("chat", now = 950L))
+    }
+
+    @Test
+    fun aLatePageOfAStartingAppDoesNotCount() {
+        JustClosed.onClosed("chat", now = 0L)
+        JustClosed.onInFront("home", isRealPage = true, now = 200L)
+        JustClosed.onInFront("chat", isRealPage = true, now = 300L)
+        assertTrue(JustClosed.isClosing("chat", now = 400L))
     }
 
     @Test

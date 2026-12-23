@@ -14,12 +14,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.ThemeConfig
+import com.etrisad.zenith.ui.components.frostCard
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithSharedKey
@@ -60,6 +60,7 @@ fun SettingsToggle(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(cardAlpha)
+            .frostCard(shape)
             .then(
                 if (!enabled) Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -181,6 +182,7 @@ fun SettingsActionItem(
                 zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
                 clipShape = shape
             )
+            .frostCard(shape)
             .semantics(mergeDescendants = true) {},
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow
@@ -246,7 +248,7 @@ fun ThemeSelector(
     shape: Shape = RoundedCornerShape(24.dp)
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -327,7 +329,7 @@ fun AboutActionCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(shape)
+            .frostCard(shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(),

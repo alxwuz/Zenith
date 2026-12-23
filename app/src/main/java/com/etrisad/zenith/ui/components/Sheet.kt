@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,8 +47,8 @@ fun Group(modifier: Modifier = Modifier, over: GraphicsLayer? = null, content: @
 @Composable
 fun RowLine(start: Dp) = HorizontalDivider(Modifier.padding(start = start), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 
-/** White like every card, or frosted when it lies over something. */
+/** Frosted glass, over the hills or over [over]. */
 fun Modifier.cardGround(over: GraphicsLayer?): Modifier = composed {
     val card = MaterialTheme.colorScheme.surfaceContainerLow
-    if (over == null) background(card) else frosted(over, card)
+    if (over == null) frostCard(RectangleShape).background(card) else frosted(over, card.copy(alpha = 1f))
 }

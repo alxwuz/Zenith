@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import com.etrisad.zenith.ui.components.frostCard
 import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.util.readableTime
 import androidx.compose.ui.unit.sp
@@ -1786,6 +1787,7 @@ fun GroupedCard(
                 exit = AppSharedTransition.containerExit
             )
             .clip(shape)
+            .frostCard(shape)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor)

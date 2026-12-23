@@ -1,6 +1,5 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import androidx.compose.foundation.background
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +20,7 @@ import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.pageGround
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
@@ -162,7 +162,7 @@ fun SettingsCategoryScreen(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
-            .background(MaterialTheme.colorScheme.background)
+            .pageGround()
     ) {
         Column(
             modifier = Modifier

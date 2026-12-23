@@ -82,7 +82,7 @@ fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSele
             .padding(bottom = 16.dp)
             .shadow(14.dp, CircleShape, ambientColor = Color(0x59000000), spotColor = Color(0x59000000))
             .clip(CircleShape)
-            .frosted(behind, if (isNight) Color(0xFF262523) else Color(0xFFFAFAF9))
+            .frosted(behind, if (isNight) Color(0xFF1B2F3D) else Color(0xFFF8FBFD))
             .border(edge, CircleShape)
             .pointerInput(tabs.size) {
                 detectHorizontalDragGestures(

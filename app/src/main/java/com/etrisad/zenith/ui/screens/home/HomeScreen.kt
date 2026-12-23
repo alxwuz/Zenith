@@ -38,7 +38,7 @@ import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.Group
 import com.etrisad.zenith.ui.components.SUN_ARC_SHAPE
 import com.etrisad.zenith.ui.components.behindGlass
-import androidx.compose.foundation.background
+import com.etrisad.zenith.ui.components.pageGround
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.widthIn
@@ -90,7 +90,7 @@ fun HomeScreen(
         val step = with(LocalDensity.current) { 56.dp.toPx() }
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 28.dp
         // The sun stays where it is; the cards slide over it.
-        Box(Modifier.fillMaxSize().behindGlass(sky).background(MaterialTheme.colorScheme.background).padding(top = top), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().behindGlass(sky).pageGround().padding(top = top), contentAlignment = Alignment.TopCenter) {
             SunArc(
                 hours = remember(state.hourlyUsage, state.dayStartHour) {
                     val byHour = state.hourlyUsage.associate { it.hour to it.usageTimeMillis }

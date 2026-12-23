@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.ui.components.frostCard
 import com.etrisad.zenith.ui.components.AlertDialog
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -206,7 +207,8 @@ fun CardGroup(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .alpha(cardAlpha),
+            .alpha(cardAlpha)
+            .frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = containerColor

@@ -72,7 +72,7 @@ private fun Note(info: FeatureInfo, behind: GraphicsLayer) {
             .widthIn(max = 270.dp)
             .shadow(14.dp, shape, ambientColor = Color(0x59000000), spotColor = Color(0x59000000))
             .clip(shape)
-            .frosted(behind, if (isNight) Color(0xFF262523) else Color(0xFFFAFAF9))
+            .frosted(behind, if (isNight) Color(0xFF1B2F3D) else Color(0xFFF8FBFD))
             .border(1.dp, if (isNight) Color(0x26FFFFFF) else Color(0x14000000), shape)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)

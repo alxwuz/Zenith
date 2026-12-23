@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
+import com.etrisad.zenith.ui.components.pageGround
 import com.etrisad.zenith.ui.components.SkyHero
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.focus.limitStatus
@@ -205,7 +206,7 @@ fun AppDetailScreen(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
-            .background(MaterialTheme.colorScheme.background)
+            .pageGround()
             .then(
                 if (isExiting && onReOpen != null) {
                     Modifier.clickable(

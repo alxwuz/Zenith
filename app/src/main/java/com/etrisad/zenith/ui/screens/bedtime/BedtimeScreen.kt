@@ -2,6 +2,7 @@ package com.etrisad.zenith.ui.screens.bedtime
 
 import com.etrisad.zenith.service.BedtimeClock
 import com.etrisad.zenith.service.WeakerRules
+import com.etrisad.zenith.ui.components.frostCard
 import com.etrisad.zenith.ui.components.WaitSeconds
 import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ui.components.AlertDialog
@@ -953,6 +954,7 @@ fun GroupedCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
+            .frostCard(shape)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor),

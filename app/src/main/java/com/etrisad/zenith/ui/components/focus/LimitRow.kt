@@ -197,7 +197,7 @@ fun ScheduleRow(
                         val line = 3.dp.toPx()
                         val now = size.width * minute / 1440f
                         // With a gap around it, so it shows on the light and on the dark part.
-                        drawRect(colors.surfaceContainerLow, Offset(now - line * 1.5f, 0f), Size(line * 3, size.height))
+                        drawRect(colors.surfaceContainerLow.copy(alpha = 1f), Offset(now - line * 1.5f, 0f), Size(line * 3, size.height))
                         drawRect(colors.onSurface, Offset(now - line / 2, 0f), Size(line, size.height))
                     }
             )

@@ -2,8 +2,6 @@
 
 package com.etrisad.zenith.ui.components
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.EnterExitState
@@ -599,7 +597,7 @@ fun SharedScreenContainer(
                     AppSharedTransition.boundsTransform
                 }
             )
-            .background(MaterialTheme.colorScheme.background)
+            .pageGround()
     ) {
         content(isExiting)
     }

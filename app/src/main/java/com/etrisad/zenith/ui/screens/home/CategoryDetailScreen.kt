@@ -30,6 +30,7 @@ import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.pageGround
 import com.etrisad.zenith.ui.components.CategoryHeader
 import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
@@ -194,7 +195,7 @@ fun CategoryDetailScreen(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
-            .background(MaterialTheme.colorScheme.background)
+            .pageGround()
     ) {
     LazyColumn(
         state = listState,

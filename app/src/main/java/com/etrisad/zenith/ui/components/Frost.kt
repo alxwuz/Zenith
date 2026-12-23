@@ -20,6 +20,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -41,7 +42,7 @@ import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -57,7 +58,7 @@ private val EdgeRadius = 1.5.dp
 private const val EdgeStrength = 0.3f
 
 /** How milky the glass is. The same everywhere. */
-private const val VeilStrength = 0.6f
+const val VEIL = 0.6f
 private val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /** Keeps a picture of the page, so what floats over it can show it blurred. */
@@ -76,7 +77,7 @@ fun Modifier.frosted(behind: GraphicsLayer, veil: Color, softEdge: Boolean = fal
     val edges = rememberGraphicsLayer()
     val pane = rememberGraphicsLayer()
     var place by remember { mutableStateOf(Offset.Zero) }
-    onPlaced { place = it.positionInRoot() }.drawBehind {
+    onGloballyPositioned { place = it.positionInRoot() }.drawBehind {
         val shown = strength()
         if (shown <= 0.01f) return@drawBehind
         if (canBlur) {
@@ -92,7 +93,7 @@ fun Modifier.frosted(behind: GraphicsLayer, veil: Color, softEdge: Boolean = fal
                 drawLayer(blurred)
                 drawLayer(edges)
             }
-            drawRect(veil, alpha = if (!canBlur) 0.95f else VeilStrength)
+            drawRect(veil, alpha = if (!canBlur) 0.95f else VEIL)
             if (softEdge) drawRect(Brush.verticalGradient(0f to Color.Black, 0.72f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
         }
         pane.alpha = shown
@@ -119,7 +120,8 @@ fun ModalBottomSheet(
     contentColor = contentColor, dragHandle = dragHandle, contentWindowInsets = contentWindowInsets, properties = properties
 ) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) BlurBehindWindow(isOn = sheetState.targetValue != SheetValue.Hidden)
-    content()
+    val column = this
+    CompositionLocalProvider(LocalLandscape provides null) { column.content() }
 }
 
 /** The Material dialog, with the page behind it out of focus. */

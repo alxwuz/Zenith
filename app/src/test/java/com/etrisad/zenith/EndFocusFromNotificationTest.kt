@@ -26,6 +26,7 @@ import org.robolectric.shadows.ShadowLooper
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w400dp-h900dp-xhdpi")
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class EndFocusFromNotificationTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

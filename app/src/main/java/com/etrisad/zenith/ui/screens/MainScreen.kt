@@ -33,6 +33,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.etrisad.zenith.ui.components.GlassTabBar
 import com.etrisad.zenith.ui.components.behindGlass
+import com.etrisad.zenith.ui.components.LocalLandscape
+import com.etrisad.zenith.ui.components.VEIL
+import com.etrisad.zenith.ui.components.pageGround
+import com.etrisad.zenith.ui.components.rememberLandscape
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -391,7 +396,12 @@ fun MainScreen(
         LocalSharedTransitionsEnabled provides sharedTransitionsEnabled,
         LocalAnimationDurationScale provides animationDurationScale
     ) {
-    SharedTransitionLayout(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    var screenSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val colors = MaterialTheme.colorScheme
+    CompositionLocalProvider(LocalLandscape provides rememberLandscape(screenSize)) {
+    // Cards are see-through on the pages; under them lie the frosted hills.
+    MaterialTheme(colorScheme = remember(colors) { colors.copy(surfaceContainerLow = colors.surfaceContainerLow.copy(alpha = VEIL)) }, typography = MaterialTheme.typography) {
+    SharedTransitionLayout(modifier = Modifier.fillMaxSize().onSizeChanged { screenSize = it }.background(colors.background)) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
     Box(modifier = Modifier.fillMaxSize()) {
     Row(
@@ -757,7 +767,7 @@ fun MainScreen(
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Home.route,
-                    modifier = Modifier.fillMaxSize().behindGlass(page).background(MaterialTheme.colorScheme.background),
+                    modifier = Modifier.fillMaxSize().behindGlass(page).pageGround(),
                     enterTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
@@ -1160,6 +1170,8 @@ fun MainScreen(
     }
     }
         }
+    }
+    }
     }
     }
 }

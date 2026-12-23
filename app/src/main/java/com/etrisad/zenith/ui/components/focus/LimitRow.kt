@@ -141,7 +141,7 @@ fun scheduleStatus(schedule: ScheduleEntity, dayOfWeek: Int, minuteOfDay: Int): 
     }
 }
 
-/** A schedule as a bar of the whole day: dark is when it blocks, the green line is now. */
+/** A schedule as a bar of the whole day: dark is when it blocks, the thin line is now. */
 @Composable
 fun ScheduleRow(
     schedule: ScheduleEntity,
@@ -195,7 +195,10 @@ fun ScheduleRow(
                             part(parsed.startMinutes, 1440)
                         }
                         val line = 3.dp.toPx()
-                        drawRect(colors.tertiary, Offset(size.width * minute / 1440f - line / 2, 0f), Size(line, size.height))
+                        val now = size.width * minute / 1440f
+                        // With a gap around it, so it shows on the light and on the dark part.
+                        drawRect(colors.surfaceContainerLow, Offset(now - line * 1.5f, 0f), Size(line * 3, size.height))
+                        drawRect(colors.onSurface, Offset(now - line / 2, 0f), Size(line, size.height))
                     }
             )
             Spacer(Modifier.height(6.dp))

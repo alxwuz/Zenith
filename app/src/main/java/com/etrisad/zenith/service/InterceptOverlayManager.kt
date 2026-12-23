@@ -23,7 +23,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.etrisad.zenith.ui.components.overlay.BedtimeOverlayContent
 import com.etrisad.zenith.ui.components.overlay.PomodoroAfterType
-import com.etrisad.zenith.ui.components.overlay.PomodoroPuzzleContent
+import com.etrisad.zenith.ui.components.overlay.PomodoroBreakContent
 import com.etrisad.zenith.ui.components.overlay.InterceptOverlayContent
 import com.etrisad.zenith.ui.components.overlay.ScheduleOverlayContent
 import com.etrisad.zenith.ui.components.overlay.WindDownOverlayContent
@@ -891,11 +891,11 @@ class InterceptOverlayManager(
         }
     }
 
-    fun showPomodoroPuzzleOverlay(
+    fun showPomodoroOverlay(
         packageName: String,
         appName: String,
         afterContentType: PomodoroAfterType = PomodoroAfterType.BREAK_STARTED,
-        skipPuzzle: Boolean = false,
+        skipWait: Boolean = false,
         shield: ShieldEntity? = null,
         totalUsageToday: Long = 0,
         totalGlobalUsageToday: Long = 0,
@@ -908,7 +908,7 @@ class InterceptOverlayManager(
 
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
-                    showPomodoroPuzzleOverlay(packageName, appName, afterContentType, skipPuzzle, shield, totalUsageToday, totalGlobalUsageToday, onAllowUse, onComplete, onCloseApp)
+                    showPomodoroOverlay(packageName, appName, afterContentType, skipWait, shield, totalUsageToday, totalGlobalUsageToday, onAllowUse, onComplete, onCloseApp)
                 }
                 return
             }
@@ -941,10 +941,10 @@ class InterceptOverlayManager(
                     dynamicColor = userPrefs?.dynamicColor ?: false,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        PomodoroPuzzleContent(
+                        PomodoroBreakContent(
                             userPreferences = userPrefs,
                             afterContentType = afterContentType,
-                            skipPuzzle = skipPuzzle,
+                            skipWait = skipWait,
                             packageName = packageName,
                             appName = appName,
                             shield = shield,

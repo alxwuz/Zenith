@@ -426,7 +426,7 @@ class OverlayActionHandler(
         } else false
     }
 
-    private fun showPomodoroPuzzle(packageName: String, isBlocked: Boolean = false) {
+    private fun showPomodoroScreen(packageName: String, isBlocked: Boolean = false) {
         if (!AppStateHolder.isScreenOn.value) return
         scope.launch(Dispatchers.Main) {
             val shield = SharedMonitoringState.allShieldsCache[packageName]
@@ -464,11 +464,11 @@ class OverlayActionHandler(
                 }
             }
 
-            overlayManager.showPomodoroPuzzleOverlay(
+            overlayManager.showPomodoroOverlay(
                 packageName = packageName,
                 appName = appName,
                 afterContentType = afterType,
-                skipPuzzle = isBlocked || inCooldown,
+                skipWait = isBlocked || inCooldown,
                 shield = shield,
                 totalUsageToday = totalUsageToday,
                 totalGlobalUsageToday = totalGlobalUsageToday,
@@ -515,11 +515,11 @@ class OverlayActionHandler(
                 }
             }
             if (packageName !in SharedMonitoringState.pomodoroAllowedPackages) {
-                showPomodoroPuzzle(packageName, isBlocked = true)
+                showPomodoroScreen(packageName, isBlocked = true)
                 return true
             }
             if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) {
-                showPomodoroPuzzle(packageName)
+                showPomodoroScreen(packageName)
                 return true
             }
             return false

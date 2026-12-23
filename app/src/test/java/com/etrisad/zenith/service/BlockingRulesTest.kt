@@ -116,6 +116,19 @@ class BlockingRulesTest {
     }
 
     @Test
+    fun aLockedLimitCannotLoseDays() {
+        val limit = com.etrisad.zenith.data.local.entity.ShieldEntity(pkg, "Chat", timeLimitMinutes = 30, refreshPeriodMinutes = 60, activeDays = setOf(1, 2, 3))
+        fun loosens(days: Set<Int> = limit.activeDays, refresh: Int = 60, period: com.etrisad.zenith.data.local.entity.LimitPeriod = limit.limitPeriod) =
+            com.etrisad.zenith.data.local.entity.loosensLimit(limit, days, refresh, period)
+        assertFalse(loosens())
+        assertFalse("one more day is stricter", loosens(days = setOf(1, 2, 3, 4)))
+        assertTrue("today taken out", loosens(days = setOf(1, 2, 4)))
+        assertTrue(loosens(refresh = 30))
+        assertFalse(loosens(refresh = 120))
+        assertTrue(loosens(period = com.etrisad.zenith.data.local.entity.LimitPeriod.WEEKLY))
+    }
+
+    @Test
     fun schedulesBlock() {
         schedules(allDay(ScheduleMode.BLOCK, pkg))
         assertTrue(blocked())
@@ -264,7 +277,7 @@ class BlockingRulesTest {
         db.close()
     }
 
-    /** Lockdown could be ended with a puzzle, and loosened from Usage Stats, the settings or a backup. */
+    /** Lockdown could be ended early, and loosened from Usage Stats, the settings or a backup. */
     @Test
     fun lockdownCannotBeSwitchedOffDuringItsHours() = runBlocking {
         val settings = app.userPreferencesRepository

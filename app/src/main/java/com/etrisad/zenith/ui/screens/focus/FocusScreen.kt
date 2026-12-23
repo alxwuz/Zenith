@@ -18,7 +18,8 @@ import kotlinx.coroutines.delay
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.AppClickTarget
-import com.etrisad.zenith.ui.components.ConfirmBottomSheet
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.components.Group
@@ -295,26 +296,32 @@ fun FocusScreen(
         }
 
         pendingDeleteShield?.let { shield ->
-            ConfirmBottomSheet(
+            WaitSheet(
+                seconds = WaitSeconds.DELETE,
+                line = "Delete the limit for ${shield.appName}?",
+                keep = "Keep my limit",
+                anyway = "Delete anyway",
+                packageName = shield.packageName,
                 onDismiss = { pendingDeleteShield = null },
                 onConfirm = {
                     viewModel.deleteShield(shield)
                     pendingDeleteShield = null
-                },
-                leverCount = 3,
-                showTimeSelection = false
+                }
             )
         }
 
         pendingDeleteSchedule?.let { schedule ->
-            ConfirmBottomSheet(
+            WaitSheet(
+                seconds = WaitSeconds.DELETE,
+                line = "Delete ${schedule.name}?",
+                keep = "Keep my schedule",
+                anyway = "Delete anyway",
+                icon = ZenithIcons.CalendarMonth,
                 onDismiss = { pendingDeleteSchedule = null },
                 onConfirm = {
                     viewModel.deleteSchedule(schedule)
                     pendingDeleteSchedule = null
-                },
-                leverCount = 3,
-                showTimeSelection = false
+                }
             )
         }
     }

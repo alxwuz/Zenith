@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import com.etrisad.zenith.data.local.entity.loosensLimit
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.ZenithButton
@@ -583,7 +584,7 @@ fun ShieldSettingsBottomSheet(
             val canSave = remember(
                 existingShield, isPreventEdit, currentLimit, currentMaxUses, currentMaxEmergency,
                 remindersEnabled, strictModeEnabled, autoQuitEnabled, endOverlayEnabled,
-                refreshPeriodMinutes, selectedPeriod
+                refreshPeriodMinutes, selectedPeriod, activeDays
             ) {
                 if (existingShield == null) {
                     currentLimit > 0
@@ -617,7 +618,8 @@ fun ShieldSettingsBottomSheet(
                             strictEnabled || autoQuitEnabledNew || endOverlayDisabled || remindersEnabledNew || daysChanged
 
                     val hasNegativeChange = limitIncreased || usesIncreased || emergencyIncreased ||
-                            strictDisabled || autoQuitDisabled || endOverlayEnabledNew || (!remindersEnabledNew && remindersChanged)
+                            strictDisabled || autoQuitDisabled || endOverlayEnabledNew || (!remindersEnabledNew && remindersChanged) ||
+                            loosensLimit(existingShield, activeDays, refreshPeriodMinutes, selectedPeriod)
 
                     val hasAnyChange = hasPositiveChange || hasNegativeChange || remindersChanged || endOverlayChanged || refreshChanged || periodChanged || daysChanged
 

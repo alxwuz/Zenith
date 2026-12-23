@@ -40,7 +40,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.ConfirmBottomSheet
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
@@ -335,27 +336,30 @@ fun PomodoroScreen(
     }
 
     if (showDisableSheet) {
-        ConfirmBottomSheet(
+        WaitSheet(
+            seconds = WaitSeconds.END_FOCUS,
+            line = "End this focus early?",
+            keep = "Keep focusing",
+            anyway = "End anyway",
             onDismiss = { showDisableSheet = false },
             onConfirm = {
                 viewModel.endSession()
                 showDisableSheet = false
-            },
-            leverCount = 5,
-            puzzleTimeoutSeconds = 10,
-            showTimeSelection = false
+            }
         )
     }
 
-    if (pendingDeletePreset != null) {
-        ConfirmBottomSheet(
-            onDismiss = { pendingDeletePreset = null },
-            onConfirm = {
-                pendingDeletePreset?.let { viewModel.deletePreset(it) }
-                pendingDeletePreset = null
-            },
-            leverCount = 3,
-            showTimeSelection = false
+    pendingDeletePreset?.let { preset ->
+        AlertDialog(
+            onDismissRequest = { pendingDeletePreset = null },
+            text = { Text("Delete this preset?") },
+            dismissButton = { TextButton(onClick = { pendingDeletePreset = null }) { Text("Keep it") } },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deletePreset(preset)
+                    pendingDeletePreset = null
+                }) { Text("Delete") }
+            }
         )
     }
 
@@ -719,8 +723,8 @@ fun AppSelectionCard(
         Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = middleShape, containerColor = containerColor, enabled = !relaxedMode) {
             SettingsToggle(
-                title = strings.t(StringKey.Pomodoro.blockBehindPuzzle),
-                description = strings.t(StringKey.Pomodoro.blockBehindPuzzleDesc),
+                title = strings.t(StringKey.Pomodoro.askBeforeBreak),
+                description = strings.t(StringKey.Pomodoro.askBeforeBreakDesc),
                 checked = blockAllowedApps,
                 onCheckedChange = onBlockAllowedAppsChange,
                 icon = ZenithIcons.Lock,

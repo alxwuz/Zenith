@@ -106,7 +106,7 @@
     <string name="i18n_features_weekly_insight">Weekly Insight</string>
     <string name="i18n_features_weekly_insight_desc">Get a weekly breakdown comparing your focus trends across the week</string>
     <string name="i18n_features_pomodoro">Pomodoro</string>
-    <string name="i18n_features_pomodoro_desc">Lock down distractions and take puzzle-guided breaks</string>
+    <string name="i18n_features_pomodoro_desc">Lock down distractions and take short breaks</string>
     <string name="i18n_features_lockdown">Lockdown</string>
     <string name="i18n_features_lockdown_desc">Restrict editing during specific hours</string>
     <string name="i18n_features_lockdown_restricted">Editing is currently restricted</string>
@@ -197,8 +197,8 @@
     <string name="i18n_pomodoro_app_protection">App Protection</string>
     <string name="i18n_pomodoro_relaxed_mode">Relaxed Mode</string>
     <string name="i18n_pomodoro_relaxed_mode_desc">Skip Pomodoro app locking so only normal limits apply</string>
-    <string name="i18n_pomodoro_block_behind_puzzle">Block apps behind puzzle</string>
-    <string name="i18n_pomodoro_block_behind_puzzle_desc">Selected apps require a puzzle to access</string>
+    <string name="i18n_pomodoro_ask_before_break">Ask before a break</string>
+    <string name="i18n_pomodoro_ask_before_break_desc">Allowed apps open after a short wait</string>
     <string name="i18n_pomodoro_strict_phone_lock">Strict Phone Lock (Prevent Exit)</string>
     <string name="i18n_pomodoro_strict_phone_lock_desc">Locks your entire screen showing only the timer and allowed apps until the session finishes</string>
     <string name="i18n_pomodoro_pauseable_session">Pauseable Session</string>

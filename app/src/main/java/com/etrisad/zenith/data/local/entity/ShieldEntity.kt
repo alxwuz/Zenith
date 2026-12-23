@@ -81,3 +81,7 @@ data class ShieldEntity(
 fun emergencyUsesAfterSave(existing: ShieldEntity?, newMaximum: Int): Int =
     if (existing == null) newMaximum
     else (existing.emergencyUseCount + newMaximum - existing.maxEmergencyUses).coerceIn(0, newMaximum)
+
+/** Fewer days, another period or a quicker refresh of the opens all make a limit weaker. */
+fun loosensLimit(existing: ShieldEntity, days: Set<Int>, refreshMinutes: Int, period: LimitPeriod): Boolean =
+    !days.containsAll(existing.activeDays) || refreshMinutes < existing.refreshPeriodMinutes || period != existing.limitPeriod

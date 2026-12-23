@@ -15,19 +15,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.ui.components.PhaseOnePuzzle
-import com.etrisad.zenith.ui.components.PhaseThreeLoading
-import com.etrisad.zenith.ui.components.PhaseTwoHold
-import com.etrisad.zenith.ui.components.SuccessPopup
-import com.etrisad.zenith.ui.components.ZenithButton
-import com.etrisad.zenith.ui.components.ZenithButtonType
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.Waiting
+import com.etrisad.zenith.ui.icons.ZenithIcons
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -39,10 +35,10 @@ enum class PomodoroAfterType {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun PomodoroPuzzleContent(
+fun PomodoroBreakContent(
     userPreferences: UserPreferences?,
     afterContentType: PomodoroAfterType = PomodoroAfterType.BREAK_STARTED,
-    skipPuzzle: Boolean = false,
+    skipWait: Boolean = false,
     packageName: String = "",
     appName: String = "",
     shield: ShieldEntity? = null,
@@ -56,8 +52,8 @@ fun PomodoroPuzzleContent(
         PomodoroBlockedContent(packageName, appName, onCloseApp)
         return
     }
-    var isPuzzleSolved by remember { mutableStateOf(skipPuzzle) }
-    if (isPuzzleSolved && afterContentType == PomodoroAfterType.SHIELD && shield != null) {
+    var isWaitOver by remember { mutableStateOf(skipWait) }
+    if (isWaitOver && afterContentType == PomodoroAfterType.SHIELD && shield != null) {
         InterceptOverlayContent(
             packageName = packageName,
             appName = appName,
@@ -73,7 +69,6 @@ fun PomodoroPuzzleContent(
     }
 
     var isVisible by remember { mutableStateOf(false) }
-    var puzzlePhase by remember { mutableIntStateOf(1) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { isVisible = true }
     fun leave(then: () -> Unit) {
@@ -83,80 +78,19 @@ fun PomodoroPuzzleContent(
             then()
         }
     }
-    PuzzleSheet(isVisible) {
-        if (isPuzzleSolved) {
+    BreakSheet(isVisible) {
+        if (isWaitOver) {
             BreakStartedContent { leave(onComplete) }
         } else {
-            PuzzleContent(
-                phase = puzzlePhase,
-                onPhaseChange = { puzzlePhase = it },
-                onComplete = { isPuzzleSolved = true },
-                onCloseApp = { leave(onCloseApp) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun PuzzleContent(
-    phase: Int,
-    onPhaseChange: (Int) -> Unit,
-    onComplete: () -> Unit,
-    onCloseApp: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 24.dp)
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        AnimatedContent(
-            targetState = phase,
-            transitionSpec = {
-                if (targetState > initialState) {
-                    (slideInHorizontally { it } + fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow))).togetherWith(
-                        slideOutHorizontally { -it } + fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow))
-                    )
-                } else {
-                    (slideInHorizontally { -it } + fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow))).togetherWith(
-                        slideOutHorizontally { it } + fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow))
-                    )
-                }.using(SizeTransform(clip = false))
-            },
-            label = "PuzzlePhaseTransition"
-        ) { p ->
-            when (p) {
-                1 -> PhaseOnePuzzle(
-                    leverCount = 3,
-                    timeoutSeconds = null,
-                    onComplete = { onPhaseChange(2) },
-                    onFailure = onCloseApp
-                )
-                2 -> PhaseTwoHold(
-                    durationMillis = 10000L,
-                    onComplete = { onPhaseChange(3) }
-                )
-                3 -> PhaseThreeLoading(
-                    durationMillis = 5000L,
-                    onComplete = { onPhaseChange(4) }
-                )
-                4 -> SuccessPopup(
-                    displayMillis = 2000L,
-                    onDismiss = onComplete
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        if (phase <= 2) {
-            ZenithButton(
-                onClick = onCloseApp,
-                modifier = Modifier.fillMaxWidth(),
-                text = "Nevermind",
-                type = ZenithButtonType.Text,
-                contentColor = MaterialTheme.colorScheme.outline
+            Waiting(
+                seconds = WaitSeconds.BREAK,
+                line = "Take your break now?",
+                keep = "Keep focusing",
+                anyway = if (afterContentType == PomodoroAfterType.SHIELD) "Open anyway" else "Take a break",
+                packageName = packageName,
+                icon = ZenithIcons.Timer,
+                onKeep = { leave(onCloseApp) },
+                onAnyway = { isWaitOver = true }
             )
         }
     }
@@ -189,9 +123,9 @@ private fun BreakStartedContent(onComplete: () -> Unit) {
     }
 }
 
-/** The small sheet for the puzzle and the short "break started" note. */
+/** The small sheet for the wait and the short "break started" note. */
 @Composable
-private fun PuzzleSheet(visible: Boolean, content: @Composable ColumnScope.() -> Unit) {
+private fun BreakSheet(visible: Boolean, content: @Composable ColumnScope.() -> Unit) {
     val dim by animateFloatAsState(if (visible) 0.6f else 0f, tween(250), label = "dim")
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = dim }.background(Color.Black).pointerInput(Unit) { detectTapGestures { } })

@@ -45,7 +45,8 @@ import com.etrisad.zenith.data.model.CategoryCatalog
 import com.etrisad.zenith.ui.components.AppCategoryCard
 import com.etrisad.zenith.ui.components.AppCategoryPickerSheet
 import com.etrisad.zenith.ui.components.CreateCategoryDialog
-import com.etrisad.zenith.ui.components.ConfirmBottomSheet
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ui.components.UsageHistoryCard
 import com.etrisad.zenith.ui.components.StaggeredItem
 import com.etrisad.zenith.ui.components.AppSharedTransition
@@ -440,26 +441,33 @@ fun AppDetailScreen(
                                     }
 
                                     if (showDeleteSheet) {
-                                        ConfirmBottomSheet(
+                                        WaitSheet(
+                                            seconds = WaitSeconds.DELETE,
+                                            line = "${readableTime(uiState.todayUsage)} on ${uiState.appName} today",
+                                            keep = "Keep my limit",
+                                            anyway = "Delete anyway",
+                                            packageName = uiState.packageName,
                                             onDismiss = { showDeleteSheet = false },
                                             onConfirm = {
                                                 viewModel.deleteShieldFromDetail()
                                                 showDeleteSheet = false
-                                            },
-                                            leverCount = 3,
-                                            showTimeSelection = false
+                                            }
                                         )
                                     }
 
                                     if (showPauseSheet) {
-                                        ConfirmBottomSheet(
+                                        WaitSheet(
+                                            seconds = WaitSeconds.PAUSE,
+                                            line = "${readableTime(uiState.todayUsage)} on ${uiState.appName} today",
+                                            keep = "Keep my limit",
+                                            anyway = "Pause anyway",
+                                            packageName = uiState.packageName,
+                                            choosePause = true,
                                             onDismiss = { showPauseSheet = false },
                                             onConfirm = { duration ->
                                                 viewModel.pauseShield(duration)
                                                 showPauseSheet = false
-                                            },
-                                            leverCount = 5,
-                                            showTimeSelection = true
+                                            }
                                         )
                                     }
                                 }

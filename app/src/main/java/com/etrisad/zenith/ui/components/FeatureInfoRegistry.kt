@@ -56,7 +56,7 @@ object FeatureInfoRegistry {
     private val bedtime = FeatureInfo(
         "Bedtime",
         "Closes your apps at night. Allowed Apps stay open, but their limits still count.",
-        "Turning it off during the night takes a puzzle."
+        "Turning it off takes a short wait, longer at night."
     )
 
     private val appDetail = FeatureInfo(
@@ -68,7 +68,7 @@ object FeatureInfoRegistry {
     private val lockdown = FeatureInfo(
         "Lockdown",
         "In these hours you can’t change limits or schedules.",
-        "Turning it off in these hours takes a puzzle."
+        "It can’t be turned off in these hours."
     )
 
     private val tamperProtection = FeatureInfo(
@@ -81,7 +81,7 @@ object FeatureInfoRegistry {
         "Pomodoro",
         "Focus, then a short break. Apps are closed while you focus, except your allowed ones.",
         "With Relaxed Mode it is only a timer.",
-        "Ending early takes a puzzle."
+        "Ending early takes a short wait."
     )
 
     private val featuresCategory = FeatureInfo(

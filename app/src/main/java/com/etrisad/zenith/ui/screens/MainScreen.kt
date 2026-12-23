@@ -47,7 +47,8 @@ import com.etrisad.zenith.ui.components.onboarding.OnboardingStatsBottomSheet
 import com.etrisad.zenith.ui.components.onboarding.OnboardingUpdateBottomSheet
 import com.etrisad.zenith.ui.components.ZenithHeader
 import com.etrisad.zenith.ui.components.AppSharedTransition
-import com.etrisad.zenith.ui.components.ConfirmBottomSheet
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
 import com.etrisad.zenith.ui.components.LocalSharedTransitionScope
 import com.etrisad.zenith.ui.components.LocalSharedTransitionsEnabled
@@ -664,38 +665,47 @@ fun MainScreen(
             }
         ) { innerPadding ->
             if (showBatchDeleteSheet) {
-                ConfirmBottomSheet(
+                WaitSheet(
+                    seconds = WaitSeconds.DELETE,
+                    line = "Delete what you picked?",
+                    keep = "Keep them",
+                    anyway = "Delete anyway",
+                    icon = ZenithIcons.Delete,
                     onDismiss = { showBatchDeleteSheet = false },
                     onConfirm = {
                         focusViewModel.deleteSelected()
                         showBatchDeleteSheet = false
-                    },
-                    leverCount = 3,
-                    showTimeSelection = false
+                    }
                 )
             }
             if (showBatchPauseSheet) {
-                ConfirmBottomSheet(
+                WaitSheet(
+                    seconds = WaitSeconds.PAUSE,
+                    line = "Pause what you picked?",
+                    keep = "Keep them on",
+                    anyway = "Pause anyway",
+                    icon = ZenithIcons.Pause,
+                    choosePause = true,
                     onDismiss = { showBatchPauseSheet = false },
                     onConfirm = { hours ->
                         val minutes = if (hours == null) -1 else hours * 60
                         focusViewModel.pauseSelected(minutes)
                         showBatchPauseSheet = false
-                    },
-                    leverCount = 5,
-                    showTimeSelection = true
+                    }
                 )
             }
             if (showPauseSheet) {
-                ConfirmBottomSheet(
+                WaitSheet(
+                    seconds = WaitSeconds.bedtime(com.etrisad.zenith.service.BedtimeClock.now(preferences).isBedtime),
+                    line = "Turn off Bedtime?",
+                    keep = "Keep Bedtime on",
+                    anyway = "Turn off anyway",
+                    icon = ZenithIcons.Bedtime,
                     onDismiss = { showPauseSheet = false },
                     onConfirm = { _ ->
                         bedtimeViewModel.setBedtimeEnabled(false)
                         showPauseSheet = false
-                    },
-                    leverCount = 5,
-                    puzzleTimeoutSeconds = 10,
-                    showTimeSelection = false
+                    }
                 )
             }
     if (showWhatsNewSheet && whatsNewRelease != null) {

@@ -45,7 +45,6 @@ import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.UsageHistoryCard
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
@@ -79,7 +78,6 @@ fun BedtimeScreen(
     var showAppPicker by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndTimePicker by remember { mutableStateOf(false) }
-    var showPauseSheet by remember { mutableStateOf(false) }
     var selectedHour by remember { mutableStateOf<Int?>(null) }
     var isOtherHourAppsExpanded by remember(selectedHour) { mutableStateOf(false) }
     var hourlySortType by remember { mutableStateOf(HourlySortType.USAGE_TIME) }
@@ -491,19 +489,6 @@ fun BedtimeScreen(
                 viewModel.setBedtimeWhitelistedPackages(it)
                 showAppPicker = false
             }
-        )
-    }
-
-    if (showPauseSheet) {
-        ConfirmBottomSheet(
-            onDismiss = { showPauseSheet = false },
-            onConfirm = { _ ->
-                viewModel.setBedtimeEnabled(false)
-                showPauseSheet = false
-            },
-            leverCount = 5,
-            puzzleTimeoutSeconds = 10,
-            showTimeSelection = false
         )
     }
 

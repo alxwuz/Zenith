@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.luminance
 private val Ink = Color(0xFF141414)
 private val Paper = Color(0xFFF5F4F1)
 
-/** White cards on light grey, black ink. The only colours are the sun, a green for "on" and "reached", a warning, and the icons of the apps. */
+/** White cards on light grey, black ink. The only colours are the sun, a warning, and the icons of the apps. */
 val DayColors = lightColorScheme(
     primary = Ink,
     onPrimary = Color.White,
@@ -19,10 +19,10 @@ val DayColors = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFE8E8E4),
     onSecondaryContainer = Ink,
-    tertiary = Color(0xFF1B7F4F),
+    tertiary = Color(0xFF55554F),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFD3EDDD),
-    onTertiaryContainer = Color(0xFF06351D),
+    tertiaryContainer = Color(0xFFE8E8E4),
+    onTertiaryContainer = Ink,
     error = Color(0xFFC22F1C),
     onError = Color.White,
     errorContainer = Color(0xFFFBDDD6),
@@ -53,10 +53,10 @@ val NightColors = darkColorScheme(
     onSecondary = Ink,
     secondaryContainer = Color(0xFF2C2B29),
     onSecondaryContainer = Paper,
-    tertiary = Color(0xFF5CCB8E),
+    tertiary = Color(0xFFC4C1BA),
     onTertiary = Ink,
-    tertiaryContainer = Color(0xFF16402A),
-    onTertiaryContainer = Color(0xFFD3EDDD),
+    tertiaryContainer = Color(0xFF2C2B29),
+    onTertiaryContainer = Paper,
     error = Color(0xFFFF7A60),
     onError = Color(0xFF3F0B03),
     errorContainer = Color(0xFF5C1C10),

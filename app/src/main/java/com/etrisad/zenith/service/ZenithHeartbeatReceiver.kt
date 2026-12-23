@@ -18,13 +18,8 @@ class ZenithHeartbeatReceiver : BroadcastReceiver() {
         val validActions = buildSet {
             add("com.etrisad.zenith.action.HEARTBEAT")
             add("com.etrisad.zenith.action.REFRESH_SERVICES")
-            add("com.etrisad.zenith.action.SCREEN_OFF_GOAL_CHECK")
             add(Intent.ACTION_BOOT_COMPLETED)
             add(Intent.ACTION_MY_PACKAGE_REPLACED)
-            if (com.etrisad.zenith.BuildConfig.DEBUG) {
-                add("com.etrisad.zenith.action.TEST_GOAL_CALLER")
-                add("com.etrisad.zenith.action.TEST_GOAL_CALLER_FIRE")
-            }
         }
 
         if (action in validActions) {
@@ -64,9 +59,6 @@ class ZenithHeartbeatReceiver : BroadcastReceiver() {
     private fun startMonitorLocked(context: Context, action: String) {
         val mappedAction = when (action) {
             "com.etrisad.zenith.action.REFRESH_SERVICES" -> "com.etrisad.zenith.action.REFRESH_DATA"
-            "com.etrisad.zenith.action.SCREEN_OFF_GOAL_CHECK" -> "com.etrisad.zenith.action.SCREEN_OFF_GOAL_CHECK"
-            "com.etrisad.zenith.action.TEST_GOAL_CALLER" -> "com.etrisad.zenith.action.TEST_GOAL_CALLER"
-            "com.etrisad.zenith.action.TEST_GOAL_CALLER_FIRE" -> "com.etrisad.zenith.action.TEST_GOAL_CALLER_FIRE"
             else -> "com.etrisad.zenith.action.HEARTBEAT"
         }
         AppUsageMonitorService.startMonitorService(context.applicationContext, mappedAction)

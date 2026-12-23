@@ -25,7 +25,6 @@ import coil.request.ImageRequest
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
@@ -57,7 +56,6 @@ fun ShieldOverlay(
     sheetContentAlpha: Float = 1f,
     onAllowUse: (Int, Boolean) -> Unit,
     onCloseApp: () -> Unit,
-    onGoalDismiss: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
@@ -67,19 +65,6 @@ fun ShieldOverlay(
     val userPrefsRepo = remember(context.applicationContext) { UserPreferencesRepository(context.applicationContext) }
     val userPrefs by produceState(initialValue = UserPreferences()) {
         userPrefsRepo.userPreferencesFlow.collect { value = it }
-    }
-
-    if (shield?.type == FocusType.GOAL) {
-        GoalOverlay(
-            packageName = packageName,
-            appName = appName,
-            shield = shield,
-            totalUsageToday = totalUsageToday,
-            totalGlobalUsageToday = totalGlobalUsageToday,
-            userPrefs = userPrefs,
-            onGoalDismiss = onGoalDismiss
-        )
-        return
     }
 
     var showContent by remember { mutableStateOf(false) }
@@ -105,31 +90,6 @@ fun ShieldOverlay(
     val dragMaxUses = if (shield?.type == FocusType.SHIELD) shield.maxUsesPerPeriod else null
     val dragEmergency = if (shield?.type == FocusType.SHIELD) shield.emergencyUseCount else null
 
-    val incentiveProgress by produceState(initialValue = 0f) {
-        shieldRepository.getIncentiveGoalProgress().collect { value = it }
-    }
-    val incentiveTier = remember(incentiveProgress) { IncentiveTier.fromProgress(incentiveProgress) }
-    val isIncentiveActive = userPrefs.incentiveLockEnabled && !userPrefs.incentiveLockGoalsMetToday && shield?.type == FocusType.SHIELD
-    var bonusUsesLeft by remember { mutableIntStateOf(Int.MAX_VALUE) }
-    var bonusConsumedThisSession by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isIncentiveActive, incentiveTier, userPrefs.incentiveBonusUsesUsed) {
-        if (isIncentiveActive && incentiveTier.bonusUses < Int.MAX_VALUE) {
-            bonusUsesLeft = shieldRepository.getIncentiveBonusUsesLeft()
-        } else {
-            bonusUsesLeft = Int.MAX_VALUE
-        }
-    }
-
-    val onConsumeBonusUse: () -> Unit = {
-        scope.launch {
-            if (shieldRepository.consumeIncentiveBonusUse()) {
-                bonusUsesLeft--
-                bonusConsumedThisSession = true
-            }
-        }
-    }
-
     val currentOnAllowUse by rememberUpdatedState(onAllowUse)
     val currentOnCloseApp by rememberUpdatedState(onCloseApp)
 
@@ -144,9 +104,6 @@ fun ShieldOverlay(
         dragHandleCurrentUses = dragUses,
         dragHandleMaxUses = dragMaxUses,
         dragHandleEmergencyCount = dragEmergency,
-        dragHandleIsIncentiveLocked = isIncentiveActive && !incentiveTier.isUnlocked,
-        dragHandleIncentiveTier = if (isIncentiveActive) incentiveTier else null,
-        dragHandleBonusUsesLeft = bonusUsesLeft,
         onCloseApp = {
             scope.launch {
                 showContent = false
@@ -166,12 +123,6 @@ fun ShieldOverlay(
             userPrefs = userPrefs,
             isLandscape = isLandscape,
             sheetVisible = showContent,
-            incentiveProgress = incentiveProgress,
-            incentiveTier = if (isIncentiveActive) incentiveTier else null,
-            isIncentiveActive = isIncentiveActive,
-            bonusUsesLeft = bonusUsesLeft,
-            bonusConsumedThisSession = bonusConsumedThisSession,
-            onConsumeBonusUse = onConsumeBonusUse,
             onAllowUse = { minutes, emergency ->
                 scope.launch {
                     showContent = false
@@ -203,12 +154,6 @@ fun ShieldOverlaySheetContent(
     userPrefs: UserPreferences,
     isLandscape: Boolean,
     sheetVisible: Boolean,
-    incentiveProgress: Float = 0f,
-    incentiveTier: IncentiveTier? = null,
-    isIncentiveActive: Boolean = false,
-    bonusUsesLeft: Int = 0,
-    bonusConsumedThisSession: Boolean = false,
-    onConsumeBonusUse: () -> Unit = {},
     onAllowUse: (Int, Boolean) -> Unit,
     onCloseApp: () -> Unit
 ) {
@@ -286,8 +231,7 @@ fun ShieldOverlaySheetContent(
 
             val shieldEntity = s ?: shield
             val limitMillis = shieldEntity?.timeLimitMinutes?.times(60000L) ?: 0L
-            val isAchieved = if (shieldEntity != null) com.etrisad.zenith.service.SharedMonitoringState.notifiedGoals.contains(packageName) else false
-            val usage = if (isAchieved && liveAppUsage < limitMillis) limitMillis else liveAppUsage
+            val usage = liveAppUsage
 
             value = ShieldOverlayCombinedState(
                 shield = shieldEntity,
@@ -305,8 +249,6 @@ fun ShieldOverlaySheetContent(
     val currentTotalGlobalUsageToday = combinedState.totalGlobalUsageToday
 
     var isEmergencyUnlocked by remember { mutableStateOf(false) }
-
-    val isIncentiveBlocked = isIncentiveActive && incentiveTier != null && (incentiveTier == IncentiveTier.LOCKED || (incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft <= 0))
 
     val isDelayEnabled = currentShield != null && currentShield.isDelayAppEnabled && currentShield.type == FocusType.SHIELD
 
@@ -341,7 +283,7 @@ fun ShieldOverlaySheetContent(
         }
     }
     val maxUses = currentShield?.maxUsesPerPeriod ?: shield?.maxUsesPerPeriod ?: 5
-    val isUsesExceeded = remember(currentUses, maxUses, isIncentiveBlocked) { isIncentiveBlocked || currentUses >= maxUses }
+    val isUsesExceeded = remember(currentUses, maxUses) { currentUses >= maxUses }
     val isTimeLimitReached = remember(currentTotalUsageToday, currentShield) {
         currentShield != null && currentShield.timeLimitMinutes > 0 && currentTotalUsageToday >= (currentShield.timeLimitMinutes * 60 * 1000L)
     }
@@ -354,11 +296,11 @@ fun ShieldOverlaySheetContent(
         }
     }
 
-    val isBlocked by remember(isUsesExceeded, isTimeLimitReached, remainingMinutes, isEmergencyUnlocked, currentShield?.type, isIncentiveBlocked) {
+    val isBlocked by remember(isUsesExceeded, isTimeLimitReached, remainingMinutes, isEmergencyUnlocked, currentShield?.type) {
         derivedStateOf {
             val effectivelyTimeReached = isTimeLimitReached || (remainingMinutes != null && remainingMinutes <= 0)
             val baseBlocked = (isUsesExceeded || effectivelyTimeReached) && !isEmergencyUnlocked
-            baseBlocked && (currentShield?.type == FocusType.SHIELD || (isIncentiveBlocked && currentShield == null))
+            baseBlocked && currentShield?.type == FocusType.SHIELD
         }
     }
 
@@ -367,7 +309,7 @@ fun ShieldOverlaySheetContent(
             "Time for a quick stretch!",
             "Have you had enough water today?",
             "Take 3 deep breaths...",
-            "Ready to crush your goals?",
+            "Ready for the next thing?",
             "Productivity is a marathon, not a sprint.",
             "Check your to-do list for a quick win!",
             "A small step today is a big leap tomorrow.",
@@ -489,12 +431,6 @@ fun ShieldOverlaySheetContent(
             refreshTimeLeftMillis = refreshTimeLeftMillis,
             currentUses = currentUses,
             maxUses = maxUses,
-            incentiveTier = incentiveTier,
-            bonusUsesLeft = bonusUsesLeft,
-            incentiveProgress = incentiveProgress,
-            isIncentiveBlocked = isIncentiveBlocked,
-            bonusConsumedThisSession = bonusConsumedThisSession,
-            onConsumeBonusUse = onConsumeBonusUse,
             autoKickProgress = { autoKickProgress.value },
             onEmergencyHoldingChange = { isEmergencyHolding = it },
             onEmergencyClick = { isEmergencyUnlocked = true },
@@ -522,12 +458,6 @@ fun ShieldOverlaySheetContent(
             refreshTimeLeftMillis = refreshTimeLeftMillis,
             currentUses = currentUses,
             maxUses = maxUses,
-            incentiveTier = incentiveTier,
-            bonusUsesLeft = bonusUsesLeft,
-            incentiveProgress = incentiveProgress,
-            isIncentiveBlocked = isIncentiveBlocked,
-            bonusConsumedThisSession = bonusConsumedThisSession,
-            onConsumeBonusUse = onConsumeBonusUse,
             autoKickProgress = { autoKickProgress.value },
             onEmergencyHoldingChange = { isEmergencyHolding = it },
             onEmergencyClick = { isEmergencyUnlocked = true },
@@ -559,12 +489,6 @@ fun PortraitInterceptLayout(
     refreshTimeLeftMillis: Long,
     currentUses: Int,
     maxUses: Int,
-    incentiveTier: IncentiveTier? = null,
-    bonusUsesLeft: Int = 0,
-    incentiveProgress: Float = 0f,
-    isIncentiveBlocked: Boolean = false,
-    bonusConsumedThisSession: Boolean = false,
-    onConsumeBonusUse: () -> Unit = {},
     autoKickProgress: () -> Float,
     onEmergencyClick: () -> Unit,
     onEmergencyHoldingChange: (Boolean) -> Unit = {},
@@ -647,7 +571,7 @@ fun PortraitInterceptLayout(
                 )
 
                 Text(
-                    text = if (shield != null) "Zenith Shield is active for this app." else "Mindful Gateway is guarding your focus.",
+                    text = if (shield != null) "Zenith Shield is active for this app." else "This app is on your blocked list.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -670,42 +594,28 @@ fun PortraitInterceptLayout(
                     isTimeLimitReached = effectivelyTimeReached,
                     refreshTimeLeftMillis = refreshTimeLeftMillis,
                     shield = shield,
-                    incentiveTier = incentiveTier,
-                    bonusUsesLeft = bonusUsesLeft,
-                    incentiveProgress = incentiveProgress,
-                    isIncentiveBlocked = isIncentiveBlocked,
-                    bonusConsumedThisSession = bonusConsumedThisSession,
-                    onConsumeBonusUse = onConsumeBonusUse,
                     onEmergencyClick = onEmergencyClick,
                     onEmergencyHoldingChange = onEmergencyHoldingChange
                 )
             } else {
-                if (incentiveTier != null && !incentiveTier.isUnlocked && incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft > 0 && !bonusConsumedThisSession) {
-                    IncentiveBonusUseSection(
-                        incentiveTier = incentiveTier,
-                        bonusUsesLeft = bonusUsesLeft,
-                        incentiveProgress = incentiveProgress,
-                        onConsumeBonusUse = onConsumeBonusUse
-                    )
-                } else {
-                    val minutesToDisplay = if (isEmergencyUnlocked) null else currentRemainingMinutes
+                val minutesToDisplay = if (isEmergencyUnlocked) null else currentRemainingMinutes
 
-                    AnimatedContent(
-                        targetState = isDelaying,
-                        transitionSpec = {
-                            (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                             scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)))
-                                .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)))
-                        },
-                        label = "delayContent"
-                    ) { delaying ->
-                        if (delaying) {
-                            DelayInProgressSection(randomMessage, delayProgressAnimatable, delayDurationSeconds)
-                        } else {
-                            DurationSelectionSection(minutesToDisplay, isEmergencyUnlocked, onAllowUse, useExpressiveColors = userPrefs.expressiveColors)
-                        }
+                AnimatedContent(
+                    targetState = isDelaying,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
+                         scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)))
+                            .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)))
+                    },
+                    label = "delayContent"
+                ) { delaying ->
+                    if (delaying) {
+                        DelayInProgressSection(randomMessage, delayProgressAnimatable, delayDurationSeconds)
+                    } else {
+                        DurationSelectionSection(minutesToDisplay, isEmergencyUnlocked, onAllowUse, useExpressiveColors = userPrefs.expressiveColors)
                     }
                 }
+                
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -736,12 +646,6 @@ fun LandscapeInterceptLayout(
     refreshTimeLeftMillis: Long,
     currentUses: Int,
     maxUses: Int,
-    incentiveTier: IncentiveTier? = null,
-    bonusUsesLeft: Int = 0,
-    incentiveProgress: Float = 0f,
-    isIncentiveBlocked: Boolean = false,
-    bonusConsumedThisSession: Boolean = false,
-    onConsumeBonusUse: () -> Unit = {},
     autoKickProgress: () -> Float,
     onEmergencyClick: () -> Unit,
     onEmergencyHoldingChange: (Boolean) -> Unit = {},
@@ -776,46 +680,20 @@ fun LandscapeInterceptLayout(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (isIncentiveBlocked) {
-                            val tier = incentiveTier ?: IncentiveTier.LOCKED
-                            val displayText = when {
-                                tier == IncentiveTier.LOCKED -> "Locked"
-                                tier.bonusUses < Int.MAX_VALUE -> "$bonusUsesLeft left"
-                                else -> "Unlocked"
-                            }
-                            val icon = when {
-                                tier == IncentiveTier.LOCKED -> ZenithIcons.Lock
-                                tier == IncentiveTier.LIMITED -> ZenithIcons.Lock
-                                tier == IncentiveTier.MODERATE -> ZenithIcons.Timer
-                                else -> ZenithIcons.Bolt
-                            }
-                            ZenithButton(
-                                onClick = { },
-                                text = displayText,
-                                icon = icon,
-                                type = ZenithButtonType.Tonal,
-                                size = ZenithButtonSize.Small,
-                                isDisableWeight = true,
-                                isDisableExpand = true,
-                                modifier = Modifier.widthIn(max = 110.dp),
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.error
-                            )
-                        } else {
-                            ZenithButton(
-                                onClick = { },
-                                text = "${(maxUses - currentUses).coerceAtLeast(0)}/$maxUses",
-                                icon = ZenithIcons.Timer,
-                                type = ZenithButtonType.Tonal,
-                                size = ZenithButtonSize.Small,
-                                isDisableWeight = true,
-                                isDisableExpand = true,
-                                backgroundProgressProvider = { ((maxUses - currentUses).toFloat() / maxUses.toFloat()).coerceIn(0f, 1f) },
-                                modifier = Modifier.widthIn(max = 110.dp),
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                        ZenithButton(
+                            onClick = { },
+                            text = "${(maxUses - currentUses).coerceAtLeast(0)}/$maxUses",
+                            icon = ZenithIcons.Timer,
+                            type = ZenithButtonType.Tonal,
+                            size = ZenithButtonSize.Small,
+                            isDisableWeight = true,
+                            isDisableExpand = true,
+                            backgroundProgressProvider = { ((maxUses - currentUses).toFloat() / maxUses.toFloat()).coerceIn(0f, 1f) },
+                            modifier = Modifier.widthIn(max = 110.dp),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.primary
+                        )
+                        
                         ZenithButton(
                             onClick = { },
                             text = "${shield.emergencyUseCount}",
@@ -874,7 +752,7 @@ fun LandscapeInterceptLayout(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = if (shield != null) "Zenith Shield is active for this app." else "Mindful Gateway is guarding your focus.",
+                    text = if (shield != null) "Zenith Shield is active for this app." else "This app is on your blocked list.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -903,12 +781,6 @@ fun LandscapeInterceptLayout(
                     isUsesExceeded = isUsesExceeded,
                     isTimeLimitReached = isTimeLimitReached,
                     refreshTimeLeftMillis = refreshTimeLeftMillis,
-                    incentiveTier = incentiveTier,
-                    bonusUsesLeft = bonusUsesLeft,
-                    incentiveProgress = incentiveProgress,
-                    isIncentiveBlocked = isIncentiveBlocked,
-                    bonusConsumedThisSession = bonusConsumedThisSession,
-                    onConsumeBonusUse = onConsumeBonusUse,
                     autoKickProgress = autoKickProgress,
                     onEmergencyClick = onEmergencyClick,
                     onEmergencyHoldingChange = onEmergencyHoldingChange,
@@ -1166,12 +1038,6 @@ fun ShieldLandscapeContent(
     isUsesExceeded: Boolean,
     isTimeLimitReached: Boolean,
     refreshTimeLeftMillis: Long,
-    incentiveTier: IncentiveTier? = null,
-    bonusUsesLeft: Int = 0,
-    incentiveProgress: Float = 0f,
-    isIncentiveBlocked: Boolean = false,
-    bonusConsumedThisSession: Boolean = false,
-    onConsumeBonusUse: () -> Unit = {},
     autoKickProgress: () -> Float,
     onEmergencyClick: () -> Unit,
     onEmergencyHoldingChange: (Boolean) -> Unit = {},
@@ -1196,12 +1062,6 @@ fun ShieldLandscapeContent(
                 isUsesExceeded = isUsesExceeded,
                 isTimeLimitReached = isTimeLimitReached,
                 refreshTimeLeftMillis = refreshTimeLeftMillis,
-                incentiveTier = incentiveTier,
-                bonusUsesLeft = bonusUsesLeft,
-                incentiveProgress = incentiveProgress,
-                isIncentiveBlocked = isIncentiveBlocked,
-                bonusConsumedThisSession = bonusConsumedThisSession,
-                onConsumeBonusUse = onConsumeBonusUse,
                 limitPeriod = shield?.limitPeriod ?: LimitPeriod.DAILY
             )
             if (shield != null && shield.emergencyUseCount > 0) {
@@ -1212,14 +1072,7 @@ fun ShieldLandscapeContent(
             CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
         }
     } else {
-        if (incentiveTier != null && !incentiveTier.isUnlocked && incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft > 0 && !bonusConsumedThisSession) {
-            IncentiveBonusUseSection(
-                incentiveTier = incentiveTier,
-                bonusUsesLeft = bonusUsesLeft,
-                incentiveProgress = incentiveProgress,
-                onConsumeBonusUse = onConsumeBonusUse
-            )
-        } else if (isDelaying) {
+        if (isDelaying) {
             Column(
                 modifier = Modifier.fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -1256,12 +1109,6 @@ fun LimitReachedSection(
     isTimeLimitReached: Boolean,
     refreshTimeLeftMillis: Long,
     shield: ShieldEntity?,
-    incentiveTier: IncentiveTier? = null,
-    bonusUsesLeft: Int = 0,
-    incentiveProgress: Float = 0f,
-    isIncentiveBlocked: Boolean = false,
-    bonusConsumedThisSession: Boolean = false,
-    onConsumeBonusUse: () -> Unit = {},
     onEmergencyClick: () -> Unit,
     onEmergencyHoldingChange: (Boolean) -> Unit = {}
 ) {
@@ -1270,12 +1117,6 @@ fun LimitReachedSection(
         isUsesExceeded = isUsesExceeded,
         isTimeLimitReached = isTimeLimitReached,
         refreshTimeLeftMillis = refreshTimeLeftMillis,
-        incentiveTier = incentiveTier,
-        bonusUsesLeft = bonusUsesLeft,
-        incentiveProgress = incentiveProgress,
-        isIncentiveBlocked = isIncentiveBlocked,
-        bonusConsumedThisSession = bonusConsumedThisSession,
-        onConsumeBonusUse = onConsumeBonusUse,
         limitPeriod = shield?.limitPeriod ?: LimitPeriod.DAILY
     )
     if (shield != null && shield.emergencyUseCount > 0) {
@@ -1290,70 +1131,9 @@ fun LimitReachedContent(
     isUsesExceeded: Boolean,
     isTimeLimitReached: Boolean,
     refreshTimeLeftMillis: Long,
-    incentiveTier: IncentiveTier? = null,
-    bonusUsesLeft: Int = 0,
-    incentiveProgress: Float = 0f,
-    isIncentiveBlocked: Boolean = false,
-    bonusConsumedThisSession: Boolean = false,
-    onConsumeBonusUse: () -> Unit = {},
     limitPeriod: LimitPeriod = LimitPeriod.DAILY
 ) {
-    if (isIncentiveBlocked && incentiveTier != null) {
-        val percentage = (incentiveProgress * 100).toInt()
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            when {
-                incentiveTier == IncentiveTier.LOCKED -> {
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.incentiveLockActive),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.ExtraBold,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.incentiveLockBody, percentage),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.stayFocused),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
-                incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft <= 0 -> {
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.noBonusUses),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.ExtraBold,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "You used all your bonus uses for today.\nProgress: $percentage%, keep going to unlock more!",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    LinearWavyProgressIndicator(
-                        progress = { incentiveProgress },
-                        modifier = Modifier
-                            .fillMaxWidth(0.6f)
-                            .height(10.dp),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        trackColor = MaterialTheme.colorScheme.outlineVariant
-                    )
-                }
-            }
-        }
-    } else if (isUsesExceeded && !isTimeLimitReached) {
+    if (isUsesExceeded && !isTimeLimitReached) {
         var countdownText by remember { mutableStateOf(formatCountdown(refreshTimeLeftMillis)) }
         LaunchedEffect(refreshTimeLeftMillis) {
             var current = refreshTimeLeftMillis
@@ -1378,58 +1158,6 @@ fun LimitReachedContent(
             color = MaterialTheme.colorScheme.error,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun IncentiveBonusUseSection(
-    incentiveTier: IncentiveTier,
-    bonusUsesLeft: Int,
-    incentiveProgress: Float,
-    onConsumeBonusUse: () -> Unit
-) {
-    val percentage = (incentiveProgress * 100).toInt()
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "Goals Progress: $percentage%",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        LinearWavyProgressIndicator(
-            progress = { incentiveProgress },
-            modifier = Modifier
-                .fillMaxWidth(0.7f)
-                .height(10.dp),
-            color = MaterialTheme.colorScheme.tertiary,
-            trackColor = MaterialTheme.colorScheme.outlineVariant
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = "You have $bonusUsesLeft bonus use${if (bonusUsesLeft != 1) "s" else ""} remaining.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        ZenithButton(
-            onClick = onConsumeBonusUse,
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.useWithBonus),
-            icon = ZenithIcons.Bolt,
-            type = ZenithButtonType.Filled,
-            size = ZenithButtonSize.Medium,
-            modifier = Modifier.fillMaxWidth(0.6f),
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
         )
     }
 }

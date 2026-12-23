@@ -55,7 +55,6 @@ class BedtimeViewModel(
     val uiState: StateFlow<BedtimeUiState> = _uiState.asStateFlow()
 
     init {
-        refreshStreak()
         loadHourlyUsage()
         loadBedtimeHistory()
         viewModelScope.launch {
@@ -286,12 +285,6 @@ class BedtimeViewModel(
             hours > 0 -> "${hours}h ${minutes}m"
             minutes > 0 -> "${minutes}m"
             else -> "${seconds}s"
-        }
-    }
-
-    fun refreshStreak() {
-        viewModelScope.launch {
-            userPreferencesRepository.refreshBedtimeStreak()
         }
     }
 

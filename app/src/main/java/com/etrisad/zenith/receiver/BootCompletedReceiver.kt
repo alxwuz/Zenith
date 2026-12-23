@@ -41,7 +41,9 @@ class BootCompletedReceiver : BroadcastReceiver() {
                     androidx.glance.appwidget.GlanceAppWidgetManager(context)
                         .getGlanceIds(com.etrisad.zenith.ui.widget.TotalScreenTimeWidget::class.java).isNotEmpty() ||
                     androidx.glance.appwidget.GlanceAppWidgetManager(context)
-                        .getGlanceIds(com.etrisad.zenith.ui.widget.GlobalStreakWidget::class.java).isNotEmpty()
+                        .getGlanceIds(com.etrisad.zenith.ui.widget.RemainingTargetWidget::class.java).isNotEmpty() ||
+                    androidx.glance.appwidget.GlanceAppWidgetManager(context)
+                        .getGlanceIds(com.etrisad.zenith.ui.widget.PhoneFreeTimeWidget::class.java).isNotEmpty()
                 } catch (_: Exception) { false }
                 try {
                     com.etrisad.zenith.util.MidnightResetScheduler.scheduleMidnightResetTask(
@@ -64,8 +66,6 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 } catch (_: Exception) {}
                 try {
                     if (hasWidgets) {
-                        com.etrisad.zenith.ui.widget.GlobalStreakWidget().updateAll(context)
-                        com.etrisad.zenith.ui.widget.AppStreakWidget().updateAll(context)
                         com.etrisad.zenith.ui.widget.TotalScreenTimeWidget().updateAll(context)
                         com.etrisad.zenith.ui.widget.RemainingTargetWidget().updateAll(context)
                         com.etrisad.zenith.ui.widget.PhoneFreeTimeWidget().updateAll(context)

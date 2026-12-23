@@ -32,7 +32,6 @@ object BackupUtils {
         val latestHourlyData: Map<Int, Long> = emptyMap(),
         val latestPiechartData: Map<String, Long> = emptyMap(),
         val latestShieldUsage: Long = 0L,
-        val latestGoalUsage: Long = 0L,
         val latestOtherUsage: Long = 0L
     )
 
@@ -291,7 +290,6 @@ object BackupUtils {
                 var latestHourlyData = mapOf<Int, Long>()
                 var latestPiechartData = mapOf<String, Long>()
                 var shieldU = 0L
-                var goalU = 0L
                 var otherU = 0L
 
                 if (hasDb) {
@@ -425,8 +423,8 @@ object BackupUtils {
                                         val valU = cursor.getLong(1)
                                         when (pkg) {
                                             "SHIELD_TOTAL" -> shieldU = valU
-                                            "GOAL_TOTAL" -> goalU = valU
-                                            "OTHER_TOTAL" -> otherU = valU
+                                            "GOAL_TOTAL" -> otherU += valU
+                                            "OTHER_TOTAL" -> otherU += valU
                                         }
                                     }
                                 }
@@ -453,7 +451,6 @@ object BackupUtils {
                     latestHourlyData = latestHourlyData,
                     latestPiechartData = latestPiechartData,
                     latestShieldUsage = shieldU,
-                    latestGoalUsage = goalU,
                     latestOtherUsage = otherU
                 )
             } else {

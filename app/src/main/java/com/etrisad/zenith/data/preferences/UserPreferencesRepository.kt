@@ -1,6 +1,5 @@
 package com.etrisad.zenith.data.preferences
 
-import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import androidx.datastore.core.DataStore
@@ -15,11 +14,6 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.etrisad.zenith.data.model.AppCategory
-import com.etrisad.zenith.ui.components.pausepoint.PausePointConfig
-import com.etrisad.zenith.ui.components.pausepoint.PausePointDefaults
-import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
-import com.etrisad.zenith.ui.components.pausepoint.PausePointVariant
-import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.admin.TamperPin
 import com.etrisad.zenith.crash.SafeMode
 import com.squareup.moshi.Moshi
@@ -39,7 +33,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.text.SimpleDateFormat
 import java.util.*
 
 private class SafeAwarePreferencesDelegate(
@@ -262,9 +255,6 @@ class UserPreferencesRepository(private val context: Context) {
         val BLOCK_APPS_ON_TARGET_REACHED = booleanPreferencesKey("block_apps_on_target_reached")
         val EMERGENCY_RECHARGE_DURATION_MINUTES = intPreferencesKey("emergency_recharge_duration_minutes")
         val DELAY_APP_DURATION_SECONDS = intPreferencesKey("delay_app_duration_seconds")
-        val SESSION_USAGE_OVERLAY_ENABLED = booleanPreferencesKey("session_usage_overlay_enabled")
-        val SESSION_USAGE_OVERLAY_SIZE = intPreferencesKey("session_usage_overlay_size")
-        val SESSION_USAGE_OVERLAY_OPACITY = intPreferencesKey("session_usage_overlay_opacity")
         val WHITELISTED_PACKAGES = stringPreferencesKey("whitelisted_packages")
         val BLACKLISTED_PACKAGES = stringPreferencesKey("blacklisted_packages")
         val BLOCKING_MODE = stringPreferencesKey("blocking_mode")
@@ -291,30 +281,13 @@ class UserPreferencesRepository(private val context: Context) {
         val BEDTIME_WIND_DOWN_ENABLED = booleanPreferencesKey("bedtime_wind_down_enabled")
         val BEDTIME_NOTIFICATION_ENABLED = booleanPreferencesKey("bedtime_notification_enabled")
         val BEDTIME_WHITELISTED_PACKAGES = stringPreferencesKey("bedtime_whitelisted_packages")
-        val GRACE_PERIOD_ENABLED = booleanPreferencesKey("grace_period_enabled")
-        val GRACE_PERIOD_START_TIME = stringPreferencesKey("grace_period_start_time")
-        val GRACE_PERIOD_END_TIME = stringPreferencesKey("grace_period_end_time")
-        val GRACE_PERIOD_DAYS = stringPreferencesKey("grace_period_days")
-        val GRACE_PERIOD_LAST_EDIT_TIMESTAMP = longPreferencesKey("grace_period_last_edit_timestamp")
-        val GRACE_PERIOD_EDIT_LOCK_ENABLED = booleanPreferencesKey("grace_period_edit_lock_enabled")
         val INFO_VISITED_ROUTES = stringPreferencesKey("info_visited_routes")
-        val EARLY_KICK_ENABLED = booleanPreferencesKey("early_kick_enabled")
         val INTERCEPT_AUDIO_FOCUS_ENABLED = booleanPreferencesKey("intercept_audio_focus_enabled")
         val PREFER_SYSTEM_USAGE_HISTORY = booleanPreferencesKey("prefer_system_usage_history")
         val ONBOARDING_STATS_COMPLETED = booleanPreferencesKey("onboarding_stats_completed")
         val ONBOARDING_UPDATE_COMPLETED = booleanPreferencesKey("onboarding_update_completed")
-        val HUD_HIDE_FEATURE_LEARNED = booleanPreferencesKey("hud_hide_feature_learned")
         val SMART_REPAIR_ON_REFRESH = booleanPreferencesKey("smart_repair_on_refresh")
         val ALLOW_REPAIR_NON_UNAVAILABLE = booleanPreferencesKey("allow_repair_non_unavailable")
-        val MINDFUL_GATEWAY_ENABLED = booleanPreferencesKey("mindful_gateway_enabled")
-        val MINDFUL_GATEWAY_MAX_USES = intPreferencesKey("mindful_gateway_max_uses")
-        val MINDFUL_GATEWAY_REFRESH_MINUTES = intPreferencesKey("mindful_gateway_refresh_minutes")
-        val MINDFUL_GATEWAY_MAX_EMERGENCY_USES = intPreferencesKey("mindful_gateway_max_emergency_uses")
-        val MINDFUL_GATEWAY_REMINDERS_ENABLED = booleanPreferencesKey("mindful_gateway_reminders_enabled")
-        val MINDFUL_GATEWAY_STRICT_MODE_ENABLED = booleanPreferencesKey("mindful_gateway_strict_mode_enabled")
-        val MINDFUL_GATEWAY_PAUSE_POINT_ENABLED = booleanPreferencesKey("mindful_gateway_pause_point_enabled")
-        val MINDFUL_GATEWAY_END_OVERLAY_ENABLED = booleanPreferencesKey("mindful_gateway_end_overlay_enabled")
-        val MINDFUL_GATEWAY_AUTO_QUIT_ENABLED = booleanPreferencesKey("mindful_gateway_auto_quit_enabled")
         val REELS_SHIELD_ENABLED = booleanPreferencesKey("reels_shield_enabled")
         val REELS_SHIELD_DAILY_LIMIT = intPreferencesKey("reels_shield_daily_limit")
         val REELS_SHIELD_PACKAGES = stringPreferencesKey("reels_shield_packages")
@@ -333,8 +306,6 @@ class UserPreferencesRepository(private val context: Context) {
         val BANKING_WARNING_DISMISSED = booleanPreferencesKey("banking_warning_dismissed")
         val INTERCEPT_WARNING_DISMISSED = booleanPreferencesKey("intercept_warning_dismissed")
         val WEEKLY_INSIGHT_ENABLED = booleanPreferencesKey("weekly_insight_enabled")
-        val TREND_MILESTONE_ENABLED = booleanPreferencesKey("trend_milestone_enabled")
-        val INCENTIVE_LOCK_ENABLED = booleanPreferencesKey("incentive_lock_enabled")
         val USAGE_GLIMPSE_ENABLED = booleanPreferencesKey("usage_glimpse_enabled")
         val WEBSITE_AUTO_TRACKING = booleanPreferencesKey("website_auto_tracking")
         val WEBSITE_BLOCKER_ENABLED = booleanPreferencesKey("website_blocker_enabled")
@@ -432,42 +403,19 @@ class UserPreferencesRepository(private val context: Context) {
         val POMODORO_STRICT_LOCK_MODE = booleanPreferencesKey("pomodoro_strict_lock_mode")
 
         val PAUSE_POINT_ENABLED = booleanPreferencesKey("pause_point_enabled")
-        val PAUSE_POINT_TASK_TYPES = stringPreferencesKey("pause_point_task_types")
-        val PAUSE_POINT_QR_CODES = stringPreferencesKey("pause_point_qr_codes")
-        val PAUSE_POINT_NFC_TAG_IDS = stringPreferencesKey("pause_point_nfc_tag_ids")
-        val PAUSE_POINT_WAITING_VARIANTS = stringPreferencesKey("pause_point_waiting_variants")
-        val PAUSE_POINT_BREATHING_VARIANTS = stringPreferencesKey("pause_point_breathing_variants")
-        val PAUSE_POINT_WALK_VARIANTS = stringPreferencesKey("pause_point_walk_variants")
-        val PAUSE_POINT_NUMBER_SLIDE_VARIANTS = stringPreferencesKey("pause_point_number_slide_variants")
-        val PAUSE_POINT_SWITCH_VARIANTS = stringPreferencesKey("pause_point_switch_variants")
-        val PAUSE_POINT_MATH_VARIANTS = stringPreferencesKey("pause_point_math_variants")
-        val PAUSE_POINT_COUNTING_VARIANTS = stringPreferencesKey("pause_point_counting_variants")
-        val PAUSE_POINT_TYPING_VARIANTS = stringPreferencesKey("pause_point_typing_variants")
     }
 
     private object RuntimeKeys {
         val LAST_RESET_DATE = stringPreferencesKey("last_reset_date")
-        val LAST_STREAK_CHECK_DATE = stringPreferencesKey("last_streak_check_date")
-        val GLOBAL_CURRENT_STREAK = intPreferencesKey("global_current_streak")
-        val GLOBAL_BEST_STREAK = intPreferencesKey("global_best_streak")
-        val GLOBAL_LAST_STREAK_UPDATE_TIMESTAMP = longPreferencesKey("global_last_streak_update_timestamp")
+        val LAST_DAY_CHECK_DATE = stringPreferencesKey("last_streak_check_date")
         val LAST_BACKUP_TIMESTAMP = longPreferencesKey("last_backup_timestamp")
         val LAST_KNOWN_DAILY_USAGE = longPreferencesKey("last_known_daily_usage")
         val LAST_KNOWN_DAILY_USAGE_DATE = stringPreferencesKey("last_known_daily_usage_date")
-        val BEDTIME_CURRENT_STREAK = intPreferencesKey("bedtime_mode_streak_current")
-        val BEDTIME_BEST_STREAK = intPreferencesKey("bedtime_mode_streak_best")
-        val BEDTIME_STREAK_RESET_DATE = stringPreferencesKey("bedtime_streak_reset_date")
         val LAST_SYNC_TIMESTAMP = longPreferencesKey("last_sync_timestamp")
         val WHITELIST_INITIALIZED = booleanPreferencesKey("whitelist_initialized")
         val SHORTS_SCREEN_TIME_MS = longPreferencesKey("shorts_screen_time_ms")
         val LAST_CHARGE_TIMESTAMP = longPreferencesKey("last_charge_timestamp")
         val MANUAL_RESET_TIMESTAMPS = stringPreferencesKey("manual_reset_timestamps")
-        val STREAK_RECOVERY_PERFORMED = booleanPreferencesKey("streak_recovery_performed")
-        val INCENTIVE_LOCK_DISABLE_REQUEST_TIMESTAMP = longPreferencesKey("incentive_lock_disable_request_timestamp")
-        val INCENTIVE_LOCK_GOALS_MET_TODAY = booleanPreferencesKey("incentive_lock_goals_met_today")
-        val INCENTIVE_LOCK_GOALS_MET_DATE = stringPreferencesKey("incentive_lock_goals_met_date")
-        val INCENTIVE_BONUS_USES_USED = intPreferencesKey("incentive_bonus_uses_used")
-        val INCENTIVE_BONUS_USES_DATE = stringPreferencesKey("incentive_bonus_uses_date")
         val LAST_WEEKLY_RESET_DATE = longPreferencesKey("last_weekly_reset_date")
         val DISMISSED_UNINSTALLED_APPS = stringPreferencesKey("dismissed_uninstalled_apps")
         val POMODORO_SESSION_END_TIMESTAMP = longPreferencesKey("pomodoro_session_end_timestamp")
@@ -494,9 +442,6 @@ class UserPreferencesRepository(private val context: Context) {
             blockAppsOnTargetReached = settings[PreferencesKeys.BLOCK_APPS_ON_TARGET_REACHED] ?: false,
             emergencyRechargeDurationMinutes = settings[PreferencesKeys.EMERGENCY_RECHARGE_DURATION_MINUTES] ?: 60,
             delayAppDurationSeconds = settings[PreferencesKeys.DELAY_APP_DURATION_SECONDS] ?: 30,
-            sessionUsageOverlayEnabled = settings[PreferencesKeys.SESSION_USAGE_OVERLAY_ENABLED] ?: false,
-            sessionUsageOverlaySize = settings[PreferencesKeys.SESSION_USAGE_OVERLAY_SIZE] ?: 100,
-            sessionUsageOverlayOpacity = settings[PreferencesKeys.SESSION_USAGE_OVERLAY_OPACITY] ?: 90,
             whitelistedPackages = settings[PreferencesKeys.WHITELISTED_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
             blacklistedPackages = settings[PreferencesKeys.BLACKLISTED_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
             blockingMode = settings[PreferencesKeys.BLOCKING_MODE]
@@ -513,10 +458,7 @@ class UserPreferencesRepository(private val context: Context) {
             storeInterceptedNotificationContent = settings[PreferencesKeys.STORE_INTERCEPTED_NOTIFICATION_CONTENT] ?: true,
             lastResetDate = runtime[RuntimeKeys.LAST_RESET_DATE] ?: "",
             lastWeeklyResetDate = runtime[RuntimeKeys.LAST_WEEKLY_RESET_DATE] ?: 0L,
-            lastStreakCheckDate = runtime[RuntimeKeys.LAST_STREAK_CHECK_DATE] ?: "",
-            globalCurrentStreak = runtime[RuntimeKeys.GLOBAL_CURRENT_STREAK] ?: 0,
-            globalBestStreak = runtime[RuntimeKeys.GLOBAL_BEST_STREAK] ?: 0,
-            globalLastStreakUpdateTimestamp = runtime[RuntimeKeys.GLOBAL_LAST_STREAK_UPDATE_TIMESTAMP] ?: 0L,
+            lastDayCheckDate = runtime[RuntimeKeys.LAST_DAY_CHECK_DATE] ?: "",
             autoBackupEnabled = settings[PreferencesKeys.AUTO_BACKUP_ENABLED] ?: false,
             backupDirectoryUri = settings[PreferencesKeys.BACKUP_DIRECTORY_URI] ?: "",
             backupIntervalHours = settings[PreferencesKeys.BACKUP_INTERVAL_HOURS] ?: 3,
@@ -540,41 +482,21 @@ class UserPreferencesRepository(private val context: Context) {
             bedtimeStartTime = settings[PreferencesKeys.BEDTIME_START_TIME] ?: "22:00",
             bedtimeEndTime = settings[PreferencesKeys.BEDTIME_END_TIME] ?: "07:00",
             bedtimeDays = settings[PreferencesKeys.BEDTIME_DAYS]?.split(",")?.filter { it.isNotEmpty() }?.map { it.toInt() }?.toSet() ?: setOf(1, 2, 3, 4, 5, 6, 7),
-            gracePeriodEnabled = settings[PreferencesKeys.GRACE_PERIOD_ENABLED] ?: false,
-            gracePeriodStartTime = settings[PreferencesKeys.GRACE_PERIOD_START_TIME] ?: "12:00",
-            gracePeriodEndTime = settings[PreferencesKeys.GRACE_PERIOD_END_TIME] ?: "13:00",
-            gracePeriodDays = settings[PreferencesKeys.GRACE_PERIOD_DAYS]?.split(",")?.filter { it.isNotEmpty() }?.map { it.toInt() }?.toSet() ?: setOf(1, 2, 3, 4, 5, 6, 7),
-            gracePeriodLastEditTimestamp = settings[PreferencesKeys.GRACE_PERIOD_LAST_EDIT_TIMESTAMP] ?: 0L,
-            gracePeriodEditLockEnabled = settings[PreferencesKeys.GRACE_PERIOD_EDIT_LOCK_ENABLED] ?: false,
             bedtimeDndEnabled = settings[PreferencesKeys.BEDTIME_DND_ENABLED] ?: false,
             bedtimeWindDownEnabled = settings[PreferencesKeys.BEDTIME_WIND_DOWN_ENABLED] ?: false,
             bedtimeNotificationEnabled = settings[PreferencesKeys.BEDTIME_NOTIFICATION_ENABLED] ?: true,
             bedtimeWhitelistedPackages = settings[PreferencesKeys.BEDTIME_WHITELISTED_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
-            bedtimeCurrentStreak = runtime[RuntimeKeys.BEDTIME_CURRENT_STREAK] ?: 0,
-            bedtimeBestStreak = runtime[RuntimeKeys.BEDTIME_BEST_STREAK] ?: 0,
-            bedtimeStreakResetDate = runtime[RuntimeKeys.BEDTIME_STREAK_RESET_DATE] ?: "",
             infoVisitedRoutes = settings[PreferencesKeys.INFO_VISITED_ROUTES]
                 ?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
-            earlyKickEnabled = settings[PreferencesKeys.EARLY_KICK_ENABLED] ?: false,
             interceptAudioFocusEnabled = settings[PreferencesKeys.INTERCEPT_AUDIO_FOCUS_ENABLED] ?: true,
             lastSyncTimestamp = runtime[RuntimeKeys.LAST_SYNC_TIMESTAMP] ?: 0L,
             preferSystemUsageHistory = settings[PreferencesKeys.PREFER_SYSTEM_USAGE_HISTORY] ?: true,
             onboardingStatsCompleted = settings[PreferencesKeys.ONBOARDING_STATS_COMPLETED] ?: false,
             onboardingUpdateCompleted = settings[PreferencesKeys.ONBOARDING_UPDATE_COMPLETED] ?: false,
             whitelistInitialized = runtime[RuntimeKeys.WHITELIST_INITIALIZED] ?: false,
-            hudHideFeatureLearned = settings[PreferencesKeys.HUD_HIDE_FEATURE_LEARNED] ?: false,
             smartRepairOnRefresh = settings[PreferencesKeys.SMART_REPAIR_ON_REFRESH] ?: false,
             allowRepairNonUnavailable = settings[PreferencesKeys.ALLOW_REPAIR_NON_UNAVAILABLE] ?: false,
             shortsScreenTimeMs = runtime[RuntimeKeys.SHORTS_SCREEN_TIME_MS] ?: 0L,
-            mindfulGatewayEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_ENABLED] ?: false,
-            mindfulGatewayMaxUses = settings[PreferencesKeys.MINDFUL_GATEWAY_MAX_USES] ?: MindfulGatewayDefaults.MAX_USES_PER_PERIOD,
-            mindfulGatewayRefreshMinutes = settings[PreferencesKeys.MINDFUL_GATEWAY_REFRESH_MINUTES] ?: MindfulGatewayDefaults.REFRESH_PERIOD_MINUTES,
-            mindfulGatewayMaxEmergencyUses = settings[PreferencesKeys.MINDFUL_GATEWAY_MAX_EMERGENCY_USES] ?: MindfulGatewayDefaults.MAX_EMERGENCY_USES,
-            mindfulGatewayRemindersEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_REMINDERS_ENABLED] ?: MindfulGatewayDefaults.REMINDERS_ENABLED,
-            mindfulGatewayStrictModeEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_STRICT_MODE_ENABLED] ?: MindfulGatewayDefaults.STRICT_MODE_ENABLED,
-            mindfulGatewayPausePointEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_PAUSE_POINT_ENABLED] ?: MindfulGatewayDefaults.PAUSE_POINT_ENABLED,
-            mindfulGatewayEndOverlayEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_END_OVERLAY_ENABLED] ?: MindfulGatewayDefaults.END_OVERLAY_ENABLED,
-            mindfulGatewayAutoQuitEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_AUTO_QUIT_ENABLED] ?: MindfulGatewayDefaults.AUTO_QUIT_ENABLED,
             reelsShieldEnabled = settings[PreferencesKeys.REELS_SHIELD_ENABLED] ?: false,
             reelsShieldDailyLimit = settings[PreferencesKeys.REELS_SHIELD_DAILY_LIMIT] ?: ReelsShieldDefaults.DAILY_LIMIT,
             reelsShieldPackages = settings[PreferencesKeys.REELS_SHIELD_PACKAGES]
@@ -609,8 +531,6 @@ class UserPreferencesRepository(private val context: Context) {
             bankingWarningDismissed = settings[PreferencesKeys.BANKING_WARNING_DISMISSED] ?: false,
             interceptWarningDismissed = settings[PreferencesKeys.INTERCEPT_WARNING_DISMISSED] ?: false,
             weeklyInsightEnabled = settings[PreferencesKeys.WEEKLY_INSIGHT_ENABLED] ?: true,
-            trendMilestoneEnabled = settings[PreferencesKeys.TREND_MILESTONE_ENABLED] ?: true,
-            incentiveLockEnabled = settings[PreferencesKeys.INCENTIVE_LOCK_ENABLED] ?: false,
             dayStartHour = settings[PreferencesKeys.DAY_START_HOUR] ?: 0,
             dayStartMinute = settings[PreferencesKeys.DAY_START_MINUTE] ?: 0,
             usageGlimpseEnabled = settings[PreferencesKeys.USAGE_GLIMPSE_ENABLED] ?: false,
@@ -622,14 +542,6 @@ class UserPreferencesRepository(private val context: Context) {
                 ?: emptyList(),
             lastBankingAppsCount = settings[PreferencesKeys.LAST_BANKING_APPS_COUNT] ?: -1,
             accessibilityActiveNotificationEnabled = settings[PreferencesKeys.ACCESSIBILITY_ACTIVE_NOTIFICATION_ENABLED] ?: true,
-            incentiveLockDisableRequestTimestamp = runtime[RuntimeKeys.INCENTIVE_LOCK_DISABLE_REQUEST_TIMESTAMP] ?: 0L,
-            incentiveLockGoalsMetToday = if (runtime[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_TODAY] != true) false
-                else runtime[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_DATE] == SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()),
-            incentiveBonusUsesUsed = {
-                val date = runtime[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] ?: ""
-                val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-                if (date != today) 0 else (runtime[RuntimeKeys.INCENTIVE_BONUS_USES_USED] ?: 0)
-            }(),
             performanceLevel = PerformanceLevel.valueOf(settings[PreferencesKeys.PERFORMANCE_LEVEL] ?: PerformanceLevel.BALANCED.name),
             performanceConfig = PerformanceConfig(
                 a11yActiveDelay = settings[PreferencesKeys.PERF_A11Y_ACTIVE_DELAY] ?: PerformanceConfig().a11yActiveDelay,
@@ -694,7 +606,6 @@ class UserPreferencesRepository(private val context: Context) {
             disableTrackingAtUnusedHours = settings[PreferencesKeys.DISABLE_TRACKING_AT_UNUSED_HOURS] ?: false,
             disableTrackingStartHour = settings[PreferencesKeys.DISABLE_TRACKING_START_HOUR] ?: 2,
             disableTrackingEndHour = settings[PreferencesKeys.DISABLE_TRACKING_END_HOUR] ?: 4,
-            streakRecoveryPerformed = runtime[RuntimeKeys.STREAK_RECOVERY_PERFORMED] ?: false,
             lockdownEnabled = settings[PreferencesKeys.LOCKDOWN_ENABLED] ?: false,
             lockdownStartTime = settings[PreferencesKeys.LOCKDOWN_START_TIME] ?: "22:00",
             lockdownEndTime = settings[PreferencesKeys.LOCKDOWN_END_TIME] ?: "07:00",
@@ -725,22 +636,6 @@ class UserPreferencesRepository(private val context: Context) {
             pomodoroSessionEndTimestamp = runtime[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] ?: 0L,
             pomodoroBreakEndTimestamp = runtime[RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP] ?: 0L,
             pomodoroNextBreakAllowedTimestamp = runtime[RuntimeKeys.POMODORO_NEXT_BREAK_ALLOWED_TIMESTAMP] ?: 0L,
-            pausePointEnabled = settings[PreferencesKeys.PAUSE_POINT_ENABLED] ?: false,
-            pausePointTaskTypes = settings[PreferencesKeys.PAUSE_POINT_TASK_TYPES]
-                ?.split(",")
-                ?.filter { it.isNotEmpty() }
-                ?.mapNotNull { runCatching { PausePointTaskType.valueOf(it) }.getOrNull() }
-                ?.toSet() ?: emptySet(),
-            pausePointQrCodes = parseStringList(settings[PreferencesKeys.PAUSE_POINT_QR_CODES]),
-            pausePointNfcTagIds = parseStringList(settings[PreferencesKeys.PAUSE_POINT_NFC_TAG_IDS]),
-            pausePointWaitingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_WAITING_VARIANTS]).distinct(),
-            pausePointBreathingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_BREATHING_VARIANTS]).distinct(),
-            pausePointWalkVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_WALK_VARIANTS]).distinct(),
-            pausePointNumberSlideVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_NUMBER_SLIDE_VARIANTS]).distinct(),
-            pausePointSwitchVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_SWITCH_VARIANTS]).distinct(),
-            pausePointMathVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_MATH_VARIANTS]).distinct(),
-            pausePointCountingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_COUNTING_VARIANTS]).distinct(),
-            pausePointTypingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_TYPING_VARIANTS]).distinct()
         )
     }
         .distinctUntilChanged()
@@ -773,17 +668,12 @@ class UserPreferencesRepository(private val context: Context) {
         )
     }.distinctUntilChanged()
 
-    val streakCalculator = StreakCalculator(context, userPreferencesFlow)
-
     private val moshi = Moshi.Builder()
         .add(KotlinJsonAdapterFactory())
         .build()
 
     private val stringListAdapter: com.squareup.moshi.JsonAdapter<List<String>> by lazy {
         moshi.adapter(com.squareup.moshi.Types.newParameterizedType(List::class.java, String::class.java))
-    }
-    private val variantListAdapter: com.squareup.moshi.JsonAdapter<List<PausePointVariant>> by lazy {
-        moshi.adapter(com.squareup.moshi.Types.newParameterizedType(List::class.java, PausePointVariant::class.java))
     }
 
     fun parseStringList(json: String?): List<String> {
@@ -802,38 +692,6 @@ class UserPreferencesRepository(private val context: Context) {
             "[]"
         }
     }
-
-    private fun parseVariantList(json: String?): List<PausePointVariant> {
-        if (json.isNullOrBlank()) return emptyList()
-        return try {
-            variantListAdapter.fromJson(json) ?: emptyList()
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
-
-    private fun serializePausePointVariants(variants: List<PausePointVariant>): String {
-        return try {
-            variantListAdapter.toJson(variants)
-        } catch (_: Exception) {
-            "[]"
-        }
-    }
-
-    suspend fun refreshGlobalStreak(shieldRepository: ShieldRepository): Pair<Int, Int> =
-        streakCalculator.refreshGlobalStreak(shieldRepository)
-
-    suspend fun refreshAppStreaks(shieldRepository: ShieldRepository) =
-        streakCalculator.refreshAppStreaks(shieldRepository)
-
-    suspend fun refreshWebStreaks(shieldRepository: ShieldRepository) =
-        streakCalculator.refreshWebStreaks(shieldRepository)
-
-    suspend fun refreshAllAppStreaks(shieldRepository: ShieldRepository) =
-        streakCalculator.refreshAllAppStreaks(shieldRepository)
-
-    suspend fun runManualStreakRecovery(shieldRepository: ShieldRepository) =
-        streakCalculator.runManualStreakRecovery(shieldRepository)
 
     suspend fun addInfoVisitedRoute(route: String) {
         if (route.isBlank()) return
@@ -873,7 +731,6 @@ class UserPreferencesRepository(private val context: Context) {
         }
         if (minutes > currentTarget && currentTarget > 0) {
             context.runtimeDataStore.edit { preferences ->
-                preferences[RuntimeKeys.GLOBAL_CURRENT_STREAK] = 0
             }
         }
     }
@@ -890,18 +747,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setDelayAppDuration(seconds: Int) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.DELAY_APP_DURATION_SECONDS] = seconds }
-    }
-
-    suspend fun setSessionUsageOverlayEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.SESSION_USAGE_OVERLAY_ENABLED] = enabled }
-    }
-
-    suspend fun setSessionUsageOverlaySize(size: Int) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.SESSION_USAGE_OVERLAY_SIZE] = size }
-    }
-
-    suspend fun setSessionUsageOverlayOpacity(opacity: Int) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.SESSION_USAGE_OVERLAY_OPACITY] = opacity }
     }
 
     suspend fun setWhitelistedPackages(packages: Set<String>) {
@@ -1027,10 +872,6 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.STORE_INTERCEPTED_NOTIFICATION_CONTENT] = enabled }
     }
 
-    suspend fun setIncentiveLockEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.INCENTIVE_LOCK_ENABLED] = enabled }
-    }
-
     suspend fun setDayStartTime(hour: Int, minute: Int) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.DAY_START_HOUR] = hour
@@ -1061,37 +902,6 @@ class UserPreferencesRepository(private val context: Context) {
             .distinct()
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.WEBSITE_BLOCKER_KEYWORDS] = cleaned.joinToString("\n")
-        }
-    }
-
-    suspend fun setIncentiveLockDisableRequestTimestamp(timestamp: Long) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.INCENTIVE_LOCK_DISABLE_REQUEST_TIMESTAMP] = timestamp }
-    }
-
-    suspend fun setIncentiveLockGoalsMetToday(met: Boolean) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_TODAY] = met }
-    }
-
-    suspend fun setIncentiveLockGoalsMetDate(date: String) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.INCENTIVE_LOCK_GOALS_MET_DATE] = date }
-    }
-
-    suspend fun setIncentiveBonusUsesUsed(uses: Int) {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-        context.runtimeDataStore.edit { preferences ->
-            preferences[RuntimeKeys.INCENTIVE_BONUS_USES_USED] = uses
-            preferences[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] = today
-        }
-    }
-
-    suspend fun resetIncentiveBonusUsesIfNeeded() {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-        context.runtimeDataStore.edit { preferences ->
-            val savedDate = preferences[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] ?: ""
-            if (savedDate != today) {
-                preferences[RuntimeKeys.INCENTIVE_BONUS_USES_USED] = 0
-                preferences[RuntimeKeys.INCENTIVE_BONUS_USES_DATE] = today
-            }
         }
     }
 
@@ -1158,155 +968,11 @@ class UserPreferencesRepository(private val context: Context) {
         context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.LAST_WEEKLY_RESET_DATE] = timestamp }
     }
 
-    suspend fun setLastStreakCheckDate(date: String) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.LAST_STREAK_CHECK_DATE] = date }
+    suspend fun setLastDayCheckDate(date: String) {
+        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.LAST_DAY_CHECK_DATE] = date }
     }
 
     
-
-    suspend fun refreshBedtimeStreak(): Pair<Int, Int> {
-        val prefs = userPreferencesFlow.first()
-        if (!prefs.bedtimeEnabled) return Pair(0, prefs.bedtimeBestStreak)
-
-        val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-        val now = System.currentTimeMillis()
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-
-        val startH = try { prefs.bedtimeStartTime.split(":")[0].toInt() } catch(_: Exception) { 22 }
-        val startM = try { prefs.bedtimeStartTime.split(":")[1].toInt() } catch(_: Exception) { 0 }
-        val endH = try { prefs.bedtimeEndTime.split(":")[0].toInt() } catch(_: Exception) { 7 }
-        val endM = try { prefs.bedtimeEndTime.split(":")[1].toInt() } catch(_: Exception) { 0 }
-
-        val (launcherPackage, launcherApps) = withContext(Dispatchers.IO) {
-            val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(context)
-            snapshot.defaultLauncherPackage to snapshot.launcherApps
-        }
-
-        val excludePackages = setOfNotNull(context.packageName, launcherPackage) + prefs.whitelistedPackages + prefs.bedtimeWhitelistedPackages + prefs.excludedFromTrackingPackages + prefs.privatePackages
-
-        var liveStreak = 0
-        var currentBest = prefs.bedtimeBestStreak
-
-        val bedtimeLoopLimit = (prefs.bedtimeBestStreak + 15).coerceAtMost(30)
-        for (i in 0..bedtimeLoopLimit) {
-            val cal = Calendar.getInstance()
-            cal.add(Calendar.DAY_OF_YEAR, -i)
-
-            if (prefs.bedtimeStreakResetDate.isNotEmpty()) {
-                val dayStr = sdf.format(cal.time)
-                if (dayStr < prefs.bedtimeStreakResetDate) break
-            }
-
-            val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
-
-            if (dayOfWeek !in prefs.bedtimeDays) continue
-
-            val startCal = Calendar.getInstance().apply {
-                timeInMillis = cal.timeInMillis
-                set(Calendar.HOUR_OF_DAY, startH)
-                set(Calendar.MINUTE, startM)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-
-            val endCal = Calendar.getInstance().apply {
-                timeInMillis = startCal.timeInMillis
-                if (endH < startH || (endH == startH && endM <= startM)) {
-                    add(Calendar.DAY_OF_YEAR, 1)
-                }
-                set(Calendar.HOUR_OF_DAY, endH)
-                set(Calendar.MINUTE, endM)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-
-            val startTime = startCal.timeInMillis
-            val endTime = endCal.timeInMillis
-
-            if (startTime > now) continue
-
-            val isSessionCompleted = endTime <= now
-            val actualEnd = if (isSessionCompleted) endTime else now
-            if (actualEnd <= startTime) continue
-
-            val totalDuration = endTime - startTime
-            val targetMillis = (totalDuration * 0.1).toLong()
-
-            val events = withContext(Dispatchers.IO) {
-                try {
-                    usageStatsManager.queryEvents(startTime - 30 * 60 * 1000L, actualEnd)
-                } catch (e: Exception) {
-                    null
-                }
-            }
-            val event = android.app.usage.UsageEvents.Event()
-            val usageMap = mutableMapOf<String, Long>()
-            var activePkg: String? = null
-            var activeStartTime = startTime
-
-            while (events?.hasNextEvent() == true) {
-                events.getNextEvent(event)
-                val pkg = event.packageName
-                val time = event.timeStamp
-
-                if (time < startTime) {
-                    when (event.eventType) {
-                        android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED,
-                        android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND -> {
-                            activePkg = pkg
-                            activeStartTime = startTime
-                        }
-                        android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED,
-                        android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND -> {
-                            activePkg = null
-                        }
-                    }
-                    continue
-                }
-
-                when (event.eventType) {
-                    android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED,
-                    android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND -> {
-                        if (activePkg != null) {
-                            val duration = time - activeStartTime
-                            if (duration > 0) usageMap[activePkg!!] = (usageMap[activePkg!!] ?: 0L) + duration
-                        }
-                        activePkg = pkg
-                        activeStartTime = time
-                    }
-                    android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED,
-                    android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND -> {
-                        if (activePkg == pkg) {
-                            val duration = time - activeStartTime
-                            if (duration > 0) usageMap[pkg] = (usageMap[pkg] ?: 0L) + duration
-                            activePkg = null
-                        }
-                    }
-                }
-            }
-            activePkg?.let { pkg ->
-                val duration = actualEnd - activeStartTime
-                if (duration > 0) usageMap[pkg] = (usageMap[pkg] ?: 0L) + duration
-            }
-
-            var usage = 0L
-            usageMap.forEach { (pkg, time) ->
-                if (pkg !in excludePackages && pkg in launcherApps) {
-                    usage += time
-                }
-            }
-
-            if (usage > targetMillis) {
-                break
-            } else if (isSessionCompleted) {
-                liveStreak++
-            }
-        }
-
-        currentBest = maxOf(currentBest, liveStreak)
-        updateBedtimeStreak(liveStreak, currentBest)
-        return Pair(liveStreak, currentBest)
-    }
 
     suspend fun setAutoBackupEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.AUTO_BACKUP_ENABLED] = enabled }
@@ -1425,128 +1091,6 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.BEDTIME_WHITELISTED_PACKAGES] = packages.joinToString(",") }
     }
 
-    companion object {
-        const val GRACE_PERIOD_MAX_DURATION_MINUTES = 120
-        const val GRACE_PERIOD_EDIT_COOLDOWN_MILLIS = 7 * 24 * 60 * 60 * 1000L
-    }
-
-    fun getGracePeriodDurationMinutes(start: String, end: String): Int {
-        return try {
-            val s = start.split(":").let { it[0].toInt() * 60 + it[1].toInt() }
-            val e = end.split(":").let { it[0].toInt() * 60 + it[1].toInt() }
-            if (e > s) e - s else (24 * 60 - s) + e
-        } catch (_: Exception) { 0 }
-    }
-
-    fun isGracePeriodDurationValid(start: String, end: String): Boolean {
-        val dur = getGracePeriodDurationMinutes(start, end)
-        return dur in 1..GRACE_PERIOD_MAX_DURATION_MINUTES
-    }
-
-    suspend fun isGracePeriodEditAllowed(): Boolean {
-        val preferences = context.dataStore.data.first()
-        if (!(preferences[PreferencesKeys.GRACE_PERIOD_EDIT_LOCK_ENABLED] ?: false)) return true
-        val last = preferences[PreferencesKeys.GRACE_PERIOD_LAST_EDIT_TIMESTAMP] ?: 0L
-        if (last == 0L) return true
-        return System.currentTimeMillis() - last >= GRACE_PERIOD_EDIT_COOLDOWN_MILLIS
-    }
-
-    fun getGracePeriodCooldownRemaining(prefs: UserPreferences): Long {
-        if (!prefs.gracePeriodEditLockEnabled) return 0L
-        val last = prefs.gracePeriodLastEditTimestamp
-        if (last == 0L) return 0L
-        val elapsed = System.currentTimeMillis() - last
-        return (GRACE_PERIOD_EDIT_COOLDOWN_MILLIS - elapsed).coerceAtLeast(0L)
-    }
-
-    suspend fun setGracePeriodEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.GRACE_PERIOD_ENABLED] = enabled }
-    }
-
-    suspend fun setGracePeriodEditLockEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.GRACE_PERIOD_EDIT_LOCK_ENABLED] = enabled }
-    }
-
-    private fun shiftTimeMinutes(time: String, deltaMinutes: Int): String {
-        val parts = time.split(":")
-        val totalMinutes = ((parts.getOrNull(0)?.toIntOrNull() ?: 0) * 60 +
-            (parts.getOrNull(1)?.toIntOrNull() ?: 0) + deltaMinutes)
-        val wrapped = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60)
-        return String.format(java.util.Locale.US, "%02d:%02d", wrapped / 60, wrapped % 60)
-    }
-
-    suspend fun setGracePeriodStartTime(time: String): Boolean {
-        if (!isGracePeriodEditAllowed()) return false
-        val prefs = context.dataStore.data.first()
-        val prevStart = prefs[PreferencesKeys.GRACE_PERIOD_START_TIME] ?: "12:00"
-        val prevEnd = prefs[PreferencesKeys.GRACE_PERIOD_END_TIME] ?: "13:00"
-        val newEnd = if (isGracePeriodDurationValid(time, prevEnd)) {
-            prevEnd
-        } else {
-            val prevDur = getGracePeriodDurationMinutes(prevStart, prevEnd)
-                .takeIf { it in 1..GRACE_PERIOD_MAX_DURATION_MINUTES } ?: 60
-            shiftTimeMinutes(time, prevDur)
-        }
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.GRACE_PERIOD_START_TIME] = time
-            preferences[PreferencesKeys.GRACE_PERIOD_END_TIME] = newEnd
-            preferences[PreferencesKeys.GRACE_PERIOD_LAST_EDIT_TIMESTAMP] = System.currentTimeMillis()
-        }
-        return true
-    }
-
-    suspend fun setGracePeriodEndTime(time: String): Boolean {
-        if (!isGracePeriodEditAllowed()) return false
-        val prefs = context.dataStore.data.first()
-        val prevStart = prefs[PreferencesKeys.GRACE_PERIOD_START_TIME] ?: "12:00"
-        val prevEnd = prefs[PreferencesKeys.GRACE_PERIOD_END_TIME] ?: "13:00"
-        val newStart = if (isGracePeriodDurationValid(prevStart, time)) {
-            prevStart
-        } else {
-            val prevDur = getGracePeriodDurationMinutes(prevStart, prevEnd)
-                .takeIf { it in 1..GRACE_PERIOD_MAX_DURATION_MINUTES } ?: 60
-            shiftTimeMinutes(time, -prevDur)
-        }
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.GRACE_PERIOD_START_TIME] = newStart
-            preferences[PreferencesKeys.GRACE_PERIOD_END_TIME] = time
-            preferences[PreferencesKeys.GRACE_PERIOD_LAST_EDIT_TIMESTAMP] = System.currentTimeMillis()
-        }
-        return true
-    }
-
-    suspend fun setGracePeriodDays(days: Set<Int>): Boolean {
-        if (!isGracePeriodEditAllowed()) return false
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.GRACE_PERIOD_DAYS] = days.joinToString(",")
-            preferences[PreferencesKeys.GRACE_PERIOD_LAST_EDIT_TIMESTAMP] = System.currentTimeMillis()
-        }
-        return true
-    }
-
-    private var lastSavedBedtimeStreak: Pair<Int, Int>? = null
-
-    suspend fun updateBedtimeStreak(current: Int, best: Int) {
-        if (lastSavedBedtimeStreak == Pair(current, best)) return
-        context.runtimeDataStore.edit { preferences ->
-            preferences[RuntimeKeys.BEDTIME_CURRENT_STREAK] = current
-            preferences[RuntimeKeys.BEDTIME_BEST_STREAK] = best
-        }
-        lastSavedBedtimeStreak = Pair(current, best)
-    }
-
-    suspend fun resetBedtimeStreak() {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(System.currentTimeMillis())
-        context.runtimeDataStore.edit { preferences ->
-            preferences[RuntimeKeys.BEDTIME_CURRENT_STREAK] = 0
-            preferences[RuntimeKeys.BEDTIME_BEST_STREAK] = 0
-            preferences[RuntimeKeys.BEDTIME_STREAK_RESET_DATE] = today
-        }
-    }
-
-    suspend fun setEarlyKickEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.EARLY_KICK_ENABLED] = enabled }
-    }
 
     suspend fun setInterceptAudioFocusEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.INTERCEPT_AUDIO_FOCUS_ENABLED] = enabled }
@@ -1572,10 +1116,6 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.ONBOARDING_UPDATE_COMPLETED] = completed }
     }
 
-    suspend fun setHudHideFeatureLearned(learned: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.HUD_HIDE_FEATURE_LEARNED] = learned }
-    }
-
     suspend fun setSmartRepairOnRefresh(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.SMART_REPAIR_ON_REFRESH] = enabled }
     }
@@ -1586,32 +1126,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setShortsScreenTimeMs(ms: Long) {
         context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.SHORTS_SCREEN_TIME_MS] = ms }
-    }
-
-    suspend fun setMindfulGatewayEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.MINDFUL_GATEWAY_ENABLED] = enabled }
-    }
-
-    suspend fun setMindfulGatewayDefaults(
-        maxUses: Int,
-        refreshMinutes: Int,
-        maxEmergencyUses: Int,
-        remindersEnabled: Boolean,
-        strictModeEnabled: Boolean,
-        pausePointEnabled: Boolean,
-        endOverlayEnabled: Boolean,
-        autoQuitEnabled: Boolean,
-    ) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.MINDFUL_GATEWAY_MAX_USES] = maxUses
-            preferences[PreferencesKeys.MINDFUL_GATEWAY_REFRESH_MINUTES] = refreshMinutes
-            preferences[PreferencesKeys.MINDFUL_GATEWAY_MAX_EMERGENCY_USES] = maxEmergencyUses
-            preferences[PreferencesKeys.MINDFUL_GATEWAY_REMINDERS_ENABLED] = remindersEnabled
-            preferences[PreferencesKeys.MINDFUL_GATEWAY_STRICT_MODE_ENABLED] = strictModeEnabled
-            preferences[PreferencesKeys.MINDFUL_GATEWAY_PAUSE_POINT_ENABLED] = pausePointEnabled
-            preferences[PreferencesKeys.MINDFUL_GATEWAY_END_OVERLAY_ENABLED] = endOverlayEnabled
-            preferences[PreferencesKeys.MINDFUL_GATEWAY_AUTO_QUIT_ENABLED] = autoQuitEnabled
-        }
     }
 
     suspend fun setReelsShieldEnabled(enabled: Boolean) {
@@ -1734,10 +1248,6 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.WEEKLY_INSIGHT_ENABLED] = enabled }
     }
 
-    suspend fun setTrendMilestoneEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.TREND_MILESTONE_ENABLED] = enabled }
-    }
-
     suspend fun setPerformanceLevel(level: PerformanceLevel) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.PERFORMANCE_LEVEL] = level.name
@@ -1854,10 +1364,6 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setStreakRecoveryPerformed(performed: Boolean) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.STREAK_RECOVERY_PERFORMED] = performed }
-    }
-
     suspend fun setLockdownEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.LOCKDOWN_ENABLED] = enabled }
     }
@@ -1903,39 +1409,6 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setPomodoroEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_ENABLED] = enabled }
-    }
-
-    suspend fun setPausePointEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PAUSE_POINT_ENABLED] = enabled }
-    }
-
-    suspend fun setPausePointTaskTypes(types: Set<PausePointTaskType>) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PAUSE_POINT_TASK_TYPES] = types.joinToString(",") { it.name } }
-    }
-
-    suspend fun setPausePointQrCodes(codes: List<String>) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PAUSE_POINT_QR_CODES] = serializeStringList(codes) }
-    }
-
-    suspend fun setPausePointNfcTagIds(tagIds: List<String>) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.PAUSE_POINT_NFC_TAG_IDS] = serializeStringList(tagIds) }
-    }
-
-    suspend fun setPausePointVariants(type: PausePointTaskType, variants: List<PausePointVariant>) {
-        context.dataStore.edit { preferences -> preferences[keyForPausePointVariants(type)] = serializePausePointVariants(variants) }
-    }
-
-    private fun keyForPausePointVariants(type: PausePointTaskType): Preferences.Key<String> = when (type) {
-        PausePointTaskType.WAITING -> PreferencesKeys.PAUSE_POINT_WAITING_VARIANTS
-        PausePointTaskType.BREATHING -> PreferencesKeys.PAUSE_POINT_BREATHING_VARIANTS
-        PausePointTaskType.WALK -> PreferencesKeys.PAUSE_POINT_WALK_VARIANTS
-        PausePointTaskType.NUMBER_SLIDE -> PreferencesKeys.PAUSE_POINT_NUMBER_SLIDE_VARIANTS
-        PausePointTaskType.SWITCH -> PreferencesKeys.PAUSE_POINT_SWITCH_VARIANTS
-        PausePointTaskType.MATH -> PreferencesKeys.PAUSE_POINT_MATH_VARIANTS
-        PausePointTaskType.COUNTING -> PreferencesKeys.PAUSE_POINT_COUNTING_VARIANTS
-        PausePointTaskType.TYPING -> PreferencesKeys.PAUSE_POINT_TYPING_VARIANTS
-        PausePointTaskType.QR_SCAN, PausePointTaskType.NFC_SCAN, PausePointTaskType.CHOOSE_APP ->
-            throw IllegalArgumentException("No sub-task variants for $type")
     }
 
     suspend fun setPomodoroAllowedPackages(packages: Set<String>) {
@@ -2101,9 +1574,7 @@ object HomeQuickActionsDefaults {
         "reels_shield",
         "focus",
         "settings",
-        "grace_period",
         "lockdown",
-        "pause_point"
     )
 }
 
@@ -2140,17 +1611,6 @@ private fun encodeHistoryByAppMap(map: Map<String, Map<String, Int>>): String =
     map.entries.joinToString(",") { (date, apps) ->
         "$date|" + apps.entries.joinToString(";") { "${it.key}:${it.value}" }
     }
-
-object MindfulGatewayDefaults {
-    const val MAX_USES_PER_PERIOD = 5
-    const val REFRESH_PERIOD_MINUTES = 60
-    const val MAX_EMERGENCY_USES = 3
-    const val REMINDERS_ENABLED = true
-    const val STRICT_MODE_ENABLED = false
-    const val PAUSE_POINT_ENABLED = true
-    const val END_OVERLAY_ENABLED = true
-    const val AUTO_QUIT_ENABLED = false
-}
 
 private fun parseAppCategories(raw: String?): Map<String, String> {
     if (raw.isNullOrBlank()) return emptyMap()
@@ -2249,9 +1709,6 @@ data class UserPreferences(
     val blockAppsOnTargetReached: Boolean = false,
     val emergencyRechargeDurationMinutes: Int = 60,
     val delayAppDurationSeconds: Int = 30,
-    val sessionUsageOverlayEnabled: Boolean = false,
-    val sessionUsageOverlaySize: Int = 100,
-    val sessionUsageOverlayOpacity: Int = 90,
     val whitelistedPackages: Set<String> = emptySet(),
     val blacklistedPackages: Set<String> = emptySet(),
     val blockingMode: BlockingMode = BlockingMode.WHITELIST,
@@ -2266,10 +1723,7 @@ data class UserPreferences(
     val storeInterceptedNotificationContent: Boolean = true,
     val lastResetDate: String = "",
     val lastWeeklyResetDate: Long = 0L,
-    val lastStreakCheckDate: String = "",
-    val globalCurrentStreak: Int = 0,
-    val globalBestStreak: Int = 0,
-    val globalLastStreakUpdateTimestamp: Long = 0L,
+    val lastDayCheckDate: String = "",
     val autoBackupEnabled: Boolean = false,
     val backupDirectoryUri: String = "",
     val backupIntervalHours: Int = 3,
@@ -2295,36 +1749,16 @@ data class UserPreferences(
     val bedtimeWindDownEnabled: Boolean = false,
     val bedtimeNotificationEnabled: Boolean = true,
     val bedtimeWhitelistedPackages: Set<String> = emptySet(),
-    val bedtimeCurrentStreak: Int = 0,
-    val bedtimeBestStreak: Int = 0,
-    val bedtimeStreakResetDate: String = "",
-    val gracePeriodEnabled: Boolean = false,
-    val gracePeriodStartTime: String = "12:00",
-    val gracePeriodEndTime: String = "13:00",
-    val gracePeriodDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
-    val gracePeriodLastEditTimestamp: Long = 0L,
-    val gracePeriodEditLockEnabled: Boolean = false,
     val infoVisitedRoutes: Set<String> = emptySet(),
-    val earlyKickEnabled: Boolean = false,
     val interceptAudioFocusEnabled: Boolean = true,
     val lastSyncTimestamp: Long = 0L,
     val preferSystemUsageHistory: Boolean = true,
     val onboardingStatsCompleted: Boolean = false,
     val onboardingUpdateCompleted: Boolean = false,
     val whitelistInitialized: Boolean = false,
-    val hudHideFeatureLearned: Boolean = false,
     val smartRepairOnRefresh: Boolean = false,
     val allowRepairNonUnavailable: Boolean = false,
     val shortsScreenTimeMs: Long = 0L,
-    val mindfulGatewayEnabled: Boolean = false,
-    val mindfulGatewayMaxUses: Int = MindfulGatewayDefaults.MAX_USES_PER_PERIOD,
-    val mindfulGatewayRefreshMinutes: Int = MindfulGatewayDefaults.REFRESH_PERIOD_MINUTES,
-    val mindfulGatewayMaxEmergencyUses: Int = MindfulGatewayDefaults.MAX_EMERGENCY_USES,
-    val mindfulGatewayRemindersEnabled: Boolean = MindfulGatewayDefaults.REMINDERS_ENABLED,
-    val mindfulGatewayStrictModeEnabled: Boolean = MindfulGatewayDefaults.STRICT_MODE_ENABLED,
-    val mindfulGatewayPausePointEnabled: Boolean = MindfulGatewayDefaults.PAUSE_POINT_ENABLED,
-    val mindfulGatewayEndOverlayEnabled: Boolean = MindfulGatewayDefaults.END_OVERLAY_ENABLED,
-    val mindfulGatewayAutoQuitEnabled: Boolean = MindfulGatewayDefaults.AUTO_QUIT_ENABLED,
     val reelsShieldEnabled: Boolean = false,
     val reelsShieldDailyLimit: Int = ReelsShieldDefaults.DAILY_LIMIT,
     val reelsShieldPackages: Set<String> = ReelsShieldDefaults.PACKAGES,
@@ -2341,13 +1775,11 @@ data class UserPreferences(
     val lastSeenVersionCode: Int = 0,
     val batteryStatsResetEnabled: Boolean = false,
     val weeklyInsightEnabled: Boolean = true,
-    val trendMilestoneEnabled: Boolean = true,
     val performanceLevel: PerformanceLevel = PerformanceLevel.BALANCED,
     val performanceConfig: PerformanceConfig = PerformanceConfig(),
     val lastChargeTimestamp: Long = 0L,
     val manualResetTimestamps: Map<String, Long> = emptyMap(),
     val gsFlexSettings: GSFlexSettings = GSFlexSettings(),
-    val streakRecoveryPerformed: Boolean = false,
     val lockdownEnabled: Boolean = false,
     val lockdownStartTime: String = "22:00",
     val lockdownEndTime: String = "07:00",
@@ -2372,22 +1804,6 @@ data class UserPreferences(
     val pomodoroSessionEndTimestamp: Long = 0L,
     val pomodoroBreakEndTimestamp: Long = 0L,
     val pomodoroNextBreakAllowedTimestamp: Long = 0L,
-    val pausePointEnabled: Boolean = false,
-    val pausePointTaskTypes: Set<PausePointTaskType> = emptySet(),
-    val pausePointQrCodes: List<String> = emptyList(),
-    val pausePointNfcTagIds: List<String> = emptyList(),
-    val pausePointWaitingVariants: List<PausePointVariant> = PausePointDefaults.waitingVariants,
-    val pausePointBreathingVariants: List<PausePointVariant> = PausePointDefaults.breathingVariants,
-    val pausePointWalkVariants: List<PausePointVariant> = PausePointDefaults.walkVariants,
-    val pausePointNumberSlideVariants: List<PausePointVariant> = PausePointDefaults.numberSlideVariants,
-    val pausePointSwitchVariants: List<PausePointVariant> = PausePointDefaults.switchVariants,
-    val pausePointMathVariants: List<PausePointVariant> = PausePointDefaults.mathVariants,
-    val pausePointCountingVariants: List<PausePointVariant> = PausePointDefaults.countingVariants,
-    val pausePointTypingVariants: List<PausePointVariant> = PausePointDefaults.typingVariants,
-    val incentiveLockEnabled: Boolean = false,
-    val incentiveLockDisableRequestTimestamp: Long = 0L,
-    val incentiveLockGoalsMetToday: Boolean = false,
-    val incentiveBonusUsesUsed: Int = 0,
     val bankingWarningDismissed: Boolean = false,
     val interceptWarningDismissed: Boolean = false,
     val dayStartHour: Int = 0,
@@ -2406,20 +1822,7 @@ data class UserPreferences(
     val disableTrackingAtUnusedHours: Boolean = false,
     val disableTrackingStartHour: Int = 2,
     val disableTrackingEndHour: Int = 4,
-
 ) {
-    val pausePointConfig: PausePointConfig
-        get() = PausePointConfig(
-            waitingVariants = pausePointWaitingVariants,
-            breathingVariants = pausePointBreathingVariants,
-            walkVariants = pausePointWalkVariants,
-            numberSlideVariants = pausePointNumberSlideVariants,
-            switchVariants = pausePointSwitchVariants,
-            mathVariants = pausePointMathVariants,
-            countingVariants = pausePointCountingVariants,
-            typingVariants = pausePointTypingVariants
-        )
-
     fun isInLockdown(): Boolean {
         if (!lockdownEnabled) return false
         val cal = Calendar.getInstance()
@@ -2476,4 +1879,11 @@ fun PerformanceConfig.detectPreset(): PerformanceLevel {
         }
     }
     return PerformanceLevel.CUSTOM
+}
+
+/** Limits for apps that are only on the "blocked apps" list. */
+object BlockListDefaults {
+    const val MAX_USES_PER_PERIOD = 5
+    const val REFRESH_PERIOD_MINUTES = 60
+    const val MAX_EMERGENCY_USES = 3
 }

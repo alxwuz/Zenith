@@ -82,10 +82,10 @@ fun PrivacyInfoBottomSheet(
                 details = listOf(
                     "Local database: your usage history and notification logs live only in Zenith's local database on this device.",
                     "Android Cloud Backup: the system backup rules allow only two local preference files, so zenith_database is never included in Android Auto Backup or device-to-device transfers.",
-                    "What Android may back up: Zenith preferences (theme, targets, private and hidden apps) and lightweight app state such as streaks, timers, and the last known daily total. Usage history and notification logs are not included.",
+                    "What Android may back up: Zenith preferences (theme, targets, private and hidden apps) and lightweight app state such as timers, and the last known daily total. Usage history and notification logs are not included.",
                     "Local backups: Manual Backup and Auto Backup in Data Management write a ZIP with the full local database (including usage history) and the settings preference file. Store those files somewhere private or disable local auto backup.",
                     "Private apps: marking an app as private deletes its stored usage rows, intercepted notifications, and shield configuration from Zenith.",
-                    "Hidden exclusions remove an app from screen-time totals, history, and streaks without deleting data or stopping monitoring.",
+                    "Hidden exclusions remove an app from screen-time totals and history without deleting data or stopping monitoring.",
                     "Data control: you can clear history or reset database logs anytime from Data Management settings."
                 )
             ),
@@ -95,8 +95,8 @@ fun PrivacyInfoBottomSheet(
                 summary = "Private and Hidden control what Zenith sees or counts. Bypass Restrictions only skips blocking.",
                 details = listOf(
                     "Private: fully ignored; stored data is purged.",
-                    "Hidden: still monitored, but excluded from usage totals, history, and streaks.",
-                    "Bypass Restrictions: still tracked, but skips schedules, shields, and goals.",
+                    "Hidden: still monitored, but excluded from usage totals and history.",
+                    "Bypass Restrictions: still tracked, but skips schedules and shields.",
                     "Blocking Mode flips that list: Whitelist exempts the apps you allow, Blacklist instead blocks only the apps you pick.",
                     "In short: Private & Hidden Apps control privacy and stats; Blocking Mode and Bypass Restrictions control blocking."
                 )

@@ -75,28 +75,10 @@ fun FeaturedCarousel(
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
-                title = "Goal Caller Overlay",
-                description = "Full-screen nudge when goals are met",
-                icon = ZenithIcons.NotificationsActive,
-                onClick = { onNavigate(Screen.Focus.route) }
-            ),
-            FeaturedItem(
                 title = "GS Flex Customizer",
                 description = "Fine-tune font weight and variations",
                 icon = ZenithIcons.SettingsSuggest,
                 onClick = { onNavigate(Screen.GSFlexCustomizer.createRoute()) }
-            ),
-            FeaturedItem(
-                title = "Early Kick Feature",
-                description = "Build mindfulness by exiting apps early",
-                icon = ZenithIcons.ExitToApp,
-                onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
-            ),
-            FeaturedItem(
-                title = "Session Overlay",
-                description = "Track app usage with a floating pill",
-                icon = ZenithIcons.VideoLabel,
-                onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
                 title = "Floating Tab Bar",
@@ -117,12 +99,6 @@ fun FeaturedCarousel(
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Appearance")) }
             ),
             FeaturedItem(
-                title = "Mindful Gateway",
-                description = "Breathe before you scroll impulsively",
-                icon = ZenithIcons.AutoFixHigh,
-                onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
-            ),
-            FeaturedItem(
                 title = "Bedtime Guard",
                 description = "Configure your wind-down schedule",
                 icon = ZenithIcons.Bedtime,
@@ -139,12 +115,6 @@ fun FeaturedCarousel(
                 description = "Freeze shield edits on a schedule",
                 icon = ZenithIcons.Lock,
                 onClick = { onNavigate(Screen.Lockdown.createRoute()) }
-            ),
-            FeaturedItem(
-                title = "Pause Point Tasks",
-                description = "Earn your unlock with quick tasks",
-                icon = ZenithIcons.TouchApp,
-                onClick = { onNavigate(Screen.PausePoint.createRoute()) }
             ),
             FeaturedItem(
                 title = "Long-Term Heatmap",

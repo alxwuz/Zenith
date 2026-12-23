@@ -46,7 +46,6 @@ import com.etrisad.zenith.ui.icons.ZenithIcons
 
 enum class PomodoroAfterType {
     SHIELD,
-    GOAL,
     BREAK_STARTED,
     BLOCKED
 }
@@ -63,7 +62,6 @@ fun PomodoroPuzzleContent(
     totalUsageToday: Long = 0,
     totalGlobalUsageToday: Long = 0,
     onAllowUse: (Int, Boolean) -> Unit = { _, _ -> },
-    onGoalDismiss: () -> Unit = {},
     onComplete: () -> Unit,
     onCloseApp: () -> Unit
 ) {
@@ -84,7 +82,6 @@ fun PomodoroPuzzleContent(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val currentOnAllowUse by rememberUpdatedState(onAllowUse)
-    val currentOnGoalDismiss by rememberUpdatedState(onGoalDismiss)
     val currentOnComplete by rememberUpdatedState(onComplete)
     val currentOnCloseApp by rememberUpdatedState(onCloseApp)
     val scope = rememberCoroutineScope()
@@ -143,30 +140,6 @@ fun PomodoroPuzzleContent(
                             scope.launch {
                                 delay(300)
                                 currentOnAllowUse(minutes, false)
-                            }
-                        },
-                        onCloseApp = {
-                            showContent = false
-                            scope.launch {
-                                delay(300)
-                                currentOnCloseApp()
-                            }
-                        }
-                    )
-                }
-                PomodoroAfterType.GOAL -> {
-                    GoalAfterContent(
-                        packageName = packageName,
-                        appName = appName,
-                        shield = shield,
-                        totalUsageToday = totalUsageToday,
-                        totalGlobalUsageToday = totalGlobalUsageToday,
-                        userPreferences = userPreferences,
-                        onGoalDismiss = {
-                            showContent = false
-                            scope.launch {
-                                delay(300)
-                                currentOnGoalDismiss()
                             }
                         },
                         onCloseApp = {
@@ -366,96 +339,6 @@ private fun ShieldAfterContent(
         Spacer(modifier = Modifier.height(24.dp))
 
         CloseAppTextButton(onCloseApp, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
-    }
-}
-
-@Composable
-private fun GoalAfterContent(
-    packageName: String,
-    appName: String,
-    shield: ShieldEntity?,
-    totalUsageToday: Long,
-    totalGlobalUsageToday: Long,
-    userPreferences: UserPreferences?,
-    onGoalDismiss: () -> Unit,
-    onCloseApp: () -> Unit
-) {
-    val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            contentAlignment = Alignment.Center
-        ) {
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data("app-icon://$packageName")
-                    .crossfade(500)
-                    .build(),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop,
-                error = {
-                    ZenithIcon(
-                        ZenithIcons.Block,
-                        contentDescription = null,
-                        modifier = Modifier.size(36.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = "Goal Pursuit",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            text = appName,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        if (userPreferences != null && shield != null) {
-            GoalProgressSection(
-                shield = shield,
-                totalUsageToday = totalUsageToday,
-                totalGlobalUsageToday = totalGlobalUsageToday,
-                userPrefs = userPreferences
-            )
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        ZenithButton(
-            onClick = onGoalDismiss,
-            text = "Got it, let's continue",
-            icon = ZenithIcons.Check,
-            fillMaxWidth = true
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        CloseAppTextButton(onCloseApp, size = ZenithButtonSize.Large, isWebsite = isWebsite)
     }
 }
 

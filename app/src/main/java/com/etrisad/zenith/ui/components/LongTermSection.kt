@@ -808,18 +808,16 @@ private fun DayAppRow(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     val badgeColor = when (type) {
-                        "GOAL" -> MaterialTheme.colorScheme.tertiary
                         "SHIELD" -> MaterialTheme.colorScheme.primary
                         else -> MaterialTheme.colorScheme.secondary
                     }
                     val badgeText = when (type) {
-                        "GOAL" -> "Goal"
                         "SHIELD" -> "Shield"
                         "WEBSITE" -> "Website"
                         else -> "Other"
                     }
                     val isWebsitePackage = app.packageName.startsWith("zenith-web:")
-                    if (isWebsitePackage && (type == "SHIELD" || type == "GOAL")) {
+                    if (isWebsitePackage && type == "SHIELD") {
                         Box(
                             modifier = Modifier.size(16.dp).clip(CircleShape).background(badgeColor.copy(alpha = 0.1f)),
                             contentAlignment = Alignment.Center

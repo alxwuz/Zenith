@@ -6,7 +6,6 @@ import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.PerformanceConfig
 import com.etrisad.zenith.data.preferences.PerformanceLevel
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.service.earlykick.EarlyKickManager
 import com.etrisad.zenith.util.DateTimeUtils
 import java.util.concurrent.ConcurrentHashMap
 
@@ -21,7 +20,6 @@ class ParsedSchedule(
 
 object SharedMonitoringState {
     @Volatile var allShieldsCache = emptyMap<String, ShieldEntity>()
-    @Volatile var goalShieldsCache = listOf<ShieldEntity>()
     @Volatile var parsedSchedulesCache = listOf<ParsedSchedule>()
     @Volatile var currentPreferences: UserPreferences? = null
     @Volatile var whitelistedPackages = emptySet<String>()
@@ -43,9 +41,6 @@ object SharedMonitoringState {
     @Volatile var lastLauncherAppsRefreshTime = 0L
     @Volatile var cachedBedtimeStartMinutes = -1
     @Volatile var cachedBedtimeEndMinutes = -1
-    @Volatile var cachedGracePeriodStartMinutes = -1
-    @Volatile var cachedGracePeriodEndMinutes = -1
-    @Volatile var isGracePeriodActive = false
     @Volatile var isBedtimeActive = false
     @Volatile var isWindDownActive = false
     @Volatile var isBedtimeBlockingActive = false
@@ -66,13 +61,12 @@ object SharedMonitoringState {
     val windDownUsedPackages = ConcurrentHashMap<String, Boolean>()
     val systemAppCache = ConcurrentHashMap<String, Boolean>()
     val dailyUsageCache = ConcurrentHashMap<String, Long>()
-    val notifiedGoals = ConcurrentHashMap.newKeySet<String>()
     val lastKnownPackageUsage = ConcurrentHashMap<String, Long>()
     @Volatile var activeSchedules = listOf<com.etrisad.zenith.data.local.entity.ScheduleEntity>()
     @Volatile var performanceLevel: PerformanceLevel = PerformanceLevel.BALANCED
     @Volatile var performanceConfig: PerformanceConfig = PerformanceConfig()
 
-    val earlyKickManager = EarlyKickManager()
+    val autoQuitTracker = AutoQuitTracker()
 
     @Volatile var disableTrackingAtUnusedHours: Boolean = false
     @Volatile var disableTrackingStartHour: Int = 2
@@ -99,7 +93,6 @@ object SharedMonitoringState {
 
     fun clearDailyCaches() {
         dailyUsageCache.clear()
-        notifiedGoals.clear()
     }
 
     fun performPeriodicCleanup() {
@@ -108,7 +101,6 @@ object SharedMonitoringState {
         windDownUsedPackages.entries.removeIf { it.value && now - startOfDay > 86400000L }
         if (dailyUsageCache.size > 100) dailyUsageCache.entries.removeIf { it.value <= 0L }
         if (systemAppCache.size > 200) systemAppCache.clear()
-        if (notifiedGoals.size > 500) notifiedGoals.clear()
         if (lastKnownPackageUsage.size > 500) lastKnownPackageUsage.clear()
         if (windDownUsedPackages.size > 500) windDownUsedPackages.clear()
     }
@@ -155,8 +147,6 @@ object SharedMonitoringState {
                 com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, targetedPackages) == null
     }
 
-    fun appliesMindfulGateway(packageName: String, gatewayEnabled: Boolean, bypassed: Boolean): Boolean =
-        if (isBlacklistMode) isBlacklisted(packageName) else gatewayEnabled && !bypassed
     fun isNotificationExcluded(packageName: String): Boolean =
         packageName.isNotEmpty() &&
             (packageName in privatePackages || packageName in notificationExcludedPackages)

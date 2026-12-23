@@ -8,8 +8,6 @@ import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.AppUsageMonitorService
 import com.etrisad.zenith.service.UsageSyncManager
-import com.etrisad.zenith.ui.widget.AppStreakWidget
-import com.etrisad.zenith.ui.widget.GlobalStreakWidget
 import com.etrisad.zenith.ui.widget.PhoneFreeTimeWidget
 import com.etrisad.zenith.ui.widget.RemainingTargetWidget
 import com.etrisad.zenith.ui.widget.TotalScreenTimeWidget
@@ -64,9 +62,6 @@ class MidnightResetWorker(context: Context, params: WorkerParameters) : Coroutin
             try {
                 app.shieldRepository.resetDailyRemainingTimes()
                 UsageSyncManager(applicationContext, app.shieldRepository, prefsRepo).syncUsageData(force = true)
-                prefsRepo.refreshGlobalStreak(app.shieldRepository)
-                prefsRepo.refreshAppStreaks(app.shieldRepository)
-                prefsRepo.refreshWebStreaks(app.shieldRepository)
             } catch (_: Exception) {
             }
         }
@@ -95,8 +90,6 @@ class MidnightResetWorker(context: Context, params: WorkerParameters) : Coroutin
             prefs.dayStartMinute
         )
 
-        GlobalStreakWidget().updateAll(applicationContext)
-        AppStreakWidget().updateAll(applicationContext)
         TotalScreenTimeWidget().updateAll(applicationContext)
         RemainingTargetWidget().updateAll(applicationContext)
         PhoneFreeTimeWidget().updateAll(applicationContext)

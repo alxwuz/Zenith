@@ -2,7 +2,6 @@ package com.etrisad.zenith.ui.viewmodel
 
 import android.content.Context
 import android.content.Intent
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.repository.ShieldRepository
@@ -19,62 +18,47 @@ class ShieldOperationsManager(
         packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int,
         isRemindersEnabled: Boolean, isStrictModeEnabled: Boolean, isAutoQuitEnabled: Boolean,
         isEndOverlayEnabled: Boolean = true,
-        isPausePointEnabled: Boolean = true,
-        maxUsesPerPeriod: Int, refreshPeriodMinutes: Int, goalReminderPeriodMinutes: Int,
-        isDelayAppEnabled: Boolean, isGoalCallerEnabled: Boolean = false,
-        isGoalCallerSoundEnabled: Boolean = true, goalCallerSoundUri: String? = null,
+        maxUsesPerPeriod: Int, refreshPeriodMinutes: Int,
+        isDelayAppEnabled: Boolean,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
-        type: FocusType = FocusType.SHIELD,
         scope: CoroutineScope,
         onComplete: () -> Unit,
-        isHUDEnabled: Boolean = true,
-        isGoalOverlayEnabled: Boolean = true,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
         scope.launch {
             try {
-                DbLogBuffer.d("ZenithGoalShield", "OPS_SAVE_START: pkg=$packageName type=$type appName=$appName timeLimit=${timeLimitMinutes}m")
+                DbLogBuffer.d("ZenithShield", "OPS_SAVE_START: pkg=$packageName appName=$appName timeLimit=${timeLimitMinutes}m")
                 val existing = shieldRepository.getShieldByPackageName(packageName)
-                DbLogBuffer.d("ZenithGoalShield", "OPS_SAVE_EXISTING: ${if (existing != null) "UPDATE existing ${existing.type}" else "NEW insert"}")
+                DbLogBuffer.d("ZenithShield", "OPS_SAVE_EXISTING: ${if (existing != null) "UPDATE existing" else "NEW insert"}")
                 val periodChanged = existing != null && existing.limitPeriod != limitPeriod
                 val effectiveAutoQuit = isAutoQuitEnabled || !isEndOverlayEnabled
                 val newRemainingMillis = if (periodChanged) timeLimitMinutes * 60 * 1000L else (existing?.remainingTimeMillis ?: (timeLimitMinutes * 60 * 1000L))
                 val shield = existing?.copy(
                     appName = appName,
-                    type = type,
                     timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
                     remainingTimeMillis = newRemainingMillis, maxEmergencyUses = maxEmergencyUses,
                     isRemindersEnabled = isRemindersEnabled, isStrictModeEnabled = isStrictModeEnabled,
                     isAutoQuitEnabled = effectiveAutoQuit, isEndOverlayEnabled = isEndOverlayEnabled,
-                    isPausePointEnabled = isPausePointEnabled,
                     maxUsesPerPeriod = maxUsesPerPeriod,
-                    refreshPeriodMinutes = refreshPeriodMinutes, goalReminderPeriodMinutes = goalReminderPeriodMinutes,
-                    isDelayAppEnabled = isDelayAppEnabled, isGoalCallerEnabled = isGoalCallerEnabled,
-                    isGoalCallerSoundEnabled = isGoalCallerSoundEnabled, goalCallerSoundUri = goalCallerSoundUri,
-                    isHUDEnabled = isHUDEnabled,
-                    isGoalOverlayEnabled = isGoalOverlayEnabled,
+                    refreshPeriodMinutes = refreshPeriodMinutes,
+                    isDelayAppEnabled = isDelayAppEnabled,
                     activeDays = activeDays
                 ) ?: ShieldEntity(
-                    packageName = packageName, appName = appName, type = type,
+                    packageName = packageName, appName = appName,
                     timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
                     remainingTimeMillis = newRemainingMillis, maxEmergencyUses = maxEmergencyUses,
                     isRemindersEnabled = isRemindersEnabled, isStrictModeEnabled = isStrictModeEnabled,
                     isAutoQuitEnabled = effectiveAutoQuit, isEndOverlayEnabled = isEndOverlayEnabled,
-                    isPausePointEnabled = isPausePointEnabled,
                     maxUsesPerPeriod = maxUsesPerPeriod,
-                    refreshPeriodMinutes = refreshPeriodMinutes, goalReminderPeriodMinutes = goalReminderPeriodMinutes,
-                    isDelayAppEnabled = isDelayAppEnabled, isGoalCallerEnabled = isGoalCallerEnabled,
-                    isGoalCallerSoundEnabled = isGoalCallerSoundEnabled, goalCallerSoundUri = goalCallerSoundUri,
-                    isHUDEnabled = isHUDEnabled,
-                    isGoalOverlayEnabled = isGoalOverlayEnabled,
+                    refreshPeriodMinutes = refreshPeriodMinutes,
+                    isDelayAppEnabled = isDelayAppEnabled,
                     activeDays = activeDays
                 )
                 shieldRepository.insertShield(shield)
-                DbLogBuffer.d("ZenithGoalShield", "OPS_SAVE_DONE: pkg=$packageName type=$type - insertShield called, cache will update via Flow")
-                com.etrisad.zenith.service.SharedMonitoringState.notifiedGoals.remove(packageName)
+                DbLogBuffer.d("ZenithShield", "OPS_SAVE_DONE: pkg=$packageName - insertShield called, cache will update via Flow")
                 triggerServiceRefresh()
             } catch (e: Exception) {
-                DbLogBuffer.e("ZenithGoalShield", "OPS_SAVE_ERROR: pkg=$packageName type=$type error=${e.message}")
+                DbLogBuffer.e("ZenithShield", "OPS_SAVE_ERROR: pkg=$packageName error=${e.message}")
             } finally {
                 onComplete()
             }

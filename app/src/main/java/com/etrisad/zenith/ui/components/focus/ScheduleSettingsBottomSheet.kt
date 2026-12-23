@@ -43,7 +43,7 @@ fun ScheduleSettingsBottomSheet(
     uiState: FocusUiState,
     editingSchedule: ScheduleEntity? = null,
     onDismiss: () -> Unit,
-    onSave: (String, String, String, ScheduleMode, Int, Boolean, String?, Set<Int>) -> Unit,
+    onSave: (String, String, String, ScheduleMode, Int, Boolean, Set<Int>) -> Unit,
     onEditApps: () -> Unit
 ) {
     val configuration = LocalConfiguration.current
@@ -63,7 +63,6 @@ fun ScheduleSettingsBottomSheet(
     var mode by remember { mutableStateOf(editingSchedule?.mode ?: ScheduleMode.BLOCK) }
     var maxEmergencyUses by remember { mutableStateOf(editingSchedule?.maxEmergencyUses?.toString() ?: "3") }
     var interceptNotifications by remember { mutableStateOf(editingSchedule?.interceptNotifications ?: false) }
-    var linkedGoalPackageName by remember { mutableStateOf(editingSchedule?.linkedGoalPackageName ?: "") }
     var activeDays by remember { mutableStateOf(editingSchedule?.activeDays ?: setOf(1, 2, 3, 4, 5, 6, 7)) }
 
     fun parseTimeOrDefault(raw: String?, defHour: Int, defMin: Int): List<Int> {
@@ -404,63 +403,6 @@ fun ScheduleSettingsBottomSheet(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        PreferenceCategory(title = "Goal Unlock")
-
-                        CardGroup(shape = RoundedCornerShape(28.dp), containerColor = containerColor) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    ZenithIcon(
-                                        symbol = ZenithIcons.Flag,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Link a Goal",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = "Apps stay blocked until the goal is completed, even after the window ends",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                val goals = uiState.activeGoals
-                                if (goals.isEmpty()) {
-                                    Text(
-                                        text = "No goals",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                } else {
-                                    val goalOptions = listOf("None" to "") +
-                                            goals.map { "${it.appName} (${it.timeLimitMinutes}min)" to it.packageName }
-                                    ZenithDropdown(
-                                        options = goalOptions,
-                                        selectedOption = linkedGoalPackageName,
-                                        onOptionSelected = { linkedGoalPackageName = it },
-                                        width = 160.dp
-                                    )
-                                }
-                            }
-                        }
-
                         Spacer(modifier = Modifier.height(120.dp))
                     }
                     Box(
@@ -506,7 +448,7 @@ fun ScheduleSettingsBottomSheet(
                                 endTimeState.minute
                             )
                             sheetState.hide()
-                            onSave(name, startStr, endStr, mode, maxEmergencyUses.toIntOrNull() ?: 3, interceptNotifications, linkedGoalPackageName.ifBlank { null }, activeDays)
+                            onSave(name, startStr, endStr, mode, maxEmergencyUses.toIntOrNull() ?: 3, interceptNotifications, activeDays)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),

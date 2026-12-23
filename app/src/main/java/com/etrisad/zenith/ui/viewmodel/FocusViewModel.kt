@@ -5,12 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.etrisad.zenith.data.website.TldSuggestions
 import com.etrisad.zenith.data.website.WebsiteRepository
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
@@ -39,17 +37,14 @@ data class AppInfo(
 
 data class FocusUiState(
     val activeShields: List<ShieldEntity> = emptyList(),
-    val activeGoals: List<ShieldEntity> = emptyList(),
     val installedApps: List<AppInfo> = emptyList(),
     val installedPackages: Set<String> = emptySet(),
     val searchQuery: String = "",
     val isLoadingApps: Boolean = false,
     val selectedAppForFocus: AppInfo? = null,
-    val selectedFocusType: FocusType = FocusType.SHIELD,
     val isSettingsSheetOpen: Boolean = false,
     val topApps: List<AppInfo> = emptyList(),
     val shieldSortType: ShieldSortType = ShieldSortType.ALPHABETICAL,
-    val goalSortType: ShieldSortType = ShieldSortType.ALPHABETICAL,
     val selectedAppUsageToday: Long = 0L,
     val activeSchedules: List<ScheduleEntity> = emptyList(),
     val isSchedulePickerOpen: Boolean = false,
@@ -59,11 +54,6 @@ data class FocusUiState(
     val isSelectionMode: Boolean = false,
     val selectedShields: Set<String> = emptySet(),
     val selectedSchedules: Set<Long> = emptySet(),
-    val incentiveLockEnabled: Boolean = false,
-    val incentiveLockGoalsMetToday: Boolean = false,
-    val incentiveProgress: Float = 0f,
-    val incentiveTier: IncentiveTier = IncentiveTier.UNLOCKED,
-    val bonusUsesLeft: Int = 0,
     val uninstalledShields: Set<String> = emptySet(),
     val pickerTab: PickerTab = PickerTab.APPS,
     val websiteSearchQuery: String = "",
@@ -122,7 +112,7 @@ class FocusViewModel(
                 .collect { shields ->
                     try {
                         allShields = shields
-                        DbLogBuffer.d("ZenithGoalShield", "VM_COLLECT: received ${shields.size} shields from repo Flow")
+                        DbLogBuffer.d("ZenithShield", "VM_COLLECT: received ${shields.size} shields from repo Flow")
                         updateShieldedLists(shields)
                         updateInstalledAppsFilter()
                     } catch (e: Exception) {
@@ -142,30 +132,11 @@ class FocusViewModel(
                 .flowOn(Dispatchers.Default)
                 .collect { prefs ->
                     dismissedUninstalledApps = prefs.dismissedUninstalledApps
-                    _uiState.update { it.copy(
-                        incentiveLockEnabled = prefs.incentiveLockEnabled,
-                        incentiveLockGoalsMetToday = prefs.incentiveLockGoalsMetToday
-                    ) }
                     val pickerFilter = prefs.blockingMode to prefs.whitelistedPackages
                     if (lastPickerFilter != pickerFilter) {
                         lastPickerFilter = pickerFilter
                         loadInstalledApps()
                     }
-                }
-        }
-        viewModelScope.launch {
-            shieldRepository.getIncentiveGoalProgress()
-                .flowOn(Dispatchers.Default)
-                .collect { progress ->
-                    val tier = IncentiveTier.fromProgress(progress)
-                    val bonusLeft = if (tier.bonusUses < Int.MAX_VALUE) {
-                        shieldRepository.getIncentiveBonusUsesLeft()
-                    } else 0
-                    _uiState.update { it.copy(
-                        incentiveProgress = progress,
-                        incentiveTier = tier,
-                        bonusUsesLeft = bonusLeft
-                    ) }
                 }
         }
         viewModelScope.launch { refreshRecentWebsites() }
@@ -179,11 +150,6 @@ class FocusViewModel(
 
     fun onShieldSortTypeChange(sortType: ShieldSortType) {
         _uiState.value = _uiState.value.copy(shieldSortType = sortType)
-        updateShieldedLists(allShields)
-    }
-
-    fun onGoalSortTypeChange(sortType: ShieldSortType) {
-        _uiState.value = _uiState.value.copy(goalSortType = sortType)
         updateShieldedLists(allShields)
     }
 
@@ -222,25 +188,16 @@ class FocusViewModel(
                     shield.copy(remainingTimeMillis = finalRemaining)
                 }
 
-                val shields = liveShields.filter { it.type == FocusType.SHIELD }
-                val goals = liveShields.filter { it.type == FocusType.GOAL }
-
-                DbLogBuffer.d("ZenithGoalShield", "UI_UPDATE: shields=${shields.size} goals=${goals.size} (from ${latestShields.size} total)")
-
                 _uiState.update { currentState ->
                     currentState.copy(
-                        activeShields = sortShields(shields, currentState.shieldSortType),
-                        activeGoals = sortShields(goals, currentState.goalSortType)
+                        activeShields = sortShields(liveShields, currentState.shieldSortType)
                     )
                 }
             } catch (e: Exception) {
-                DbLogBuffer.e("ZenithGoalShield", "UI_UPDATE_ERROR: ${e.message}")
-                val shields = latestShields.filter { it.type == FocusType.SHIELD }
-                val goals = latestShields.filter { it.type == FocusType.GOAL }
+                DbLogBuffer.e("ZenithShield", "UI_UPDATE_ERROR: ${e.message}")
                 _uiState.update { currentState ->
                     currentState.copy(
-                        activeShields = sortShields(shields, currentState.shieldSortType),
-                        activeGoals = sortShields(goals, currentState.goalSortType)
+                        activeShields = sortShields(latestShields, currentState.shieldSortType)
                     )
                 }
             }
@@ -452,15 +409,14 @@ class FocusViewModel(
             websiteSuggestionsLoading = false,
             selectedWebsiteUrl = fullUrl
         )
-        selectAppForFocus(app, _uiState.value.selectedFocusType)
+        selectAppForFocus(app)
     }
 
-    fun selectAppForFocus(app: AppInfo?, type: FocusType) {
+    fun selectAppForFocus(app: AppInfo?) {
         if (app == null) {
             _uiState.update {
                 it.copy(
                     selectedAppForFocus = null,
-                    selectedFocusType = type,
                     isSettingsSheetOpen = false,
                     selectedAppUsageToday = 0L,
                     selectedWebsiteUrl = null,
@@ -477,7 +433,6 @@ class FocusViewModel(
         _uiState.update {
             it.copy(
                 selectedAppForFocus = app,
-                selectedFocusType = type,
                 isSettingsSheetOpen = true,
                 selectedAppUsageToday =
                     if (it.selectedAppForFocus?.packageName == app.packageName) it.selectedAppUsageToday else 0L,
@@ -563,7 +518,6 @@ class FocusViewModel(
         mode: ScheduleMode,
         maxEmergencyUses: Int = 3,
         interceptNotifications: Boolean = false,
-        linkedGoalPackageName: String? = null,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
         val packageNames = _uiState.value.selectedAppsForSchedule.toList()
@@ -583,7 +537,6 @@ class FocusViewModel(
                     interceptNotifications = interceptNotifications,
                     emergencyUseCount = updatedEmergencyCount,
                     maxEmergencyUses = maxEmergencyUses,
-                    linkedGoalPackageName = linkedGoalPackageName,
                     activeDays = activeDays
                 )
             } else {
@@ -596,7 +549,6 @@ class FocusViewModel(
                     interceptNotifications = interceptNotifications,
                     emergencyUseCount = maxEmergencyUses,
                     maxEmergencyUses = maxEmergencyUses,
-                    linkedGoalPackageName = linkedGoalPackageName,
                     activeDays = activeDays
                 )
             }
@@ -643,70 +595,41 @@ class FocusViewModel(
         isStrictModeEnabled: Boolean = false,
         isAutoQuitEnabled: Boolean = false,
         isEndOverlayEnabled: Boolean = true,
-        isPausePointEnabled: Boolean = true,
         maxUsesPerPeriod: Int = 5,
         refreshPeriodMinutes: Int = 60,
-        goalReminderPeriodMinutes: Int = 0,
         isDelayAppEnabled: Boolean = false,
-        isGoalCallerEnabled: Boolean = false,
-        isGoalCallerSoundEnabled: Boolean = true,
-        goalCallerSoundUri: String? = null,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         url: String? = null,
-        isHUDEnabled: Boolean = true,
-        isGoalOverlayEnabled: Boolean = true,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
-        val type = _uiState.value.selectedFocusType
         val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
         val websiteUrl = if (isWebsite) (url ?: _uiState.value.selectedWebsiteUrl) else null
         viewModelScope.launch {
             try {
-                DbLogBuffer.d("ZenithGoalShield", "SAVE_START: pkg=$packageName type=$type isWebsite=$isWebsite appName=$appName timeLimit=${timeLimitMinutes}m")
+                DbLogBuffer.d("ZenithShield", "SAVE_START: pkg=$packageName isWebsite=$isWebsite appName=$appName timeLimit=${timeLimitMinutes}m")
                 val existing = allShields.find { it.packageName == packageName }
-                DbLogBuffer.d("ZenithGoalShield", "SAVE_EXISTING: ${if (existing != null) "UPDATE existing ${existing.type}" else "NEW insert"}")
-
-                val shouldResetStreak = existing?.let {
-                    if (it.type == type) {
-                        when (type) {
-                            FocusType.SHIELD -> timeLimitMinutes > it.timeLimitMinutes
-                            FocusType.GOAL -> timeLimitMinutes < it.timeLimitMinutes
-                        }
-                    } else true
-                } ?: false
+                DbLogBuffer.d("ZenithShield", "SAVE_EXISTING: ${if (existing != null) "UPDATE existing" else "NEW insert"}")
 
                 val periodChanged = existing != null && existing.limitPeriod != limitPeriod
                 val shield = ShieldEntity(
                     packageName = packageName,
                     appName = appName,
-                    type = type,
                     timeLimitMinutes = timeLimitMinutes,
                     limitPeriod = limitPeriod,
                     emergencyUseCount = existing?.emergencyUseCount ?: 0,
-                    maxEmergencyUses = if (type == FocusType.SHIELD) maxEmergencyUses else 0,
+                    maxEmergencyUses = maxEmergencyUses,
                     isRemindersEnabled = isRemindersEnabled,
-                    isStrictModeEnabled = if (type == FocusType.SHIELD) isStrictModeEnabled else false,
-                    isAutoQuitEnabled = if (type == FocusType.SHIELD) (isAutoQuitEnabled || !isEndOverlayEnabled) else false,
-                    isEndOverlayEnabled = if (type == FocusType.SHIELD) isEndOverlayEnabled else true,
-                    isPausePointEnabled = if (type == FocusType.SHIELD) isPausePointEnabled else true,
+                    isStrictModeEnabled = isStrictModeEnabled,
+                    isAutoQuitEnabled = isAutoQuitEnabled || !isEndOverlayEnabled,
+                    isEndOverlayEnabled = isEndOverlayEnabled,
                     remainingTimeMillis = if (periodChanged) timeLimitMinutes * 60 * 1000L else (existing?.remainingTimeMillis ?: (timeLimitMinutes * 60 * 1000L)),
                     lastUsedTimestamp = System.currentTimeMillis(),
-                    maxUsesPerPeriod = if (type == FocusType.SHIELD) maxUsesPerPeriod else 0,
-                    refreshPeriodMinutes = if (type == FocusType.SHIELD) refreshPeriodMinutes else 0,
+                    maxUsesPerPeriod = maxUsesPerPeriod,
+                    refreshPeriodMinutes = refreshPeriodMinutes,
                     currentPeriodUses = existing?.currentPeriodUses ?: 0,
                     lastPeriodResetTimestamp = existing?.lastPeriodResetTimestamp ?: System.currentTimeMillis(),
                     lastEmergencyRechargeTimestamp = existing?.lastEmergencyRechargeTimestamp ?: System.currentTimeMillis(),
-                    goalReminderPeriodMinutes = goalReminderPeriodMinutes,
-                    lastGoalReminderTimestamp = existing?.lastGoalReminderTimestamp ?: 0L,
-                    isDelayAppEnabled = if (type == FocusType.SHIELD) isDelayAppEnabled else false,
-                    isGoalCallerEnabled = isGoalCallerEnabled,
-                    isGoalCallerSoundEnabled = isGoalCallerSoundEnabled,
-                    goalCallerSoundUri = goalCallerSoundUri,
-                    isHUDEnabled = isHUDEnabled,
-                    isGoalOverlayEnabled = isGoalOverlayEnabled,
-                    currentStreak = if (shouldResetStreak) 0 else (existing?.currentStreak ?: 0),
-                    bestStreak = existing?.bestStreak ?: 0,
-                    lastStreakUpdateTimestamp = existing?.lastStreakUpdateTimestamp ?: 0L,
+                    isDelayAppEnabled = isDelayAppEnabled,
                     lastSessionEndTimestamp = existing?.lastSessionEndTimestamp ?: 0L,
                     isPaused = existing?.isPaused ?: false,
                     pauseEndTimestamp = existing?.pauseEndTimestamp ?: 0L,
@@ -716,10 +639,10 @@ class FocusViewModel(
                     url = websiteUrl,
                     activeDays = activeDays
                 )
-                shieldRepository.insertShield(shield); com.etrisad.zenith.service.SharedMonitoringState.notifiedGoals.remove(packageName)
-                DbLogBuffer.d("ZenithGoalShield", "SAVE_DONE: pkg=$packageName type=$type - insertShield called, cache will update via Flow")
+                shieldRepository.insertShield(shield)
+                DbLogBuffer.d("ZenithShield", "SAVE_DONE: pkg=$packageName - insertShield called, cache will update via Flow")
             } catch (e: Exception) {
-                DbLogBuffer.e("ZenithGoalShield", "SAVE_ERROR: pkg=$packageName type=$type error=${e.message}")
+                DbLogBuffer.e("ZenithShield", "SAVE_ERROR: pkg=$packageName error=${e.message}")
             } finally {
                 closeSettingsSheet()
             }
@@ -737,7 +660,6 @@ class FocusViewModel(
         _uiState.update {
             it.copy(
                 selectedAppForFocus = appInfo,
-                selectedFocusType = shield.type,
                 isSettingsSheetOpen = true,
                 selectedAppUsageToday =
                     if (it.selectedAppForFocus?.packageName == shield.packageName) it.selectedAppUsageToday else 0L

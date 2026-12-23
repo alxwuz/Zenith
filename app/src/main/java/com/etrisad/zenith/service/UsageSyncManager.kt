@@ -6,7 +6,6 @@ import android.os.PowerManager
 import androidx.glance.appwidget.updateAll
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -183,21 +182,6 @@ class UsageSyncManager(
             }
         }
 
-        if (prefs.incentiveLockEnabled && !prefs.incentiveLockGoalsMetToday && todayStr in syncedDates) {
-            val goals = allShields.filter { it.type == FocusType.GOAL }
-            if (goals.isNotEmpty()) {
-                val currentUsages = repository.getDailyUsagesForDateSync(todayStr).associateBy { it.packageName }
-                val allMet = goals.all { goal ->
-                    val usage = currentUsages[goal.packageName]?.usageTimeMillis ?: 0L
-                    usage >= goal.timeLimitMinutes * 60_000L
-                }
-                if (allMet) {
-                    preferencesRepository.setIncentiveLockGoalsMetToday(true)
-                    preferencesRepository.setIncentiveLockGoalsMetDate(todayStr)
-                }
-            }
-        }
-
         if (needsHistoryRebuild) {
             rebuildStore.edit().putBoolean(KEY_HISTORY_REBUILT_V2, true).apply()
             DbLogBuffer.d("ZenithDB", "USAGE_SYNC_REBUILD_V2: rebuilt ${syncedDates.size} day(s) from raw events")
@@ -329,12 +313,10 @@ class UsageSyncManager(
 
         repository.replaceHourlyUsageForDate(dateStr, hourlyEntities)
 
-        val shieldPkgs = allShields.asSequence().filter { it.type == FocusType.SHIELD }.map { it.packageName }.toSet()
-        val goalPkgs = allShields.asSequence().filter { it.type == FocusType.GOAL }.map { it.packageName }.toSet()
+        val shieldPkgs = allShields.asSequence().map { it.packageName }.toSet()
 
         val finalTotal = filteredAppUsages.values.sum().coerceAtMost(maxDayDuration)
         var shieldTime = 0L
-        var goalTime = 0L
         val dailyEntities = ArrayList<DailyUsageEntity>(filteredAppUsages.size + 4)
 
         for ((pkg, duration) in filteredAppUsages) {
@@ -346,12 +328,10 @@ class UsageSyncManager(
                 lastUpdated = now
             )
             if (pkg in shieldPkgs) shieldTime += duration
-            else if (pkg in goalPkgs) goalTime += duration
         }
 
         val finalShieldTotal = shieldTime.coerceAtMost(finalTotal)
-        val finalGoalTotal = goalTime.coerceAtMost(finalTotal)
-        val finalOtherTotal = (finalTotal - (finalShieldTotal + finalGoalTotal)).coerceAtLeast(0L)
+        val finalOtherTotal = (finalTotal - finalShieldTotal).coerceAtLeast(0L)
 
         if (finalTotal > 0L || isToday) {
             dailyEntities += DailyUsageEntity(
@@ -364,12 +344,6 @@ class UsageSyncManager(
                 date = dateStr,
                 packageName = "SHIELD_TOTAL",
                 usageTimeMillis = finalShieldTotal,
-                lastUpdated = now
-            )
-            dailyEntities += DailyUsageEntity(
-                date = dateStr,
-                packageName = "GOAL_TOTAL",
-                usageTimeMillis = finalGoalTotal,
                 lastUpdated = now
             )
             dailyEntities += DailyUsageEntity(

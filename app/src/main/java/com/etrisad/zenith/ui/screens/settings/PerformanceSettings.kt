@@ -366,24 +366,6 @@ fun PerformanceTuningPanel(
             else preferences.performanceConfig.monOverlayShowing
         )
     }
-    var delayGoalNear by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monGoalNear
-            else preferences.performanceConfig.monGoalNear
-        )
-    }
-    var delayGoalMid by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monGoalMid
-            else preferences.performanceConfig.monGoalMid
-        )
-    }
-    var delayGoalFar by remember {
-        mutableStateOf(
-            if (selectedLevel.isPreset()) selectedLevel.toConfig().monGoalFar
-            else preferences.performanceConfig.monGoalFar
-        )
-    }
     var delayShieldNear by remember {
         mutableStateOf(
             if (selectedLevel.isPreset()) selectedLevel.toConfig().monShieldNear
@@ -432,9 +414,6 @@ fun PerformanceTuningPanel(
             launcherCache = cfg.launcherCacheMs
             delayPowerSave = cfg.monPowerSave
             delayOverlayShowing = cfg.monOverlayShowing
-            delayGoalNear = cfg.monGoalNear
-            delayGoalMid = cfg.monGoalMid
-            delayGoalFar = cfg.monGoalFar
             delayShieldNear = cfg.monShieldNear
             delayShieldMid = cfg.monShieldMid
             delayShieldFar = cfg.monShieldFar
@@ -491,9 +470,6 @@ fun PerformanceTuningPanel(
                     launcherCacheMs = launcherCache,
                     monPowerSave = delayPowerSave,
                     monOverlayShowing = delayOverlayShowing,
-                    monGoalNear = delayGoalNear,
-                    monGoalMid = delayGoalMid,
-                    monGoalFar = delayGoalFar,
                     monShieldNear = delayShieldNear,
                     monShieldMid = delayShieldMid,
                     monShieldFar = delayShieldFar,
@@ -768,21 +744,6 @@ fun PerformanceTuningPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Goal Shield", ZenithIcons.Flag)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    DelaySliderItem(label = "Near (<1m)", description = "Time is almost up, check more often", icon = ZenithIcons.Flag, value = delayGoalNear, onValueChange = { v -> delayGoalNear = v; autoSwitch() }, onReset = { delayGoalNear = 600L; autoSwitch() }, range = 100f..10000f)
-                    DelaySliderItem(label = "Mid (<5m)", description = "A few minutes left, moderate checking", icon = ZenithIcons.Flag, value = delayGoalMid, onValueChange = { v -> delayGoalMid = v; autoSwitch() }, onReset = { delayGoalMid = 1200L; autoSwitch() }, range = 100f..10000f)
-                    DelaySliderItem(label = "Far (>5m)", description = "Plenty of time left, can take it easy", icon = ZenithIcons.Flag, value = delayGoalFar, onValueChange = { v -> delayGoalFar = v; autoSwitch() }, onReset = { delayGoalFar = 1800L; autoSwitch() }, range = 100f..10000f)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
                     GroupHeader("Regular Shield", ZenithIcons.Security)
                     Spacer(modifier = Modifier.height(8.dp))
                     DelaySliderItem(label = "Near (<1m)", description = "Almost done, keep a close eye", icon = ZenithIcons.Security, value = delayShieldNear, onValueChange = { v -> delayShieldNear = v; autoSwitch() }, onReset = { delayShieldNear = 600L; autoSwitch() }, range = 100f..10000f)
@@ -809,7 +770,6 @@ fun PerformanceTuningPanel(
                         TextButton(
                             onClick = {
                                 delayPowerSave = 5000L; delayOverlayShowing = 8000L
-                                delayGoalNear = 600L; delayGoalMid = 1200L; delayGoalFar = 1800L
                                 delayShieldNear = 600L; delayShieldMid = 1500L; delayShieldFar = 3000L; delayShieldVeryFar = 5000L
                                 delayDefault = 1200L
                                 onResetPerfMonDelays?.invoke()

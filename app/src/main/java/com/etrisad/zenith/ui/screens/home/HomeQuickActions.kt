@@ -116,9 +116,7 @@ enum class QuickActionType(
     ),
     FOCUS("focus", "Focus", ZenithIcons.Shield, Screen.Focus.route),
     SETTINGS("settings", "Settings", ZenithIcons.Settings, Screen.Settings.route),
-    GRACE_PERIOD("grace_period", "Grace Period", ZenithIcons.FreeBreakfast, Screen.GracePeriod.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
-    LOCKDOWN("lockdown", "Lockdown", ZenithIcons.Lock, Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
-    PAUSE_POINT("pause_point", "Pause Point", ZenithIcons.PauseCircle, Screen.PausePoint.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION));
+    LOCKDOWN("lockdown", "Lockdown", ZenithIcons.Lock, Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION));
 
     fun label(strings: AppStrings): String = when (this) {
         POMODORO -> strings.t(StringKey.Home.qaPomodoro)
@@ -127,9 +125,7 @@ enum class QuickActionType(
         REELS_SHIELD -> strings.t(StringKey.Home.qaReelsShield)
         FOCUS -> strings.t(StringKey.Home.qaFocus)
         SETTINGS -> strings.t(StringKey.Home.qaSettings)
-        GRACE_PERIOD -> strings.t(StringKey.Home.qaGracePeriod)
         LOCKDOWN -> strings.t(StringKey.Home.qaLockdown)
-        PAUSE_POINT -> strings.t(StringKey.Home.qaPausePoint)
     }
 
     companion object {

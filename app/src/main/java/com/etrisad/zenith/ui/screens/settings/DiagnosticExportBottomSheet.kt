@@ -288,7 +288,7 @@ fun DiagnosticExportBottomSheet(
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Your name, bio, avatar or banner \u2022 Raw QR / NFC values \u2022 App package names (redacted as <redacted>) \u2022 Raw backup folder URI",
+                                text = "App package names (redacted as <redacted>) \u2022 Raw backup folder URI",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

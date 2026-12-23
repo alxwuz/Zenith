@@ -1,15 +1,11 @@
 package com.etrisad.zenith.ui.components
 
-import android.app.Activity
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -41,9 +37,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.ui.components.nfc.isNfcEnabled
-import com.etrisad.zenith.ui.components.nfc.isNfcSupported
-import com.etrisad.zenith.ui.components.nfc.openNfcSettings
 import com.etrisad.zenith.service.AppUsageMonitorService
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.util.canScheduleExactAlarms
@@ -85,15 +78,6 @@ fun PermissionBottomSheet(
     var hasNotifications by remember { mutableStateOf(hasNotificationPermission(context)) }
     var hasNotificationPolicy by remember { mutableStateOf((context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted) }
     var hasNotificationListener by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
-    var hasNfcSupport by remember { mutableStateOf(isNfcSupported(context)) }
-    var hasNfcEnabled by remember { mutableStateOf(isNfcEnabled(context)) }
-    var hasCamera by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
-    var cameraAsked by remember { mutableStateOf(false) }
     var isBatteryOptimized by remember { mutableStateOf(!isIgnoringBatteryOptimizations(context)) }
     var canExactAlarm by remember { mutableStateOf(canScheduleExactAlarms(context)) }
     
@@ -126,35 +110,6 @@ fun PermissionBottomSheet(
             }
         }
     )
-
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { isGranted ->
-            hasCamera = isGranted
-            if (!isGranted) cameraAsked = true
-            if (isGranted) {
-                AppUsageMonitorService.requestCameraTypeUpgrade(context)
-            }
-        }
-    )
-
-    val cameraPermanentlyDenied = !hasCamera && cameraAsked &&
-        (context as? Activity)?.let {
-            !ActivityCompat.shouldShowRequestPermissionRationale(it, android.Manifest.permission.CAMERA)
-        } == true
-
-    fun openCameraPermission() {
-        if (cameraPermanentlyDenied) {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-        } else {
-            cameraAsked = true
-            cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
-        }
-    }
 
     fun openAccessibilitySettings(ctx: android.content.Context) {
         val wasAlreadyEnabled = isAccessibilityServiceEnabled(ctx)
@@ -198,12 +153,6 @@ fun PermissionBottomSheet(
                 hasNotifications = hasNotificationPermission(context)
                 hasNotificationPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
                 hasNotificationListener = isNotificationListenerEnabled(context)
-                hasNfcSupport = isNfcSupported(context)
-                hasNfcEnabled = isNfcEnabled(context)
-                hasCamera = ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.CAMERA
-                ) == PackageManager.PERMISSION_GRANTED
                 isBatteryOptimized = !isIgnoringBatteryOptimizations(context)
                 canExactAlarm = canScheduleExactAlarms(context)
             }
@@ -273,7 +222,7 @@ fun PermissionBottomSheet(
 
             PermissionItemRow(
                 title = "Notifications",
-                description = "For Goal Reminders and status",
+                description = "For reminders and status",
                 isGranted = hasNotifications,
                 onClick = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -407,33 +356,6 @@ fun PermissionBottomSheet(
                         isInsideCollapse = true
                     )
 Spacer(modifier = Modifier.height(4.dp))
-                    PermissionItemRow(
-                        title = "Camera",
-                        description = if (cameraPermanentlyDenied)
-                            "Denied. Open Settings to enable for QR scan tasks"
-                        else
-                            "Only needed for QR scan tasks",
-                        isGranted = hasCamera,
-                        onClick = { openCameraPermission() },
-                        icon = ZenithIcons.QrCodeScanner,
-                        position = GroupPosition.Middle,
-                        isInsideCollapse = true
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    PermissionItemRow(
-                        title = "NFC",
-                        description = when {
-                            !hasNfcSupport -> "Not supported on this device"
-                            hasNfcEnabled -> "Ready for NFC tag scan tasks"
-                            else -> "Turn on NFC for tag scan tasks"
-                        },
-                        isGranted = !hasNfcSupport || hasNfcEnabled,
-                        onClick = { if (hasNfcSupport) openNfcSettings(context) },
-                        icon = ZenithIcons.Nfc,
-                        position = GroupPosition.Middle,
-                        isInsideCollapse = true
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))

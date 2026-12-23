@@ -219,18 +219,6 @@ fun BedtimeScreen(
                 }
             }
 
-            item(key = "bedtime_streak_card") {
-                Column(modifier = Modifier.animateItem()) {
-                    BedtimeStreakCard(
-                        currentStreak = preferences.bedtimeCurrentStreak,
-                        bestStreak = preferences.bedtimeBestStreak,
-                        containerColor = containerColor,
-                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-            }
-
             item(key = "usage_header") {
                 Row(
                     modifier = Modifier
@@ -1351,76 +1339,6 @@ fun DaysSelectionCard(
 }
 
 @Composable
-fun BedtimeStreakCard(
-    currentStreak: Int,
-    bestStreak: Int,
-    containerColor: Color,
-    shape: androidx.compose.ui.graphics.Shape
-) {
-    val strings = LocalAppStrings.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(
-                    text = strings.t(StringKey.Bedtime.streakTitle),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "$bestStreak",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = strings.t(StringKey.Bedtime.bestStreak),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Surface(
-                    color = MaterialTheme.colorScheme.tertiary,
-                    shape = MaterialShapes.Sunny.toShape(),
-                    modifier = Modifier.size(56.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "$currentStreak",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.onTertiary
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = strings.t(StringKey.Bedtime.nightStreak),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun DaysSelector(selectedDays: Set<Int>, onDaysChange: (Set<Int>) -> Unit) {
     val days = listOf("S", "M", "T", "W", "T", "F", "S")
     ZenithToggleButtonGroup(
@@ -1489,13 +1407,11 @@ fun UsageItem(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     val badgeColor = when (type) {
-                        "GOAL" -> MaterialTheme.colorScheme.tertiary
                         "SHIELD" -> MaterialTheme.colorScheme.primary
                         "ALLOWED" -> MaterialTheme.colorScheme.tertiary
                         else -> MaterialTheme.colorScheme.secondary
                     }
                     val badgeText = when (type) {
-                        "GOAL" -> strings.t(StringKey.Bedtime.typeGoal)
                         "SHIELD" -> strings.t(StringKey.Bedtime.typeShield)
                         "ALLOWED" -> strings.t(StringKey.Bedtime.typeAllowed)
                         else -> strings.t(StringKey.Bedtime.typeOther)

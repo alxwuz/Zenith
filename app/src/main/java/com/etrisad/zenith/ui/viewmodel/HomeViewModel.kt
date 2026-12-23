@@ -15,7 +15,6 @@ import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.local.database.UsageGraphLogBuffer
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.service.SharedMonitoringState
@@ -55,8 +54,6 @@ data class AppDetailUiState(
     val percentageChange: Float = 0f,
     val usageHistory: List<DailyUsage> = emptyList(),
     val hourlyUsage: List<Long> = emptyList(),
-    val currentStreak: Int = 0,
-    val bestStreak: Int = 0,
     val shieldEntity: ShieldEntity? = null,
     val isPaused: Boolean = false,
     val pauseEndTimestamp: Long = 0L,
@@ -88,17 +85,12 @@ data class HomeUiState(
     val allAppsUsage: List<AppUsageInfo> = emptyList(),
     val websiteUsage: List<AppUsageInfo> = emptyList(),
     val activeShields: List<ShieldEntity> = emptyList(),
-    val activeGoals: List<ShieldEntity> = emptyList(),
     val shieldSortType: ShieldSortType = ShieldSortType.ALPHABETICAL,
-    val goalSortType: ShieldSortType = ShieldSortType.ALPHABETICAL,
     val hourlySortType: HourlySortType = HourlySortType.USAGE_TIME,
-    val globalCurrentStreak: Int = 0,
-    val globalBestStreak: Int = 0,
     val targetMillis: Long = 0L,
     val weeklyAvgTime: Long = 0L,
     val weeklyTopApps: List<AppUsageInfo> = emptyList(),
     val shieldUsage: Long = 0L,
-    val goalUsage: Long = 0L,
     val otherUsage: Long = 0L,
     val bedtimeEnabled: Boolean = false,
     val bedtimeStartTime: String = "22:00",
@@ -107,9 +99,6 @@ data class HomeUiState(
     val selectedDateMillis: Long = 0L,
     val isLoading: Boolean = true,
     val uninstalledShieldPackageNames: Set<String> = emptySet(),
-    val incentiveProgress: Float = 0f,
-    val incentiveTier: IncentiveTier = IncentiveTier.UNLOCKED,
-    val bonusUsesLeft: Int = 0
 )
 
 enum class StatsRange(val days: Int, val label: String) {
@@ -587,7 +576,6 @@ class HomeViewModel(
         globalHistory = global
 
         currentTargetMinutes = prefs.screenTimeTargetMinutes
-        prefGlobalBestStreak = prefs.globalBestStreak
         preferSystemUsageHistory = prefs.preferSystemUsageHistory
         currentExcludedFromTracking = prefs.excludedFromTrackingPackages
         currentPrivatePackages = prefs.privatePackages
@@ -655,27 +643,9 @@ class HomeViewModel(
                     }
                 }
                 _uiState.update { it.copy(
-                    activeShields = sortShields(liveShields.filter { it.type == FocusType.SHIELD }, it.shieldSortType),
-                    activeGoals = sortShields(liveShields.filter { it.type == FocusType.GOAL }, it.goalSortType)
+                    activeShields = sortShields(liveShields, it.shieldSortType),
                 ) }
                 updateUninstalledShieldPackages()
-                val currentIncentiveProgress = try {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        shieldRepository.getIncentiveGoalProgress().first()
-                    }
-                } catch (e: Exception) {
-                    DbLogBuffer.e("ZenithDB", "getIncentiveGoalProgress failed: ${e.message}")
-                    0f
-                }
-                val currentIncentiveTier = IncentiveTier.fromProgress(currentIncentiveProgress)
-                val currentBonusUsesLeft = if (currentIncentiveTier.bonusUses < Int.MAX_VALUE) {
-                    try { shieldRepository.getIncentiveBonusUsesLeft() } catch (e: Exception) { 0 }
-                } else 0
-                _uiState.update { it.copy(
-                    incentiveProgress = currentIncentiveProgress,
-                    incentiveTier = currentIncentiveTier,
-                    bonusUsesLeft = currentBonusUsesLeft
-                ) }
                 val currentPkg = _appDetailUiState.value.packageName
                 if (currentPkg.isNotEmpty()) {
                     val shield = liveShields.find { it.packageName == currentPkg }
@@ -684,8 +654,6 @@ class HomeViewModel(
                         type = shield?.type,
                         isPaused = shield?.isPaused ?: false,
                         pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
-                        currentStreak = shield?.currentStreak ?: 0,
-                        bestStreak = shield?.bestStreak ?: 0
                     ) }
                 }
             }
@@ -777,8 +745,6 @@ class HomeViewModel(
         shieldOperationsManager.triggerServiceRefresh()
         viewModelScope.launch {
             try {
-                userPreferencesRepository.refreshAppStreaks(shieldRepository)
-                userPreferencesRepository.refreshWebStreaks(shieldRepository)
                 val prefs = userPreferencesRepository.userPreferencesFlow.first()
                 if (prefs.smartRepairOnRefresh) {
                     resetCarryover()
@@ -812,8 +778,6 @@ class HomeViewModel(
                 usageHistoryManager.updateGlobalFallbackInternal(forceFull = isInitial)
             } catch (e: Exception) {
             } finally {
-                userPreferencesRepository.refreshAppStreaks(shieldRepository)
-                userPreferencesRepository.refreshWebStreaks(shieldRepository)
                 performUsageStatsRefresh(showLoading = false)
             }
         }
@@ -840,8 +804,6 @@ class HomeViewModel(
                 usageHistoryManager.updateGlobalFallbackInternal(forceFull = true)
             } catch (e: Exception) {
             } finally {
-                userPreferencesRepository.refreshAppStreaks(shieldRepository)
-                userPreferencesRepository.refreshWebStreaks(shieldRepository)
                 refreshUsageStats(showLoading = false)
             }
         }
@@ -1187,22 +1149,20 @@ class HomeViewModel(
             dbTotal ?: fallbackTotal ?: appSum.coerceAtMost(86_400_000L)
         }
 
-        val (finalShieldUsage, finalGoalUsage, finalOtherUsage) = if (
-            isSelectedToday || hasExcludedStoredRow || (storedShieldUsage == null && storedGoalUsage == null)
+        val (finalShieldUsage, finalOtherUsage) = if (
+            isSelectedToday || hasExcludedStoredRow || storedShieldUsage == null
         ) {
-            val shieldPkgs = liveShields.asSequence().filter { it.type == FocusType.SHIELD }.map { it.packageName }.toSet()
-            val goalPkgs = liveShields.asSequence().filter { it.type == FocusType.GOAL }.map { it.packageName }.toSet()
+            val shieldPkgs = liveShields.asSequence().map { it.packageName }.toSet()
 
             var s = 0L
-            var g = 0L
             allAppsUsage.forEach { app ->
                 if (app.packageName in shieldPkgs) s += app.totalTimeVisible
-                else if (app.packageName in goalPkgs) g += app.totalTimeVisible
             }
-            val o = (selectedDayTotal - (s + g)).coerceAtLeast(0L)
-            Triple(s, g, o)
+            val o = (selectedDayTotal - s).coerceAtLeast(0L)
+            s to o
         } else {
-            Triple(storedShieldUsage ?: 0L, storedGoalUsage ?: 0L, storedOtherUsage ?: 0L)
+            // Days saved by older versions also have a goal total; it counts as "other" now.
+            storedShieldUsage to (storedOtherUsage ?: 0L) + (storedGoalUsage ?: 0L)
         }
 
         val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -1352,7 +1312,6 @@ class HomeViewModel(
                 snapshotStamps.add(AppUsageInfo("", "", 0L, hasDatabaseRecord = hasDb, hasSystemData = hasSys, isLive = i == 0))
             }
         }
-        val (liveStreak, finalBestStreak) = userPreferencesRepository.refreshGlobalStreak(shieldRepository)
 
         val prevState = _uiState.value
         val freshIsTransientlyEmpty = !packageSnapshot.isReady &&
@@ -1376,12 +1335,8 @@ class HomeViewModel(
             allAppsUsage         = if (freshIsTransientlyEmpty) state.allAppsUsage else allAppsUsage,
             websiteUsage         = websiteUsage,
             shieldUsage          = if (freshIsTransientlyEmpty) state.shieldUsage else finalShieldUsage,
-            goalUsage            = if (freshIsTransientlyEmpty) state.goalUsage else finalGoalUsage,
             otherUsage           = if (freshIsTransientlyEmpty) state.otherUsage else finalOtherUsage,
-            activeShields = sortShields(liveShields.filter { it.type == FocusType.SHIELD }, state.shieldSortType),
-            activeGoals   = sortShields(liveShields.filter { it.type == FocusType.GOAL }, state.goalSortType),
-            globalCurrentStreak = liveStreak,
-            globalBestStreak = finalBestStreak,
+            activeShields = sortShields(liveShields, state.shieldSortType),
             targetMillis = currentTargetMinutes * 60 * 1000L,
             isLoading = false
         ) }
@@ -1461,8 +1416,6 @@ class HomeViewModel(
                                 percentageChange = if (yesterdayU > 0) (todayU - yesterdayU).toFloat() / yesterdayU * 100 else if (todayU > 0) 100f else 0f,
                                 usageHistory = history.reversed(),
                                 hourlyUsage = hourlyU,
-                                currentStreak = shield?.currentStreak ?: 0,
-                                bestStreak = shield?.bestStreak ?: 0,
                                 shieldEntity = shield,
                                 isPaused = shield?.isPaused ?: false,
                                 pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
@@ -1531,8 +1484,6 @@ class HomeViewModel(
                                 percentageChange = if (yesterdayU > 0) (todayU - yesterdayU).toFloat() / yesterdayU * 100 else if (todayU > 0) 100f else 0f,
                                 usageHistory = history.reversed(),
                                 hourlyUsage = hourlyU,
-                                currentStreak = shield?.currentStreak ?: 0,
-                                bestStreak = shield?.bestStreak ?: 0,
                                 shieldEntity = shield,
                                 isPaused = shield?.isPaused ?: false,
                                 pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
@@ -1584,10 +1535,6 @@ class HomeViewModel(
 
     fun onShieldSortTypeChange(sortType: ShieldSortType) {
         _uiState.update { it.copy(shieldSortType = sortType, activeShields = sortShields(it.activeShields, sortType)) }
-    }
-
-    fun onGoalSortTypeChange(sortType: ShieldSortType) {
-        _uiState.update { it.copy(goalSortType = sortType, activeGoals = sortShields(it.activeGoals, sortType)) }
     }
 
     fun onHourlySortTypeChange(sortType: HourlySortType) {
@@ -1775,21 +1722,15 @@ class HomeViewModel(
 
     fun saveFocus(
         packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int, isRemindersEnabled: Boolean,
-        isStrictModeEnabled: Boolean, isAutoQuitEnabled: Boolean, isEndOverlayEnabled: Boolean = true, isPausePointEnabled: Boolean = true, maxUsesPerPeriod: Int, refreshPeriodMinutes: Int,
-        goalReminderPeriodMinutes: Int, isDelayAppEnabled: Boolean, isGoalCallerEnabled: Boolean = false,
-        isGoalCallerSoundEnabled: Boolean = true, goalCallerSoundUri: String? = null,
+        isStrictModeEnabled: Boolean, isAutoQuitEnabled: Boolean, isEndOverlayEnabled: Boolean = true, maxUsesPerPeriod: Int, refreshPeriodMinutes: Int,
+        isDelayAppEnabled: Boolean,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
-        isHUDEnabled: Boolean = true,
-        isGoalOverlayEnabled: Boolean = true,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
-        val type = _appDetailUiState.value.type ?: FocusType.SHIELD
         shieldOperationsManager.saveFocus(
             packageName, appName, timeLimitMinutes, maxEmergencyUses, isRemindersEnabled,
-            isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, isPausePointEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
-            goalReminderPeriodMinutes, isDelayAppEnabled, isGoalCallerEnabled, isGoalCallerSoundEnabled,
-            goalCallerSoundUri, limitPeriod, type, viewModelScope, ::closeSettingsSheet,
-            isHUDEnabled = isHUDEnabled, isGoalOverlayEnabled = isGoalOverlayEnabled, activeDays = activeDays
+            isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
+            isDelayAppEnabled, limitPeriod, viewModelScope, ::closeSettingsSheet, activeDays = activeDays
         )
     }
 

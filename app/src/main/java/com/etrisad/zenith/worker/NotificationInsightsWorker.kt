@@ -55,12 +55,11 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                     dailyUsageDao.getRecentUsage(weekAgoStr).first()
                 }
 
-                var weeklyTotal = 0L; var blockedTotal = 0L; var goalTotal = 0L; var dailyValues = mutableListOf<Long>()
+                var weeklyTotal = 0L; var blockedTotal = 0L; var dailyValues = mutableListOf<Long>()
                 for (usage in weeklyData) {
                     when (usage.packageName) {
                         "TOTAL" -> { weeklyTotal += usage.usageTimeMillis; dailyValues.add(usage.usageTimeMillis / 60000) }
                         "SHIELD_TOTAL" -> blockedTotal += usage.usageTimeMillis
-                        "GOAL_TOTAL" -> goalTotal += usage.usageTimeMillis
                         "OTHER_TOTAL" -> {}
                     }
                 }
@@ -78,7 +77,6 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 detailLines.add("Daily avg: ${formatDuration(avgDaily.toLong())}")
                 detailLines.add("Most: ${formatDuration(bestDay)} | Least: ${formatDuration(worstDay)}")
                 if (blockedTotal > 0) detailLines.add("Blocked: ${formatDuration(blockedTotal / 60000)}")
-                if (goalTotal > 0) detailLines.add("Goals: ${formatDuration(goalTotal / 60000)}")
 
                 val notification = NotificationCompat.Builder(applicationContext, channelId)
                     .setContentTitle(title)
@@ -93,45 +91,6 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 manager.notify(NOTIFICATION_WEEKLY_INSIGHT, notification)
             }
 
-            TYPE_MILESTONE -> {
-                if (!prefs.trendMilestoneEnabled) return Result.success()
-
-                val milestoneType = inputData.getString(KEY_MILESTONE_TYPE) ?: return Result.success()
-                val value = inputData.getInt(KEY_MILESTONE_VALUE, 0)
-
-                val title: String
-                val message: String
-
-                when (milestoneType) {
-                    MILESTONE_SCREEN_TIME -> {
-                        val days = value
-                        title = "Milestone Reached!"
-                        message = "You've kept under your screen time target for $days days in a row!"
-                    }
-                    MILESTONE_STREAK -> {
-                        val streakDays = value
-                        title = "Streak Achievement!"
-                        message = "New best streak: $streakDays days! Keep the momentum going!"
-                    }
-                    MILESTONE_FOCUS_HOURS -> {
-                        val hours = value
-                        title = "Focus Achievement!"
-                        message = "You've accumulated $hours hours of focused time this week!"
-                    }
-                    else -> return Result.success()
-                }
-
-                val notification = NotificationCompat.Builder(applicationContext, channelId)
-                    .setContentTitle(title)
-                    .setContentText(message)
-                    .setSmallIcon(R.drawable.ic_crown)
-                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                    .setAutoCancel(true)
-                    .setGroup("zenith_insights")
-                    .build()
-
-                manager.notify(NOTIFICATION_MILESTONE, notification)
-            }
         }
 
         return Result.success()
@@ -158,14 +117,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
     companion object {
         const val KEY_INSIGHT_TYPE = "insight_type"
         const val TYPE_WEEKLY_INSIGHT = "weekly_insight"
-        const val TYPE_MILESTONE = "milestone"
-        const val KEY_MILESTONE_TYPE = "milestone_type"
-        const val KEY_MILESTONE_VALUE = "milestone_value"
-        const val MILESTONE_SCREEN_TIME = "screen_time"
-        const val MILESTONE_STREAK = "streak"
-        const val MILESTONE_FOCUS_HOURS = "focus_hours"
         const val NOTIFICATION_WEEKLY_INSIGHT = 1002
-        const val NOTIFICATION_MILESTONE = 1003
 
         fun scheduleWeeklyInsight(context: Context) {
             val constraints = Constraints.Builder().setRequiresBatteryNotLow(true).build()
@@ -181,20 +133,6 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                     .setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS)
                     .setConstraints(constraints)
                     .setInputData(workDataOf(KEY_INSIGHT_TYPE to TYPE_WEEKLY_INSIGHT))
-                    .build()
-            )
-        }
-
-        fun scheduleMilestone(context: Context, type: String, value: Int) {
-            val constraints = Constraints.Builder().build()
-            WorkManager.getInstance(context).enqueue(
-                OneTimeWorkRequestBuilder<NotificationInsightsWorker>()
-                    .setConstraints(constraints)
-                    .setInputData(workDataOf(
-                        KEY_INSIGHT_TYPE to TYPE_MILESTONE,
-                        KEY_MILESTONE_TYPE to type,
-                        KEY_MILESTONE_VALUE to value
-                    ))
                     .build()
             )
         }

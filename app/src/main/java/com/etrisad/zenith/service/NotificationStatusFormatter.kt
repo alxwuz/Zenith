@@ -3,7 +3,6 @@ package com.etrisad.zenith.service
 import com.etrisad.zenith.data.preferences.ForegroundNotificationStatusMode
 
 data class ActiveFocusSummary(
-    val goals: Int,
     val shields: Int,
     val schedules: Int
 )
@@ -38,7 +37,6 @@ object NotificationStatusFormatter {
 
     private fun formatActiveFocus(summary: ActiveFocusSummary): String {
         val parts = buildList {
-            if (summary.goals > 0) add(pluralize(summary.goals, "goal"))
             if (summary.shields > 0) add(pluralize(summary.shields, "shield"))
             if (summary.schedules > 0) add(pluralize(summary.schedules, "schedule"))
         }

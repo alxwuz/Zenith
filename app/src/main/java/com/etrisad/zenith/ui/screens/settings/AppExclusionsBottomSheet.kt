@@ -198,7 +198,7 @@ fun AppExclusionsBottomSheet(
                                 text = if (mode == AppExclusionMode.PRIVATE) {
                                     "No tracking, shields, or notification access. Stored data is deleted when added."
                                 } else {
-                                    "Excluded from usage totals, history, and streaks. Still monitored; no data is deleted."
+                                    "Excluded from usage totals and history. Still monitored; no data is deleted."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer

@@ -191,7 +191,7 @@ fun LockdownSettings(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "During lockdown hours, adding, editing, or deleting shields, goals, and schedules is blocked to help you stay focused.",
+                            text = "During lockdown hours, adding, editing, or deleting shields and schedules is blocked to help you stay focused.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

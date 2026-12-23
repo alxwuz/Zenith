@@ -30,7 +30,6 @@ import com.etrisad.zenith.ui.components.overlay.PomodoroPuzzleContent
 import com.etrisad.zenith.ui.components.overlay.InterceptOverlayContent
 import com.etrisad.zenith.ui.components.overlay.ScheduleOverlayContent
 import com.etrisad.zenith.ui.components.overlay.WindDownOverlayContent
-import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.theme.GSFlexSettings
 import com.etrisad.zenith.ui.theme.ZenithTheme
@@ -116,21 +115,7 @@ class InterceptOverlayManager(
         @Volatile
         var activeInstance: InterceptOverlayManager? = null
             private set
-        @Volatile
-        var retainedPauseTask: com.etrisad.zenith.ui.components.pausepoint.PausePointTask? = null
-        @Volatile
-        var retainedPauseTaskForPackage: String? = null
-        fun hideActiveOverlayForNfcScan(): Boolean {
-            val manager = activeInstance ?: return false
-            if (!isShowing) return false
-            manager.hideOverlay(animated = false)
-            return true
-        }
 
-        fun clearRetainedPauseTask() {
-            retainedPauseTask = null
-            retainedPauseTaskForPackage = null
-        }
     }
 
     private fun updateOverlayContent(
@@ -140,10 +125,8 @@ class InterceptOverlayManager(
         totalUsageToday: Long,
         totalGlobalUsageToday: Long,
         delayDurationSeconds: Int = 0,
-        forcedTaskType: PausePointTaskType? = null,
         onAllowUse: (Int, Boolean) -> Unit,
-        onCloseApp: () -> Unit,
-        onGoalDismiss: () -> Unit
+        onCloseApp: () -> Unit
     ) {
         overlayUsageState?.value = Pair(totalUsageToday, totalGlobalUsageToday)
     }
@@ -155,10 +138,8 @@ class InterceptOverlayManager(
         totalUsageToday: Long,
         totalGlobalUsageToday: Long,
         delayDurationSeconds: Int = 0,
-        forcedTaskType: PausePointTaskType? = null,
         onAllowUse: (Int, Boolean) -> Unit,
-        onCloseApp: () -> Unit,
-        onGoalDismiss: () -> Unit
+        onCloseApp: () -> Unit
     ) {
         synchronized(this) {
             cancelPendingLauncherHide()
@@ -167,14 +148,14 @@ class InterceptOverlayManager(
             
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
-                    showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
+                    showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp)
                 }
                 return
             }
 
             if (overlayView != null) {
                 OverlayLogBuffer.d("OverlayMgr", "updateOverlayContent: $packageName")
-                updateOverlayContent(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
+                updateOverlayContent(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp)
                 ShieldLatencyTracker.onShown(packageName, shield?.type?.name)
                 isShowing = true
                 isScheduleOverlayShowing = false
@@ -190,7 +171,7 @@ class InterceptOverlayManager(
         OverlayLogBuffer.d("OverlayMgr", "showOverlay: $packageName (shield=$shield)")
 
         recreateOverlay = {
-            showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
+            showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp)
         }
 
         val usageState = androidx.compose.runtime.mutableStateOf(Pair(totalUsageToday, totalGlobalUsageToday))
@@ -243,12 +224,6 @@ class InterceptOverlayManager(
                                 hideOverlay(animated = false)
                                 onCloseApp()
                             },
-                            onGoalDismiss = {
-                                onGoalDismiss()
-                                hideOverlay()
-                            },
-                            onKeyboardFocusChange = { setOverlayFocusable(it) },
-                            forcedTaskType = forcedTaskType
                         )
                     }
                 }
@@ -336,7 +311,6 @@ class InterceptOverlayManager(
                                 hideOverlay(animated = false)
                                 onCloseApp()
                             },
-                            onKeyboardFocusChange = { setOverlayFocusable(it) }
                         )
                     }
                 }
@@ -1074,7 +1048,6 @@ class InterceptOverlayManager(
         totalUsageToday: Long = 0,
         totalGlobalUsageToday: Long = 0,
         onAllowUse: (Int, Boolean) -> Unit = { _, _ -> },
-        onGoalDismiss: () -> Unit = {},
         onComplete: () -> Unit,
         onCloseApp: () -> Unit
     ) {
@@ -1083,7 +1056,7 @@ class InterceptOverlayManager(
 
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
-                    showPomodoroPuzzleOverlay(packageName, appName, afterContentType, skipPuzzle, shield, totalUsageToday, totalGlobalUsageToday, onAllowUse, onGoalDismiss, onComplete, onCloseApp)
+                    showPomodoroPuzzleOverlay(packageName, appName, afterContentType, skipPuzzle, shield, totalUsageToday, totalGlobalUsageToday, onAllowUse, onComplete, onCloseApp)
                 }
                 return
             }
@@ -1130,10 +1103,6 @@ class InterceptOverlayManager(
                             totalGlobalUsageToday = totalGlobalUsageToday,
                             onAllowUse = { minutes, isEmergency ->
                                 onAllowUse(minutes, isEmergency)
-                                hideOverlay()
-                            },
-                            onGoalDismiss = {
-                                onGoalDismiss()
                                 hideOverlay()
                             },
                             onComplete = {

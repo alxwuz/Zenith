@@ -38,7 +38,6 @@ import coil.compose.SubcomposeAsyncImage
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.focus.appIconShape
 import coil.request.ImageRequest
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
 import com.etrisad.zenith.ui.components.AppClickTarget
@@ -68,7 +67,6 @@ import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.components.focus.ShieldSettingsBottomSheet
-import com.etrisad.zenith.ui.components.focus.GoalSettingsBottomSheet
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.HourlySortType
@@ -146,18 +144,18 @@ fun UsageStatsScreen(
     var isWebsiteExpanded by rememberSaveable { mutableStateOf(false) }
     var isHourlyWebsiteExpanded by rememberSaveable(selectedHour) { mutableStateOf(false) }
 
-    val (regularApps, lowUsageApps, totalLowUsageTime) = remember(uiState.allAppsUsage, uiState.activeShields, uiState.activeGoals, uiState.websiteUsage) {
-        val shieldedOrGoaledPkgs = (uiState.activeShields + uiState.activeGoals).map { it.packageName }.toSet()
+    val (regularApps, lowUsageApps, totalLowUsageTime) = remember(uiState.allAppsUsage, uiState.activeShields, uiState.websiteUsage) {
+        val shieldedPkgs = uiState.activeShields.map { it.packageName }.toSet()
         val filtered = uiState.allAppsUsage.filterNot {
-            WebsiteRepository.isWebsitePackageName(it.packageName) && it.packageName !in shieldedOrGoaledPkgs
+            WebsiteRepository.isWebsitePackageName(it.packageName) && it.packageName !in shieldedPkgs
         }
         val (reg, low) = filtered.partition { it.totalTimeVisible >= 60000L }
         Triple(reg, low, low.sumOf { it.totalTimeVisible })
     }
 
-    val lowWebsiteUsage = remember(uiState.websiteUsage, uiState.activeShields, uiState.activeGoals) {
-        val shieldedOrGoaledPkgs = (uiState.activeShields + uiState.activeGoals).map { it.packageName }.toSet()
-        uiState.websiteUsage.filterNot { it.packageName in shieldedOrGoaledPkgs }
+    val lowWebsiteUsage = remember(uiState.websiteUsage, uiState.activeShields) {
+        val shieldedPkgs = uiState.activeShields.map { it.packageName }.toSet()
+        uiState.websiteUsage.filterNot { it.packageName in shieldedPkgs }
     }
 
     val totalAppsCount = remember(regularApps.size, lowUsageApps.size, totalLowUsageTime,
@@ -167,12 +165,12 @@ fun UsageStatsScreen(
         regularApps.size + otherWebSize + otherAppSize
     }
 
-    val hourlyAppsData = remember(uiState.hourlyUsage, selectedHour, uiState.activeShields, uiState.activeGoals) {
+    val hourlyAppsData = remember(uiState.hourlyUsage, selectedHour, uiState.activeShields) {
         val hourData = uiState.hourlyUsage.find { it.hour == selectedHour }
         if (hourData != null && hourData.apps.isNotEmpty()) {
-            val shieldedOrGoaledPkgs = (uiState.activeShields + uiState.activeGoals).map { it.packageName }.toSet()
+            val shieldedPkgs = uiState.activeShields.map { it.packageName }.toSet()
             val nonWebsiteApps = hourData.apps.filterNot {
-                WebsiteRepository.isWebsitePackageName(it.packageName) && it.packageName !in shieldedOrGoaledPkgs
+                WebsiteRepository.isWebsitePackageName(it.packageName) && it.packageName !in shieldedPkgs
             }
             val (regular, low) = nonWebsiteApps.partition { it.totalTimeVisible >= 60000L }
             val totalLowTime = low.sumOf { it.totalTimeVisible }
@@ -180,12 +178,12 @@ fun UsageStatsScreen(
         } else null
     }
 
-    val hourlyWebsiteUsage = remember(uiState.hourlyUsage, selectedHour, uiState.activeShields, uiState.activeGoals) {
+    val hourlyWebsiteUsage = remember(uiState.hourlyUsage, selectedHour, uiState.activeShields) {
         val hourData = uiState.hourlyUsage.find { it.hour == selectedHour }
         if (hourData != null && hourData.apps.isNotEmpty()) {
-            val shieldedOrGoaledPkgs = (uiState.activeShields + uiState.activeGoals).map { it.packageName }.toSet()
+            val shieldedPkgs = uiState.activeShields.map { it.packageName }.toSet()
             hourData.apps.filter {
-                WebsiteRepository.isWebsitePackageName(it.packageName) && it.packageName !in shieldedOrGoaledPkgs
+                WebsiteRepository.isWebsitePackageName(it.packageName) && it.packageName !in shieldedPkgs
             }
         } else emptyList()
     }
@@ -201,18 +199,10 @@ fun UsageStatsScreen(
         2 + appsCount + webSize
     }
 
-    val appTypes = remember(uiState.activeShields, uiState.activeGoals) {
+    val appTypes = remember(uiState.activeShields) {
         val types = mutableMapOf<String, String>()
         uiState.activeShields.forEach { types[it.packageName] = "SHIELD" }
-        uiState.activeGoals.forEach { types[it.packageName] = "GOAL" }
         types
-    }
-
-    val streaksByPackage = remember(uiState.activeShields, uiState.activeGoals) {
-        buildMap<String, Int> {
-            uiState.activeShields.forEach { put(it.packageName, it.currentStreak) }
-            uiState.activeGoals.forEach { put(it.packageName, it.currentStreak) }
-        }
     }
 
     @Composable
@@ -231,7 +221,6 @@ fun UsageStatsScreen(
     }
 
     val shieldUsage = uiState.shieldUsage
-    val goalUsage = uiState.goalUsage
     val otherUsage = uiState.otherUsage
 
     val isBedtimeHour = remember(uiState.selectedDateMillis, uiState.bedtimeEnabled, uiState.bedtimeStartTime, uiState.bedtimeEndTime, uiState.bedtimeDays) {
@@ -342,10 +331,8 @@ fun UsageStatsScreen(
                     targetTime = uiState.targetMillis,
                     yesterdayTime = uiState.yesterdayScreenTime,
                     shieldUsage = shieldUsage,
-                    goalUsage = goalUsage,
                     otherUsage = otherUsage,
                     topApp = uiState.topApps.firstOrNull(),
-                    activeGoalsCount = uiState.activeGoals.size,
                     activeShieldsCount = uiState.activeShields.size,
                     formatDuration = viewModel::formatDuration,
                     highlightedCategory = highlightedCategory,
@@ -700,19 +687,17 @@ fun UsageStatsScreen(
                     stamps = uiState.snapshotStamps,
                     selectedDateMillis = uiState.selectedDateMillis,
                     getAppType = { pkg ->
-                        uiState.activeGoals.find { it.packageName == pkg }?.type
-                            ?: uiState.activeShields.find { it.packageName == pkg }?.type
+                        uiState.activeShields.find { it.packageName == pkg }?.type
                     },
                     onDaySelected = { viewModel.selectDate(it) },
                     formatDuration = viewModel::formatDuration,
                     startIndex = 0,
-                    totalCount = 5,
+                    totalCount = 4,
                     olderStampLoader = viewModel::getSnapshotWeekStamps,
                     loaderKey = "global",
                     onAddShield = { packageName, appName ->
                         focusViewModel.selectAppForFocus(
-                            AppInfo(packageName = packageName, appName = appName),
-                            FocusType.SHIELD
+                            AppInfo(packageName = packageName, appName = appName)
                         )
                     }
                 )
@@ -727,7 +712,7 @@ fun UsageStatsScreen(
                     topApps = uiState.weeklyTopApps,
                     formatDuration = viewModel::formatDuration,
                     index = 1,
-                    total = 5
+                    total = 4
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
@@ -754,37 +739,16 @@ fun UsageStatsScreen(
             )
         }
 
-        item(key = "insight_efficiency") {
-            val efficiency = remember(shieldUsage, goalUsage) {
-                val total = (shieldUsage + goalUsage).toFloat()
-                if (total > 0) (goalUsage.toFloat() / total) * 100 else 0f
-            }
-            Column(modifier = Modifier.animateItem()) {
-                EfficiencyScoreItem(
-                    efficiency = efficiency,
-                    goalUsage = goalUsage,
-                    shieldUsage = shieldUsage,
-                    formatDuration = viewModel::formatDuration,
-                    index = 3,
-                    total = 5,
-                    onClick = {
-                        highlightedCategory = if (highlightedCategory == "GOAL") "SHIELD" else "GOAL"
-                    }
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-        }
-
         item(key = "insight_heatmap") {
             Column(
                 modifier = Modifier
                     .animateItem()
             ) {
-                GoalHeatmapItem(
+                TargetHeatmapItem(
                     history = uiState.dailyUsageHistory,
                     targetMillis = uiState.targetMillis,
-                    index = 4,
-                    total = 5,
+                    index = 3,
+                    total = 4,
                     selectedDateMillis = uiState.selectedDateMillis,
                     onDayClick = { viewModel.selectDate(it) }
                 )
@@ -1042,7 +1006,6 @@ fun UsageStatsScreen(
                                 packageName = app.packageName,
                                 appName = app.appName,
                                 sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS,
-                                streak = streaksByPackage[app.packageName] ?: 0
                             )
                         )
                     },
@@ -1232,7 +1195,6 @@ fun UsageStatsScreen(
                                         packageName = app.packageName,
                                         appName = app.appName,
                                         sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS,
-                                        streak = streaksByPackage[app.packageName] ?: 0
                                     )
                                 )
                             },
@@ -1257,44 +1219,15 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
     val focusUiState by focusViewModel.uiState.collectAsState()
     if (focusUiState.isSettingsSheetOpen && focusUiState.selectedAppForFocus != null) {
         val appInfo = focusUiState.selectedAppForFocus!!
-        val existingShield = (focusUiState.activeShields + focusUiState.activeGoals)
+        val existingShield = focusUiState.activeShields
             .find { it.packageName == appInfo.packageName }
 
-        if (focusUiState.selectedFocusType == FocusType.GOAL) {
-            GoalSettingsBottomSheet(
-                appInfo = appInfo,
-                usageToday = focusUiState.selectedAppUsageToday,
-                existingShield = existingShield,
-                onDismiss = { focusViewModel.closeSettingsSheet() },
-                onSave = { limit, reminders, goalReminder, isCaller, isSound, soundUri, period, isHudEnabled, isGoalOverlayEnabled ->
-                    focusViewModel.saveFocus(
-                        packageName = appInfo.packageName,
-                        appName = appInfo.appName,
-                        timeLimitMinutes = limit,
-                        maxEmergencyUses = 3,
-                        isRemindersEnabled = reminders,
-                        isStrictModeEnabled = false,
-                        isAutoQuitEnabled = false,
-                        maxUsesPerPeriod = 5,
-                        refreshPeriodMinutes = 60,
-                        goalReminderPeriodMinutes = goalReminder,
-                        isDelayAppEnabled = false,
-                        isGoalCallerEnabled = isCaller,
-                        isGoalCallerSoundEnabled = isSound,
-                        goalCallerSoundUri = soundUri,
-                        limitPeriod = period,
-                        isHUDEnabled = isHudEnabled,
-                        isGoalOverlayEnabled = isGoalOverlayEnabled
-                    )
-                }
-            )
-        } else {
             ShieldSettingsBottomSheet(
                 appInfo = appInfo,
                 usageToday = focusUiState.selectedAppUsageToday,
                 existingShield = existingShield,
                 onDismiss = { focusViewModel.closeSettingsSheet() },
-                onSave = { limit, emergency, reminders, strict, pausePoint, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
+                onSave = { limit, emergency, reminders, strict, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
                     focusViewModel.saveFocus(
                         packageName = appInfo.packageName,
                         appName = appInfo.appName,
@@ -1302,19 +1235,16 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
                         maxEmergencyUses = emergency,
                         isRemindersEnabled = reminders,
                         isStrictModeEnabled = strict,
-                        isPausePointEnabled = pausePoint,
                         isAutoQuitEnabled = autoQuit,
                         isEndOverlayEnabled = endOverlay,
                         maxUsesPerPeriod = maxUses,
                         refreshPeriodMinutes = refresh,
-                        goalReminderPeriodMinutes = 120,
                         isDelayAppEnabled = delayApp,
                         limitPeriod = period,
                         activeDays = days
                     )
                 }
             )
-        }
     }
 }
 
@@ -1324,10 +1254,8 @@ private fun UsageBreakdownDashboard(
     targetTime: Long,
     yesterdayTime: Long,
     shieldUsage: Long,
-    goalUsage: Long,
     otherUsage: Long,
     topApp: AppUsageInfo?,
-    activeGoalsCount: Int,
     activeShieldsCount: Int,
     formatDuration: (Long) -> String,
     highlightedCategory: String?,
@@ -1364,10 +1292,8 @@ private fun UsageBreakdownDashboard(
                     targetTime = targetTime,
                     yesterdayTime = yesterdayTime,
                     shieldUsage = shieldUsage,
-                    goalUsage = goalUsage,
                     otherUsage = otherUsage,
                     topApp = topApp,
-                    activeGoalsCount = activeGoalsCount,
                     activeShieldsCount = activeShieldsCount,
                     formatDuration = formatDuration,
                     highlightedCategory = highlightedCategory,
@@ -1761,34 +1687,28 @@ fun ZenithDashboard(
     targetTime: Long,
     yesterdayTime: Long,
     shieldUsage: Long,
-    goalUsage: Long,
     otherUsage: Long,
     topApp: AppUsageInfo?,
-    activeGoalsCount: Int,
     activeShieldsCount: Int,
     formatDuration: (Long) -> String,
     highlightedCategory: String?,
     onCategoryClick: (String) -> Unit
 ) {
-    val rawTotal = remember(shieldUsage, goalUsage, otherUsage) {
-        (shieldUsage + goalUsage + otherUsage).toFloat().coerceAtLeast(1f)
+    val rawTotal = remember(shieldUsage, otherUsage) {
+        (shieldUsage + otherUsage).toFloat().coerceAtLeast(1f)
     }
     val minAngleThreshold = 20f
 
     val shieldIsVisible = remember(shieldUsage, rawTotal, highlightedCategory) {
         (shieldUsage.toFloat() / rawTotal) * 360f >= minAngleThreshold || highlightedCategory == "SHIELD"
     }
-    val goalIsVisible = remember(goalUsage, rawTotal, highlightedCategory) {
-        (goalUsage.toFloat() / rawTotal) * 360f >= minAngleThreshold || highlightedCategory == "GOAL"
-    }
     val otherIsVisible = remember(otherUsage, rawTotal, highlightedCategory) {
         (otherUsage.toFloat() / rawTotal) * 360f >= minAngleThreshold || highlightedCategory == "OTHER"
     }
 
-    val visibleTotal = remember(shieldIsVisible, goalIsVisible, otherIsVisible, shieldUsage, goalUsage, otherUsage) {
+    val visibleTotal = remember(shieldIsVisible, otherIsVisible, shieldUsage, otherUsage) {
         (
             (if (shieldIsVisible) shieldUsage else 0L) +
-            (if (goalIsVisible) goalUsage else 0L) +
             (if (otherIsVisible) otherUsage else 0L)
         ).toFloat().coerceAtLeast(1f)
     }
@@ -1809,11 +1729,6 @@ fun ZenithDashboard(
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
                 label = "ShieldAngle"
             )
-            val animGoalAngle by animateFloatAsState(
-                targetValue = if (goalIsVisible) (goalUsage.toFloat() / visibleTotal) * 360f else 0f,
-                animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = "GoalAngle"
-            )
             val animOtherAngle by animateFloatAsState(
                 targetValue = if (otherIsVisible) (otherUsage.toFloat() / visibleTotal) * 360f else 0f,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
@@ -1828,11 +1743,6 @@ fun ZenithDashboard(
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
                 label = "ShieldStroke"
             )
-            val animGoalStroke by animateDpAsState(
-                targetValue = if (highlightedCategory == "GOAL") highlightStroke else baseStroke,
-                animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = "GoalStroke"
-            )
             val animOtherStroke by animateDpAsState(
                 targetValue = if (highlightedCategory == "OTHER") highlightStroke else baseStroke,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
@@ -1844,11 +1754,6 @@ fun ZenithDashboard(
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
                 label = "ShieldAlpha"
             )
-            val animGoalAlpha by animateFloatAsState(
-                targetValue = if (highlightedCategory == null || highlightedCategory == "GOAL") 1f else 0.3f,
-                animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = "GoalAlpha"
-            )
             val animOtherAlpha by animateFloatAsState(
                 targetValue = if (highlightedCategory == null || highlightedCategory == "OTHER") 1f else 0.3f,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
@@ -1856,7 +1761,6 @@ fun ZenithDashboard(
             )
 
             val shieldColor = MaterialTheme.colorScheme.primary
-            val goalColor = MaterialTheme.colorScheme.tertiary
             val otherColor = MaterialTheme.colorScheme.secondary
 
             androidx.compose.foundation.Canvas(
@@ -1870,7 +1774,7 @@ fun ZenithDashboard(
                 val topLeft = androidx.compose.ui.geometry.Offset(center.x - radius, center.y - radius)
 
                 var currentAngle = -90f
-                val totalVisibleCount = (if (shieldIsVisible) 1 else 0) + (if (goalIsVisible) 1 else 0) + (if (otherIsVisible) 1 else 0)
+                val totalVisibleCount = (if (shieldIsVisible) 1 else 0) + (if (otherIsVisible) 1 else 0)
                 val gap = if (totalVisibleCount > 1) 22f else 0f
 
                 fun drawSegment(angle: Float, alpha: Float, strokeWidth: Float, color: Color, category: String) {
@@ -1902,7 +1806,6 @@ fun ZenithDashboard(
                 }
 
                 drawSegment(animShieldAngle, animShieldAlpha, animShieldStroke.toPx(), shieldColor, "SHIELD")
-                drawSegment(animGoalAngle, animGoalAlpha, animGoalStroke.toPx(), goalColor, "GOAL")
                 drawSegment(animOtherAngle, animOtherAlpha, animOtherStroke.toPx(), otherColor, "OTHER")
             }
 
@@ -1946,21 +1849,6 @@ fun ZenithDashboard(
                     .clip(RoundedCornerShape(20.dp))
                     .clickable { onCategoryClick("OTHER") },
                 isHighlighted = highlightedCategory == "OTHER",
-                anyHighlighted = anyHighlighted
-            )
-            DashboardSmallCard(
-                icon = ZenithIcons.TrackChanges,
-                label = "Goal Apps",
-                value = formatDuration(goalUsage),
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                iconSectionColor = MaterialTheme.colorScheme.tertiary,
-                iconColor = MaterialTheme.colorScheme.onTertiary,
-                textColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable { onCategoryClick("GOAL") },
-                isHighlighted = highlightedCategory == "GOAL",
                 anyHighlighted = anyHighlighted
             )
             DashboardSmallCard(
@@ -2278,88 +2166,6 @@ fun HourlyStatsContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun EfficiencyScoreItem(
-    efficiency: Float,
-    goalUsage: Long,
-    shieldUsage: Long,
-    formatDuration: (Long) -> String,
-    index: Int,
-    total: Int,
-    onClick: () -> Unit
-) {
-    val animatedProgress by animateFloatAsState(
-        targetValue = efficiency / 100f,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "EfficiencyProgress"
-    )
-    GroupedCard(index = index, total = total, onClick = onClick) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ZenithIcon(
-                        symbol = ZenithIcons.Stars,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = "Focus Efficiency",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (efficiency >= 50) "Productive Day!" else "Distraction Heavy",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = "${efficiency.roundToInt()}%",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            LinearWavyProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                stroke = Stroke(width = with(androidx.compose.ui.platform.LocalDensity.current) { 4.dp.toPx() }, cap = StrokeCap.Round)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    text = "Goal: ${formatDuration(goalUsage)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Shield: ${formatDuration(shieldUsage)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
 @Composable
 fun TimeProfileItem(
     profile: String,
@@ -2505,7 +2311,7 @@ fun UsagePatternItem(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun GoalHeatmapItem(
+fun TargetHeatmapItem(
     history: List<DailyUsage>,
     targetMillis: Long,
     index: Int,
@@ -2518,7 +2324,7 @@ fun GoalHeatmapItem(
     GroupedCard(index = index, total = total) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Goal Consistency",
+                text = "Target Consistency",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -2805,19 +2611,17 @@ fun UsageItem(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     val badgeColor = when (type) {
-                        "GOAL" -> MaterialTheme.colorScheme.tertiary
                         "SHIELD" -> MaterialTheme.colorScheme.primary
                         "WEBSITE" -> MaterialTheme.colorScheme.secondary
                         else -> MaterialTheme.colorScheme.secondary
                     }
                     val badgeText = when (type) {
-                        "GOAL" -> "Goal"
                         "SHIELD" -> "Shield"
                         "WEBSITE" -> "Website"
                         else -> "Other"
                     }
                     val isWebsitePackage = app.packageName.startsWith("zenith-web:")
-                    if (isWebsitePackage && (type == "SHIELD" || type == "GOAL")) {
+                    if (isWebsitePackage && type == "SHIELD") {
                         Box(
                             modifier = Modifier
                                 .size(16.dp)

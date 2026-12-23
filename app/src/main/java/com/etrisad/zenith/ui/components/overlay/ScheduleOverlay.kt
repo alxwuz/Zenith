@@ -1,6 +1,5 @@
 package com.etrisad.zenith.ui.components.overlay
 
-import android.content.res.Configuration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -15,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -26,95 +24,15 @@ import coil.request.ImageRequest
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.util.DateTimeUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.*
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ScheduleOverlay(
-    packageName: String,
-    appName: String,
-    schedule: ScheduleEntity,
-    totalGlobalUsageToday: Long,
-    onAllowUse: (Int, Boolean) -> Unit,
-    onCloseApp: () -> Unit
-) {
-    var showContent by remember { mutableStateOf(false) }
-
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
-    val shieldRepository = app.shieldRepository
-
-    val userPrefsRepo = remember { UserPreferencesRepository(context) }
-    val userPrefs by produceState(initialValue = UserPreferences()) {
-        value = userPrefsRepo.userPreferencesFlow.first()
-    }
-
-    val backgroundAlphaState = animateFloatAsState(
-        targetValue = if (showContent) 0.6f else 0f,
-        animationSpec = tween(durationMillis = 250, delayMillis = 120),
-        label = "backgroundAlpha"
-    )
-
-    LaunchedEffect(Unit) {
-        showContent = true
-    }
-
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-    val currentOnAllowUse by rememberUpdatedState(onAllowUse)
-    val currentOnCloseApp by rememberUpdatedState(onCloseApp)
-
-    InterceptBottomSheet(
-        visible = showContent,
-        backgroundAlpha = backgroundAlphaState.value,
-        isLandscape = isLandscape,
-        showBedtimePill = true,
-        userPreferences = userPrefs,
-        dragHandleEmergencyCount = schedule.emergencyUseCount,
-        onCloseApp = {
-            scope.launch {
-                showContent = false
-                delay(300)
-                currentOnCloseApp()
-            }
-        }
-    ) { _ ->
-        ScheduleOverlaySheetContent(
-            packageName = packageName,
-            appName = appName,
-            schedule = schedule,
-            totalGlobalUsageToday = totalGlobalUsageToday,
-            userPrefs = userPrefs,
-            isLandscape = isLandscape,
-            onAllowUse = { minutes, emergency ->
-                scope.launch {
-                    showContent = false
-                    delay(300)
-                    currentOnAllowUse(minutes, emergency)
-                }
-            },
-            onCloseApp = {
-                scope.launch {
-                    showContent = false
-                    delay(300)
-                    currentOnCloseApp()
-                }
-            }
-        )
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -139,41 +57,6 @@ fun ScheduleOverlaySheetContent(
     val currentSchedule by produceState(initialValue = schedule) {
         value = shieldRepository.allSchedules.first().find { it.id == schedule.id } ?: schedule
     }
-
-    val linkedGoal by produceState(initialValue = null as com.etrisad.zenith.data.local.entity.ShieldEntity?) {
-        val goalPkg = currentSchedule.linkedGoalPackageName ?: return@produceState
-        val shields = shieldRepository.allShields.first()
-        value = shields.find { it.packageName == goalPkg && it.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL }
-    }
-
-    val goalProgress by produceState(initialValue = 1f, currentSchedule.linkedGoalPackageName) {
-        val goalPkg = currentSchedule.linkedGoalPackageName ?: run { value = 1f; return@produceState }
-        shieldRepository.getSingleGoalProgress(goalPkg).collect { value = it }
-    }
-
-    val isGoalLocked = currentSchedule.linkedGoalPackageName != null && goalProgress < 1f
-
-    val isPastScheduleEndNow by produceState(
-        initialValue = false,
-        currentSchedule.startTime,
-        currentSchedule.endTime
-    ) {
-        fun toMinutes(timeStr: String): Int = try {
-            val parts = timeStr.split(":")
-            parts[0].toInt() * 60 + parts[1].toInt()
-        } catch (_: Exception) { 0 }
-        while (true) {
-            val calendar = java.util.Calendar.getInstance()
-            val nowMinutes = calendar.get(java.util.Calendar.HOUR_OF_DAY) * 60 + calendar.get(java.util.Calendar.MINUTE)
-            value = DateTimeUtils.isPastScheduleEnd(
-                toMinutes(currentSchedule.startTime),
-                toMinutes(currentSchedule.endTime),
-                nowMinutes
-            )
-            delay(30_000)
-        }
-    }
-    val isGoalLockExtended = isGoalLocked && isPastScheduleEndNow
 
     val currentTotalGlobalUsageTodayState = produceState(
         initialValue = totalGlobalUsageToday,
@@ -306,10 +189,6 @@ fun ScheduleOverlaySheetContent(
             onCloseApp = currentOnCloseApp,
             isWebsite = isWebsite,
             packageName = packageName,
-            isGoalLocked = isGoalLocked,
-            isGoalLockExtended = isGoalLockExtended,
-            goalProgress = goalProgress,
-            linkedGoal = linkedGoal
         )
     } else {
         PortraitScheduleLayout(
@@ -329,10 +208,6 @@ fun ScheduleOverlaySheetContent(
             onCloseApp = currentOnCloseApp,
             isWebsite = isWebsite,
             packageName = packageName,
-            isGoalLocked = isGoalLocked,
-            isGoalLockExtended = isGoalLockExtended,
-            goalProgress = goalProgress,
-            linkedGoal = linkedGoal
         )
     }
 }
@@ -354,10 +229,6 @@ fun PortraitScheduleLayout(
     onCloseApp: () -> Unit,
     isWebsite: Boolean = false,
     packageName: String = "",
-    isGoalLocked: Boolean = false,
-    isGoalLockExtended: Boolean = false,
-    goalProgress: Float = 1f,
-    linkedGoal: com.etrisad.zenith.data.local.entity.ShieldEntity? = null
 ) {
     Column(
         modifier = Modifier
@@ -412,7 +283,7 @@ fun PortraitScheduleLayout(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = if (isGoalLockExtended) "Goal Lock Active: ${schedule.name}" else "Schedule Active: ${schedule.name}",
+                    text = "Schedule Active: ${schedule.name}",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -424,67 +295,17 @@ fun PortraitScheduleLayout(
                     fontWeight = FontWeight.Bold
                 )
 
-                if (isGoalLocked) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        ZenithIcon(
-                            ZenithIcons.Flag,
-                            null,
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.tertiary
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Goal-Locked by: ${linkedGoal?.appName ?: "Unknown Goal"}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    val animatedGoalProgress by animateFloatAsState(
-                        targetValue = goalProgress.coerceIn(0f, 1f),
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-                        label = "goalProgress"
-                    )
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "Goal Progress: ${(goalProgress * 100).toInt()}%",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        LinearWavyProgressIndicator(
-                            progress = { animatedGoalProgress },
-                            modifier = Modifier
-                                .fillMaxWidth(0.7f)
-                                .height(8.dp),
-                            color = MaterialTheme.colorScheme.tertiary,
-                            trackColor = MaterialTheme.colorScheme.outlineVariant
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Complete the linked goal to unlock this app.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                } else {
-                    val modeText = if (schedule.mode == ScheduleMode.BLOCK)
-                        "This app is blocked by your schedule."
-                    else "Only selected apps are allowed during this schedule."
+                val modeText = if (schedule.mode == ScheduleMode.BLOCK)
+                    "This app is blocked by your schedule."
+                else "Only selected apps are allowed during this schedule."
 
-                    Text(
-                        text = modeText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
+                Text(
+                    text = modeText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                
             }
 
             Row(
@@ -567,10 +388,6 @@ fun LandscapeScheduleLayout(
     onCloseApp: () -> Unit,
     isWebsite: Boolean = false,
     packageName: String = "",
-    isGoalLocked: Boolean = false,
-    isGoalLockExtended: Boolean = false,
-    goalProgress: Float = 1f,
-    linkedGoal: com.etrisad.zenith.data.local.entity.ShieldEntity? = null
 ) {
     Column(
         modifier = modifier.then(
@@ -655,7 +472,7 @@ fun LandscapeScheduleLayout(
                 )
 
                 Text(
-                    text = if (isGoalLockExtended) "Goal Locked: ${schedule.name}" else "Active: ${schedule.name}",
+                    text = "Active: ${schedule.name}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -663,36 +480,17 @@ fun LandscapeScheduleLayout(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                if (isGoalLocked) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                        ZenithIcon(ZenithIcons.Flag, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Goal-Locked: ${linkedGoal?.appName ?: "Unknown"}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Progress: ${(goalProgress * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                } else {
-                    val modeText = if (schedule.mode == ScheduleMode.BLOCK)
-                        "This app is blocked by your schedule."
-                    else "Only selected apps are allowed during this schedule."
+                val modeText = if (schedule.mode == ScheduleMode.BLOCK)
+                    "This app is blocked by your schedule."
+                else "Only selected apps are allowed during this schedule."
 
-                    Text(
-                        text = modeText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
+                Text(
+                    text = modeText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -738,40 +536,7 @@ fun LandscapeScheduleLayout(
                 verticalArrangement = Arrangement.Center
             ) {
                 Spacer(modifier = Modifier.weight(1f))
-                if (isGoalLocked) {
-                    Text(
-                        text = "Goal Not Completed",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    val animatedGP by animateFloatAsState(
-                        targetValue = goalProgress.coerceIn(0f, 1f),
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-                        label = "landscapeGoalProgress"
-                    )
-                    LinearWavyProgressIndicator(
-                        progress = { animatedGP },
-                        modifier = Modifier
-                            .fillMaxWidth(0.6f)
-                            .height(6.dp),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        trackColor = MaterialTheme.colorScheme.outlineVariant
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Complete the linked goal to unlock",
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (schedule.emergencyUseCount > 0) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        EmergencyButton(onEmergencyUse = onEmergencyClick, onHoldingChange = onEmergencyHoldingChange)
-                    }
-                } else if (!isEmergencyUnlocked) {
+                if (!isEmergencyUnlocked) {
                     Text(
                         text = if (schedule.mode == ScheduleMode.BLOCK) "Blocked by Schedule" else "Not on Allow-list",
                         style = MaterialTheme.typography.titleMedium,

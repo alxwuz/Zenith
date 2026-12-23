@@ -496,10 +496,8 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
                 targetTime = 0L,
                 yesterdayTime = 0L,
                 shieldUsage = metadata.latestShieldUsage,
-                goalUsage = metadata.latestGoalUsage,
                 otherUsage = metadata.latestOtherUsage,
                 topApp = null,
-                activeGoalsCount = 0,
                 activeShieldsCount = 0,
                 formatDuration = { formatDuration(it) },
                 highlightedCategory = null,
@@ -640,10 +638,8 @@ fun ZenithDashboard(
     targetTime: Long,
     yesterdayTime: Long,
     shieldUsage: Long,
-    goalUsage: Long,
     otherUsage: Long,
     topApp: AppUsageInfo?,
-    activeGoalsCount: Int,
     activeShieldsCount: Int,
     formatDuration: (Long) -> String,
     highlightedCategory: String?,
@@ -660,16 +656,14 @@ fun ZenithDashboard(
                 .weight(1.1f)
                 .fillMaxHeight()
         ) {
-            val rawTotal = (shieldUsage + goalUsage + otherUsage).toFloat().coerceAtLeast(1f)
+            val rawTotal = (shieldUsage + otherUsage).toFloat().coerceAtLeast(1f)
             val minAngleThreshold = 20f
 
             val shieldIsVisible = (shieldUsage.toFloat() / rawTotal) * 360f >= minAngleThreshold
-            val goalIsVisible = (goalUsage.toFloat() / rawTotal) * 360f >= minAngleThreshold
             val otherIsVisible = (otherUsage.toFloat() / rawTotal) * 360f >= minAngleThreshold
 
             val visibleTotal = (
                 (if (shieldIsVisible) shieldUsage else 0L) +
-                (if (goalIsVisible) goalUsage else 0L) +
                 (if (otherIsVisible) otherUsage else 0L)
             ).toFloat().coerceAtLeast(1f)
 
@@ -677,11 +671,6 @@ fun ZenithDashboard(
                 targetValue = if (shieldIsVisible) (shieldUsage.toFloat() / visibleTotal) * 360f else 0f,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
                 label = "ShieldAngle"
-            )
-            val animGoalAngle by animateFloatAsState(
-                targetValue = if (goalIsVisible) (goalUsage.toFloat() / visibleTotal) * 360f else 0f,
-                animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = "GoalAngle"
             )
             val animOtherAngle by animateFloatAsState(
                 targetValue = if (otherIsVisible) (otherUsage.toFloat() / visibleTotal) * 360f else 0f,
@@ -692,7 +681,6 @@ fun ZenithDashboard(
             val strokeWidth = 22.dp
 
             val shieldColor = MaterialTheme.colorScheme.primary
-            val goalColor = MaterialTheme.colorScheme.tertiary
             val otherColor = MaterialTheme.colorScheme.secondary
 
             androidx.compose.foundation.Canvas(
@@ -706,7 +694,7 @@ fun ZenithDashboard(
                 val topLeft = androidx.compose.ui.geometry.Offset(center.x - radius, center.y - radius)
 
                 var currentAngle = -90f
-                val totalVisibleCount = (if (shieldIsVisible) 1 else 0) + (if (goalIsVisible) 1 else 0) + (if (otherIsVisible) 1 else 0)
+                val totalVisibleCount = (if (shieldIsVisible) 1 else 0) + (if (otherIsVisible) 1 else 0)
                 val gap = if (totalVisibleCount > 1) 22f else 0f
 
                 fun drawSegment(angle: Float, color: Color) {
@@ -728,7 +716,6 @@ fun ZenithDashboard(
                 }
 
                 drawSegment(animShieldAngle, shieldColor)
-                drawSegment(animGoalAngle, goalColor)
                 drawSegment(animOtherAngle, otherColor)
             }
 
@@ -750,9 +737,7 @@ fun ZenithDashboard(
             verticalArrangement = Arrangement.Center
         ) {
             CategorySmallPreview(icon = ZenithIcons.Shield, label = "Shield", value = formatDuration(shieldUsage), color = MaterialTheme.colorScheme.primary)
-            Spacer(modifier = Modifier.height(8.dp))
-            CategorySmallPreview(icon = ZenithIcons.TrackChanges, label = "Goal", value = formatDuration(goalUsage), color = MaterialTheme.colorScheme.tertiary)
-            Spacer(modifier = Modifier.height(8.dp))
+Spacer(modifier = Modifier.height(8.dp))
             CategorySmallPreview(icon = ZenithIcons.Android, label = "Other", value = formatDuration(otherUsage), color = MaterialTheme.colorScheme.secondary)
         }
     }

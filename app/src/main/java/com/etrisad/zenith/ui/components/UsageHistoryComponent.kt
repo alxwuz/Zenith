@@ -537,11 +537,7 @@ fun UsageGraph(
                                 animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)
                             )
 
-                            val isGoalAchieved = if (focusType == FocusType.GOAL) {
-                                targetMillis > 0 && usage.totalTime >= targetMillis
-                            } else {
-                                targetMillis > 0 && usage.totalTime <= targetMillis
-                            }
+                            val isGoalAchieved = targetMillis > 0 && usage.totalTime <= targetMillis
 
                             val isToday = usage.isLive || dateFormat.format(usage.date) == todayDate
                             val baseColor = if (isGoalAchieved) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary

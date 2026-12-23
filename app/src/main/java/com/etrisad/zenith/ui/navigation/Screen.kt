@@ -24,12 +24,6 @@ sealed class Screen(
             else "bedtime?origin=${android.net.Uri.encode(sharedOrigin)}"
     }
 
-    object GracePeriod : Screen("grace_period?origin={origin}", "Grace Period", ZenithIcons.FreeBreakfast) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "grace_period"
-            else "grace_period?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
     object ReelsShield : Screen("reels_shield?origin={origin}", "Reels Shield", ZenithIcons.Shield) {
         fun createRoute(sharedOrigin: String? = null): String =
             if (sharedOrigin.isNullOrBlank()) "reels_shield"
@@ -53,15 +47,14 @@ sealed class Screen(
     }
 
     object AppDetail : Screen(
-        "app_detail/{packageName}?origin={origin}&appName={appName}&streak={streak}",
+        "app_detail/{packageName}?origin={origin}&appName={appName}",
         "App Detail",
         ZenithIcons.Home
     ) {
         fun createRoute(
             packageName: String,
             sharedOrigin: String? = null,
-            appName: String? = null,
-            streak: Int = 0
+            appName: String? = null
         ): String {
             val query = buildList {
                 if (!sharedOrigin.isNullOrBlank()) {
@@ -69,9 +62,6 @@ sealed class Screen(
                 }
                 if (!appName.isNullOrBlank()) {
                     add("appName=${android.net.Uri.encode(appName)}")
-                }
-                if (streak > 0) {
-                    add("streak=$streak")
                 }
             }
             return if (query.isEmpty()) {
@@ -116,18 +106,6 @@ sealed class Screen(
         fun createRoute(sharedOrigin: String? = null): String =
             if (sharedOrigin.isNullOrBlank()) "pomodoro"
             else "pomodoro?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
-    object PausePoint :
-        Screen("pause_point?origin={origin}", "Pause Point", ZenithIcons.Settings) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "pause_point"
-            else "pause_point?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
-    object PausePointTypeSettings :
-        Screen("pause_point_type/{type}", "Pause Point", ZenithIcons.Settings) {
-        fun createRoute(type: String) = "pause_point_type/$type"
     }
 
 }

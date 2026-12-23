@@ -10,11 +10,9 @@ import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.entity.WebsiteUsageEntity
 import com.etrisad.zenith.data.model.AppCategory
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.SharedMonitoringState
@@ -24,8 +22,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -43,31 +39,8 @@ class ShieldRepository(
     private val userPreferencesRepository: UserPreferencesRepository
 ) {
     val allowedApps = ConcurrentHashMap<String, Long>()
-    val mindfulGatewayStates = ConcurrentHashMap<String, ShieldEntity>()
-    fun applyMindfulGatewayDefaults(
-        maxUsesPerPeriod: Int,
-        refreshPeriodMinutes: Int,
-        maxEmergencyUses: Int,
-        isRemindersEnabled: Boolean,
-        isStrictModeEnabled: Boolean,
-        isPausePointEnabled: Boolean,
-        isEndOverlayEnabled: Boolean,
-        isAutoQuitEnabled: Boolean,
-    ) {
-        mindfulGatewayStates.replaceAll { _, shield ->
-            shield.copy(
-                maxUsesPerPeriod = maxUsesPerPeriod,
-                refreshPeriodMinutes = refreshPeriodMinutes,
-                maxEmergencyUses = maxEmergencyUses,
-                emergencyUseCount = shield.emergencyUseCount.coerceAtMost(maxEmergencyUses),
-                isRemindersEnabled = isRemindersEnabled,
-                isStrictModeEnabled = isStrictModeEnabled,
-                isPausePointEnabled = isPausePointEnabled,
-                isEndOverlayEnabled = isEndOverlayEnabled,
-                isAutoQuitEnabled = isAutoQuitEnabled || !isEndOverlayEnabled
-            )
-        }
-    }
+    /** Limits of apps that are only on the "blocked apps" list; kept in memory. */
+    val blockListStates = ConcurrentHashMap<String, ShieldEntity>()
 
     private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -94,7 +67,7 @@ class ShieldRepository(
             shieldDao.getAllShields().collect {
                 _allShieldsCache.value = it
                 _isShieldsLoaded.value = true
-                DbLogBuffer.d("ZenithGoalShield", "DB_LOADED: ${it.size} shields from DB [${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.SHIELD }.size} shields, ${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL }.size} goals]")
+                DbLogBuffer.d("ZenithShield", "DB_LOADED: ${it.size} shields")
             }
         }
     }
@@ -303,8 +276,7 @@ class ShieldRepository(
     suspend fun recalculateStoredTotalsForExclusions(excludedPackages: Set<String>) {
         val summaryPackages = setOf("TOTAL", "SHIELD_TOTAL", "GOAL_TOTAL", "OTHER_TOTAL")
         val shields = _allShieldsCache.value
-        val shieldPkgs = shields.asSequence().filter { it.type == FocusType.SHIELD }.map { it.packageName }.toSet()
-        val goalPkgs = shields.asSequence().filter { it.type == FocusType.GOAL }.map { it.packageName }.toSet()
+        val shieldPkgs = shields.asSequence().map { it.packageName }.toSet()
         val now = System.currentTimeMillis()
 
         val trackedDates = getAllTrackedDates()
@@ -318,17 +290,14 @@ class ShieldRepository(
             val byPkg = rows.associateBy { it.packageName }
             var total = 0L
             var shieldTotal = 0L
-            var goalTotal = 0L
             for (row in appRows) {
                 if (row.packageName in excludedPackages) continue
                 total += row.usageTimeMillis
                 if (row.packageName in shieldPkgs) shieldTotal += row.usageTimeMillis
-                else if (row.packageName in goalPkgs) goalTotal += row.usageTimeMillis
             }
             total = total.coerceAtMost(86_400_000L)
             shieldTotal = shieldTotal.coerceAtMost(total)
-            goalTotal = goalTotal.coerceAtMost(total)
-            val otherTotal = (total - (shieldTotal + goalTotal)).coerceAtLeast(0L)
+            val otherTotal = (total - shieldTotal).coerceAtLeast(0L)
 
             val existingTotal = byPkg["TOTAL"]
             if (existingTotal == null || existingTotal.usageTimeMillis != total) {
@@ -347,16 +316,6 @@ class ShieldRepository(
                     date = date,
                     packageName = "SHIELD_TOTAL",
                     usageTimeMillis = shieldTotal,
-                    lastUpdated = now
-                )
-            }
-            val existingGoal = byPkg["GOAL_TOTAL"]
-            if (existingGoal != null && existingGoal.usageTimeMillis != goalTotal) {
-                updates += DailyUsageEntity(
-                    id = existingGoal.id,
-                    date = date,
-                    packageName = "GOAL_TOTAL",
-                    usageTimeMillis = goalTotal,
                     lastUpdated = now
                 )
             }
@@ -386,12 +345,12 @@ class ShieldRepository(
     }
 
     suspend fun insertShield(shield: ShieldEntity) {
-        DbLogBuffer.d("ZenithGoalShield", "DB_INSERT: pkg=${shield.packageName} type=${shield.type} appName=${shield.appName} timeLimit=${shield.timeLimitMinutes}m isWebsite=${shield.isWebsite}")
+        DbLogBuffer.d("ZenithShield", "DB_INSERT: pkg=${shield.packageName} type=${shield.type} appName=${shield.appName} timeLimit=${shield.timeLimitMinutes}m isWebsite=${shield.isWebsite}")
         try {
             shieldDao.insertShield(shield)
-            DbLogBuffer.d("ZenithGoalShield", "DB_INSERT_SUCCESS: pkg=${shield.packageName} type=${shield.type}")
+            DbLogBuffer.d("ZenithShield", "DB_INSERT_SUCCESS: pkg=${shield.packageName} type=${shield.type}")
         } catch (e: Exception) {
-            DbLogBuffer.e("ZenithGoalShield", "DB_INSERT_FAILED: pkg=${shield.packageName} error=${e.message}")
+            DbLogBuffer.e("ZenithShield", "DB_INSERT_FAILED: pkg=${shield.packageName} error=${e.message}")
             throw e
         }
     }
@@ -420,14 +379,11 @@ class ShieldRepository(
             allowedApps.remove(pkg)
             SharedMonitoringState.lastKnownPackageUsage.remove(pkg)
             SharedMonitoringState.dailyUsageCache.remove(pkg)
-            SharedMonitoringState.notifiedGoals.remove(pkg)
             SharedMonitoringState.windDownUsedPackages.remove(pkg)
         }
         _allShieldsCache.value = _allShieldsCache.value.filterNot { it.packageName in packages }
         SharedMonitoringState.allShieldsCache = SharedMonitoringState.allShieldsCache
             .filterKeys { it !in packages }
-        SharedMonitoringState.goalShieldsCache =
-            SharedMonitoringState.goalShieldsCache.filterNot { it.packageName in packages }
         SharedMonitoringState.updateRestrictedPackages()
         recalculateStoredTotalsForExclusions(
             SharedMonitoringState.excludedFromTrackingPackages + SharedMonitoringState.privatePackages + packages
@@ -533,67 +489,6 @@ class ShieldRepository(
 
     suspend fun deleteOldWebsiteUsage(thresholdDate: String) {
         websiteUsageDao.deleteOldUsage(thresholdDate)
-    }
-
-    suspend fun consumeIncentiveBonusUse(): Boolean {
-        val progress = getIncentiveGoalProgress().first()
-        val tier = IncentiveTier.fromProgress(progress)
-        if (tier.isUnlocked || tier.bonusUses == Int.MAX_VALUE) return true
-        val prefs = userPreferencesRepository.userPreferencesFlow.first()
-        val used = prefs.incentiveBonusUsesUsed
-        if (used >= tier.bonusUses) return false
-        userPreferencesRepository.setIncentiveBonusUsesUsed(used + 1)
-        return true
-    }
-
-    suspend fun getIncentiveBonusUsesLeft(): Int {
-        val progress = getIncentiveGoalProgress().first()
-        val tier = IncentiveTier.fromProgress(progress)
-        if (tier.isUnlocked || tier.bonusUses == Int.MAX_VALUE) return Int.MAX_VALUE
-        val prefs = userPreferencesRepository.userPreferencesFlow.first()
-        return (tier.bonusUses - prefs.incentiveBonusUsesUsed).coerceAtLeast(0)
-    }
-
-    fun getSingleGoalProgress(packageName: String): Flow<Float> {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        return combine(
-            allShields,
-            dailyUsageDao.getUsagesForDateFlow(today)
-        ) { shields, usages ->
-            val goal = shields.find { it.packageName == packageName && it.type == FocusType.GOAL }
-            if (goal == null) return@combine 1f
-            val usage = usages.find { it.packageName == packageName }?.usageTimeMillis ?: 0L
-            val target = goal.timeLimitMinutes * 60000L
-            if (target > 0) (usage.toDouble() / target).coerceAtMost(1.0).toFloat() else 1f
-        }
-    }
-
-    fun getIncentiveGoalProgress(): Flow<Float> {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        return combine(
-            allShields,
-            dailyUsageDao.getUsagesForDateFlow(today)
-        ) { shields, usages ->
-            val goals = shields.filter { it.type == FocusType.GOAL }
-            if (goals.isEmpty()) return@combine 1f
-
-            val usageMap = usages.associateBy { it.packageName }
-            var totalProgress = 0.0
-            goals.forEach { goal ->
-                val usage = usageMap[goal.packageName]?.usageTimeMillis ?: 0L
-                val target = goal.timeLimitMinutes * 60000L
-                if (target > 0) {
-                    totalProgress += (usage.toDouble() / target).coerceAtMost(1.0)
-                } else {
-                    totalProgress += 1.0
-                }
-            }
-            (totalProgress / goals.size).toFloat()
-        }
-    }
-
-    fun getIncentiveTier(): Flow<IncentiveTier> {
-        return getIncentiveGoalProgress().map { IncentiveTier.fromProgress(it) }
     }
 
     suspend fun recordPomodoroSession(date: String, focusMillis: Long, sessionNumber: Int) {

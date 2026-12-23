@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.toArgb
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.data.model.IncentiveTier
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -79,9 +78,6 @@ fun effectivePeriodUses(
 internal fun hasSpentShieldBudget(
     shield: ShieldEntity?,
     totalUsageToday: Long,
-    isIncentiveActive: Boolean,
-    incentiveTier: IncentiveTier?,
-    bonusUsesLeft: Int,
     nowMillis: Long = System.currentTimeMillis()
 ): Boolean {
     if (shield == null || shield.type != FocusType.SHIELD) return false
@@ -97,11 +93,7 @@ internal fun hasSpentShieldBudget(
     val limitMillis = shield.timeLimitMinutes * 60 * 1000L
     val timeSpent = limitMillis > 0 && totalUsageToday >= limitMillis
 
-    val incentiveSpent = isIncentiveActive && incentiveTier != null &&
-        (incentiveTier == IncentiveTier.LOCKED ||
-            (incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft <= 0))
-
-    return usesSpent || timeSpent || incentiveSpent
+    return usesSpent || timeSpent
 }
 
 private val materialDynamicColors = MaterialDynamicColors()
@@ -422,9 +414,6 @@ fun OverlayDragHandleWithIndicators(
     currentUses: Int? = null,
     maxUses: Int? = null,
     emergencyCount: Int? = null,
-    isIncentiveLocked: Boolean = false,
-    incentiveTier: IncentiveTier? = null,
-    bonusUsesLeft: Int = 0
 ) {
     Row(
         modifier = modifier
@@ -448,43 +437,6 @@ fun OverlayDragHandleWithIndicators(
                     backgroundProgressProvider = { ((maxUses - currentUses).toFloat() / maxUses.toFloat()).coerceIn(0f, 1f) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.primary
-                )
-            } else if (isIncentiveLocked) {
-                val tier = incentiveTier ?: IncentiveTier.LOCKED
-                val displayText = when {
-                    tier == IncentiveTier.LOCKED -> "Locked"
-                    tier.bonusUses < Int.MAX_VALUE -> "$bonusUsesLeft left"
-                    else -> "Unlocked"
-                }
-                val icon = when {
-                    tier == IncentiveTier.LOCKED -> ZenithIcons.Lock
-                    tier == IncentiveTier.LIMITED -> ZenithIcons.Lock
-                    tier == IncentiveTier.MODERATE -> ZenithIcons.Timer
-                    else -> ZenithIcons.Bolt
-                }
-                val container = when {
-                    tier == IncentiveTier.LOCKED -> MaterialTheme.colorScheme.errorContainer
-                    tier.bonusUses < Int.MAX_VALUE && bonusUsesLeft <= 0 -> MaterialTheme.colorScheme.errorContainer
-                    tier.bonusUses < Int.MAX_VALUE -> MaterialTheme.colorScheme.tertiaryContainer
-                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                }
-                val content = when {
-                    tier == IncentiveTier.LOCKED -> MaterialTheme.colorScheme.error
-                    tier.bonusUses < Int.MAX_VALUE && bonusUsesLeft <= 0 -> MaterialTheme.colorScheme.error
-                    tier.bonusUses < Int.MAX_VALUE -> MaterialTheme.colorScheme.onTertiaryContainer
-                    else -> MaterialTheme.colorScheme.primary
-                }
-                ZenithButton(
-                    onClick = { },
-                    text = displayText,
-                    icon = icon,
-                    type = ZenithButtonType.Tonal,
-                    size = ZenithButtonSize.Small,
-                    modifier = Modifier.padding(start = 16.dp).widthIn(max = 110.dp),
-                    isDisableWeight = true,
-                    isDisableExpand = true,
-                    containerColor = container,
-                    contentColor = content
                 )
             }
         }

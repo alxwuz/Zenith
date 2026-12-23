@@ -41,7 +41,7 @@ fun WhitelistBottomSheet(
     onDismiss: () -> Unit,
     onSave: (Set<String>) -> Unit,
     title: String = "Bypass Restrictions",
-    subtitle: String = "Still tracked in stats, but skips schedules, shields, and goals.",
+    subtitle: String = "Still tracked in stats, but skips schedules and shields.",
     allowedPackages: Set<String>? = null,
     priorityPackages: Set<String> = emptySet(),
     autoSelectSystemApps: Boolean = true

@@ -46,7 +46,6 @@ data class AppClickTarget(
     val packageName: String,
     val appName: String,
     val sharedOrigin: String? = null,
-    val streak: Int = 0
 )
 
 sealed interface ZenithSharedKey {
@@ -69,11 +68,6 @@ sealed interface ZenithSharedKey {
     data class Category(
         val categoryId: String,
         val origin: String,
-        val slot: Slot
-    ) : ZenithSharedKey
-
-    data class PausePointTask(
-        val taskType: String,
         val slot: Slot
     ) : ZenithSharedKey
 
@@ -128,12 +122,6 @@ sealed interface ActiveRouteTransition {
         override val usesContainerOverlay: Boolean get() = true
         override fun matches(key: ZenithSharedKey): Boolean =
             key is ZenithSharedKey.Category && key.categoryId == categoryId && key.origin == origin
-    }
-
-    data class PausePointTask(val taskType: String) : ActiveRouteTransition {
-        override val usesContainerOverlay: Boolean get() = true
-        override fun matches(key: ZenithSharedKey): Boolean =
-            key is ZenithSharedKey.PausePointTask && key.taskType == taskType
     }
 
     data class SettingsCategory(val categoryId: String) : ActiveRouteTransition {
@@ -332,11 +320,6 @@ object AppSharedTransition {
                     ActiveRouteTransition.None
                 }
             }
-            route.startsWith("pause_point_type") -> {
-                val type = args?.getString("type").orEmpty()
-                if (type.isNotBlank()) ActiveRouteTransition.PausePointTask(taskType = type)
-                else ActiveRouteTransition.None
-            }
             route.startsWith("settings_category") -> {
                 val cat = args?.getString("category").orEmpty().lowercase()
                 if (cat.isNotBlank()) ActiveRouteTransition.SettingsCategory(categoryId = cat)
@@ -349,11 +332,8 @@ object AppSharedTransition {
             }
             route.startsWith("bedtime") ||
                 route.startsWith("pomodoro") ||
-                route.startsWith("grace_period") ||
                 route.startsWith("lockdown") ||
                 route.startsWith("reels_shield") ||
-                route.startsWith("pause_point?") ||
-                route == "pause_point" ||
                 route.startsWith("app_categories") ||
                 route.startsWith("tamper_protection") -> {
                 val origin = args?.getString("origin").orEmpty()
@@ -395,16 +375,12 @@ object AppSharedTransition {
         if (route == null) return false
         return route.startsWith("app_detail") ||
             route.startsWith("category_detail") ||
-            route.startsWith("pause_point_type") ||
             route.startsWith("settings_category") ||
             route.startsWith("usage_stats") ||
             route.startsWith("bedtime") ||
             route.startsWith("pomodoro") ||
-            route.startsWith("grace_period") ||
             route.startsWith("lockdown") ||
             route.startsWith("reels_shield") ||
-            route.startsWith("pause_point?") ||
-            route == "pause_point" ||
             route.startsWith("app_categories") ||
             route.startsWith("tamper_protection") ||
             route.startsWith("overlay_appearance") ||
@@ -456,18 +432,6 @@ fun categoryTitleSharedKey(categoryId: String, origin: String?): ZenithSharedKey
     origin?.takeIf { it.isNotBlank() }?.let {
         ZenithSharedKey.Category(categoryId = categoryId, origin = it, slot = ZenithSharedKey.Slot.Title)
     }
-
-fun pausePointContainerSharedKey(taskType: String): ZenithSharedKey =
-    ZenithSharedKey.PausePointTask(taskType = taskType, slot = ZenithSharedKey.Slot.Container)
-
-fun pausePointIconSharedKey(taskType: String): ZenithSharedKey =
-    ZenithSharedKey.PausePointTask(taskType = taskType, slot = ZenithSharedKey.Slot.Icon)
-
-fun pausePointTitleSharedKey(taskType: String): ZenithSharedKey =
-    ZenithSharedKey.PausePointTask(taskType = taskType, slot = ZenithSharedKey.Slot.Title)
-
-fun pausePointDescSharedKey(taskType: String): ZenithSharedKey =
-    ZenithSharedKey.PausePointTask(taskType = taskType, slot = ZenithSharedKey.Slot.Description)
 
 fun settingsCategoryContainerSharedKey(categoryId: String): ZenithSharedKey =
     ZenithSharedKey.SettingsCategory(categoryId = categoryId.lowercase(), slot = ZenithSharedKey.Slot.Container)

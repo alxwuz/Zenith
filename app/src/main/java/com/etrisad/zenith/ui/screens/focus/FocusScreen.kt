@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,9 +20,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.AppClickTarget
@@ -79,7 +76,6 @@ fun FocusScreen(
     val onEditShield = remember(viewModel) { { it: ShieldEntity -> viewModel.editShield(it) } }
     val onEditSchedule = remember(viewModel) { { it: ScheduleEntity -> viewModel.editSchedule(it) } }
     val onShieldSortTypeChange = remember(viewModel) { { it: ShieldSortType -> viewModel.onShieldSortTypeChange(it) } }
-    val onGoalSortTypeChange = remember(viewModel) { { it: ShieldSortType -> viewModel.onGoalSortTypeChange(it) } }
     val onToggleShieldSelection = remember(viewModel) { { it: String -> viewModel.toggleShieldSelection(it) } }
     val onToggleScheduleSelection = remember(viewModel) { { it: Long -> viewModel.toggleScheduleSelection(it) } }
 
@@ -107,7 +103,6 @@ fun FocusScreen(
                 else lockdownShakeTrigger++
             },
             onShieldSortTypeChange = onShieldSortTypeChange,
-            onGoalSortTypeChange = onGoalSortTypeChange,
             onAppClick = { target ->
                 if (!isInLockdown) {
                     if (uiState.isSelectionMode) {
@@ -247,40 +242,24 @@ fun FocusScreen(
                     }
                 }
             ) {
-                Box(modifier = Modifier) {
-                    ExpressiveFabMenuItem(
-                        onClick = {
-                            isFabMenuExpanded = false
-                            viewModel.selectAppForFocus(null, FocusType.SHIELD)
-                            isAppPickerOpen.value = true
-                        },
-                        icon = { ZenithIcon(ZenithIcons.Shield, contentDescription = null) },
-                        text = { Text(strings.t(StringKey.Focus.addShield)) }
-                    )
-                }
+                ExpressiveFabMenuItem(
+                    onClick = {
+                        isFabMenuExpanded = false
+                        viewModel.selectAppForFocus(null)
+                        isAppPickerOpen.value = true
+                    },
+                    icon = { ZenithIcon(ZenithIcons.Shield, contentDescription = null) },
+                    text = { Text(strings.t(StringKey.Focus.addShield)) }
+                )
 
-                Box(modifier = Modifier) {
-                    ExpressiveFabMenuItem(
-                        onClick = {
-                            isFabMenuExpanded = false
-                            viewModel.selectAppForFocus(null, FocusType.GOAL)
-                            isAppPickerOpen.value = true
-                        },
-                        icon = { ZenithIcon(ZenithIcons.Flag, contentDescription = null) },
-                        text = { Text(strings.t(StringKey.Focus.addGoal)) }
-                    )
-                }
-
-                Box(modifier = Modifier) {
-                    ExpressiveFabMenuItem(
-                        onClick = {
-                            isFabMenuExpanded = false
-                            viewModel.openSchedulePicker()
-                        },
-                        icon = { ZenithIcon(ZenithIcons.Schedule, contentDescription = null) },
-                        text = { Text(strings.t(StringKey.Focus.addSchedule)) }
-                    )
-                }
+                ExpressiveFabMenuItem(
+                    onClick = {
+                        isFabMenuExpanded = false
+                        viewModel.openSchedulePicker()
+                    },
+                    icon = { ZenithIcon(ZenithIcons.Schedule, contentDescription = null) },
+                    text = { Text(strings.t(StringKey.Focus.addSchedule)) }
+                )
             }
         }
 
@@ -289,7 +268,7 @@ fun FocusScreen(
                 uiState = uiState,
                 onDismiss = { isAppPickerOpen.value = false },
                 onAppSelected = {
-                    viewModel.selectAppForFocus(it, uiState.selectedFocusType)
+                    viewModel.selectAppForFocus(it)
                     isAppPickerOpen.value = false
                 },
                 onSearchQueryChange = { viewModel.onSearchQueryChange(it) },
@@ -307,8 +286,8 @@ fun FocusScreen(
                 uiState = uiState,
                 editingSchedule = uiState.editingSchedule,
                 onDismiss = { viewModel.closeScheduleSettings() },
-                onSave = { name, start, end, mode, maxEmergency, intercept, linkedGoal, days ->
-                    viewModel.saveSchedule(name, start, end, mode, maxEmergency, intercept, linkedGoal, days)
+                onSave = { name, start, end, mode, maxEmergency, intercept, days ->
+                    viewModel.saveSchedule(name, start, end, mode, maxEmergency, intercept, days)
                 },
                 onEditApps = {
                     viewModel.openSchedulePicker(resetSelection = false)
@@ -331,63 +310,31 @@ fun FocusScreen(
 
         if (uiState.isSettingsSheetOpen && uiState.selectedAppForFocus != null && !isInLockdown) {
             val appInfo = uiState.selectedAppForFocus!!
-            val existingShield = (uiState.activeShields + uiState.activeGoals).find { it.packageName == appInfo.packageName }
+            val existingShield = uiState.activeShields.find { it.packageName == appInfo.packageName }
 
-            if (uiState.selectedFocusType == FocusType.GOAL) {
-                GoalSettingsBottomSheet(
-                    appInfo = appInfo,
-                    usageToday = uiState.selectedAppUsageToday,
-                    existingShield = existingShield,
-                    onDismiss = { viewModel.closeSettingsSheet() },
-                    onSave = { limit, reminders, goalReminder, isCaller, isSound, soundUri, period, isHudEnabled, isGoalOverlayEnabled ->
-                        viewModel.saveFocus(
-                            packageName = appInfo.packageName,
-                            appName = appInfo.appName,
-                            timeLimitMinutes = limit,
-                            maxEmergencyUses = 3,
-                            isRemindersEnabled = reminders,
-                            isStrictModeEnabled = false,
-                            isAutoQuitEnabled = false,
-                            maxUsesPerPeriod = 5,
-                            refreshPeriodMinutes = 60,
-                            goalReminderPeriodMinutes = goalReminder,
-                            isDelayAppEnabled = false,
-                            isGoalCallerEnabled = isCaller,
-                            isGoalCallerSoundEnabled = isSound,
-                            goalCallerSoundUri = soundUri,
-                            limitPeriod = period,
-                            isHUDEnabled = isHudEnabled,
-                            isGoalOverlayEnabled = isGoalOverlayEnabled
-                        )
-                    }
-                )
-            } else {
-                ShieldSettingsBottomSheet(
-                    appInfo = appInfo,
-                    usageToday = uiState.selectedAppUsageToday,
-                    existingShield = existingShield,
-                    onDismiss = { viewModel.closeSettingsSheet() },
-                    onSave = { limit, emergency, reminders, strict, pausePoint, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
-                        viewModel.saveFocus(
-                            packageName = appInfo.packageName,
-                            appName = appInfo.appName,
-                            timeLimitMinutes = limit,
-                            maxEmergencyUses = emergency,
-                            isRemindersEnabled = reminders,
-                            isStrictModeEnabled = strict,
-                            isPausePointEnabled = pausePoint,
-                            isAutoQuitEnabled = autoQuit,
-                            isEndOverlayEnabled = endOverlay,
-                            maxUsesPerPeriod = maxUses,
-                            refreshPeriodMinutes = refresh,
-                            goalReminderPeriodMinutes = 120,
-                            isDelayAppEnabled = delayApp,
-                            limitPeriod = period,
-                            activeDays = days
-                        )
-                    }
-                )
-            }
+            ShieldSettingsBottomSheet(
+                appInfo = appInfo,
+                usageToday = uiState.selectedAppUsageToday,
+                existingShield = existingShield,
+                onDismiss = { viewModel.closeSettingsSheet() },
+                onSave = { limit, emergency, reminders, strict, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
+                    viewModel.saveFocus(
+                        packageName = appInfo.packageName,
+                        appName = appInfo.appName,
+                        timeLimitMinutes = limit,
+                        maxEmergencyUses = emergency,
+                        isRemindersEnabled = reminders,
+                        isStrictModeEnabled = strict,
+                        isAutoQuitEnabled = autoQuit,
+                        isEndOverlayEnabled = endOverlay,
+                        maxUsesPerPeriod = maxUses,
+                        refreshPeriodMinutes = refresh,
+                        isDelayAppEnabled = delayApp,
+                        limitPeriod = period,
+                        activeDays = days
+                    )
+                }
+            )
         }
 
         pendingDeleteShield?.let { shield ->
@@ -428,7 +375,6 @@ fun FocusScreenContent(
     onEditSchedule: (ScheduleEntity) -> Unit,
     onDeleteSchedule: (ScheduleEntity) -> Unit,
     onShieldSortTypeChange: (ShieldSortType) -> Unit,
-    onGoalSortTypeChange: (ShieldSortType) -> Unit,
     onAppClick: (AppClickTarget) -> Unit,
     onAppLongClick: (String) -> Unit = {},
     onScheduleLongClick: (Long) -> Unit = {},
@@ -464,12 +410,10 @@ fun FocusScreenContent(
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + 16.dp))
-        Box(modifier = Modifier) {
-            AppTypeTabRow(
-                selectedTab = activeTab,
-                onTabChange = { activeTab = it }
-            )
-        }
+        AppTypeTabRow(
+            selectedTab = activeTab,
+            onTabChange = { activeTab = it }
+        )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             AnimatedContent(
                 targetState = activeTab,
@@ -489,29 +433,6 @@ fun FocusScreenContent(
                     )
                 ) {
 
-                activeShieldSection(
-                    key = "goals",
-                title = strings.t(StringKey.Focus.activeGoals),
-                shields = uiState.activeGoals,
-                sortType = uiState.goalSortType,
-                onSortTypeChange = onGoalSortTypeChange,
-                tabValue = tab,
-                isHomeScreen = false,
-                onClick = onAppClick,
-                sharedOrigin = AppSharedTransition.ORIGIN_FOCUS,
-                nowMillis = nowMillis,
-                uninstalledPackages = uiState.uninstalledShields,
-                onDeleteShield = onDeleteShield,
-                onDismissUninstalled = onDismissUninstalled,
-                isSelectionMode = isSelectionMode,
-                selectedShields = selectedShields,
-                onEditShield = onEditShield,
-                onLongClick = onAppLongClick,
-                onToggleSelection = onToggleShieldSelection
-            )
-    
-            item { Spacer(modifier = Modifier.height(24.dp)) }
-    
             item(key = "shields_header") {
                 ShieldSortHeader(
                     title = strings.t(StringKey.Focus.activeShields),
@@ -521,56 +442,6 @@ fun FocusScreenContent(
                 Spacer(modifier = Modifier.height(8.dp))
             }
     
-            if (uiState.incentiveLockEnabled && !uiState.incentiveLockGoalsMetToday) {
-                item(key = "incentive_lock_encourage") {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            val tierLabel = when {
-                                uiState.incentiveProgress < 0.25f -> strings.t(StringKey.Focus.incentiveLocked)
-                                uiState.incentiveProgress < 0.5f -> strings.t(StringKey.Focus.incentiveLimited)
-                                uiState.incentiveProgress < 0.75f -> strings.t(StringKey.Focus.incentiveModerate)
-                                else -> strings.t(StringKey.Focus.incentiveAlmost)
-                            }
-                            val animatedProgress by animateFloatAsState(
-                                targetValue = uiState.incentiveProgress,
-                                animationSpec = spring(dampingRatio = 0.5f, stiffness = 100f),
-                                label = "IncentiveProgress"
-                            )
-                            val percentage = (uiState.incentiveProgress * 100).toInt()
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                                    Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                                        ZenithIcon(symbol = ZenithIcons.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(24.dp), filled = true)
-                                    }
-                                    if (uiState.incentiveTier.bonusUses < Int.MAX_VALUE) {
-                                        val total = uiState.incentiveTier.bonusUses
-                                        Surface(shape = RoundedCornerShape(8.dp), color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant, tonalElevation = 2.dp, shadowElevation = 2.dp, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 3.dp)) {
-                                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)) {
-                                                ZenithIcon(symbol = ZenithIcons.Timer, contentDescription = strings.t(StringKey.Focus.bonus), modifier = Modifier.size(10.dp), tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant, filled = uiState.bonusUsesLeft > 0)
-                                                Text(text = "${uiState.bonusUsesLeft}/$total", style = MaterialTheme.typography.labelSmall, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
-                                            }
-                                        }
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(text = strings.t(StringKey.Focus.shieldsTier, tierLabel), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(text = strings.t(StringKey.Focus.shieldsHint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(text = "$percentage%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LinearWavyProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(10.dp), color = MaterialTheme.colorScheme.tertiary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                        }
-                    }
-                }
-            }
-
             if (tab == AppTypeTab.WEBSITES && !isAccessibilityEnabled) {
                 item(key = "accessibility_warning") {
                     AccessibilityWarningCard()
@@ -601,11 +472,6 @@ fun FocusScreenContent(
             )
     
             item { Spacer(modifier = Modifier.height(24.dp)) }
-            val completedGoalPackages = uiState.activeGoals
-                .filter { it.remainingTimeMillis <= 0L }
-                .map { it.packageName }
-                .toSet()
-
             activeScheduleSection(
                 key = "schedules",
                 schedules = uiState.activeSchedules,
@@ -617,8 +483,7 @@ fun FocusScreenContent(
                 selectedSchedules = selectedSchedules,
                 onDeleteSchedule = onDeleteSchedule,
                 onLongClick = { onScheduleLongClick(it) },
-                onToggleSelection = onToggleScheduleSelection,
-                completedGoalPackages = completedGoalPackages
+                onToggleSelection = onToggleScheduleSelection
             )
         }
             }
@@ -658,8 +523,8 @@ fun FocusScreenPreview() {
         FocusScreenContent(
             uiState = FocusUiState(
                 activeShields = listOf(
-                    ShieldEntity("com.instagram", "Instagram", FocusType.SHIELD, 60),
-                    ShieldEntity("com.twitter", "X", FocusType.SHIELD, 30, isStrictModeEnabled = true)
+                    ShieldEntity("com.instagram", "Instagram", timeLimitMinutes = 60),
+                    ShieldEntity("com.twitter", "X", timeLimitMinutes = 30, isStrictModeEnabled = true)
                 )
             ),
             innerPadding = PaddingValues(0.dp),
@@ -669,7 +534,6 @@ fun FocusScreenPreview() {
             onEditSchedule = {},
             onDeleteSchedule = {},
             onShieldSortTypeChange = {},
-            onGoalSortTypeChange = {},
             onAppClick = {}
         )
     }

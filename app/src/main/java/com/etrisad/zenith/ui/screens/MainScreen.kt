@@ -62,20 +62,14 @@ import com.etrisad.zenith.ui.screens.home.HomeScreen
 import com.etrisad.zenith.ui.screens.home.HomeCustomizeState
 import com.etrisad.zenith.ui.screens.home.UsageStatsScreen
 import com.etrisad.zenith.ui.screens.bedtime.BedtimeScreen
-import com.etrisad.zenith.ui.screens.graceperiod.GracePeriodScreen
 import com.etrisad.zenith.ui.screens.pomodoro.PomodoroScreen
 import com.etrisad.zenith.ui.screens.settings.LockdownSettings
 import com.etrisad.zenith.ui.screens.settings.TamperProtectionSettings
-import com.etrisad.zenith.ui.screens.settings.pausepoint.PausePointScreen
-import com.etrisad.zenith.ui.screens.settings.pausepoint.PausePointTypeSettingsScreen
-import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.ui.screens.settings.SettingsScreen
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.BedtimeViewModel
 import com.etrisad.zenith.ui.viewmodel.BedtimeViewModelFactory
-import com.etrisad.zenith.ui.viewmodel.GracePeriodViewModel
-import com.etrisad.zenith.ui.viewmodel.GracePeriodViewModelFactory
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModel
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModelFactory
 import com.etrisad.zenith.data.repository.ShieldRepository
@@ -93,13 +87,11 @@ private fun isDeepRoute(route: String?): Boolean {
     if (route == null) return false
     return route.startsWith("usage_stats") ||
         route.startsWith("bedtime") ||
-        route.startsWith("grace_period") ||
         route.startsWith("reels_shield") ||
         route.startsWith("app_categories") ||
         route.startsWith("lockdown") ||
         route.startsWith("tamper_protection") ||
         route.startsWith("pomodoro") ||
-        route.startsWith("pause_point") ||
         route.startsWith("gs_flex_customizer") ||
         route.startsWith("overlay_appearance") ||
         route.startsWith("settings_category") ||
@@ -126,9 +118,6 @@ fun MainScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val bedtimeViewModel: BedtimeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         factory = BedtimeViewModelFactory(context, userPreferencesRepository, shieldRepository)
-    )
-    val gracePeriodViewModel: GracePeriodViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-        factory = GracePeriodViewModelFactory(userPreferencesRepository)
     )
     val PomodoroViewModel: PomodoroViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         factory = PomodoroViewModelFactory(context, userPreferencesRepository, shieldRepository)
@@ -211,16 +200,13 @@ fun MainScreen(
     var showPauseSheet by remember { mutableStateOf(false) }
     var showDisableLockdownSheet by remember { mutableStateOf(false) }
     val performanceBackInterceptor = remember { mutableStateOf<() -> Boolean>({ false }) }
-    val pausePointBackInterceptor = remember { mutableStateOf<() -> Boolean>({ false }) }
 
     var showBatchDeleteSheet by remember { mutableStateOf(false) }
     var showBatchPauseSheet by remember { mutableStateOf(false) }
     val headerSwitchKey: String? = when {
         currentRoute?.startsWith("bedtime") == true && preferences.bedtimeEnabled -> "bedtime"
-        currentRoute?.startsWith("grace_period") == true && preferences.gracePeriodEnabled -> "grace"
         currentRoute?.startsWith("lockdown") == true && preferences.lockdownEnabled -> "lockdown"
         currentRoute?.startsWith("reels_shield") == true && preferences.reelsShieldEnabled -> "reels"
-        (currentRoute?.startsWith("pause_point?") == true || currentRoute == "pause_point") && preferences.pausePointEnabled -> "pause"
         else -> null
     }
 
@@ -498,16 +484,12 @@ fun MainScreen(
                     scrollBehavior = scrollBehavior,
                     isNavRailVisible = useNavigationRail && !isDeepScreen,
                     categoryName = navBackStackEntry?.arguments?.getString("category"),
-                    pausePointTypeName = navBackStackEntry?.arguments?.getString("type")
-                        ?.let { runCatching { PausePointTaskType.valueOf(it).displayName }.getOrNull() },
                     categoryDetailName = navBackStackEntry?.arguments?.getString("category")
                         ?.let { com.etrisad.zenith.data.model.CategoryCatalog(preferences).get(it).label },
                     onBack = {
                         val intercepted = when {
                             currentRoute?.startsWith("settings_category") == true ->
                                 performanceBackInterceptor.value()
-                            currentRoute?.startsWith("pause_point?") == true || currentRoute == "pause_point" ->
-                                pausePointBackInterceptor.value()
                             else -> false
                         }
                         if (!intercepted) navController.popBackStack()
@@ -725,13 +707,6 @@ fun MainScreen(
                                                     }
                                                 }
                                             )
-                                            "grace" -> HeaderSwitch(
-                                                checked = preferences.gracePeriodEnabled,
-                                                modifier = sharedSwitchMod,
-                                                onCheckedChange = {
-                                                    gracePeriodViewModel.setGracePeriodEnabled(!preferences.gracePeriodEnabled)
-                                                }
-                                            )
                                             "lockdown" -> HeaderSwitch(
                                                 checked = preferences.lockdownEnabled,
                                                 modifier = sharedSwitchMod,
@@ -764,15 +739,6 @@ fun MainScreen(
                                                                 fromForeground = true
                                                             )
                                                         }
-                                                    }
-                                                }
-                                            )
-                                            "pause" -> HeaderSwitch(
-                                                checked = preferences.pausePointEnabled,
-                                                modifier = sharedSwitchMod,
-                                                onCheckedChange = {
-                                                    scope.launch {
-                                                        userPreferencesRepository.setPausePointEnabled(!preferences.pausePointEnabled)
                                                     }
                                                 }
                                             )
@@ -1003,7 +969,6 @@ fun MainScreen(
                                         packageName = target.packageName,
                                         sharedOrigin = target.sharedOrigin,
                                         appName = target.appName,
-                                        streak = target.streak
                                     )
                                 )
                             },
@@ -1049,7 +1014,6 @@ fun MainScreen(
                                         packageName = target.packageName,
                                         sharedOrigin = target.sharedOrigin,
                                         appName = target.appName,
-                                        streak = target.streak
                                     )
                                 )
                             },
@@ -1096,15 +1060,6 @@ fun MainScreen(
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             BedtimeScreen(bedtimeViewModel, innerPadding, sharedOrigin = sharedOrigin)
-                        }
-                    }
-                    composable(
-                        route = Screen.GracePeriod.route,
-                        arguments = originNavArgs
-                    ) { backStackEntry ->
-                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
-                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            GracePeriodScreen(gracePeriodViewModel, innerPadding, sharedOrigin = sharedOrigin)
                         }
                     }
                     composable(
@@ -1163,48 +1118,6 @@ fun MainScreen(
                         }
                     }
                     composable(
-                        route = Screen.PausePoint.route,
-                        arguments = originNavArgs
-                    ) { backStackEntry ->
-                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
-                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            PausePointScreen(
-                                preferences = preferences,
-                                innerPadding = innerPadding,
-                                preferencesRepository = userPreferencesRepository,
-                                onTaskTypeClick = { taskType ->
-                                    navController.navigate(Screen.PausePointTypeSettings.createRoute(taskType.name))
-                                },
-                                onBack = { navController.popBackStack() },
-                                backInterceptor = pausePointBackInterceptor,
-                                sharedOrigin = sharedOrigin
-                            )
-                        }
-                    }
-                    composable(
-                        route = Screen.PausePointTypeSettings.route,
-                        arguments = listOf(androidx.navigation.navArgument("type") {
-                            type = androidx.navigation.NavType.StringType
-                        })
-                    ) { backStackEntry ->
-                        val typeName = backStackEntry.arguments?.getString("type") ?: ""
-                        val taskType = runCatching {
-                            PausePointTaskType.valueOf(typeName)
-                        }.getOrNull()
-                        if (taskType != null) {
-                            CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                                PausePointTypeSettingsScreen(
-                                    taskType = taskType,
-                                    preferences = preferences,
-                                    innerPadding = innerPadding,
-                                    preferencesRepository = userPreferencesRepository
-                                )
-                            }
-                        } else {
-                            LaunchedEffect(Unit) { navController.popBackStack() }
-                        }
-                    }
-                    composable(
                         route = Screen.UsageStats.route,
                         arguments = originNavArgs
                     ) { backStackEntry ->
@@ -1222,7 +1135,6 @@ fun MainScreen(
                                         packageName = target.packageName,
                                         sharedOrigin = target.sharedOrigin,
                                         appName = target.appName,
-                                        streak = target.streak
                                     )
                                 )
                             },
@@ -1281,21 +1193,15 @@ fun MainScreen(
                                 nullable = true
                                 defaultValue = null
                             },
-                            androidx.navigation.navArgument("streak") {
-                                type = androidx.navigation.NavType.IntType
-                                defaultValue = 0
-                            }
                         )
                     ) { backStackEntry ->
                         val packageName = backStackEntry.arguments?.getString("packageName") ?: ""
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         val initialAppName = backStackEntry.arguments?.getString("appName") ?: ""
-                        val initialStreak = backStackEntry.arguments?.getInt("streak") ?: 0
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         com.etrisad.zenith.ui.screens.home.AppDetailScreen(
                             packageName = packageName,
                             initialAppName = initialAppName,
-                            initialStreak = initialStreak,
                             sharedOrigin = sharedOrigin,
                             viewModel = homeViewModel,
                             userPreferencesRepository = userPreferencesRepository,
@@ -1314,7 +1220,6 @@ fun MainScreen(
                                         packageName = packageName,
                                         sharedOrigin = sharedOrigin,
                                         appName = initialAppName,
-                                        streak = initialStreak
                                     )
                                 )
                             }
@@ -1349,7 +1254,6 @@ fun MainScreen(
                                             packageName = target.packageName,
                                             sharedOrigin = target.sharedOrigin,
                                             appName = target.appName,
-                                            streak = target.streak
                                         )
                                     )
                                 }

@@ -228,11 +228,6 @@ fun SnapshotInsightCard(
             "Usage of ${dominantApp?.appName} is very intense. It might be time to tighten the limits.",
             MaterialTheme.colorScheme.primary
         )
-        FocusType.GOAL -> Triple(
-            ZenithIcons.TrendingUp,
-            "Fantastic! You're consistently staying focused on ${dominantApp?.appName}. Keep going!",
-            MaterialTheme.colorScheme.tertiary
-        )
         else -> if (dominantApp != null) {
             Triple(
                 ZenithIcons.AutoAwesome,
@@ -305,7 +300,7 @@ fun SnapshotInsightCard(
                 )
             }
             val showAddShield = onAddShield != null &&
-                dominantApp != null && dominantType != FocusType.GOAL
+                dominantApp != null
             AnimatedVisibility(visible = showAddShield) {
                 Row {
                     Spacer(modifier = Modifier.width(8.dp))
@@ -439,7 +434,6 @@ fun SnapshotCard(
                     if (app != null && app.totalTimeVisible > 0) {
                         val appType = remember(app.packageName) { getAppType(app.packageName) }
                         val textColor = when (appType) {
-                            FocusType.GOAL -> MaterialTheme.colorScheme.tertiary
                             FocusType.SHIELD -> MaterialTheme.colorScheme.primary
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         }
@@ -511,7 +505,6 @@ fun SnapshotCard(
 
                         val appType = remember(app.packageName) { getAppType(app.packageName) }
                         val streakColor = when (appType) {
-                            FocusType.GOAL -> MaterialTheme.colorScheme.tertiary
                             FocusType.SHIELD -> MaterialTheme.colorScheme.primary
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         }

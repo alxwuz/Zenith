@@ -1,0 +1,201 @@
+package com.etrisad.zenith.service
+
+import android.view.inputmethod.InputMethodManager
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.etrisad.zenith.ZenithApplication
+import com.etrisad.zenith.data.local.database.ZenithDatabase
+import com.etrisad.zenith.data.local.entity.FocusType
+import com.etrisad.zenith.data.local.entity.ScheduleEntity
+import com.etrisad.zenith.data.local.entity.ScheduleMode
+import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.preferences.BlockListDefaults
+import com.etrisad.zenith.data.preferences.BlockingMode
+import com.etrisad.zenith.data.preferences.UserPreferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+import java.time.LocalDate
+
+/** The rules that must keep working: every kind of block says "blocked", and allowed apps stay free. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class BlockingRulesTest {
+    private val app = ApplicationProvider.getApplicationContext<ZenithApplication>()
+    private val state = SharedMonitoringState
+    private val pkg = "com.chat"
+    private val rechecked = mutableListOf<String>()
+    private var usedToday = 0L
+
+    private val handler = OverlayActionHandler(
+        shieldRepository = app.shieldRepository,
+        overlayManager = InterceptOverlayManager(app, app.userPreferencesRepository),
+        packageManager = app.packageManager,
+        inputMethodManager = app.getSystemService(InputMethodManager::class.java),
+        contextPkg = app.packageName,
+        scope = CoroutineScope(Job()),
+        goToHomeScreen = {},
+        getForegroundAppName = { pkg },
+        recheckShield = { rechecked += it },
+        getTotalUsageToday = { 0L },
+        getTotalGlobalUsageToday = { usedToday },
+    )
+
+    @Before
+    @After
+    fun reset() {
+        rechecked.clear()
+        usedToday = 0L
+        app.shieldRepository.allowedApps.clear()
+        app.shieldRepository.blockListStates.clear()
+        state.currentPreferences = UserPreferences()
+        state.isBedtimeActive = false
+        state.isWindDownActive = false
+        state.isPomodoroActive = false
+        state.isPomodoroRelaxedMode = false
+        state.isPomodoroStrictLockMode = false
+        state.pomodoroAllowedPackages = emptySet()
+        state.pomodoroBlockAllowedApps = true
+        state.bedtimeWhitelistedPackages = emptySet()
+        state.whitelistedPackages = emptySet()
+        state.blacklistedPackages = emptySet()
+        state.blockingMode = BlockingMode.WHITELIST
+        state.allShieldsCache = emptyMap()
+        schedules()
+    }
+
+    private fun schedules(vararg list: ScheduleEntity) {
+        state.activeSchedules = list.toList()
+        state.parsedSchedulesCache = list.map {
+            fun minutes(time: String) = time.split(":").let { (h, m) -> h.toInt() * 60 + m.toInt() }
+            ParsedSchedule(it.id, minutes(it.startTime), minutes(it.endTime), it.mode, it.packageNames.toSet())
+        }
+        state.updateRestrictedPackages()
+    }
+
+    private fun allDay(mode: ScheduleMode, app: String, goal: String? = null) = ScheduleEntity(
+        id = 1, name = "All day", packageNames = listOf(app), startTime = "00:00", endTime = "24:00",
+        mode = mode, linkedGoalPackageName = goal
+    )
+
+    private fun blocked(name: String = pkg) = handler.checkSchedules(name)
+
+    @Test
+    fun nothingIsBlockedWithoutARule() = assertFalse(blocked())
+
+    @Test
+    fun schedulesBlock() {
+        schedules(allDay(ScheduleMode.BLOCK, pkg))
+        assertTrue(blocked())
+        assertFalse(blocked("com.other"))
+        schedules(allDay(ScheduleMode.ALLOW, pkg))
+        assertFalse(blocked())
+        assertTrue(blocked("com.other"))
+    }
+
+    @Test
+    fun bedtimeAndWindDownBlock() {
+        state.isBedtimeActive = true
+        assertTrue(blocked())
+        state.bedtimeWhitelistedPackages = setOf(pkg)
+        assertFalse(blocked())
+        reset()
+        state.currentPreferences = UserPreferences(bedtimeWindDownEnabled = true)
+        state.isWindDownActive = true
+        assertTrue(blocked())
+    }
+
+    @Test
+    fun pomodoroBlocks() {
+        state.isPomodoroActive = true
+        assertTrue(blocked())
+        state.pomodoroAllowedPackages = setOf(pkg)
+        state.pomodoroBlockAllowedApps = false
+        assertFalse(blocked())
+        reset()
+        state.isPomodoroActive = true
+        state.isPomodoroRelaxedMode = true
+        assertFalse(blocked())
+    }
+
+    @Test
+    fun theDailyTargetBlocksOnlyOnceItIsReached() {
+        state.currentPreferences = UserPreferences(blockAppsOnTargetReached = true, screenTimeTargetMinutes = 60)
+        assertFalse(blocked())
+        usedToday = 60 * 60_000L
+        assertTrue(blocked())
+    }
+
+    /** Schedules saved with a linked goal must not stop blocking now that goals are gone. */
+    @Test
+    fun aScheduleThatHadALinkedGoalStillBlocks() {
+        schedules(allDay(ScheduleMode.BLOCK, pkg, goal = "com.duolingo"))
+        assertTrue(blocked())
+    }
+
+    /** The floating timer used to end these sessions. Without it the app has to be checked again by itself. */
+    @Test
+    fun extraTimeRunsOut() {
+        schedules(allDay(ScheduleMode.BLOCK, pkg))
+        handler.grantUse(pkg, 1)
+        assertFalse(blocked())
+        schedules()
+        ShadowLooper.idleMainLooper(61, java.util.concurrent.TimeUnit.SECONDS)
+        assertNull(app.shieldRepository.allowedApps[pkg])
+        assertEquals(listOf(pkg), rechecked)
+    }
+
+    /** The blocked apps list borrowed its limits from the removed Mindful Gateway. */
+    @Test
+    fun theBlockedAppsListStillBlocks() {
+        state.blockingMode = BlockingMode.BLACKLIST
+        state.blacklistedPackages = setOf(pkg)
+        state.updateRestrictedPackages()
+        assertTrue(state.isBlacklisted(pkg))
+        assertFalse(handler.shouldBypassBlocking(pkg))
+        assertFalse(state.isBlacklisted("com.other"))
+        assertTrue(handler.shouldBypassBlocking("com.other"))
+        assertEquals(BlockListDefaults.MAX_USES_PER_PERIOD, handler.getBlockListShield(pkg, "Chat").maxUsesPerPeriod)
+    }
+
+    /** Old goals stay in the database. Read as limits, they would block the apps people wanted to use more. */
+    @Test
+    fun oldGoalsAreNeverReadAsLimits() {
+        val db = Room.inMemoryDatabaseBuilder(app, ZenithDatabase::class.java).allowMainThreadQueries().build()
+        val dao = db.shieldDao()
+        runBlocking {
+            dao.insertShield(ShieldEntity("com.duolingo", "Duolingo", FocusType.GOAL, 30))
+            dao.insertShield(ShieldEntity(pkg, "Chat", timeLimitMinutes = 30))
+            assertEquals(listOf(pkg), dao.getAllShields().first().map { it.packageName })
+            assertNull(dao.getShieldByPackageName("com.duolingo"))
+            assertFalse(dao.isAppShielded("com.duolingo").first())
+            dao.insertShield(ShieldEntity("com.duolingo", "Duolingo", timeLimitMinutes = 10))
+            assertNotNull("a new limit replaces the old goal", dao.getShieldByPackageName("com.duolingo"))
+        }
+        db.close()
+    }
+
+    @Test
+    fun autoQuitClosesAnAppOncePerDay() {
+        var today = LocalDate.of(2026, 12, 23)
+        val tracker = AutoQuitTracker { today }
+        assertFalse(tracker.wasClosed(pkg))
+        tracker.markClosed(pkg)
+        assertTrue(tracker.wasClosed(pkg))
+        today = today.plusDays(1)
+        assertFalse(tracker.wasClosed(pkg))
+    }
+}

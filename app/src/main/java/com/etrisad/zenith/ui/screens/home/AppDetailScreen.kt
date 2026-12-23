@@ -52,7 +52,6 @@ import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
 import com.etrisad.zenith.ui.components.LongTermSection
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
-import com.etrisad.zenith.ui.components.focus.GoalSettingsBottomSheet
 import com.etrisad.zenith.ui.components.focus.ShieldSettingsBottomSheet
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
@@ -68,7 +67,6 @@ import com.etrisad.zenith.ui.icons.ZenithIcons
 fun AppDetailScreen(
     packageName: String,
     initialAppName: String = "",
-    initialStreak: Int = 0,
     sharedOrigin: String? = null,
     viewModel: HomeViewModel,
     userPreferencesRepository: com.etrisad.zenith.data.preferences.UserPreferencesRepository,
@@ -271,7 +269,6 @@ fun AppDetailScreen(
                         pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
                         nowMillis = nowMillis,
                         shield = shield,
-                        streak = if (shield != null) shield.currentStreak else initialStreak,
                         sharedOrigin = sharedOrigin
                     )
                     Spacer(modifier = Modifier.height(24.dp))
@@ -498,63 +495,30 @@ fun AppDetailScreen(
     if (uiState.isSettingsSheetOpen) {
         val appInfo = AppInfo(uiState.packageName, uiState.appName)
         val existingShield = uiState.shieldEntity
-        val focusType = uiState.type ?: FocusType.SHIELD
 
-        if (focusType == FocusType.GOAL) {
-            GoalSettingsBottomSheet(
-                appInfo = appInfo,
-                usageToday = uiState.todayUsage,
-                existingShield = existingShield,
-                onDismiss = { viewModel.closeSettingsSheet() },
-                onSave = { limit, reminders, goalReminder, isCaller, isSound, soundUri, period, isHudEnabled, isGoalOverlayEnabled ->
-                    viewModel.saveFocus(
-                        packageName = uiState.packageName,
-                        appName = uiState.appName,
-                        timeLimitMinutes = limit,
-                        maxEmergencyUses = 3,
-                        isRemindersEnabled = reminders,
-                        isStrictModeEnabled = false,
-                        isAutoQuitEnabled = false,
-                        maxUsesPerPeriod = 5,
-                        refreshPeriodMinutes = 60,
-                        goalReminderPeriodMinutes = goalReminder,
-                        isDelayAppEnabled = false,
-                        isGoalCallerEnabled = isCaller,
-                        isGoalCallerSoundEnabled = isSound,
-                        goalCallerSoundUri = soundUri,
-                        limitPeriod = period,
-                        isHUDEnabled = isHudEnabled,
-                        isGoalOverlayEnabled = isGoalOverlayEnabled
-                    )
-                }
-            )
-        } else {
-            ShieldSettingsBottomSheet(
-                appInfo = appInfo,
-                usageToday = uiState.todayUsage,
-                existingShield = existingShield,
-                onDismiss = { viewModel.closeSettingsSheet() },
-                onSave = { limit, emergency, reminders, strict, pausePoint, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
-                    viewModel.saveFocus(
-                        packageName = uiState.packageName,
-                        appName = uiState.appName,
-                        timeLimitMinutes = limit,
-                        maxEmergencyUses = emergency,
-                        isRemindersEnabled = reminders,
-                        isStrictModeEnabled = strict,
-                        isPausePointEnabled = pausePoint,
-                        isAutoQuitEnabled = autoQuit,
-                        isEndOverlayEnabled = endOverlay,
-                        maxUsesPerPeriod = maxUses,
-                        refreshPeriodMinutes = refresh,
-                        goalReminderPeriodMinutes = 120,
-                        isDelayAppEnabled = delayApp,
-                        limitPeriod = period,
-                        activeDays = days
-                    )
-                }
-            )
-        }
+        ShieldSettingsBottomSheet(
+            appInfo = appInfo,
+            usageToday = uiState.todayUsage,
+            existingShield = existingShield,
+            onDismiss = { viewModel.closeSettingsSheet() },
+            onSave = { limit, emergency, reminders, strict, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
+                viewModel.saveFocus(
+                    packageName = uiState.packageName,
+                    appName = uiState.appName,
+                    timeLimitMinutes = limit,
+                    maxEmergencyUses = emergency,
+                    isRemindersEnabled = reminders,
+                    isStrictModeEnabled = strict,
+                    isAutoQuitEnabled = autoQuit,
+                    isEndOverlayEnabled = endOverlay,
+                    maxUsesPerPeriod = maxUses,
+                    refreshPeriodMinutes = refresh,
+                    isDelayAppEnabled = delayApp,
+                    limitPeriod = period,
+                    activeDays = days
+                )
+            }
+        )
     }
 }
 
@@ -568,7 +532,6 @@ fun AppHeader(
     pauseEndTimestamp: Long = 0L,
     nowMillis: Long = System.currentTimeMillis(),
     shield: ShieldEntity? = null,
-    streak: Int = 0,
     sharedOrigin: String? = null
 ) {
     val nextResetTimestamp = shield?.let { it.lastPeriodResetTimestamp + (it.refreshPeriodMinutes * 60 * 1000L) } ?: 0L
@@ -652,42 +615,6 @@ fun AppHeader(
                     }
                 }
             )
-
-            val displayStreak = shield?.currentStreak ?: streak
-            androidx.compose.animation.AnimatedVisibility(
-                visible = displayStreak > 0,
-                enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) +
-                        scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
-                exit = fadeOut(spring(stiffness = Spring.StiffnessLow)) +
-                        scaleOut(spring(stiffness = Spring.StiffnessLow)),
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    tonalElevation = 3.dp,
-                    shadowElevation = 3.dp
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        ZenithIcon(
-                            symbol = ZenithIcons.LocalFireDepartment,
-                            contentDescription = "Streak",
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onTertiary
-                        )
-                        Text(
-                            text = "$displayStreak",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.onTertiary,
-                            modifier = Modifier.padding(start = 4.dp)
-                        )
-                    }
-                }
-            }
 
             if (isLocked) {
                 val (badgeProgress, badgeIcon, badgeColor) = when {
@@ -851,14 +778,10 @@ fun UsageCard(
                 exit = fadeOut() + shrinkVertically()
             ) {
                 if (focusType != null) {
-                    val isGoal = focusType == FocusType.GOAL
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = if (isGoal) {
-                                if (currentUsage >= targetMillis) "Goal achieved! Keep it up."
-                                else "Goal: ${formatDuration(targetMillis)} (${formatDuration(targetMillis - currentUsage)} more to go)"
-                            } else {
+                            text = run {
                                 if (isExceeded) "Limit exceeded!"
                                 else "Limit: ${formatDuration(targetMillis)} (${formatDuration(targetMillis - currentUsage)} left)"
                             },
@@ -870,9 +793,7 @@ fun UsageCard(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        val progress = if (isGoal) {
-                            (currentUsage.toFloat() / targetMillis).coerceIn(0f, 1f)
-                        } else {
+                        val progress = run {
                             if (isExceeded) 0f
                             else ((targetMillis - currentUsage).toFloat() / targetMillis).coerceIn(0f, 1f)
                         }
@@ -884,7 +805,6 @@ fun UsageCard(
                         )
 
                         val progressColor = when {
-                            isGoal -> MaterialTheme.colorScheme.tertiary
                             isExceeded -> MaterialTheme.colorScheme.error
                             else -> MaterialTheme.colorScheme.primary
                         }
@@ -954,7 +874,7 @@ fun UsageTrendsRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (yesterdayUsage > 0) {
                         val isUp = percentageChange >= 0
-                        val isPositiveTrend = if (focusType == FocusType.GOAL) isUp else !isUp
+                        val isPositiveTrend = !isUp
                         val trendColor = if (isPositiveTrend) Color(0xFF4CAF50) else MaterialTheme.colorScheme.error
 
                         ZenithIcon(
@@ -1014,7 +934,7 @@ fun PauseShieldCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        "Pause Shield/Goal",
+                        "Pause Shield",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.secondary
@@ -1260,7 +1180,7 @@ fun HourlyUsageChart(
     bedtimeDays: Set<Int>
 ) {
     val maxUsage = remember(hourlyUsage) { hourlyUsage.maxOrNull()?.coerceAtLeast(1L) ?: 1L }
-    val accentColor = if (focusType == FocusType.GOAL) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+    val accentColor = MaterialTheme.colorScheme.primary
 
     val isBedtimeHour = remember(bedtimeEnabled, bedtimeStartTime, bedtimeEndTime, bedtimeDays) {
         val cal = Calendar.getInstance()

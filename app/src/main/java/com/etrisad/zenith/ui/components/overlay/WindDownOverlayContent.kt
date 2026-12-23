@@ -87,7 +87,7 @@ fun WindDownOverlayContent(
             "Time for a quick stretch!",
             "Have you had enough water today?",
             "Take 3 deep breaths...",
-            "Ready to crush your goals?",
+            "Ready for the next thing?",
             "Productivity is a marathon, not a sprint.",
             "Check your to-do list for a quick win!",
             "A small step today is a big leap tomorrow.",

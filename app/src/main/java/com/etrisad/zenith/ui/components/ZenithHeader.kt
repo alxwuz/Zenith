@@ -56,7 +56,6 @@ fun ZenithHeader(
     isNavRailVisible: Boolean = false,
     categoryName: String? = null,
     categoryDetailName: String? = null,
-    pausePointTypeName: String? = null,
     onBack: () -> Unit,
     navigationIcon: @Composable (() -> Unit)? = null,
     showInfoButton: Boolean = false,
@@ -68,7 +67,6 @@ fun ZenithHeader(
     val isDeepScreen =
         currentRoute?.startsWith("usage_stats") == true ||
         currentRoute?.startsWith("bedtime") == true ||
-        currentRoute?.startsWith("grace_period") == true ||
         currentRoute?.startsWith("reels_shield") == true ||
         currentRoute?.startsWith("app_categories") == true ||
         currentRoute?.startsWith("lockdown") == true ||
@@ -76,7 +74,6 @@ fun ZenithHeader(
         currentRoute?.startsWith("gs_flex_customizer") == true ||
         currentRoute?.startsWith("overlay_appearance") == true ||
         currentRoute?.startsWith("pomodoro") == true ||
-        currentRoute?.startsWith("pause_point") == true ||
         currentRoute?.startsWith("settings_category") == true ||
         currentRoute?.startsWith("app_detail") == true ||
         currentRoute?.startsWith("category_detail") == true
@@ -158,7 +155,6 @@ fun ZenithHeader(
                 currentRoute == Screen.Settings.route -> "Settings"
                 currentRoute?.startsWith("usage_stats") == true -> "Usage Stats"
                 currentRoute?.startsWith("bedtime") == true -> "Bedtime"
-                currentRoute?.startsWith("grace_period") == true -> "Grace Period"
                 currentRoute?.startsWith("reels_shield") == true -> "Reels Shield"
                 currentRoute?.startsWith("app_categories") == true -> "App Categories"
                 currentRoute?.startsWith("lockdown") == true -> "Lockdown"
@@ -166,9 +162,6 @@ fun ZenithHeader(
                 currentRoute?.startsWith("gs_flex_customizer") == true -> "GS Flex Designer"
                 currentRoute?.startsWith("overlay_appearance") == true -> "Overlay Appearance"
                 currentRoute?.startsWith("pomodoro") == true -> "Pomodoro"
-                currentRoute?.startsWith("pause_point?") == true || currentRoute == "pause_point" -> "Pause Point"
-                currentRoute?.startsWith("pause_point_type") == true ->
-                    pausePointTypeName?.ifEmpty { null } ?: "Pause Point"
                 currentRoute?.startsWith("settings_category") == true -> {
                     val raw = categoryName ?: ""
                     when (raw.lowercase()) {

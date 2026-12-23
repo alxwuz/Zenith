@@ -53,8 +53,6 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 if (nowCal.get(Calendar.DAY_OF_WEEK) == Calendar.MONDAY) {
                     database.shieldDao().resetWeeklyRemainingTimes()
                 }
-                prefsRepo.setIncentiveLockGoalsMetToday(false)
-                prefsRepo.resetIncentiveBonusUsesIfNeeded()
                 ScreenUsageHelper.clearCache()
             } catch (_: Exception) {
             }

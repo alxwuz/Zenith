@@ -55,12 +55,12 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val prefs = userPreferencesRepository.userPreferencesFlow.first()
             val shouldBeDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-            
+
             if (prefs.dynamicColor != shouldBeDynamic) {
                 userPreferencesRepository.setDynamicColor(shouldBeDynamic)
             }
         }
-        
+
         val homeViewModelFactory = HomeViewModelFactory(applicationContext, shieldRepository, userPreferencesRepository)
         val homeViewModel = ViewModelProvider(this, homeViewModelFactory)[HomeViewModel::class.java]
 
@@ -124,9 +124,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!SafeMode.isEnabled(this)) {
-            AppUsageMonitorService.requestCameraTypeUpgrade(this)
-        }
     }
 
     override fun onNewIntent(intent: Intent) {

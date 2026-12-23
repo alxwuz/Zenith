@@ -14,7 +14,6 @@ object StringKey {
         const val privacySummary = "hub.privacy_summary"
         const val data = "hub.data"
         const val dataSummary = "hub.data_summary"
-        const val developer = "hub.developer"
         const val backupSuccessful = "hub.backup_successful"
         const val backupFailed = "hub.backup_failed"
         const val backupStarted = "hub.backup_started"
@@ -76,7 +75,6 @@ object StringKey {
         const val dayResetsAt = "general.day_resets_at"
         const val midnight = "general.midnight"
         const val saveDayStartTime = "general.save_day_start_time"
-        const val save = "general.save"
     }
 
     object Appearance {
@@ -100,7 +98,6 @@ object StringKey {
         const val sharedTransitionsDesc = "appearance.shared_transitions_desc"
         const val overlayAppearance = "appearance.overlay_appearance"
         const val overlayAppearanceDesc = "appearance.overlay_appearance_desc"
-        const val language = "appearance.language"
         const val languageText = "appearance.language_text"
     }
 
@@ -110,31 +107,15 @@ object StringKey {
         const val entryControl = "features.entry_control"
         const val shortVideo = "features.short_video"
         const val protection = "features.protection"
-        const val pausePointSection = "features.pause_point_section"
         const val triggers = "features.triggers"
         const val website = "features.website"
         const val usageTracking = "features.usage_tracking"
         const val totalUsagePill = "features.total_usage_pill"
         const val totalUsagePillDesc = "features.total_usage_pill_desc"
-        const val sessionOverlay = "features.session_overlay"
-        const val sessionOverlayDesc = "features.session_overlay_desc"
         const val usageGlimpse = "features.usage_glimpse"
         const val usageGlimpseDesc = "features.usage_glimpse_desc"
         const val weeklyInsight = "features.weekly_insight"
         const val weeklyInsightDesc = "features.weekly_insight_desc"
-        const val trendMilestones = "features.trend_milestones"
-        const val trendMilestonesDesc = "features.trend_milestones_desc"
-        const val mindfulGateway = "features.mindful_gateway"
-        const val mindfulGatewayDesc = "features.mindful_gateway_desc"
-        const val mindfulGatewayDefaults = "features.mindful_gateway_defaults"
-        const val mindfulGatewayDefaultsDesc = "features.mindful_gateway_defaults_desc"
-        const val incentiveLock = "features.incentive_lock"
-        const val incentiveLockDesc = "features.incentive_lock_desc"
-        const val incentiveLockAddGoal = "features.incentive_lock_add_goal"
-        const val incentiveLockDisabling = "features.incentive_lock_disabling"
-        const val incentiveLockDisablingIn = "features.incentive_lock_disabling_in"
-        const val gracePeriod = "features.grace_period"
-        const val gracePeriodDesc = "features.grace_period_desc"
         const val pomodoro = "features.pomodoro"
         const val pomodoroDesc = "features.pomodoro_desc"
         const val lockdown = "features.lockdown"
@@ -146,14 +127,8 @@ object StringKey {
         const val tamperProtection = "features.tamper_protection"
         const val tamperProtectionOn = "features.tamper_protection_on"
         const val tamperProtectionOff = "features.tamper_protection_off"
-        const val pausePoint = "features.pause_point"
-        const val pausePointEnabledNone = "features.pause_point_enabled_none"
-        const val pausePointEnabledTypes = "features.pause_point_enabled_types"
-        const val pausePointDisabled = "features.pause_point_disabled"
         const val pauseMedia = "features.pause_media"
         const val pauseMediaDesc = "features.pause_media_desc"
-        const val earlyKick = "features.early_kick"
-        const val earlyKickDesc = "features.early_kick_desc"
         const val batteryReset = "features.battery_reset"
         const val batteryResetDesc = "features.battery_reset_desc"
         const val autoTrackWebsites = "features.auto_track_websites"
@@ -203,49 +178,13 @@ object StringKey {
         const val license = "about.license"
     }
 
-    object Language {
-        const val title = "language.title"
-        const val subtitle = "language.subtitle"
-        const val systemDefault = "language.system_default"
-        const val english = "language.english"
-        const val note = "language.note"
-        const val save = "language.save"
-        const val cancel = "language.cancel"
-        const val add = "language.add"
-        const val empty = "language.empty"
-        const val complete = "language.complete"
-        const val edit = "language.edit"
-        const val share = "language.share"
-        const val delete = "language.delete"
-        const val saved = "language.saved"
-        const val previous = "language.previous"
-        const val next = "language.next"
-        const val exported = "language.exported"
-        const val restore = "language.restore"
-        const val backupFailed = "language.backup_failed"
-        const val exit = "language.exit"
-        const val stay = "language.stay"
-        const val saving = "language.saving"
-        const val percent = "language.percent"
-        const val resume = "language.resume"
-        const val position = "language.position"
-    }
 
     object Home {
-        const val activeGoals = "home.active_goals"
         const val activeShields = "home.active_shields"
         const val shields = "home.shields"
         const val dailyScreenTime = "home.daily_screen_time"
-        const val shieldsTier = "home.shields_tier"
-        const val shieldsHint = "home.shields_hint"
         const val dataInaccurateNotice = "home.data_inaccurate_notice"
         const val pastDayInaccurateNotice = "home.past_day_inaccurate_notice"
-        const val incentiveLocked = "home.incentive_locked"
-        const val incentiveLimited = "home.incentive_limited"
-        const val incentiveModerate = "home.incentive_moderate"
-        const val incentiveAlmost = "home.incentive_almost"
-        const val bonus = "home.bonus"
-        const val streak = "home.streak"
         const val limitExceeded = "home.limit_exceeded"
         const val targetRemaining = "home.target_remaining"
         const val dailyTargetTitle = "home.daily_target_title"
@@ -263,7 +202,6 @@ object StringKey {
         const val collapse = "home.collapse"
         const val expand = "home.expand"
         const val seeFullList = "home.see_full_list"
-        const val toGo = "home.to_go"
         const val left = "home.left"
         const val usesExhaustedReset = "home.uses_exhausted_reset"
         const val quickActions = "home.quick_actions"
@@ -284,33 +222,18 @@ object StringKey {
         const val qaReelsShield = "home.qa_reels_shield"
         const val qaFocus = "home.qa_focus"
         const val qaSettings = "home.qa_settings"
-        const val qaGracePeriod = "home.qa_grace_period"
         const val qaLockdown = "home.qa_lockdown"
-        const val qaPausePoint = "home.qa_pause_point"
     }
 
     object Focus {
-        const val activeGoals = "focus.active_goals"
         const val activeShields = "focus.active_shields"
-        const val shieldsTier = "focus.shields_tier"
-        const val shieldsHint = "focus.shields_hint"
         const val editingRestricted = "focus.editing_restricted"
         const val editingRestrictedDesc = "focus.editing_restricted_desc"
         const val closeMenu = "focus.close_menu"
         const val addShield = "focus.add_shield"
-        const val addGoal = "focus.add_goal"
         const val addSchedule = "focus.add_schedule"
-        const val incentiveLocked = "focus.incentive_locked"
-        const val incentiveLimited = "focus.incentive_limited"
-        const val incentiveModerate = "focus.incentive_moderate"
-        const val incentiveAlmost = "focus.incentive_almost"
-        const val bonus = "focus.bonus"
     }
 
-    object Alarm {        const val sortBy = "alarm.sort_by"
-        const val selectedCount = "alarm.selected_count"
-        const val deleteSelected = "alarm.delete_selected"
-    }
 
     object Pomodoro {
         const val statistics = "pomodoro.statistics"
@@ -420,10 +343,6 @@ object StringKey {
         const val start = "bedtime.start"
         const val end = "bedtime.end"
         const val repeatDays = "bedtime.repeat_days"
-        const val streakTitle = "bedtime.streak_title"
-        const val bestStreak = "bedtime.best_streak"
-        const val nightStreak = "bedtime.night_streak"
-        const val typeGoal = "bedtime.type_goal"
         const val typeShield = "bedtime.type_shield"
         const val typeAllowed = "bedtime.type_allowed"
         const val typeOther = "bedtime.type_other"
@@ -442,11 +361,6 @@ object StringKey {
 
     object Overlay {
         const val mindfulPause = "overlay.mindful_pause"
-        const val incentiveLockActive = "overlay.incentive_lock_active"
-        const val incentiveLockBody = "overlay.incentive_lock_body"
-        const val stayFocused = "overlay.stay_focused"
-        const val noBonusUses = "overlay.no_bonus_uses"
-        const val useWithBonus = "overlay.use_with_bonus"
     }
 
     object Notifications {
@@ -461,7 +375,5 @@ object StringKey {
     object Widgets {
         const val today = "widgets.today"
         const val noTarget = "widgets.no_target"
-        const val tapToSelectApp = "widgets.tap_to_select_app"
-        const val selectAppTitle = "widgets.select_app_title"
     }
 }

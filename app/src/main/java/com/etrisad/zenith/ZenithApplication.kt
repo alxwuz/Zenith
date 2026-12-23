@@ -21,8 +21,6 @@ import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.ui.widget.AppStreakWidget
-import com.etrisad.zenith.ui.widget.GlobalStreakWidget
 import com.etrisad.zenith.ui.widget.TotalScreenTimeWidget
 import com.etrisad.zenith.ui.widget.RemainingTargetWidget
 import com.etrisad.zenith.ui.widget.PhoneFreeTimeWidget
@@ -227,9 +225,10 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                         cancelUniqueWork("DailyRecapWorker")
                         cancelUniqueWork("MonthlyRecapWorker")
                         cancelUniqueWork("AlarmWatchdogWorker")
+                        cancelUniqueWork("StreakRefreshWorker")
                     }
                     com.etrisad.zenith.service.UsageSyncWorker.enqueue(this@ZenithApplication)
-                    com.etrisad.zenith.worker.StreakRefreshWorker.enqueue(this@ZenithApplication)
+
                     com.etrisad.zenith.util.MidnightResetScheduler.scheduleMidnightResetTask(
                         this@ZenithApplication,
                         prefs.dayStartHour,
@@ -262,12 +261,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
             try {
                 kotlinx.coroutines.delay(1000)
                 val manager = androidx.glance.appwidget.GlanceAppWidgetManager(this@ZenithApplication)
-                if (manager.getGlanceIds(AppStreakWidget::class.java).isNotEmpty()) {
-                    AppStreakWidget().updateAll(this@ZenithApplication)
-                }
-                if (manager.getGlanceIds(GlobalStreakWidget::class.java).isNotEmpty()) {
-                    GlobalStreakWidget().updateAll(this@ZenithApplication)
-                }
                 if (manager.getGlanceIds(TotalScreenTimeWidget::class.java).isNotEmpty()) {
                     TotalScreenTimeWidget().updateAll(this@ZenithApplication)
                 }
@@ -325,8 +318,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
             applicationScope.launch {
                 try {
                     kotlinx.coroutines.delay(300)
-                    AppStreakWidget().updateAll(this@ZenithApplication)
-                    GlobalStreakWidget().updateAll(this@ZenithApplication)
                     TotalScreenTimeWidget().updateAll(this@ZenithApplication)
                     RemainingTargetWidget().updateAll(this@ZenithApplication)
                     PhoneFreeTimeWidget().updateAll(this@ZenithApplication)

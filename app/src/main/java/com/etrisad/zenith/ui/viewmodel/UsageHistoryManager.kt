@@ -6,7 +6,6 @@ import android.os.PowerManager
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.local.database.UsageGraphLogBuffer
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
@@ -51,7 +50,6 @@ data class UsageHistoryGroup(
     val systemTotalMillis: Long = 0L,
     val databaseAppSumMillis: Long = 0L,
     val shieldTotalMillis: Long = 0L,
-    val goalTotalMillis: Long = 0L,
     val otherTotalMillis: Long = 0L
 )
 
@@ -109,14 +107,12 @@ class UsageHistoryManager(
     private data class AppRepairResult(
         val entities: List<DailyUsageEntity>,
         val appSum: Long,
-        val shieldSum: Long,
-        val goalSum: Long
+        val shieldSum: Long
     )
 
     private data class RepairTotals(
         val total: Long,
         val shieldTotal: Long,
-        val goalTotal: Long,
         val otherTotal: Long
     )
 
@@ -183,8 +179,7 @@ class UsageHistoryManager(
             }
 
             val dbShieldTotal = dbRecords.find { it.packageName == "SHIELD_TOTAL" }?.usageTimeMillis ?: 0L
-            val dbGoalTotal = dbRecords.find { it.packageName == "GOAL_TOTAL" }?.usageTimeMillis ?: 0L
-            val dbOtherTotal = dbRecords.find { it.packageName == "OTHER_TOTAL" }?.usageTimeMillis ?: 0L
+            val dbOtherTotal = dbRecords.filter { it.packageName == "OTHER_TOTAL" || it.packageName == "GOAL_TOTAL" }.sumOf { it.usageTimeMillis }
             val dbAppSum = dbRecords.filter { it.packageName !in TOTAL_PACKAGES }
                 .sumOf { it.usageTimeMillis }
 
@@ -208,7 +203,6 @@ class UsageHistoryManager(
                         systemTotalMillis = systemTotal,
                         databaseAppSumMillis = dbAppSum,
                         shieldTotalMillis = dbShieldTotal,
-                        goalTotalMillis = dbGoalTotal,
                         otherTotalMillis = dbOtherTotal
                     )
                 )
@@ -257,7 +251,6 @@ class UsageHistoryManager(
                         systemTotalMillis = systemTotal,
                         databaseAppSumMillis = dbAppSum,
                         shieldTotalMillis = dbShieldTotal,
-                        goalTotalMillis = dbGoalTotal,
                         otherTotalMillis = dbOtherTotal
                     )
                 )
@@ -393,8 +386,7 @@ class UsageHistoryManager(
             shieldRepository.isShieldsLoaded.first { it }
 
             val allShields = shieldRepository.allShields.first()
-            val shieldPkgs = allShields.filter { it.type == FocusType.SHIELD }.map { it.packageName }.toSet()
-            val goalPkgs = allShields.filter { it.type == FocusType.GOAL }.map { it.packageName }.toSet()
+            val shieldPkgs = allShields.map { it.packageName }.toSet()
 
             val appRepair = buildAppRepair(
                 date = date,
@@ -402,7 +394,6 @@ class UsageHistoryManager(
                 records = recordsToUse,
                 existingByPackage = dbAppRecords.associateBy { it.packageName },
                 shieldPackages = shieldPkgs,
-                goalPackages = goalPkgs,
                 excludePackages = excludePackages
             )
             val totals = computeRepairTotals(date, todayStr, prefs.dayStartHour, prefs.dayStartMinute, appRepair)
@@ -412,7 +403,6 @@ class UsageHistoryManager(
             appendTotalEntities(entitiesToInsert, date, totals)
 
             shieldRepository.replaceDailyUsageForDate(date, entitiesToInsert)
-            userPreferencesRepository.refreshGlobalStreak(shieldRepository)
             DbLogBuffer.d("ZenithDB", "REPAIR_DONE: date=$date mode=${mode.name} apps=${appRepair.entities.size} total=${totals.total}ms")
         } catch (e: Exception) {
             DbLogBuffer.e("ZenithDB", "REPAIR_FAILED: date=$date mode=${mode.name} ${e::class.simpleName}: ${e.message}")
@@ -445,13 +435,11 @@ class UsageHistoryManager(
         records: List<UsageRecord.Live>,
         existingByPackage: Map<String, DailyUsageEntity>,
         shieldPackages: Set<String>,
-        goalPackages: Set<String>,
         excludePackages: Set<String>
     ): AppRepairResult {
         val entities = ArrayList<DailyUsageEntity>(records.size)
         var appSum = 0L
         var shieldSum = 0L
-        var goalSum = 0L
         val now = System.currentTimeMillis()
 
         for (record in records) {
@@ -474,11 +462,10 @@ class UsageHistoryManager(
             appSum += finalUsage
             when {
                 record.packageName in shieldPackages -> shieldSum += finalUsage
-                record.packageName in goalPackages -> goalSum += finalUsage
             }
         }
 
-        return AppRepairResult(entities, appSum, shieldSum, goalSum)
+        return AppRepairResult(entities, appSum, shieldSum)
     }
 
     private fun computeRepairTotals(
@@ -495,10 +482,9 @@ class UsageHistoryManager(
         }
         val finalTotal = appRepair.appSum.coerceAtMost(maxAllowed)
         val finalShieldTotal = appRepair.shieldSum.coerceAtMost(finalTotal)
-        val finalGoalTotal = appRepair.goalSum.coerceAtMost(finalTotal)
-        val otherTotal = (finalTotal - (finalShieldTotal + finalGoalTotal)).coerceAtLeast(0L)
+        val otherTotal = (finalTotal - finalShieldTotal).coerceAtLeast(0L)
 
-        return RepairTotals(finalTotal, finalShieldTotal, finalGoalTotal, otherTotal)
+        return RepairTotals(finalTotal, finalShieldTotal, otherTotal)
     }
 
     private fun appendTotalEntities(
@@ -509,7 +495,6 @@ class UsageHistoryManager(
         val now = System.currentTimeMillis()
         target += DailyUsageEntity(date = date, packageName = "TOTAL", usageTimeMillis = totals.total, lastUpdated = now)
         target += DailyUsageEntity(date = date, packageName = "SHIELD_TOTAL", usageTimeMillis = totals.shieldTotal, lastUpdated = now)
-        target += DailyUsageEntity(date = date, packageName = "GOAL_TOTAL", usageTimeMillis = totals.goalTotal, lastUpdated = now)
         target += DailyUsageEntity(date = date, packageName = "OTHER_TOTAL", usageTimeMillis = totals.otherTotal, lastUpdated = now)
     }
 

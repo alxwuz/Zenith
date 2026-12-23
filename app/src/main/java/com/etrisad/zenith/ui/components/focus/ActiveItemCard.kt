@@ -73,11 +73,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import androidx.compose.foundation.layout.*
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
@@ -263,7 +261,6 @@ fun ActiveShieldCard(
                     packageName = shield.packageName,
                     appName = shield.appName,
                     sharedOrigin = sharedOrigin,
-                    streak = shield.currentStreak
                 )
             )
         }
@@ -276,7 +273,6 @@ fun ActiveShieldCard(
                         packageName = shield.packageName,
                         appName = shield.appName,
                         sharedOrigin = sharedOrigin,
-                        streak = shield.currentStreak
                     )
                 )
             },
@@ -347,42 +343,6 @@ fun ActiveShieldCard(
                             }
                         }
                     )
-
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = shield.currentStreak > 0,
-                        enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) +
-                                scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
-                        exit = fadeOut(spring(stiffness = Spring.StiffnessLow)) +
-                                scaleOut(spring(stiffness = Spring.StiffnessLow)),
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            tonalElevation = 2.dp,
-                            shadowElevation = 2.dp
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.dp)
-                            ) {
-                                ZenithIcon(
-                                    symbol = ZenithIcons.LocalFireDepartment,
-                                    contentDescription = "Streak",
-                                    modifier = Modifier.size(10.dp),
-                                    tint = MaterialTheme.colorScheme.onTertiary
-                                )
-                                Text(
-                                    text = "${shield.currentStreak}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onTertiary,
-                                    modifier = Modifier.padding(start = 2.dp)
-                                )
-                            }
-                        }
-                    }
 
                     if (isLocked) {
                         val (badgeProgress, badgeIcon, badgeColor) = when {
@@ -465,13 +425,13 @@ fun ActiveShieldCard(
                     if (!isHomeScreen) {
                         val hours = shield.timeLimitMinutes / 60
                         val mins = shield.timeLimitMinutes % 60
-                        val typeText = if (shield.type == FocusType.GOAL) "target" else "limit"
+                        val typeText = "limit"
                         val periodText = when (shield.limitPeriod) {
                             LimitPeriod.DAILY -> "/day"
                             LimitPeriod.WEEKLY -> "/week"
                         }
                         val limitText = if (hours > 0) "${hours}h ${mins}m $typeText" else "${mins}m $typeText"
-                        val statusText = if (shield.type == FocusType.GOAL) "Productive" else {
+                        val statusText = {
                             if (shield.isStrictModeEnabled) "Strict" else "Normal"
                         }
                         Text(
@@ -481,7 +441,7 @@ fun ActiveShieldCard(
                         )
                     }
 
-                    val timeLabel = if (shield.type == FocusType.GOAL) "To Go" else "Left"
+                    val timeLabel = "Left"
                     AnimatedContent(
                         targetState = Triple(usesExhausted, remainingMillis, remainingResetMillis),
                         transitionSpec = {
@@ -502,8 +462,6 @@ fun ActiveShieldCard(
                                 MaterialTheme.colorScheme.error
                             } else if (isSelected) {
                                 contentColor
-                            } else if (shield.type == FocusType.GOAL) {
-                                MaterialTheme.colorScheme.primary
                             } else {
                                 if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                             }
@@ -513,11 +471,7 @@ fun ActiveShieldCard(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                val percentage = if (shield.type == FocusType.GOAL) {
-                    ((1f - progress) * 100).toInt()
-                } else {
-                    (progress * 100).toInt()
-                }
+                val percentage = (progress * 100).toInt()
 
                 Text(
                     text = "$percentage%",
@@ -559,14 +513,12 @@ fun ActiveShieldCard(
 
             val indicatorColor = if (isSelected) {
                 contentColor
-            } else if (shield.type == FocusType.GOAL) {
-                MaterialTheme.colorScheme.primary
             } else {
                 if (progress < 0.2f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
             }
 
             LinearWavyProgressIndicator(
-                progress = { if (shield.type == FocusType.GOAL) 1f - animatedProgress else animatedProgress },
+                progress = { animatedProgress },
                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                 color = indicatorColor,
                 trackColor = if (isSelected) contentColor.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant
@@ -587,7 +539,6 @@ fun ActiveScheduleCard(
     isSelectionMode: Boolean = false,
     isSelected: Boolean = false,
     onToggleSelection: (() -> Unit)? = null,
-    isGoalCompleted: Boolean = false,
     nowMillis: Long = System.currentTimeMillis()
 ) {
     val haptic = LocalHapticFeedback.current
@@ -633,10 +584,7 @@ fun ActiveScheduleCard(
         }
     }
 
-    val isGoalLinked = schedule.linkedGoalPackageName != null
-    val isGoalLockActive = schedule.isActive && isGoalLinked && !isGoalCompleted && !isActiveNow && isPastEndNow
-    val isEnforcingNow = isActiveNow || isGoalLockActive
-    val isDimmed = !schedule.isActive || isGoalCompleted || !isEnforcingNow
+    val isDimmed = !schedule.isActive || !isActiveNow
     val cardAlpha by animateFloatAsState(
         targetValue = if (isDimmed) 0.5f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
@@ -682,16 +630,14 @@ fun ActiveScheduleCard(
                     val modeText = schedule.mode.name.lowercase().replaceFirstChar { it.uppercase() }
                     val statusText = when {
                         !schedule.isActive -> "Inactive"
-                        isGoalCompleted -> "Completed"
                         isActiveNow -> "Active"
-                        isGoalLockActive -> "Goal Lock"
                         else -> "Inactive"
                     }
                     Column {
                         Text(
                             text = "${schedule.startTime} - ${schedule.endTime} • $modeText • $statusText • ${schedule.packageNames.size} apps",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (isEnforcingNow) {
+                            color = if (isActiveNow) {
                                 if (isSelected) contentColor else MaterialTheme.colorScheme.primary
                             } else secondaryColor
                         )
@@ -971,7 +917,6 @@ fun LazyListScope.activeScheduleSection(
     nowMillis: Long = System.currentTimeMillis(),
     isSelectionMode: Boolean = false,
     selectedSchedules: Set<Long> = emptySet(),
-    completedGoalPackages: Set<String> = emptySet(),
     onDeleteSchedule: (ScheduleEntity) -> Unit = {},
     onLongClick: (Long) -> Unit = {},
     onToggleSelection: (Long) -> Unit = {}
@@ -1031,7 +976,6 @@ fun LazyListScope.activeScheduleSection(
                         shape = shape,
                         isHomeScreen = true,
                         onEdit = onEdit,
-                        isGoalCompleted = schedule.linkedGoalPackageName?.let { it in completedGoalPackages } == true,
                         nowMillis = nowMillis
                     )
                 } else {
@@ -1051,7 +995,6 @@ fun LazyListScope.activeScheduleSection(
                             isSelectionMode = isSelectionMode,
                             isSelected = schedule.id in selectedSchedules,
                             onToggleSelection = { onToggleSelection(schedule.id) },
-                            isGoalCompleted = schedule.linkedGoalPackageName?.let { it in completedGoalPackages } == true,
                             nowMillis = nowMillis
                         )
                     }

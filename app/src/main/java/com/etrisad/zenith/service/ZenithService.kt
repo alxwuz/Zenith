@@ -1052,6 +1052,7 @@ class ZenithService : AccessibilityService() {
     }
 
     private fun updatePomodoroStatus(prefs: UserPreferences) {
+        PomodoroRunner.restorePause(prefs)
         val now = PomodoroRunner.clock()
         val isActive = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
         val isBreak = isActive && prefs.pomodoroBreakEndTimestamp > now

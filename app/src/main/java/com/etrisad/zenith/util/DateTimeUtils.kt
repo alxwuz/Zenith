@@ -13,7 +13,8 @@ object DateTimeUtils {
         override fun initialValue() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     }
 
-    fun getDateFormat(): SimpleDateFormat = dateFormatTL.get()!!
+    /** With the time zone of now: the phone may have travelled since the last time. */
+    fun getDateFormat(): SimpleDateFormat = dateFormatTL.get()!!.apply { timeZone = java.util.TimeZone.getDefault() }
 
     fun getDayStartTime(
         now: Long = System.currentTimeMillis(),

@@ -49,6 +49,31 @@ class BackupRestoreTest {
         assertEquals(30, ZenithDatabase.getDatabase(app).shieldDao().getShieldByPackageName("com.chat")?.timeLimitMinutes)
     }
 
+    /** The database was replaced before the settings turned out to be broken. */
+    @Test
+    fun aBrokenBackupChangesNothing() = runBlocking {
+        app.shieldRepository.insertShield(ShieldEntity("com.photos", "Photos", timeLimitMinutes = 30))
+        val zip = File(app.cacheDir, "good.zip")
+        val good = Uri.parse("content://backups/good.zip")
+        shadowOf(app.contentResolver).registerOutputStream(good, zip.outputStream())
+        assertTrue(BackupUtils.backupDatabase(app, good).isSuccess)
+        val broken = File(app.cacheDir, "broken.zip")
+        java.util.zip.ZipOutputStream(broken.outputStream()).use { out ->
+            java.util.zip.ZipInputStream(zip.inputStream()).use { from ->
+                generateSequence { from.nextEntry }.forEach { entry ->
+                    out.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                    if (entry.name.endsWith(".preferences_pb")) out.write(ByteArray(64) { 0x7F }) else from.copyTo(out)
+                    out.closeEntry()
+                }
+            }
+        }
+        app.shieldRepository.insertShield(ShieldEntity("com.photos", "Photos", timeLimitMinutes = 10))
+        val file = Uri.parse("content://backups/broken.zip")
+        shadowOf(app.contentResolver).registerInputStream(file, broken.inputStream())
+        assertFalse(BackupUtils.restoreDatabase(app, file).isSuccess)
+        assertEquals(10, ZenithDatabase.getDatabase(app).shieldDao().getShieldByPackageName("com.photos")?.timeLimitMinutes)
+    }
+
     @Test
     fun aBackupThatCannotBeWrittenIsNotCalledASuccess() = runBlocking {
         assertFalse(BackupUtils.backupDatabase(app, Uri.parse("content://nowhere/backup.zip")).isSuccess)

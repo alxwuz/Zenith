@@ -902,7 +902,7 @@ Box(Modifier.fillMaxSize().pageGround()) {
                                 focusScope.launch {
                                     userPreferencesRepository.setDismissedUninstalledApp(
                                         pkg,
-                                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                                     )
                                 }
                             }

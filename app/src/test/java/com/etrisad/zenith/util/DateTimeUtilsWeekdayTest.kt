@@ -69,4 +69,19 @@ class DateTimeUtilsWeekdayTest {
         val nextStart = DateTimeUtils.getNextDayStartTime(resolvedStart, dayStartHour = 4, dayStartMinute = 0)
         assertEquals(apr10At0400, nextStart)
     }
+
+    /** After a flight, days were still counted in the old time zone. */
+    @Test
+    fun datesFollowTheTimeZone() {
+        val before = java.util.TimeZone.getDefault()
+        try {
+            val lateEvening = 1_766_530_800_000L // 23:00 UTC
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+            org.junit.Assert.assertEquals("2025-12-23", DateTimeUtils.getDateFormat().format(java.util.Date(lateEvening)))
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Tokyo"))
+            org.junit.Assert.assertEquals("2025-12-24", DateTimeUtils.getDateFormat().format(java.util.Date(lateEvening)))
+        } finally {
+            java.util.TimeZone.setDefault(before)
+        }
+    }
 }

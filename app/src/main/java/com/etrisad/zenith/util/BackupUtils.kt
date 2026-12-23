@@ -202,6 +202,10 @@ object BackupUtils {
                 }
             }
 
+            // Broken settings must fail here, before the database is replaced.
+            val repository = UserPreferencesRepository(context)
+            val settings = repository.readBackup(stagedPrefs.takeIf { hasStagedPrefs }, stagedRuntimePrefs.takeIf { hasStagedRuntimePrefs })
+
             ZenithDatabase.closeDatabase()
 
             if (hasStagedDb) {
@@ -223,10 +227,7 @@ object BackupUtils {
                 }
             }
 
-            UserPreferencesRepository(context).replaceWithBackup(
-                settingsFile = stagedPrefs.takeIf { hasStagedPrefs },
-                runtimeFile = stagedRuntimePrefs.takeIf { hasStagedRuntimePrefs }
-            )
+            repository.replaceWithBackup(settings)
 
             if (hasStagedProfile) {
                 val profileDir = File(context.filesDir, PROFILE_DIR_NAME)

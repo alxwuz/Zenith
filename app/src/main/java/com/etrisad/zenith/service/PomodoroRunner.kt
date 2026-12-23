@@ -2,10 +2,12 @@ package com.etrisad.zenith.service
 
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.util.DateTimeUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Moves a Pomodoro from focus to break to the next focus. The page and the monitor both call it, so it also works with the app closed. */
 object PomodoroRunner {
@@ -17,6 +19,41 @@ object PomodoroRunner {
     /** The time the Pomodoro sees: it stands still during a pause. */
     fun clock(now: Long = System.currentTimeMillis()): Long =
         SharedMonitoringState.pomodoroPauseTimestamp.takeIf { SharedMonitoringState.isPomodoroPaused && it > 0L } ?: now
+
+    @Volatile private var isPauseRestored = false
+
+    /** A pause lives in memory; after a restart of the phone or of Zenith it comes back from the settings. Once, because later the memory knows better. */
+    @Synchronized
+    fun restorePause(preferences: UserPreferences) {
+        if (isPauseRestored) return
+        if (preferences.pomodoroEnabled && preferences.pomodoroPausedAt > 0L) {
+            SharedMonitoringState.pomodoroPauseTimestamp = preferences.pomodoroPausedAt
+            SharedMonitoringState.isPomodoroPaused = true
+            SharedMonitoringState.isPomodoroBlockingActive = false
+        }
+        isPauseRestored = true
+    }
+
+    internal fun forgetPause() {
+        isPauseRestored = false
+    }
+
+    suspend fun pause(repository: UserPreferencesRepository) {
+        val now = System.currentTimeMillis()
+        SharedMonitoringState.pomodoroPauseTimestamp = now
+        SharedMonitoringState.isPomodoroPaused = true
+        SharedMonitoringState.isPomodoroBlockingActive = false
+        repository.setPomodoroPausedAt(now)
+    }
+
+    suspend fun resume(repository: UserPreferencesRepository) {
+        // The new times first, and until everyone can read them: otherwise the clock jumps over the pause.
+        repository.endPomodoroPause(System.currentTimeMillis())
+        withTimeoutOrNull(2_000) { repository.userPreferencesFlow.first { it.pomodoroPausedAt == 0L } }
+        SharedMonitoringState.isPomodoroPaused = false
+        SharedMonitoringState.pomodoroPauseTimestamp = 0L
+        SharedMonitoringState.isPomodoroBlockingActive = !SharedMonitoringState.isPomodoroRelaxedMode
+    }
 
     /** What changes at [now], or null while the current focus is still running. Catches up when the phone slept through a break. */
     fun progress(preferences: UserPreferences, now: Long): Progress? {
@@ -38,6 +75,7 @@ object PomodoroRunner {
     }
 
     suspend fun tick(app: ZenithApplication) = mutex.withLock {
+        restorePause(app.userPreferencesRepository.userPreferencesFlow.first())
         val now = System.currentTimeMillis()
         val pausedAt = SharedMonitoringState.pomodoroPauseTimestamp
         if (SharedMonitoringState.isPomodoroPaused && pausedAt > 0L && now - pausedAt > MAX_PAUSE_MS) {
@@ -73,6 +111,7 @@ object PomodoroRunner {
     suspend fun stop(app: ZenithApplication) {
         app.userPreferencesRepository.setPomodoroEnabled(false)
         app.userPreferencesRepository.setPomodoroProgress(session = 1, breakEnd = 0L, sessionEnd = 0L)
+        app.userPreferencesRepository.setPomodoroPausedAt(0L)
         SharedMonitoringState.run {
             isPomodoroActive = false
             isPomodoroBlockingActive = false

@@ -231,7 +231,7 @@ object CrashStore {
 
     private fun logTail(): String {
         return try {
-            DbLogBuffer.getAll().takeLast(MAX_LOG_TAIL_LINES).joinToString("\n") { it.format() }
+            DbLogBuffer.getAll().takeLast(MAX_LOG_TAIL_LINES).joinToString("\n") { com.etrisad.zenith.util.DiagnosticReportUtils.sanitizeLogText(it.format()) }
         } catch (_: Throwable) {
             "(log buffer unavailable)"
         }

@@ -41,7 +41,7 @@ class BedtimeViewModel(
 
     private val context = context.applicationContext
     private val appInfoCache = mutableMapOf<String, String>()
-    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
 
     val userPreferences: StateFlow<UserPreferences> = userPreferencesRepository.userPreferencesFlow

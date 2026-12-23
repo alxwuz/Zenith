@@ -198,6 +198,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_WEEKLY_RESET_DATE = longPreferencesKey("last_weekly_reset_date")
         val DISMISSED_UNINSTALLED_APPS = stringPreferencesKey("dismissed_uninstalled_apps")
         val POMODORO_SESSION_END_TIMESTAMP = longPreferencesKey("pomodoro_session_end_timestamp")
+        val POMODORO_PAUSED_AT = longPreferencesKey("pomodoro_paused_at")
         val POMODORO_BREAK_END_TIMESTAMP = longPreferencesKey("pomodoro_break_end_timestamp")
         val POMODORO_NEXT_BREAK_ALLOWED_TIMESTAMP = longPreferencesKey("pomodoro_next_break_allowed_timestamp")
         val POMODORO_CURRENT_SESSION_NUMBER = intPreferencesKey("pomodoro_current_session_number")
@@ -298,6 +299,7 @@ class UserPreferencesRepository(private val context: Context) {
             pomodoroRelaxedMode = settings[PreferencesKeys.POMODORO_RELAXED_MODE] ?: false,
             pomodoroStrictLockMode = settings[PreferencesKeys.POMODORO_STRICT_LOCK_MODE] ?: false,
             pomodoroSessionEndTimestamp = runtime[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] ?: 0L,
+            pomodoroPausedAt = runtime[RuntimeKeys.POMODORO_PAUSED_AT] ?: 0L,
             pomodoroBreakEndTimestamp = runtime[RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP] ?: 0L,
             pomodoroNextBreakAllowedTimestamp = runtime[RuntimeKeys.POMODORO_NEXT_BREAK_ALLOWED_TIMESTAMP] ?: 0L,
         )
@@ -807,10 +809,9 @@ class UserPreferencesRepository(private val context: Context) {
      * Takes over the settings of a restored backup. They have to go through the open stores: files copied over them
      * were overwritten by the next change. Where backups are saved stays as it is on this phone.
      */
-    suspend fun replaceWithBackup(settingsFile: java.io.File?, runtimeFile: java.io.File?) {
+    suspend fun replaceWithBackup(backup: BackupSettings) {
         val kept = context.dataStore.data.first()
-        settingsFile?.let { file ->
-            val restored = readPreferencesFile(file)
+        backup.settings?.let { restored ->
             context.dataStore.edit { preferences ->
                 preferences.clear()
                 preferences += restored
@@ -819,14 +820,19 @@ class UserPreferencesRepository(private val context: Context) {
                 keep(PreferencesKeys.AUTO_BACKUP_ENABLED, kept, preferences)
             }
         }
-        runtimeFile?.let { file ->
-            val restored = readPreferencesFile(file)
+        backup.runtime?.let { restored ->
             context.runtimeDataStore.edit { preferences ->
                 preferences.clear()
                 preferences += restored
             }
         }
     }
+
+    class BackupSettings(internal val settings: Preferences?, internal val runtime: Preferences?)
+
+    /** Throws when a file is broken. Read this before anything on the phone is replaced. */
+    suspend fun readBackup(settingsFile: java.io.File?, runtimeFile: java.io.File?) =
+        BackupSettings(settingsFile?.let { readPreferencesFile(it) }, runtimeFile?.let { readPreferencesFile(it) })
 
     private fun <T> keep(key: Preferences.Key<T>, from: Preferences, into: androidx.datastore.preferences.core.MutablePreferences) {
         val value = from[key]
@@ -841,6 +847,22 @@ class UserPreferencesRepository(private val context: Context) {
             ).data.first()
         } finally {
             job.cancel()
+        }
+    }
+
+    suspend fun setPomodoroPausedAt(timestamp: Long) {
+        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.POMODORO_PAUSED_AT] = timestamp }
+    }
+
+    /** Goes on after a pause: focus and break end later by as long as it took. */
+    suspend fun endPomodoroPause(now: Long) {
+        context.runtimeDataStore.edit { preferences ->
+            val pausedAt = preferences[RuntimeKeys.POMODORO_PAUSED_AT] ?: 0L
+            val length = if (pausedAt > 0L) (now - pausedAt).coerceAtLeast(0L) else 0L
+            listOf(RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP, RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP).forEach { key ->
+                preferences[key]?.takeIf { it > 0L }?.let { preferences[key] = it + length }
+            }
+            preferences[RuntimeKeys.POMODORO_PAUSED_AT] = 0L
         }
     }
 
@@ -1055,6 +1077,8 @@ data class UserPreferences(
     val pomodoroRelaxedMode: Boolean = false,
     val pomodoroStrictLockMode: Boolean = false,
     val pomodoroSessionEndTimestamp: Long = 0L,
+    /** When the running Pomodoro was paused, or 0. */
+    val pomodoroPausedAt: Long = 0L,
     val pomodoroBreakEndTimestamp: Long = 0L,
     val pomodoroNextBreakAllowedTimestamp: Long = 0L,
     val bankingWarningDismissed: Boolean = false,

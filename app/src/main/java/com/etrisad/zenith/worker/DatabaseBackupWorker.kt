@@ -37,7 +37,7 @@ class DatabaseBackupWorker(
             }
 
             val fileName = "AutoBackup_$timestamp.zip"
-            val targetFile = backupFolder.createFile("application/zip", fileName) ?: return@withContext Result.failure()
+            val targetFile = backupFolder.createFile("application/zip", fileName) ?: return@withContext failed()
 
             val result = BackupUtils.backupDatabase(applicationContext, targetFile.uri)
 
@@ -50,13 +50,18 @@ class DatabaseBackupWorker(
                 Result.success()
             } else {
                 targetFile.delete()
-                Result.failure()
+                failed()
             }
         } catch (e: Exception) {
             e.printStackTrace()
             sendNotification("Backup Failed", "An error occurred during automatic backup.")
             Result.retry()
         }
+    }
+
+    private fun failed(): Result {
+        sendNotification("Backup Failed", "Zenith couldn't write to the backup folder. Is there enough space?")
+        return Result.failure()
     }
 
     private fun sendNotification(title: String, message: String) {

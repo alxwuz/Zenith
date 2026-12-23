@@ -1,6 +1,8 @@
 package com.etrisad.zenith.service
 
+import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.view.inputmethod.InputMethodManager
 import com.etrisad.zenith.data.local.database.OverlayLogBuffer
@@ -366,6 +368,20 @@ class OverlayActionHandler(
         }
     }
 
+    /** Part of the phone, like the clock or the camera. A browser is not, also when it came with the phone: with it every other app is one tap away. */
+    private fun isSystemTool(packageName: String): Boolean = SharedMonitoringState.systemAppCache.getOrPut(packageName) {
+        try {
+            val appInfo = packageManager.getApplicationInfo(packageName, 0)
+            (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0 && !isBrowser(packageName)
+        } catch (_: Exception) { false }
+    }
+
+    /** Opens any web address, not only those of one site. */
+    private fun isBrowser(packageName: String): Boolean {
+        val anyPage = Intent(Intent.ACTION_VIEW, Uri.parse("http://example.com/")).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(packageName)
+        return packageManager.queryIntentActivities(anyPage, PackageManager.MATCH_DEFAULT_ONLY).isNotEmpty()
+    }
+
     fun shouldBypassBlocking(packageName: String): Boolean {
         if (AodActivity.isInFront) return true
         if (SharedMonitoringState.isPrivatePackage(packageName)) return true
@@ -392,12 +408,7 @@ class OverlayActionHandler(
                 return true
             }
             if (SharedMonitoringState.isPomodoroBreakActive) return false
-            val isSystem = SharedMonitoringState.systemAppCache.getOrPut(packageName) {
-                try {
-                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                    (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                } catch (_: Exception) { false }
-            }
+            val isSystem = isSystemTool(packageName)
             return if (isSystem) {
                 packageName !in SharedMonitoringState.restrictedPackages
             } else false
@@ -421,12 +432,7 @@ class OverlayActionHandler(
 
         if (SharedMonitoringState.isBlacklistMode) return false
 
-        val isSystem = SharedMonitoringState.systemAppCache.getOrPut(packageName) {
-            try {
-                val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-            } catch (_: Exception) { false }
-        }
+        val isSystem = isSystemTool(packageName)
 
         return if (isSystem) {
             if (packageName.contains("car.mode", ignoreCase = true)) true

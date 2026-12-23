@@ -174,6 +174,28 @@ class BlockingRulesTest {
         assertTrue(blocked())
     }
 
+    /** Apps that came with the phone stay open at night, and the browser was one of them. */
+    @Test
+    fun aBrowserThatCameWithThePhoneIsBlockedToo() {
+        val packages = org.robolectric.Shadows.shadowOf(app.packageManager)
+        fun install(name: String) = packages.installPackage(android.content.pm.PackageInfo().apply {
+            packageName = name
+            applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = name; flags = android.content.pm.ApplicationInfo.FLAG_SYSTEM }
+        })
+        install("com.phone.clock")
+        install("com.phone.browser")
+        val page = android.content.ComponentName("com.phone.browser", "com.phone.browser.Main")
+        packages.addActivityIfNotPresent(page)
+        packages.addIntentFilterForActivity(page, android.content.IntentFilter(android.content.Intent.ACTION_VIEW).apply {
+            addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+            addCategory(android.content.Intent.CATEGORY_DEFAULT)
+            addDataScheme("http")
+        })
+        state.isBedtimeActive = true
+        assertFalse(blocked("com.phone.clock"))
+        assertTrue(blocked("com.phone.browser"))
+    }
+
     /** Extra minutes from the evening used to carry on into the night. */
     @Test
     fun bedtimeEndsExtraMinutes() {

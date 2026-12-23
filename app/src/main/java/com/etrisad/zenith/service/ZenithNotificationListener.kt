@@ -210,7 +210,7 @@ class ZenithNotificationListener : NotificationListenerService() {
 
                         pendingIntent?.let { builder.setContentIntent(it) }
 
-                        notificationManager.notify(intercepted.id.toInt(), builder.build())
+                        notificationManager.notify("restored", intercepted.id.toInt(), builder.build())
                     } finally {
                         if (shouldRecycle && appIcon != null && !appIcon.isRecycled) {
                             appIcon.recycle()

@@ -269,7 +269,7 @@ class FocusViewModel(
     private fun updateUninstalledShields() {
         if (_allInstalledApps.value.isEmpty()) return
         val installedPkgs = _allInstalledApps.value.map { it.packageName }.toSet()
-        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
         val uninstalled = allShields
             .map { it.packageName }
             .filter { pkg -> pkg !in installedPkgs }

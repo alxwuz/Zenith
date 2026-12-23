@@ -38,7 +38,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
 
         val database = ZenithDatabase.getDatabase(applicationContext)
         val dailyUsageDao = database.dailyUsageDao()
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
         val cal = Calendar.getInstance()
 

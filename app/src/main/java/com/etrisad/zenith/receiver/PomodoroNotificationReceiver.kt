@@ -1,5 +1,6 @@
 package com.etrisad.zenith.receiver
 
+import com.etrisad.zenith.service.PomodoroRunner
 import com.etrisad.zenith.data.local.database.logFailedWork
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -21,6 +22,7 @@ class PomodoroNotificationReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO + logFailedWork).launch {
             try {
                 val prefsRepo = UserPreferencesRepository(appContext)
+                PomodoroRunner.restorePause(prefsRepo.userPreferencesFlow.first())
                 when (action) {
                     PomodoroNotificationHelper.ACTION_PAUSE -> {
                         val prefs = prefsRepo.userPreferencesFlow.first()
@@ -29,35 +31,10 @@ class PomodoroNotificationReceiver : BroadcastReceiver() {
                             prefs.pomodoroSessionEndTimestamp > now &&
                             prefs.pomodoroPauseable &&
                             !SharedMonitoringState.isPomodoroPaused
-                        ) {
-                            SharedMonitoringState.isPomodoroPaused = true
-                            SharedMonitoringState.pomodoroPauseTimestamp = now
-                            SharedMonitoringState.isPomodoroBlockingActive = false
-                        }
+                        ) PomodoroRunner.pause(prefsRepo)
                     }
                     PomodoroNotificationHelper.ACTION_RESUME -> {
-                        if (SharedMonitoringState.isPomodoroPaused) {
-                            val prefs = prefsRepo.userPreferencesFlow.first()
-                            val now = System.currentTimeMillis()
-                            val pausedAt = SharedMonitoringState.pomodoroPauseTimestamp
-                            val pauseDuration = if (pausedAt > 0L) (now - pausedAt).coerceAtLeast(0L) else 0L
-                            if (pauseDuration > 0L) {
-                                if (prefs.pomodoroSessionEndTimestamp > 0L) {
-                                    prefsRepo.setPomodoroSessionEndTimestamp(
-                                        prefs.pomodoroSessionEndTimestamp + pauseDuration
-                                    )
-                                }
-                                if (prefs.pomodoroBreakEndTimestamp > 0L) {
-                                    prefsRepo.setPomodoroBreakEndTimestamp(
-                                        prefs.pomodoroBreakEndTimestamp + pauseDuration
-                                    )
-                                }
-                            }
-                            SharedMonitoringState.isPomodoroPaused = false
-                            SharedMonitoringState.pomodoroPauseTimestamp = 0L
-                            SharedMonitoringState.isPomodoroBlockingActive =
-                                !SharedMonitoringState.isPomodoroRelaxedMode
-                        }
+                        if (SharedMonitoringState.isPomodoroPaused) PomodoroRunner.resume(prefsRepo)
                     }
                 }
 

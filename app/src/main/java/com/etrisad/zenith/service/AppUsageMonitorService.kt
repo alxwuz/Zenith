@@ -34,7 +34,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
 
@@ -76,7 +75,6 @@ class AppUsageMonitorService : Service() {
     private val periodUsageCache = ConcurrentHashMap<String, Long>()
     private var lastLauncherRefreshTime = 0L
     private val systemZone by lazy { ZoneId.systemDefault() }
-    private val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
     private var lastCheckedDayDate: LocalDate? = null
     private var lastCheckedDayStart: Long = 0L
 
@@ -297,7 +295,11 @@ class AppUsageMonitorService : Service() {
     private fun onMidnightReset() {
         serviceScope.launch {
             com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
-            preferencesRepository.setLastDayCheckDate(dateFormatter.format(LocalDate.now()))
+            preferencesRepository.setLastDayCheckDate(
+                com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+                    System.currentTimeMillis(), SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute
+                )
+            )
             shieldRepository.resetDailyRemainingTimes()
             checkWeeklyReset()
             SharedMonitoringState.dailyUsageCache.clear()
@@ -319,7 +321,7 @@ class AppUsageMonitorService : Service() {
             baseGlobalUsageAtSessionStart = 0L
 
             lastCheckedDayDate = java.time.LocalDate.now()
-            lastCheckedDayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(currentTime)
+            lastCheckedDayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(currentTime, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute)
             lastCheckedDayTimestamp = currentTime
         }
     }
@@ -1197,8 +1199,8 @@ class AppUsageMonitorService : Service() {
     private suspend fun checkDayChangeOnStartup() {
         val prefs = preferencesRepository.userPreferencesFlow.first()
         val lastCheckStr = prefs.lastDayCheckDate
-        val today = LocalDate.now()
-        val todayStr = dateFormatter.format(today)
+        val todayStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), prefs.dayStartHour, prefs.dayStartMinute)
+        val today = LocalDate.parse(todayStr)
 
         if (lastCheckStr.isNotEmpty() && lastCheckStr != todayStr) {
             shieldRepository.resetDailyRemainingTimes()
@@ -1404,6 +1406,7 @@ class AppUsageMonitorService : Service() {
     }
 
     private fun updatePomodoroStatus(prefs: UserPreferences) {
+        PomodoroRunner.restorePause(prefs)
         val now = PomodoroRunner.clock()
         val isActive = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
         val isBreak = isActive && prefs.pomodoroBreakEndTimestamp > now

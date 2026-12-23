@@ -78,6 +78,7 @@ class PomodoroViewModel(
     init {
         viewModelScope.launch {
             userPreferencesRepository.userPreferencesFlow.collect { prefs ->
+                PomodoroRunner.restorePause(prefs)
                 val now = PomodoroRunner.clock()
                 val isActive = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
                 val isBreak = isActive && prefs.pomodoroBreakEndTimestamp > now
@@ -102,8 +103,8 @@ class PomodoroViewModel(
                         relaxedMode = prefs.pomodoroRelaxedMode,
                         strictLockMode = prefs.pomodoroStrictLockMode,
                         presetsJson = prefs.pomodoroPresets,
-                        remainingBreakMillis = if (isPaused) it.remainingBreakMillis else (prefs.pomodoroBreakEndTimestamp - now).coerceAtLeast(0L),
-                        remainingSessionMillis = if (isPaused) it.remainingSessionMillis else (prefs.pomodoroSessionEndTimestamp - now).coerceAtLeast(0L)
+                        remainingBreakMillis = (prefs.pomodoroBreakEndTimestamp - now).coerceAtLeast(0L),
+                        remainingSessionMillis = (prefs.pomodoroSessionEndTimestamp - now).coerceAtLeast(0L)
                     )
                 }
                 SharedMonitoringState.isPomodoroActive = isActive
@@ -145,11 +146,10 @@ class PomodoroViewModel(
                 val isActive = state.sessionEndTimestamp > now
                 val isBreak = isActive && state.breakEndTimestamp > now
                 val isPaused = isActive && SharedMonitoringState.isPomodoroPaused
-                val prevFocusRemaining = state.remainingSessionMillis
-                val newFocusRemaining = if (isPaused) prevFocusRemaining else (state.sessionEndTimestamp - now).coerceAtLeast(0L)
+                val newFocusRemaining = (state.sessionEndTimestamp - now).coerceAtLeast(0L)
                 _uiState.update {
                     it.copy(
-                        remainingBreakMillis = if (isPaused) it.remainingBreakMillis else (state.breakEndTimestamp - now).coerceAtLeast(0L),
+                        remainingBreakMillis = (state.breakEndTimestamp - now).coerceAtLeast(0L),
                         remainingSessionMillis = newFocusRemaining,
                         isSessionActive = isActive,
                         isBreakActive = isBreak,
@@ -216,10 +216,7 @@ class PomodoroViewModel(
     fun pauseSession() {
         val state = _uiState.value
         if (!state.isSessionActive || !state.pauseable || state.isPaused) return
-        val now = System.currentTimeMillis()
-        SharedMonitoringState.isPomodoroPaused = true
-        SharedMonitoringState.pomodoroPauseTimestamp = now
-        SharedMonitoringState.isPomodoroBlockingActive = false
+        viewModelScope.launch { PomodoroRunner.pause(userPreferencesRepository) }
         _uiState.update { it.copy(isPaused = true) }
         syncPomodoroNotification(_uiState.value)
     }
@@ -227,35 +224,20 @@ class PomodoroViewModel(
     fun resumeSession() {
         val state = _uiState.value
         if (!state.isSessionActive || !state.isPaused) return
-        val now = System.currentTimeMillis()
-        val pausedAt = SharedMonitoringState.pomodoroPauseTimestamp
-        val pauseDuration = if (pausedAt > 0L) (now - pausedAt).coerceAtLeast(0L) else 0L
-        val newSessionEnd = state.sessionEndTimestamp + pauseDuration
-        val newBreakEnd = if (state.breakEndTimestamp > 0L) {
-            state.breakEndTimestamp + pauseDuration
-        } else {
-            0L
-        }
-        SharedMonitoringState.isPomodoroPaused = false
-        SharedMonitoringState.pomodoroPauseTimestamp = 0L
-        SharedMonitoringState.isPomodoroBlockingActive = !state.relaxedMode
-        _uiState.update {
-            it.copy(
-                isPaused = false,
-                sessionEndTimestamp = newSessionEnd,
-                breakEndTimestamp = newBreakEnd,
-                remainingSessionMillis = (newSessionEnd - now).coerceAtLeast(0L),
-                remainingBreakMillis = if (newBreakEnd > 0L) {
-                    (newBreakEnd - now).coerceAtLeast(0L)
-                } else {
-                    0L
-                }
-            )
-        }
-        syncPomodoroNotification(_uiState.value)
         viewModelScope.launch {
-            userPreferencesRepository.setPomodoroSessionEndTimestamp(newSessionEnd)
-            userPreferencesRepository.setPomodoroBreakEndTimestamp(newBreakEnd)
+            PomodoroRunner.resume(userPreferencesRepository)
+            val now = System.currentTimeMillis()
+            val prefs = userPreferencesRepository.userPreferencesFlow.first()
+            _uiState.update {
+                it.copy(
+                    isPaused = false,
+                    sessionEndTimestamp = prefs.pomodoroSessionEndTimestamp,
+                    breakEndTimestamp = prefs.pomodoroBreakEndTimestamp,
+                    remainingSessionMillis = (prefs.pomodoroSessionEndTimestamp - now).coerceAtLeast(0L),
+                    remainingBreakMillis = (prefs.pomodoroBreakEndTimestamp - now).coerceAtLeast(0L)
+                )
+            }
+            syncPomodoroNotification(_uiState.value)
         }
     }
 
@@ -305,6 +287,7 @@ class PomodoroViewModel(
         viewModelScope.launch {
             val prefs = userPreferencesRepository.userPreferencesFlow.first()
             userPreferencesRepository.setPomodoroCurrentSessionNumber(1)
+            userPreferencesRepository.setPomodoroPausedAt(0L)
             val sessionEnd = System.currentTimeMillis() + (prefs.pomodoroSessionDurationMinutes * 60 * 1000L)
             userPreferencesRepository.setPomodoroEnabled(true)
             userPreferencesRepository.setPomodoroSessionEndTimestamp(sessionEnd)
@@ -455,7 +438,7 @@ class PomodoroViewModel(
 
     private fun getPomodoroDateRange(range: StatsRange, offset: Int): Pair<String, String> {
         val cal = java.util.Calendar.getInstance()
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         return when (range) {
             StatsRange.MONTHLY -> {
                 cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
@@ -497,7 +480,7 @@ class PomodoroViewModel(
 
     fun getPomodoroPeriodRangeLabel(range: StatsRange, offset: Int): String {
         val (startStr, endStr) = getPomodoroDateRange(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         val start = try { parser.parse(startStr)?.time ?: 0L } catch (_: Exception) { 0L }
         val end = try { parser.parse(endStr)?.time ?: 0L } catch (_: Exception) { 0L }
         if (start == 0L || end == 0L) return getPomodoroPeriodLabel(range, offset)
@@ -506,7 +489,7 @@ class PomodoroViewModel(
 
     fun getPomodoroPeriodDayMillis(range: StatsRange, offset: Int): List<Long> {
         val (startStr, endStr) = getPomodoroDateRange(range, offset)
-        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         val startDate = try { parser.parse(startStr) } catch (_: Exception) { null } ?: return emptyList()
         val endDate = try { parser.parse(endStr) } catch (_: Exception) { null } ?: return emptyList()
         if (endDate.before(startDate)) return emptyList()

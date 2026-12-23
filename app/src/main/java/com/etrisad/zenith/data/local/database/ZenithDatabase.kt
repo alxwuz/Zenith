@@ -474,7 +474,8 @@ abstract class ZenithDatabase : RoomDatabase() {
                         .setQueryExecutor(Executors.newFixedThreadPool(4))
                         .setTransactionExecutor(Executors.newSingleThreadExecutor())
                         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-                        .fallbackToDestructiveMigration()
+                        // Only versions without a way up may be dropped. A forgotten migration must fail in a test, not wipe what people saved.
+                        .fallbackToDestructiveMigrationFrom(true, 1, 2)
                         .fallbackToDestructiveMigrationOnDowngrade()
                         .build()
                     INSTANCE = instance

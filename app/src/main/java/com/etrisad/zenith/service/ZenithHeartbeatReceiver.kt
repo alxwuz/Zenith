@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.data.local.database.logFailedWork
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -28,7 +29,7 @@ class ZenithHeartbeatReceiver : BroadcastReceiver() {
                 action == "com.etrisad.zenith.action.HEARTBEAT"
             if (needsGate) {
                 val pending = goAsync()
-                CoroutineScope(Dispatchers.IO).launch {
+                CoroutineScope(Dispatchers.IO + logFailedWork).launch {
                     try {
                         val appContext = context.applicationContext
                         val app = appContext as com.etrisad.zenith.ZenithApplication

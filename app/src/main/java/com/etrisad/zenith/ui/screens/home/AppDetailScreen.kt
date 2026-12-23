@@ -3,13 +3,13 @@ package com.etrisad.zenith.ui.screens.home
 import com.etrisad.zenith.ui.components.ZenithSharedKey
 import com.etrisad.zenith.ui.components.RAYS_HEIGHT
 import com.etrisad.zenith.ui.components.sunWidth
-import com.etrisad.zenith.ui.components.stepBack
+import com.etrisad.zenith.ui.components.rememberStepBack
 import com.etrisad.zenith.ui.components.appSunHeight
 import com.etrisad.zenith.ui.components.bigTime
 import com.etrisad.zenith.ui.components.DaySun
 import com.etrisad.zenith.ui.components.LocalBehind
-import com.etrisad.zenith.ui.components.behindGlass
-import androidx.compose.ui.graphics.rememberGraphicsLayer
+import com.etrisad.zenith.ui.components.backdrop
+import com.etrisad.zenith.ui.components.rememberBackdrop
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -232,16 +232,16 @@ fun AppDetailScreen(
                 }
             )
     ) {
-        val sky = rememberGraphicsLayer()
+        val sky = rememberBackdrop()
         val horizon = appHorizon()
-        Box(Modifier.fillMaxSize().behindGlass(sky).pageGround()) {
+        Box(Modifier.fillMaxSize().backdrop(sky).pageGround()) {
             val dayStart = preferences.dayStartHour
             DaySun(
                 hours = List(24) { if (isPackageMatch) uiState.hourlyUsage.getOrElse((dayStart + it) % 24) { 0L } else 0L },
                 now = dayProgress(nowMillis, dayStart),
                 height = appSunHeight(if (isPackageMatch) uiState.todayUsage else 0L, targetMillis),
                 horizon = with(LocalDensity.current) { (horizon + WindowInsets.statusBars.asPaddingValues().calculateTopPadding()).toPx() },
-                modifier = Modifier.stepBack(listState)
+                strength = rememberStepBack(listState)
             ) { size ->
                 AppSunIcon(
                     packageName, size, isPaused = isEffectivelyPaused, pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,

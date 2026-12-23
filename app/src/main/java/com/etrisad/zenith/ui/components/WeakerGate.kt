@@ -41,7 +41,7 @@ fun rememberWeakerGate(): WeakerGate {
     val scope = rememberCoroutineScope()
     // Until they are read there may be rules.
     val shields by app.shieldRepository.allShields.collectAsState(initial = null)
-    val schedules by remember { app.shieldRepository.allSchedules }.collectAsState(initial = null)
+    val schedules by app.shieldRepository.allSchedules.collectAsState(initial = null)
     val preferences by app.userPreferencesRepository.userPreferencesFlow.collectAsState(initial = null)
     val isLoaded by app.shieldRepository.isShieldsLoaded.collectAsState(initial = false)
     val hasRules by rememberUpdatedState(WeakerRules.exist(preferences, shields.takeIf { isLoaded }, schedules))

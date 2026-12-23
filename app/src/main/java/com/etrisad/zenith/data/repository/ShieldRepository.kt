@@ -1,5 +1,9 @@
 package com.etrisad.zenith.data.repository
 
+import com.etrisad.zenith.data.local.database.logFailedWork
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import com.etrisad.zenith.data.local.dao.DailyUsageDao
 import com.etrisad.zenith.data.local.dao.HourlyUsageDao
 import com.etrisad.zenith.data.local.dao.ScheduleDao
@@ -36,14 +40,15 @@ class ShieldRepository(
     /** Limits of apps that are only on the "blocked apps" list; kept in memory. */
     val blockListStates = ConcurrentHashMap<String, ShieldEntity>()
 
-    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + logFailedWork)
 
     private val _allShieldsCache = MutableStateFlow<List<ShieldEntity>>(emptyList())
     val allShields: Flow<List<ShieldEntity>> = _allShieldsCache.asStateFlow()
 
     private val _isShieldsLoaded = MutableStateFlow(false)
     val isShieldsLoaded: Flow<Boolean> = _isShieldsLoaded.asStateFlow()
-    val allSchedules: Flow<List<ScheduleEntity>> get() = scheduleDao.getAllSchedules()
+    // Asks for the dao again on every try: after a restored backup the old one stays closed.
+    val allSchedules: Flow<List<ScheduleEntity>> = flow { emitAll(scheduleDao.getAllSchedules()) }.retryAfterFailure()
 
     private var collectorJob: kotlinx.coroutines.Job? = null
 
@@ -55,10 +60,17 @@ class ShieldRepository(
         }
     }
 
+    /** A read that fails must not take the whole app down, blocking included; it tries again shortly. */
+    private fun <T> Flow<T>.retryAfterFailure() = retryWhen { e, _ ->
+        DbLogBuffer.e("ZenithDB", "Reading the database failed: ${e.message}")
+        kotlinx.coroutines.delay(5_000)
+        true
+    }
+
     private fun startShieldCollectors() {
         collectorJob?.cancel()
         collectorJob = repositoryScope.launch {
-            shieldDao.getAllShields().collect {
+            flow { emitAll(shieldDao.getAllShields()) }.retryAfterFailure().collect {
                 _allShieldsCache.value = it
                 _isShieldsLoaded.value = true
                 DbLogBuffer.d("ZenithShield", "DB_LOADED: ${it.size} shields")

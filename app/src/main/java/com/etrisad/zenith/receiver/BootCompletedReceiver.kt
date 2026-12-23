@@ -1,5 +1,6 @@
 package com.etrisad.zenith.receiver
 
+import com.etrisad.zenith.data.local.database.logFailedWork
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -19,7 +20,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
         ) return
 
         val pendingResult = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(Dispatchers.IO + logFailedWork).launch {
             try {
                 val app = context.applicationContext as ZenithApplication
                 val prefs = app.userPreferencesRepository.userPreferencesFlow.first()

@@ -39,7 +39,8 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.Group
-import com.etrisad.zenith.ui.components.behindGlass
+import com.etrisad.zenith.ui.components.backdrop
+import com.etrisad.zenith.ui.components.rememberBackdrop
 import com.etrisad.zenith.ui.components.pageGround
 import com.etrisad.zenith.ui.components.DaySun
 import com.etrisad.zenith.ui.components.RAYS_HEIGHT
@@ -52,7 +53,6 @@ import androidx.compose.ui.semantics.contentDescription
 import com.etrisad.zenith.util.readableTime
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.viewmodel.HomeUiState
@@ -99,13 +99,13 @@ fun HomeScreen(
     val horizon = 8.dp + NumberHeight + noteHeight + sunWidth() * RAYS_HEIGHT
     Sea(horizon) {
     PullToRefreshBox(isRefreshing = state.isLoading && state.totalScreenTime > 0L, onRefresh = viewModel::onRefresh, modifier = Modifier.fillMaxSize()) {
-        val sky = rememberGraphicsLayer()
+        val sky = rememberBackdrop()
         val scroll = rememberScrollState()
         val step = with(LocalDensity.current) { 56.dp.toPx() }
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val target = preferences.screenTimeTargetMinutes * 60_000L
         // The sun stays where it is; the cards slide over it.
-        Box(Modifier.fillMaxSize().behindGlass(sky).pageGround(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().backdrop(sky).pageGround(), contentAlignment = Alignment.TopCenter) {
             val hours = remember(state.hourlyUsage, state.dayStartHour) {
                 val byHour = state.hourlyUsage.associate { it.hour to it.usageTimeMillis }
                 List(24) { byHour[(state.dayStartHour + it) % 24] ?: 0L }
@@ -114,7 +114,7 @@ fun HomeScreen(
                 hours, dayProgress(now, state.dayStartHour), sunHeight(state.totalScreenTime, target),
                 horizon = with(LocalDensity.current) { (horizon + top).toPx() },
                 // It steps back a little while the cards come over it.
-                modifier = Modifier.graphicsLayer { alpha = 1f - 0.5f * (scroll.value / (step * 5)).coerceIn(0f, 1f) }
+                strength = { 1f - 0.5f * (scroll.value / (step * 5)).coerceIn(0f, 1f) }
             )
             Text(
                 bigTime(state.totalScreenTime), maxLines = 1, softWrap = false,

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,7 +10,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,7 +36,7 @@ fun PartTitle(text: String, action: String? = null, start: Dp = 24.dp, onAction:
 
 /** One white card that holds rows. With [over] it is frosted glass over that picture. */
 @Composable
-fun Group(modifier: Modifier = Modifier, over: GraphicsLayer? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Group(modifier: Modifier = Modifier, over: Backdrop? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp)).cardGround(over),
         content = content
@@ -48,7 +48,7 @@ fun Group(modifier: Modifier = Modifier, over: GraphicsLayer? = null, content: @
 fun RowLine(start: Dp) = HorizontalDivider(Modifier.padding(start = start), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 
 /** Frosted glass, over the hills or over [over]. */
-fun Modifier.cardGround(over: GraphicsLayer?): Modifier = composed {
+fun Modifier.cardGround(over: Backdrop?): Modifier = composed {
     val card = MaterialTheme.colorScheme.surfaceContainerLow
-    if (over == null) frostCard(RectangleShape).background(card) else frosted(over, card.copy(alpha = 1f))
+    if (over == null || !canBlur) frostCard(RectangleShape).background(card) else clipToBounds().overBackdrop(over).background(card)
 }

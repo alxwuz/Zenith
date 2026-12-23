@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.data.local.database.logFailedWork
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -151,7 +152,7 @@ class ZenithNotificationListener : NotificationListenerService() {
         /** Gives back what was held by schedules that are over, also after a restart or when the schedule was deleted. */
         fun restoreEnded(context: Context, activeScheduleIds: Set<Long>) {
             val appContext = context.applicationContext
-            CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            CoroutineScope(Dispatchers.IO + SupervisorJob() + logFailedWork).launch {
                 ZenithDatabase.getDatabase(appContext).interceptedNotificationDao().getScheduleIds()
                     .filter { if (it == POMODORO_ID) !SharedMonitoringState.isPomodoroActive else it !in activeScheduleIds }
                     .forEach { restoreNotifications(appContext, it) }
@@ -165,7 +166,7 @@ class ZenithNotificationListener : NotificationListenerService() {
             val prefsRepo = (appContext as? com.etrisad.zenith.ZenithApplication)?.userPreferencesRepository
                 ?: UserPreferencesRepository(appContext)
 
-            CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            CoroutineScope(Dispatchers.IO + SupervisorJob() + logFailedWork).launch {
                 val prefs = prefsRepo.userPreferencesFlow.first()
                 val excluded = prefs.privatePackages + prefs.notificationExcludedPackages
                 if (excluded.isNotEmpty()) {

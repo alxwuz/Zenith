@@ -85,3 +85,7 @@ object DbLogBuffer {
         return sb.toString()
     }
 }
+
+/** For background work that reads or saves data: one failed read must not close the app, blocking included. */
+val logFailedWork = kotlinx.coroutines.CoroutineExceptionHandler { _, e -> DbLogBuffer.e("ZenithDB", "Background work failed: $e") }
+

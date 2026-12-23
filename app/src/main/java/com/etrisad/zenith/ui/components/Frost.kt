@@ -72,6 +72,44 @@ fun Modifier.behindGlass(layer: GraphicsLayer): Modifier = if (!canBlur) this el
 }
 
 /**
+ * A picture that stands still while cards slide over it, like the sun on Home. It is blurred as a whole and only when it changes;
+ * the cards just show their part of it, so scrolling costs next to nothing.
+ */
+class Backdrop internal constructor(internal val picture: GraphicsLayer, internal val blurred: GraphicsLayer, internal val edges: GraphicsLayer) {
+    internal var origin by mutableStateOf(Offset.Zero)
+}
+
+@Composable
+fun rememberBackdrop(): Backdrop {
+    val picture = rememberGraphicsLayer()
+    val blurred = rememberGraphicsLayer()
+    val edges = rememberGraphicsLayer()
+    return remember(picture, blurred, edges) { Backdrop(picture, blurred, edges) }
+}
+
+/** Draws the content and keeps it as the picture for [overBackdrop]. */
+fun Modifier.backdrop(backdrop: Backdrop): Modifier = if (!canBlur) this else onGloballyPositioned { backdrop.origin = it.positionInRoot() }.drawWithContent {
+    backdrop.picture.record { this@drawWithContent.drawContent() }
+    drawLayer(backdrop.picture)
+    listOf(backdrop.blurred to BlurRadius, backdrop.edges to EdgeRadius).forEach { (layer, radius) ->
+        layer.renderEffect = RenderEffect.createBlurEffect(radius.toPx(), radius.toPx(), Shader.TileMode.CLAMP).asComposeRenderEffect()
+        layer.record { drawLayer(backdrop.picture) }
+    }
+    backdrop.edges.alpha = EdgeStrength
+}
+
+/** The part of [backdrop] behind this place, out of focus. Clip to the shape of the card first. */
+fun Modifier.overBackdrop(backdrop: Backdrop): Modifier = composed {
+    var place by remember { mutableStateOf(Offset.Zero) }
+    onGloballyPositioned { place = it.positionInRoot() }.drawBehind {
+        translate(backdrop.origin.x - place.x, backdrop.origin.y - place.y) {
+            drawLayer(backdrop.blurred)
+            drawLayer(backdrop.edges)
+        }
+    }
+}
+
+/**
  * Draws the page behind this place blurred, under a thin [veil]. With [softEdge] the glass ends softly at the bottom.
  * Before Android 12 there is no blur, so the veil is almost solid there.
  * [strength] fades it in, from 0 to 1.

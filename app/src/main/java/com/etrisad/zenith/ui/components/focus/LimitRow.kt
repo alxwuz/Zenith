@@ -39,7 +39,6 @@ import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.service.ParsedSchedule
 import com.etrisad.zenith.ui.components.AppIcon
 import com.etrisad.zenith.ui.components.overlay.effectivePeriodUses
-import com.etrisad.zenith.ui.theme.sun
 import com.etrisad.zenith.util.readableMinutes
 import com.etrisad.zenith.util.readableTime
 import java.util.Calendar
@@ -142,7 +141,7 @@ fun scheduleStatus(schedule: ScheduleEntity, dayOfWeek: Int, minuteOfDay: Int): 
     }
 }
 
-/** A schedule as a bar of the whole day: blue is when it blocks, the yellow line is now. */
+/** A schedule as a bar of the whole day: dark is when it blocks, the green line is now. */
 @Composable
 fun ScheduleRow(
     schedule: ScheduleEntity,
@@ -196,7 +195,7 @@ fun ScheduleRow(
                             part(parsed.startMinutes, 1440)
                         }
                         val line = 3.dp.toPx()
-                        drawRect(colors.sun, Offset(size.width * minute / 1440f - line / 2, 0f), Size(line, size.height))
+                        drawRect(colors.tertiary, Offset(size.width * minute / 1440f - line / 2, 0f), Size(line, size.height))
                     }
             )
             Spacer(Modifier.height(6.dp))

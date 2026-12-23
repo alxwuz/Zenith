@@ -29,8 +29,6 @@ import com.etrisad.zenith.ui.components.focus.DayAxis
 import com.etrisad.zenith.ui.components.focus.LimitRow
 import com.etrisad.zenith.ui.components.focus.ScheduleRow
 import com.etrisad.zenith.ui.components.focus.SwipeableItemContainer
-import com.etrisad.zenith.ui.theme.OnSun
-import com.etrisad.zenith.ui.theme.sun
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.RectangleShape
@@ -203,10 +201,10 @@ fun FocusScreen(
                     ExtendedFloatingActionButton(
                         onClick = { isFabMenuExpanded = !isFabMenuExpanded },
                         modifier = Modifier.padding(end = 4.dp),
-                        containerColor = MaterialTheme.colorScheme.sun,
-                        contentColor = OnSun,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         shape = RoundedCornerShape(28.dp),
-                        icon = { ZenithIcon(ZenithIcons.Add, contentDescription = null, tint = OnSun, modifier = Modifier.rotate(rotation)) },
+                        icon = { ZenithIcon(ZenithIcons.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.rotate(rotation)) },
                         text = { Text(if (isFabMenuExpanded) "Close" else "Add", fontWeight = FontWeight.Bold) }
                     )
                 }

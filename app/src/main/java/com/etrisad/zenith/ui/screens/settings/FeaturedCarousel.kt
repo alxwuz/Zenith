@@ -47,7 +47,6 @@ data class FeaturedItem(
     val title: String,
     val description: String,
     val icon: MaterialSymbol,
-    val isTertiary: Boolean = false,
     val onClick: () -> Unit = {}
 )
 
@@ -128,7 +127,6 @@ fun FeaturedCarousel(
                     title = "Update Available",
                     description = "Version ${updateAvailable.tagName} is now available",
                     icon = ZenithIcons.Update,
-                    isTertiary = true,
                     onClick = onUpdateClick
                 )
             )
@@ -139,7 +137,6 @@ fun FeaturedCarousel(
                 title = "Star on GitHub",
                 description = "Love Zenith? Give us a star on GitHub!",
                 icon = ZenithIcons.Star,
-                isTertiary = true,
                 onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/alxwuz/Zenith"))
                     context.startActivity(intent)
@@ -240,7 +237,6 @@ fun FeaturedCarousel(
                             else -> 0f
                         }
                         
-                        val baseColor = if (items[i].isTertiary) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer
 
                         FeaturedStepCard(
                             item = items[i],
@@ -248,7 +244,7 @@ fun FeaturedCarousel(
                             isToTheLeft = i < visualProgress,
                             interactionSource = interactionSources[i],
                             modifier = Modifier.weight(currentWeight),
-                            containerColor = baseColor.copy(alpha = currentAlpha),
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = currentAlpha),
                             cornerRadius = currentCornerRadius.dp,
                             motionSpec = expressiveSpring
                         )
@@ -381,7 +377,7 @@ fun RowScope.FeaturedStepCard(
     motionSpec: SpringSpec<Float>
 ) {
     val isFocused = dist < 0.6f
-    val contentColor = if (item.isTertiary) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
 
     Card(
         modifier = modifier

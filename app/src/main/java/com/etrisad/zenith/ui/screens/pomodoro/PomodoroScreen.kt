@@ -35,8 +35,6 @@ import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.ui.components.SkyHero
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.SessionMarks
-import com.etrisad.zenith.ui.theme.OnSun
-import com.etrisad.zenith.ui.theme.sun
 import com.etrisad.zenith.ui.viewmodel.PomodoroUiState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -214,8 +212,8 @@ fun PomodoroScreen(
                             onClick = { startWithPreflight() },
                             text = strings.t(StringKey.Pomodoro.startFocus),
                             icon = ZenithIcons.PlayArrow,
-                            containerColor = MaterialTheme.colorScheme.sun,
-                            contentColor = OnSun,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                             size = ZenithButtonSize.ExtraLarge,
                             fillMaxWidth = true
                         )
@@ -239,8 +237,8 @@ fun PomodoroScreen(
                                     text = if (paused) strings.t(StringKey.Pomodoro.resumeSession) else strings.t(StringKey.Pomodoro.pauseSession),
                                     icon = if (paused) ZenithIcons.PlayArrow else ZenithIcons.Pause,
                                     type = if (paused) ZenithButtonType.Filled else ZenithButtonType.Outlined,
-                                    containerColor = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = if (paused) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onTertiaryContainer,
+                                    containerColor = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = if (paused) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
                                     size = ZenithButtonSize.Large,
                                     fillMaxWidth = true
                                 )

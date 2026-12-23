@@ -77,7 +77,7 @@ fun SessionMarks(session: Int, sessions: Int, isMoon: Boolean, modifier: Modifie
         repeat(sessions.coerceIn(1, 12)) { index ->
             val isNow = index == session - 1
             val color = when {
-                isNow -> if (isMoon) colors.primary else colors.sun
+                isNow -> colors.primary
                 index < session - 1 -> colors.onSurfaceVariant
                 else -> colors.outlineVariant
             }

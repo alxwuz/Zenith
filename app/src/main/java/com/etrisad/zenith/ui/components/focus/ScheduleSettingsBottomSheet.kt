@@ -196,8 +196,8 @@ fun ScheduleSettingsBottomSheet(
                                 shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
                                 isLast = false,
                                 isDisableWeight = true,
-                                containerColor = if (isBlock) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                                contentColor = if (isBlock) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
+                                containerColor = if (isBlock) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = if (isBlock) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             ZenithButtonWeighted(
                                 onClick = { mode = ScheduleMode.ALLOW },
@@ -208,8 +208,8 @@ fun ScheduleSettingsBottomSheet(
                                 shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp),
                                 isFirst = false,
                                 isDisableWeight = true,
-                                containerColor = if (!isBlock) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                                contentColor = if (!isBlock) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
+                                containerColor = if (!isBlock) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = if (!isBlock) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
 

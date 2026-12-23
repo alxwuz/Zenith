@@ -48,8 +48,6 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.components.SunArc
-import com.etrisad.zenith.ui.theme.OnSun
-import com.etrisad.zenith.ui.theme.sun
 import com.etrisad.zenith.ui.viewmodel.HomeUiState
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.runningOutFirst
@@ -185,6 +183,6 @@ private fun NoLimits(onAdd: () -> Unit) {
             "Pick an app that takes too much of your day, and choose how long it may stay open.",
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 16.dp)
         )
-        Button(onAdd, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.sun, contentColor = OnSun)) { Text("Add a limit") }
+        Button(onAdd, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) { Text("Add a limit") }
     }
 }

@@ -76,7 +76,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.ui.components.AppIcon
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
-import com.etrisad.zenith.ui.theme.OnSun
 import com.etrisad.zenith.ui.theme.PosterColors
 import kotlinx.coroutines.delay
 
@@ -240,12 +239,12 @@ private fun CloseButton(progress: () -> Float, onClick: () -> Unit) {
             .clip(RoundedCornerShape(32.dp))
             .background(PosterColors.button)
             // Fills up while the app is about to close by itself.
-            .drawBehind { drawRect(Color.White.copy(alpha = 0.45f), size = Size(size.width * progress(), size.height)) }
+            .drawBehind { drawRect(Color.Black.copy(alpha = 0.14f), size = Size(size.width * progress(), size.height)) }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text("Close", color = OnSun, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("Close", color = PosterColors.buttonText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 

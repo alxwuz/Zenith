@@ -5,8 +5,6 @@ import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.components.SkyHero
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.ZenithButton
-import com.etrisad.zenith.ui.theme.OnSun
-import com.etrisad.zenith.ui.theme.sun
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.clickable
 import com.etrisad.zenith.ui.components.SharedScreenContainer
@@ -162,8 +160,8 @@ fun BedtimeScreen(
                     ZenithButton(
                         onClick = { viewModel.setBedtimeEnabled(true) },
                         text = "Turn on",
-                        containerColor = MaterialTheme.colorScheme.sun,
-                        contentColor = OnSun,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         size = ZenithButtonSize.ExtraLarge,
                         fillMaxWidth = true
                     )

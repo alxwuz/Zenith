@@ -51,7 +51,6 @@ import com.etrisad.zenith.ui.icons.MaterialSymbol
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
-import com.etrisad.zenith.ui.theme.sun
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.util.readableTime
 import java.time.Instant
@@ -169,7 +168,7 @@ internal fun WeekBars(history: List<DailyUsage>, targetMillis: Long, onDay: (Lon
                 Canvas(Modifier.weight(1f).fillMaxWidth()) {
                     val height = (size.height * used / most * growth.value).coerceIn(3.dp.toPx(), size.height)
                     val round = androidx.compose.ui.geometry.CornerRadius(minOf(8.dp.toPx(), height / 2))
-                    val color = if (used < 60_000L) colors.surfaceVariant else if (date == today) colors.sun else colors.primary
+                    val color = if (used < 60_000L) colors.surfaceVariant else if (date == today) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.4f)
                     drawRoundRect(color, Offset(0f, size.height - height), Size(size.width, height), round)
                 }
                 Box(Modifier.height(LABEL), contentAlignment = Alignment.BottomCenter) {

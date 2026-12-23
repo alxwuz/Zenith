@@ -36,8 +36,6 @@ import com.etrisad.zenith.ui.components.SkyHero
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.focus.limitStatus
 import com.etrisad.zenith.ui.components.focus.withUsedToday
-import com.etrisad.zenith.ui.theme.OnSun
-import com.etrisad.zenith.ui.theme.sun
 import com.etrisad.zenith.util.dayProgress
 import androidx.compose.ui.semantics.semantics
 import com.etrisad.zenith.data.local.entity.FocusType
@@ -1180,7 +1178,7 @@ private fun LimitPart(shield: ShieldEntity?, now: Long, onAdd: () -> Unit) {
         if (shield == null) {
             Text("No limit", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
             Text("Choose how long this app may stay open each day.", color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
-            Button(onAdd, colors = ButtonDefaults.buttonColors(containerColor = colors.sun, contentColor = OnSun)) { Text("Add a limit") }
+            Button(onAdd, colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) { Text("Add a limit") }
             return@Column
         }
         val status = limitStatus(shield, now, Calendar.getInstance().get(Calendar.DAY_OF_WEEK))

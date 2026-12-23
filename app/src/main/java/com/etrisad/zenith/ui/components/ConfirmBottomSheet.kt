@@ -3,6 +3,7 @@ package com.etrisad.zenith.ui.components
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -15,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
@@ -190,18 +192,17 @@ fun PhaseOnePuzzle(
         
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             targetSequence.forEach { isOn ->
+                val colors = MaterialTheme.colorScheme
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = if (isOn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.weight(1f).height(28.dp)
+                    color = if (isOn) colors.tertiary else Color.Transparent,
+                    border = if (isOn) null else BorderStroke(1.5.dp, colors.outline),
+                    modifier = Modifier.weight(1f).height(32.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            if (isOn) "ON" else "OFF",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            color = if (isOn) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            if (isOn) "ON" else "OFF", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1,
+                            color = if (isOn) colors.onTertiary else colors.onSurfaceVariant
                         )
                     }
                 }
@@ -243,11 +244,9 @@ fun Lever(isOn: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modif
         }
     }
 
-    val knobColor by animateColorAsState(
-        targetValue = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "LeverColor"
-    )
+    val colors = MaterialTheme.colorScheme
+    val groundColor by animateColorAsState(if (isOn) colors.tertiary else colors.surfaceVariant, spring(stiffness = Spring.StiffnessMediumLow), label = "lever")
+    val knobColor by animateColorAsState(if (isOn) colors.onTertiary else colors.outline, spring(stiffness = Spring.StiffnessMediumLow), label = "knob")
 
     LaunchedEffect(isOn) {
         thumbPosition.animateTo(
@@ -264,7 +263,7 @@ fun Lever(isOn: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modif
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(groundColor)
             .padding(horizontal = 4.dp)
             .onSizeChanged { totalWidth = it.width.toFloat() }
             .pointerInput(isOn) {
@@ -296,6 +295,12 @@ fun Lever(isOn: Boolean, onToggle: (Boolean) -> Unit, modifier: Modifier = Modif
             },
         contentAlignment = Alignment.CenterStart
     ) {
+        // The word stands in the free half, so the state doesn't hang on the colour alone.
+        Text(
+            if (isOn) "ON" else "OFF", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1,
+            color = if (isOn) colors.onTertiary else colors.onSurfaceVariant,
+            modifier = Modifier.align(if (isOn) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 18.dp)
+        )
         Box(
             modifier = Modifier
                 .fillMaxWidth(0.3f)
@@ -397,7 +402,7 @@ fun PhaseThreeLoading(durationMillis: Long, onComplete: () -> Unit) {
 
         CircularWavyProgressIndicator(
             modifier = Modifier.size(120.dp),
-            color = MaterialTheme.colorScheme.tertiary,
+            color = MaterialTheme.colorScheme.primary,
             wavelength = 32.dp
         )
     }

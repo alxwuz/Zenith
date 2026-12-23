@@ -712,17 +712,6 @@ class AppUsageMonitorService : Service() {
                     scheduleLauncherRecheck()
                 }
             }
-            lastForegroundApp?.let { prevPkg ->
-                if (prevPkg != packageName && !SharedMonitoringState.launcherPackages.contains(prevPkg)) {
-                    SharedMonitoringState.allShieldsCache[prevPkg]?.let { shield ->
-                        if (shield.isDelayAppEnabled) {
-                            serviceScope.launch {
-                                shieldRepository.updateShield(shield.copy(lastDelayStartTimestamp = 0L))
-                            }
-                        }
-                    }
-                }
-            }
             lastForegroundApp?.let { oldPkg ->
                 if (oldPkg.isNotEmpty() && oldPkg != currentApp && cachedTotalUsage > 0L) {
                     SharedMonitoringState.lastKnownPackageUsage[oldPkg] = cachedTotalUsage
@@ -899,12 +888,6 @@ class AppUsageMonitorService : Service() {
                             JustClosed.onClosed(currentApp)
                             goToHomeScreen()
                             allowedApps.remove(currentApp)
-                            if (sh.isDelayAppEnabled) {
-                                serviceScope.launch {
-                                    shieldRepository.updateShield(sh.copy(lastDelayStartTimestamp = 0L))
-                                }
-                                currentShieldCache = currentShieldCache?.copy(lastDelayStartTimestamp = 0L)
-                            }
                         } else {
                             allowedApps.remove(currentApp)
                             checkIfAppIsShielded(currentApp)
@@ -1286,7 +1269,6 @@ class AppUsageMonitorService : Service() {
         if (effectiveShield != null && !InterceptOverlayManager.isShowing) {
             val totalUsageToday = getTotalUsageToday(targetPackageName)
             val totalGlobalUsageToday = getTotalGlobalUsageToday()
-            val delayDurationSeconds = if (isBlockListApp) 0 else prefs.delayAppDurationSeconds
 
             if (effectiveShield.type == FocusType.SHIELD && effectiveShield.isAutoQuitEnabled &&
                 effectiveShield.timeLimitMinutes > 0 &&
@@ -1308,7 +1290,6 @@ class AppUsageMonitorService : Service() {
                 targetPackageName = targetPackageName,
                 shield = effectiveShield,
                 isBlockListApp = isBlockListApp,
-                delayDurationSeconds = delayDurationSeconds,
                 totalUsageToday = totalUsageToday,
                 totalGlobalUsageToday = totalGlobalUsageToday,
                 updateShieldCache = { updated -> currentShieldCache = updated },

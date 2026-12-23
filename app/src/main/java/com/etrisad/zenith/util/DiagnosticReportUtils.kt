@@ -163,7 +163,6 @@ object DiagnosticReportUtils {
         sb.appendLine("  \"limits\": {")
         sb.appendLine("    \"screenTimeTargetMinutes\": ${p.screenTimeTargetMinutes},")
         sb.appendLine("    \"emergencyRechargeMinutes\": ${p.emergencyRechargeDurationMinutes},")
-        sb.appendLine("    \"delayAppSeconds\": ${p.delayAppDurationSeconds},")
         sb.appendLine("    \"dayStart\": \"${esc(String.format(Locale.US, "%02d:%02d", p.dayStartHour, p.dayStartMinute))}\"")
         sb.appendLine("  },")
         sb.appendLine("  \"features\": {")

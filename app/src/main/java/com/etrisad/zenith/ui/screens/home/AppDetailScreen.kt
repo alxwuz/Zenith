@@ -483,7 +483,7 @@ fun AppDetailScreen(
             usageToday = uiState.todayUsage,
             existingShield = existingShield,
             onDismiss = { viewModel.closeSettingsSheet() },
-            onSave = { limit, emergency, reminders, strict, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
+            onSave = { limit, emergency, reminders, strict, endOverlay, autoQuit, maxUses, refresh, period, days ->
                 viewModel.saveFocus(
                     packageName = uiState.packageName,
                     appName = uiState.appName,
@@ -495,7 +495,6 @@ fun AppDetailScreen(
                     isEndOverlayEnabled = endOverlay,
                     maxUsesPerPeriod = maxUses,
                     refreshPeriodMinutes = refresh,
-                    isDelayAppEnabled = delayApp,
                     limitPeriod = period,
                     activeDays = days
                 )

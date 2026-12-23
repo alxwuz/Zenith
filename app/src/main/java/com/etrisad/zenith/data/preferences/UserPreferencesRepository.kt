@@ -116,7 +116,6 @@ class UserPreferencesRepository(private val context: Context) {
         val SCREEN_TIME_TARGET = intPreferencesKey("screen_time_target")
         val BLOCK_APPS_ON_TARGET_REACHED = booleanPreferencesKey("block_apps_on_target_reached")
         val EMERGENCY_RECHARGE_DURATION_MINUTES = intPreferencesKey("emergency_recharge_duration_minutes")
-        val DELAY_APP_DURATION_SECONDS = intPreferencesKey("delay_app_duration_seconds")
         val WHITELISTED_PACKAGES = stringPreferencesKey("whitelisted_packages")
         val BLACKLISTED_PACKAGES = stringPreferencesKey("blacklisted_packages")
         val BLOCKING_MODE = stringPreferencesKey("blocking_mode")
@@ -140,7 +139,6 @@ class UserPreferencesRepository(private val context: Context) {
         val BEDTIME_WHITELISTED_PACKAGES = stringPreferencesKey("bedtime_whitelisted_packages")
         val AOD_MODE = stringPreferencesKey("aod_mode")
         val AOD_BRIGHTNESS = floatPreferencesKey("aod_brightness")
-        val INFO_VISITED_ROUTES = stringPreferencesKey("info_visited_routes")
         val INTERCEPT_AUDIO_FOCUS_ENABLED = booleanPreferencesKey("intercept_audio_focus_enabled")
         val PREFER_SYSTEM_USAGE_HISTORY = booleanPreferencesKey("prefer_system_usage_history")
         val ONBOARDING_STATS_COMPLETED = booleanPreferencesKey("onboarding_stats_completed")
@@ -236,7 +234,6 @@ class UserPreferencesRepository(private val context: Context) {
             screenTimeTargetMinutes = settings[PreferencesKeys.SCREEN_TIME_TARGET] ?: 0,
             blockAppsOnTargetReached = settings[PreferencesKeys.BLOCK_APPS_ON_TARGET_REACHED] ?: false,
             emergencyRechargeDurationMinutes = settings[PreferencesKeys.EMERGENCY_RECHARGE_DURATION_MINUTES] ?: 60,
-            delayAppDurationSeconds = settings[PreferencesKeys.DELAY_APP_DURATION_SECONDS] ?: 30,
             whitelistedPackages = settings[PreferencesKeys.WHITELISTED_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
             blacklistedPackages = settings[PreferencesKeys.BLACKLISTED_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
             blockingMode = settings[PreferencesKeys.BLOCKING_MODE]
@@ -276,8 +273,6 @@ class UserPreferencesRepository(private val context: Context) {
             bedtimeWindDownEnabled = settings[PreferencesKeys.BEDTIME_WIND_DOWN_ENABLED] ?: false,
             bedtimeNotificationEnabled = settings[PreferencesKeys.BEDTIME_NOTIFICATION_ENABLED] ?: true,
             bedtimeWhitelistedPackages = settings[PreferencesKeys.BEDTIME_WHITELISTED_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
-            infoVisitedRoutes = settings[PreferencesKeys.INFO_VISITED_ROUTES]
-                ?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
             aodMode = settings[PreferencesKeys.AOD_MODE]?.let { runCatching { AodMode.valueOf(it) }.getOrNull() } ?: AodMode.OFF,
             aodBrightness = settings[PreferencesKeys.AOD_BRIGHTNESS] ?: -1f,
             interceptAudioFocusEnabled = settings[PreferencesKeys.INTERCEPT_AUDIO_FOCUS_ENABLED] ?: true,
@@ -385,17 +380,6 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun addInfoVisitedRoute(route: String) {
-        if (route.isBlank()) return
-        context.dataStore.edit { preferences ->
-            val current = preferences[PreferencesKeys.INFO_VISITED_ROUTES]
-                ?.split(",")?.filter { it.isNotEmpty() }?.toMutableSet() ?: mutableSetOf()
-            if (current.add(route)) {
-                preferences[PreferencesKeys.INFO_VISITED_ROUTES] = current.joinToString(",")
-            }
-        }
-    }
-
     suspend fun setThemeConfig(themeConfig: ThemeConfig) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.THEME_CONFIG] = themeConfig.name }
     }
@@ -434,11 +418,6 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setEmergencyRechargeDuration(minutes: Int) {
         if (refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.EMERGENCY_RECHARGE_DURATION_MINUTES] = minutes }
-    }
-
-    suspend fun setDelayAppDuration(seconds: Int) {
-        if (refusedByLockdown()) return
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.DELAY_APP_DURATION_SECONDS] = seconds }
     }
 
     suspend fun setWhitelistedPackages(packages: Set<String>) {
@@ -1125,7 +1104,6 @@ data class UserPreferences(
     val screenTimeTargetMinutes: Int = 0,
     val blockAppsOnTargetReached: Boolean = false,
     val emergencyRechargeDurationMinutes: Int = 60,
-    val delayAppDurationSeconds: Int = 30,
     val whitelistedPackages: Set<String> = emptySet(),
     val blacklistedPackages: Set<String> = emptySet(),
     val blockingMode: BlockingMode = BlockingMode.WHITELIST,
@@ -1161,7 +1139,6 @@ data class UserPreferences(
     val bedtimeWindDownEnabled: Boolean = false,
     val bedtimeNotificationEnabled: Boolean = true,
     val bedtimeWhitelistedPackages: Set<String> = emptySet(),
-    val infoVisitedRoutes: Set<String> = emptySet(),
     val aodMode: AodMode = AodMode.OFF,
     /** Below 0: the brightness of the phone. */
     val aodBrightness: Float = -1f,

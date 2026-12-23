@@ -20,7 +20,6 @@ class ShieldOperationsManager(
         isRemindersEnabled: Boolean, isStrictModeEnabled: Boolean, isAutoQuitEnabled: Boolean,
         isEndOverlayEnabled: Boolean = true,
         maxUsesPerPeriod: Int, refreshPeriodMinutes: Int,
-        isDelayAppEnabled: Boolean,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         scope: CoroutineScope,
         onComplete: () -> Unit,
@@ -42,7 +41,6 @@ class ShieldOperationsManager(
                     isAutoQuitEnabled = effectiveAutoQuit, isEndOverlayEnabled = isEndOverlayEnabled,
                     maxUsesPerPeriod = maxUsesPerPeriod,
                     refreshPeriodMinutes = refreshPeriodMinutes,
-                    isDelayAppEnabled = isDelayAppEnabled,
                     activeDays = activeDays
                 ) ?: ShieldEntity(
                     packageName = packageName, appName = appName,
@@ -52,7 +50,6 @@ class ShieldOperationsManager(
                     isAutoQuitEnabled = effectiveAutoQuit, isEndOverlayEnabled = isEndOverlayEnabled,
                     maxUsesPerPeriod = maxUsesPerPeriod,
                     refreshPeriodMinutes = refreshPeriodMinutes,
-                    isDelayAppEnabled = isDelayAppEnabled,
                     activeDays = activeDays
                 )
                 shieldRepository.insertShield(shield)

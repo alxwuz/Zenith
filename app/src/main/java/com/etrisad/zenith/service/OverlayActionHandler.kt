@@ -136,7 +136,6 @@ class OverlayActionHandler(
         targetPackageName: String,
         shield: ShieldEntity,
         isBlockListApp: Boolean,
-        delayDurationSeconds: Int,
         totalUsageToday: Long,
         totalGlobalUsageToday: Long,
         updateShieldCache: (ShieldEntity?) -> Unit,
@@ -146,61 +145,30 @@ class OverlayActionHandler(
             return
         }
         OverlayLogBuffer.d("OverlayAct", "showShieldOverlay: $targetPackageName (shield type=${shield.type})")
-        val shieldWithTimestamp = processDelayForShield(shield, isBlockListApp, delayDurationSeconds, targetPackageName)
 
         scope.launch(Dispatchers.Main) {
             overlayManager.showOverlay(
                 packageName = targetPackageName,
                 appName = shield.appName,
-                shield = shieldWithTimestamp,
+                shield = shield,
                 totalUsageToday = totalUsageToday,
                 totalGlobalUsageToday = totalGlobalUsageToday,
-                delayDurationSeconds = delayDurationSeconds,
                 onAllowUse = { minutes, isEmergency ->
                     handleAllowUse(
-                        targetPackageName, shieldWithTimestamp, isBlockListApp,
+                        targetPackageName, shield, isBlockListApp,
                         minutes, isEmergency, updateShieldCache
                     )
                 },
                 onCloseApp = {
-                    handleCloseApp(targetPackageName, updateShieldCache)
+                    handleCloseApp(targetPackageName)
                 }
             )
         }
     }
 
-    private fun processDelayForShield(
-        shield: ShieldEntity,
-        isBlockListApp: Boolean,
-        delayDurationSeconds: Int,
-        targetPackageName: String,
-    ): ShieldEntity {
-        if (!shield.isDelayAppEnabled) return shield
-
-        val currentTime = System.currentTimeMillis()
-        val lastAction = shield.lastDelayStartTimestamp
-        val lastSessionEnd = shield.lastSessionEndTimestamp
-        val gracePeriodMillis = 15 * 1000L
-        val isGracePeriodActive = lastSessionEnd != 0L && (currentTime - lastSessionEnd < gracePeriodMillis)
-
-        return if (isGracePeriodActive) {
-            val updated = shield.copy(lastDelayStartTimestamp = currentTime - (delayDurationSeconds * 1000L) - 1000)
-            if (!isBlockListApp) scope.launch { shieldRepository.updateShield(updated) }
-            else blockListStates[targetPackageName] = updated
-            updated
-        } else if (lastAction == 0L) {
-            val updated = shield.copy(lastDelayStartTimestamp = currentTime)
-            if (!isBlockListApp) scope.launch { shieldRepository.updateShield(updated) }
-            else blockListStates[targetPackageName] = updated
-            updated
-        } else {
-            shield
-        }
-    }
-
     private fun handleAllowUse(
         targetPackageName: String,
-        shieldWithTimestamp: ShieldEntity,
+        shield: ShieldEntity,
         isBlockListApp: Boolean,
         minutes: Int,
         isEmergency: Boolean,
@@ -214,18 +182,16 @@ class OverlayActionHandler(
 
         scope.launch {
             if (isBlockListApp) {
-                val currentState = blockListStates[targetPackageName] ?: shieldWithTimestamp
+                val currentState = blockListStates[targetPackageName] ?: shield
                 val updatedState = if (isEmergency) {
                     currentState.copy(
                         emergencyUseCount = (currentState.emergencyUseCount - 1).coerceAtLeast(0),
-                        lastSessionEndTimestamp = currentTimeOnAllow
                     )
                 } else {
                     val periodExpired = currentTimeOnAllow - currentState.lastPeriodResetTimestamp > currentState.refreshPeriodMinutes * 60 * 1000L
                     currentState.copy(
                         currentPeriodUses = if (periodExpired) 1 else currentState.currentPeriodUses + 1,
                         lastPeriodResetTimestamp = if (periodExpired) currentTimeOnAllow else currentState.lastPeriodResetTimestamp,
-                        lastSessionEndTimestamp = currentTimeOnAllow
                     )
                 }
                 blockListStates[targetPackageName] = updatedState
@@ -236,15 +202,11 @@ class OverlayActionHandler(
                         currentShield.copy(
                             emergencyUseCount = (currentShield.emergencyUseCount - 1).coerceAtLeast(0),
                             lastEmergencyRechargeTimestamp = if (currentShield.emergencyUseCount == currentShield.maxEmergencyUses) System.currentTimeMillis() else currentShield.lastEmergencyRechargeTimestamp,
-                            lastDelayStartTimestamp = 0L,
-                            lastSessionEndTimestamp = currentTimeOnAllow
                         )
                     } else {
                         currentShield.copy(
                             currentPeriodUses = if (System.currentTimeMillis() - currentShield.lastPeriodResetTimestamp > currentShield.refreshPeriodMinutes * 60 * 1000L) 1 else currentShield.currentPeriodUses + 1,
                             lastPeriodResetTimestamp = if (System.currentTimeMillis() - currentShield.lastPeriodResetTimestamp > currentShield.refreshPeriodMinutes * 60 * 1000L) System.currentTimeMillis() else currentShield.lastPeriodResetTimestamp,
-                            lastDelayStartTimestamp = 0L,
-                            lastSessionEndTimestamp = currentTimeOnAllow
                         )
                     }
                     shieldRepository.updateShield(updatedShield)
@@ -298,7 +260,6 @@ class OverlayActionHandler(
                     targetPackageName = packageName,
                     shield = shield,
                     isBlockListApp = ownShield == null,
-                    delayDurationSeconds = 0,
                     totalUsageToday = getTotalUsageToday(packageName),
                     totalGlobalUsageToday = getTotalGlobalUsageToday(),
                     updateShieldCache = {}
@@ -307,22 +268,9 @@ class OverlayActionHandler(
         }
     }
 
-    private fun handleCloseApp(
-        targetPackageName: String,
-        updateShieldCache: (ShieldEntity?) -> Unit,
-    ) {
+    private fun handleCloseApp(targetPackageName: String) {
         JustClosed.onClosed(targetPackageName)
         OverlayLogBuffer.d("OverlayAct", "handleCloseApp: $targetPackageName")
-
-        scope.launch {
-            val s = SharedMonitoringState.allShieldsCache[targetPackageName]
-                ?: shieldRepository.getShieldByPackageName(targetPackageName)
-            if (s != null && s.isDelayAppEnabled) {
-                val updated = s.copy(lastDelayStartTimestamp = 0L, lastSessionEndTimestamp = 0L)
-                shieldRepository.updateShield(updated)
-                publishShieldUpdate(updated, updateShieldCache)
-            }
-        }
         goToHomeScreen()
     }
 

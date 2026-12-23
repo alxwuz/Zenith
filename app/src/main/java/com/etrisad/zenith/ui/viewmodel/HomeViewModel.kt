@@ -1523,7 +1523,6 @@ class HomeViewModel(
 
     data class CategoryDetailUiState(
         val isEditSheetOpen: Boolean = false,
-        val isInfoDialogOpen: Boolean = false
     )
 
     private val _categoryDetailUiState = MutableStateFlow(CategoryDetailUiState())
@@ -1531,13 +1530,10 @@ class HomeViewModel(
 
     fun openCategoryEditSheet() { _categoryDetailUiState.update { it.copy(isEditSheetOpen = true) } }
     fun closeCategoryEditSheet() { _categoryDetailUiState.update { it.copy(isEditSheetOpen = false) } }
-    fun openCategoryInfoDialog() { _categoryDetailUiState.update { it.copy(isInfoDialogOpen = true) } }
-    fun closeCategoryInfoDialog() { _categoryDetailUiState.update { it.copy(isInfoDialogOpen = false) } }
 
     fun saveFocus(
         packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int, isRemindersEnabled: Boolean,
         isStrictModeEnabled: Boolean, isAutoQuitEnabled: Boolean, isEndOverlayEnabled: Boolean = true, maxUsesPerPeriod: Int, refreshPeriodMinutes: Int,
-        isDelayAppEnabled: Boolean,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
@@ -1546,7 +1542,7 @@ class HomeViewModel(
             shieldOperationsManager.saveFocus(
                 packageName, appName, timeLimitMinutes, maxEmergencyUses, isRemindersEnabled,
                 isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
-                isDelayAppEnabled, limitPeriod, viewModelScope, ::closeSettingsSheet, activeDays = activeDays
+                limitPeriod, viewModelScope, ::closeSettingsSheet, activeDays = activeDays
             )
         }
     }

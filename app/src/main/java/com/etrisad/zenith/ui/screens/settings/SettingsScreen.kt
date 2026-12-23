@@ -181,7 +181,6 @@ fun SettingsScreen(
                     onSetTarget = { mins -> coroutineScope.launch { preferencesRepository.setScreenTimeTarget(mins) } },
                     onSetBlockAppsOnTargetReached = { enabled -> coroutineScope.launch { preferencesRepository.setBlockAppsOnTargetReached(enabled) } },
                     onSetEmergencyRecharge = { mins -> coroutineScope.launch { preferencesRepository.setEmergencyRechargeDuration(mins) } },
-                    onSetDelayAppDuration = { secs -> coroutineScope.launch { preferencesRepository.setDelayAppDuration(secs) } },
                     onSetDayStartTime = { hour, minute -> coroutineScope.launch { preferencesRepository.setDayStartTime(hour, minute) } },
                     onSetBlockingMode = { mode -> coroutineScope.launch { preferencesRepository.setBlockingMode(mode) } },
                     onShowWhitelistSheetChange = { showWhitelistSheet = it },

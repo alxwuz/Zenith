@@ -45,6 +45,7 @@ data class ShieldEntity(
     val goalReminderPeriodMinutes: Int = 0,
     @androidx.room.ColumnInfo(defaultValue = "0")
     val lastGoalReminderTimestamp: Long = 0L,
+    // Not used any more. They stay because old databases and backups have them.
     val isDelayAppEnabled: Boolean = false,
     val lastDelayStartTimestamp: Long = 0L,
     val currentStreak: Int = 0,

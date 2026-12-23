@@ -467,7 +467,6 @@ class FocusViewModel(
         isEndOverlayEnabled: Boolean = true,
         maxUsesPerPeriod: Int = 5,
         refreshPeriodMinutes: Int = 60,
-        isDelayAppEnabled: Boolean = false,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
@@ -497,11 +496,8 @@ class FocusViewModel(
                     currentPeriodUses = existing?.currentPeriodUses ?: 0,
                     lastPeriodResetTimestamp = existing?.lastPeriodResetTimestamp ?: System.currentTimeMillis(),
                     lastEmergencyRechargeTimestamp = existing?.lastEmergencyRechargeTimestamp ?: System.currentTimeMillis(),
-                    isDelayAppEnabled = isDelayAppEnabled,
-                    lastSessionEndTimestamp = existing?.lastSessionEndTimestamp ?: 0L,
                     isPaused = existing?.isPaused ?: false,
                     pauseEndTimestamp = existing?.pauseEndTimestamp ?: 0L,
-                    lastDelayStartTimestamp = existing?.lastDelayStartTimestamp ?: 0L,
                     timeAdded = existing?.timeAdded?.takeIf { it > 0L } ?: System.currentTimeMillis(),
                     activeDays = activeDays
                 )

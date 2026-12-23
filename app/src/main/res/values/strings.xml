@@ -54,8 +54,6 @@
     <string name="i18n_general_screen_time_target">Daily Screen Time Target</string>
     <string name="i18n_general_screen_time_target_set">Target set to %1$s</string>
     <string name="i18n_general_screen_time_no_target">No target set</string>
-    <string name="i18n_general_app_delay">App Opening Delay</string>
-    <string name="i18n_general_app_delay_summary">Wait %1$s before reopening</string>
     <string name="i18n_general_day_start">Day Start Time</string>
     <string name="i18n_general_day_start_midnight">Day resets at midnight (default)</string>
     <string name="i18n_general_day_start_at">Day resets at %1$s</string>
@@ -77,9 +75,6 @@
     <string name="i18n_general_whitelist_footer">Allowed apps are still tracked in your stats.</string>
     <string name="i18n_general_blacklist_footer">Apps that already have a limit or a BLOCK schedule keep working after you switch.</string>
     <string name="i18n_general_save_mode">Save Mode</string>
-    <string name="i18n_general_delay_subtitle">Set how many seconds to wait before reopening an app</string>
-    <string name="i18n_general_delay_duration">Delay Duration</string>
-    <string name="i18n_general_save_delay">Save Delay</string>
     <string name="i18n_general_emergency_recharge_title">Emergency Recharge</string>
     <string name="i18n_general_emergency_recharge_subtitle">Set how long it takes to recover one emergency use count</string>
     <string name="i18n_general_recharge_duration">Recharge Duration</string>
@@ -164,7 +159,6 @@
     <string name="i18n_home_remove">Remove</string>
     <string name="i18n_home_save_target">Save Target</string>
     <string name="i18n_home_yesterday">Yesterday</string>
-    <string name="i18n_home_trend">Trend</string>
     <string name="i18n_home_collapse">Collapse</string>
     <string name="i18n_home_expand">Expand</string>
     <string name="i18n_home_left">Left</string>

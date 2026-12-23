@@ -79,7 +79,6 @@
 ## Key Features
 
 - **Limits**: A daily or weekly time for each app, how often it may be opened, and a few emergency uses.
-- **Delay App**: Configurable delay timer before reopening protected apps to break automatic habits.
 - **Bedtime Mode**: Automate your digital detox with customizable schedules, Wind Down notifications, and automatic Do Not Disturb.
 - **Focus Sessions / Smart Schedules**: Time-based app blocking with BLOCK and ALLOW modes, plus notification interception (BLOCK schedules).
 - **Pomodoro**: Focus/break cycles with presets, pause/resume, session history and stats.

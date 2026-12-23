@@ -104,7 +104,6 @@ class InterceptOverlayManager(
         shield: com.etrisad.zenith.data.local.entity.ShieldEntity,
         totalUsageToday: Long,
         totalGlobalUsageToday: Long,
-        delayDurationSeconds: Int = 0,
         onAllowUse: (Int, Boolean) -> Unit,
         onCloseApp: () -> Unit
     ) {
@@ -115,7 +114,7 @@ class InterceptOverlayManager(
             
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
-                    showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp)
+                    showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, onAllowUse, onCloseApp)
                 }
                 return
             }
@@ -130,7 +129,7 @@ class InterceptOverlayManager(
         OverlayLogBuffer.d("OverlayMgr", "showOverlay: $packageName (shield=$shield)")
 
         recreateOverlay = {
-            showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp)
+            showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, onAllowUse, onCloseApp)
         }
 
         val usageState = androidx.compose.runtime.mutableStateOf(Pair(totalUsageToday, totalGlobalUsageToday))
@@ -171,7 +170,6 @@ class InterceptOverlayManager(
                             shield = shield,
                             totalUsageToday = usage,
                             totalGlobalUsageToday = globalUsage,
-                            delayDurationSeconds = delayDurationSeconds,
                             preferences = userPrefs,
                             onAllowUse = allow@{ minutes, isEmergency ->
                                 if (isAnswered(packageName)) return@allow

@@ -677,19 +677,6 @@ class ZenithService : AccessibilityService() {
 
             val isLauncher = isHomeLauncherPackage(currentApp)
 
-            if (isLauncher || currentApp == packageName) {
-            }
-
-            val previousApp = lastForegroundApp
-            previousApp?.let { prevPkg ->
-                SharedMonitoringState.allShieldsCache[prevPkg]?.let { shield ->
-                    if (shield.isDelayAppEnabled) {
-                        serviceScope.launch {
-                            shieldRepository.updateShield(shield.copy(lastDelayStartTimestamp = 0L))
-                        }
-                    }
-                }
-            }
             currentShieldCache = null
             val bypassedPkg = currentApp
             if (isLauncher) {
@@ -742,11 +729,6 @@ class ZenithService : AccessibilityService() {
                     synchronized(allowedApps) { allowedApps.remove(currentPkg) }
                     JustClosed.onClosed(currentPkg)
                     goToHomeScreen()
-                    if (s.isDelayAppEnabled) {
-                        val updated = s.copy(lastDelayStartTimestamp = 0L)
-                        shieldRepository.updateShield(updated)
-                        currentShieldCache = updated
-                    }
                 } else if (!InterceptOverlayManager.isShowing) {
                     if (!checkSchedules(currentPkg)) {
                         checkIfAppIsShielded(currentPkg)
@@ -902,7 +884,6 @@ class ZenithService : AccessibilityService() {
             if (effectiveShield != null && (!InterceptOverlayManager.isShowing || InterceptOverlayManager.currentPackage != targetPackageName)) {
                 val totalUsageToday = getTotalUsageToday(targetPackageName)
                 val totalGlobalUsageToday = getTotalGlobalUsageToday()
-                val delayDurationSeconds = if (isBlockListApp) 0 else prefs.delayAppDurationSeconds
 
                 if (effectiveShield.type == FocusType.SHIELD && effectiveShield.isAutoQuitEnabled &&
                     effectiveShield.timeLimitMinutes > 0 &&
@@ -922,7 +903,6 @@ class ZenithService : AccessibilityService() {
                     targetPackageName = targetPackageName,
                     shield = effectiveShield,
                     isBlockListApp = isBlockListApp,
-                    delayDurationSeconds = delayDurationSeconds,
                     totalUsageToday = totalUsageToday,
                     totalGlobalUsageToday = totalGlobalUsageToday,
                     updateShieldCache = { updated -> currentShieldCache = updated },

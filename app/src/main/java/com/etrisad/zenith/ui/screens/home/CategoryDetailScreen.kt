@@ -1,6 +1,5 @@
 package com.etrisad.zenith.ui.screens.home
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -147,29 +146,6 @@ fun CategoryDetailScreen(
             java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault())
                 .format(java.util.Date(uiState.selectedDateMillis))
         }
-    }
-
-    if (detailUiState.isInfoDialogOpen) {
-        AlertDialog(
-            onDismissRequest = { viewModel.closeCategoryInfoDialog() },
-            title = { Text(category.label) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(category.description.ifEmpty { "Categories help you organize and track your screen time by app purpose." })
-                    HorizontalDivider()
-                    Text("• Total Usage: ${viewModel.formatDuration(categoryTotal)} (${(share * 100).roundToInt()}% of screen time)")
-                    Text("• Apps Used: ${categoryApps.size}")
-                    Text("• Average per App: ${viewModel.formatDuration(if (categoryApps.isNotEmpty()) categoryTotal / categoryApps.size else 0L)}")
-                    Text("• Peak Hour: ${peakHour?.let { String.format(Locale.getDefault(), "%02d:00", it) } ?: "—"}")
-                    Text("• Top App: ${categoryApps.firstOrNull()?.let { "${it.appName} (${viewModel.formatDuration(it.totalTimeVisible)})" } ?: "None"}")
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.closeCategoryInfoDialog() }) {
-                    Text("Got it")
-                }
-            }
-        )
     }
 
     val animScope = LocalSharedTransitionAnimationScope.current

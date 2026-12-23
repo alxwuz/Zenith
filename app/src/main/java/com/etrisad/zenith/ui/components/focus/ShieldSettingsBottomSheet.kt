@@ -48,7 +48,7 @@ fun ShieldSettingsBottomSheet(
     usageToday: Long,
     existingShield: ShieldEntity?,
     onDismiss: () -> Unit,
-    onSave: (Int, Int, Boolean, Boolean, Boolean, Boolean, Int, Int, Boolean, LimitPeriod, Set<Int>) -> Unit
+    onSave: (Int, Int, Boolean, Boolean, Boolean, Boolean, Int, Int, LimitPeriod, Set<Int>) -> Unit
 ) {
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
@@ -71,7 +71,6 @@ fun ShieldSettingsBottomSheet(
     var strictModeEnabled by remember { mutableStateOf(existingShield?.isStrictModeEnabled ?: false) }
     var autoQuitEnabled by remember { mutableStateOf(existingShield?.isAutoQuitEnabled ?: false) }
     var endOverlayEnabled by remember { mutableStateOf(existingShield?.isEndOverlayEnabled ?: true) }
-    var isDelayAppEnabled by remember { mutableStateOf(existingShield?.isDelayAppEnabled ?: false) }
     var maxUses by remember { mutableStateOf(existingShield?.maxUsesPerPeriod?.toString() ?: "5") }
     var refreshPeriodMinutes by remember { mutableIntStateOf(existingShield?.refreshPeriodMinutes ?: 60) }
     var selectedPeriod by remember { mutableStateOf(existingShield?.limitPeriod ?: LimitPeriod.DAILY) }
@@ -547,7 +546,7 @@ fun ShieldSettingsBottomSheet(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                CardGroup(shape = middleShape, containerColor = containerColor) {
+                CardGroup(shape = bottomShape, containerColor = containerColor) {
                     SettingsToggle(
                         title = "Auto Quit",
                         description = "Exit app automatically when session ends",
@@ -557,19 +556,6 @@ fun ShieldSettingsBottomSheet(
                             if (!value) endOverlayEnabled = true
                         },
                         icon = ZenithIcons.ExitToApp,
-                        shape = middleShape
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                CardGroup(shape = bottomShape, containerColor = containerColor) {
-                    SettingsToggle(
-                        title = "Delay App",
-                        description = "Wait before reopening after being kicked out",
-                        checked = isDelayAppEnabled,
-                        onCheckedChange = { isDelayAppEnabled = it },
-                        icon = ZenithIcons.History,
                         shape = bottomShape
                     )
                 }
@@ -597,7 +583,7 @@ fun ShieldSettingsBottomSheet(
             val canSave = remember(
                 existingShield, isPreventEdit, currentLimit, currentMaxUses, currentMaxEmergency,
                 remindersEnabled, strictModeEnabled, autoQuitEnabled, endOverlayEnabled,
-                isDelayAppEnabled, refreshPeriodMinutes, selectedPeriod
+                refreshPeriodMinutes, selectedPeriod
             ) {
                 if (existingShield == null) {
                     currentLimit > 0
@@ -622,20 +608,16 @@ fun ShieldSettingsBottomSheet(
                     val endOverlayDisabled = existingShield.isEndOverlayEnabled && !endOverlayEnabled
                     val endOverlayEnabledNew = !existingShield.isEndOverlayEnabled && endOverlayEnabled
 
-
-                    val delayEnabledNew = !existingShield.isDelayAppEnabled && isDelayAppEnabled
-                    val delayDisabled = existingShield.isDelayAppEnabled && !isDelayAppEnabled
-
                     val remindersChanged = remindersEnabled != existingShield.isRemindersEnabled
                     val refreshChanged = refreshPeriodMinutes != existingShield.refreshPeriodMinutes
                     val periodChanged = selectedPeriod != existingShield.limitPeriod
                     val daysChanged = activeDays != existingShield.activeDays
 
                     val hasPositiveChange = limitDecreased || usesDecreased || emergencyDecreased ||
-                            strictEnabled || autoQuitEnabledNew || endOverlayDisabled || delayEnabledNew || remindersEnabledNew || daysChanged
+                            strictEnabled || autoQuitEnabledNew || endOverlayDisabled || remindersEnabledNew || daysChanged
 
                     val hasNegativeChange = limitIncreased || usesIncreased || emergencyIncreased ||
-                            strictDisabled || autoQuitDisabled || endOverlayEnabledNew || delayDisabled || (!remindersEnabledNew && remindersChanged)
+                            strictDisabled || autoQuitDisabled || endOverlayEnabledNew || (!remindersEnabledNew && remindersChanged)
 
                     val hasAnyChange = hasPositiveChange || hasNegativeChange || remindersChanged || endOverlayChanged || refreshChanged || periodChanged || daysChanged
 
@@ -719,7 +701,6 @@ fun ShieldSettingsBottomSheet(
                                 autoQuitEnabled,
                                 currentMaxUses,
                                 refreshPeriodMinutes,
-                                isDelayAppEnabled,
                                 selectedPeriod,
                                 activeDays
                             )

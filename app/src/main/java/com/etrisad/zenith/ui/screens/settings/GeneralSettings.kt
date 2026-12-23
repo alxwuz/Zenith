@@ -48,7 +48,6 @@ fun GeneralSettings(
     onSetTarget: (Int) -> Unit,
     onSetBlockAppsOnTargetReached: (Boolean) -> Unit = {},
     onSetEmergencyRecharge: (Int) -> Unit,
-    onSetDelayAppDuration: (Int) -> Unit,
     onSetDayStartTime: (Int, Int) -> Unit,
     onSetBlockingMode: (BlockingMode) -> Unit,
     onShowWhitelistSheetChange: (Boolean) -> Unit,
@@ -58,7 +57,6 @@ fun GeneralSettings(
 ) {
     var showTargetSheet by remember { mutableStateOf(false) }
     var showEmergencyRechargeSheet by remember { mutableStateOf(false) }
-    var showDelayAppSheet by remember { mutableStateOf(false) }
     var showDayStartSheet by remember { mutableStateOf(false) }
     var showBlockingModeSheet by remember { mutableStateOf(false) }
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
@@ -115,22 +113,6 @@ fun GeneralSettings(
             } else strings.t(com.etrisad.zenith.i18n.StringKey.General.screenTimeNoTarget),
             onClick = { showTargetSheet = true },
             icon = ZenithIcons.Edit,
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsActionItem(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelay),
-            summary = preferences.delayAppDurationSeconds.let { secs ->
-                val label = when {
-                    secs >= 3600 -> "${secs / 3600}h"
-                    secs >= 60 -> "${secs / 60}m"
-                    else -> "${secs}s"
-                }
-                strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelaySummary, label)
-            },
-            onClick = { showDelayAppSheet = true },
-            icon = ZenithIcons.History,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -221,17 +203,6 @@ fun GeneralSettings(
             onSave = { minutes: Int ->
                 onSetEmergencyRecharge(minutes)
                 showEmergencyRechargeSheet = false
-            }
-        )
-    }
-
-    if (showDelayAppSheet) {
-        DelayAppBottomSheet(
-            initialSeconds = preferences.delayAppDurationSeconds,
-            onDismiss = { showDelayAppSheet = false },
-            onSave = { seconds: Int ->
-                onSetDelayAppDuration(seconds)
-                showDelayAppSheet = false
             }
         )
     }
@@ -406,167 +377,6 @@ fun BlockingModeBottomSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     text = strings.t(com.etrisad.zenith.i18n.StringKey.General.saveMode)
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DelayAppBottomSheet(
-    initialSeconds: Int,
-    onDismiss: () -> Unit,
-    onSave: (Int) -> Unit
-) {
-    val context = LocalContext.current
-    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
-    val configuration = LocalConfiguration.current
-    val screenHeight = configuration.screenHeightDp.dp
-
-    val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var seconds by remember { mutableIntStateOf(initialSeconds) }
-
-    val containerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "containerColor"
-    )
-
-    val scrollState = rememberScrollState()
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = screenHeight * 0.9f)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
-            ) {
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelay),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.delaySubtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                    color = containerColor
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = strings.t(com.etrisad.zenith.i18n.StringKey.General.delayDuration),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            IconButton(
-                                onClick = { if (seconds >= 5) seconds -= 5 },
-                                modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
-                            ) {
-                                Text("-", style = MaterialTheme.typography.headlineMedium)
-                            }
-                            Text(
-                                text = if (seconds >= 60) "${seconds / 60}m ${seconds % 60}s" else "${seconds}s",
-                                style = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 36.sp,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                modifier = Modifier.padding(horizontal = 24.dp)
-                            )
-                            IconButton(
-                                onClick = { if (seconds < 3600) seconds += 5 },
-                                modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
-                            ) {
-                                Text("+", style = MaterialTheme.typography.headlineMedium)
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                ZenithGroupedButton(size = ZenithButtonSize.Small) {
-                    val presets = listOf(15, 30, 60)
-                    presets.forEachIndexed { index, preset ->
-                        val isSelected = seconds == preset
-                        val label = "${preset}s"
-                        val pShape = when (index) {
-                            0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
-                            presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)
-                            else -> RoundedCornerShape(8.dp)
-                        }
-                        ZenithButtonWeighted(
-                            onClick = { seconds = preset },
-                            text = label,
-                            type = if (isSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                            size = ZenithButtonSize.Small,
-                            selected = isSelected,
-                            shape = pShape,
-                            isFirst = index == 0,
-                            isLast = index == presets.lastIndex,
-                            contentScaleEnabled = false
-                        )
-                    }
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
-                            startY = 0f,
-                            endY = 40f
-                        )
-                    )
-                    .padding(16.dp)
-                    .navigationBarsPadding()
-            ) {
-                ZenithButton(
-                    onClick = {
-                        scope.launch {
-                            sheetState.hide()
-                            onSave(seconds)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    text = strings.t(com.etrisad.zenith.i18n.StringKey.General.saveDelay)
                 )
             }
         }

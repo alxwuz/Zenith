@@ -23,298 +23,104 @@ object FeatureInfoRegistry {
             "data management" -> dataManagementCategory
             else -> null
         }
+        route?.startsWith("category_detail") == true -> categoryDetail
         else -> null
     }
 
     private val home = FeatureInfo(
-        title = "Home",
-        summary = "Your phone day as the path of the sun.",
-        sections = listOf(
-            FeatureInfoSections.whatYoullSee(
-                "The sun stands at the time it is now. Every ray is one hour, and a longer ray means more phone time.",
-                "Your total for today, compared with yesterday at the same time.",
-                "Pomodoro, Bedtime and Stats at one tap.",
-                "Your limits as rings: the ring is the time that is left.",
-                "The last 7 days. The dotted line is your daily target."
-            ),
-            FeatureInfoSections.tips(
-                "Tap the line below the sun to set a daily target.",
-                "Tap a day to see its apps.",
-                "Pull down to refresh.",
-                "After installing, Zenith needs about 3 days before the comparisons are useful."
-            )
-        )
+        "Home",
+        "Every ray is one hour. A longer ray is more phone time.",
+        "Rings show how much time your limits have left.",
+        "Tap the line below the sun to set a daily target."
     )
 
     private val focus = FeatureInfo(
-        title = "Focus",
-        summary = "Everything that closes apps for you.",
-        sections = listOf(
-            FeatureInfoSections.whatYoullSee(
-                "Limits: how much time each app has left. The bar shows what is used.",
-                "Schedules: the bar is the whole day, the dark part is when apps are closed, and the yellow line is now."
-            ),
-            FeatureInfoSections.tips(
-                "Tap a limit for its details. Swipe left to change it, or right to delete it.",
-                "Tap a schedule to change it.",
-                "Long-press to pick several, then pause or delete them together."
-            )
-        )
+        "Focus",
+        "Limits give an app a time per day. Schedules close apps at fixed hours.",
+        "Swipe a limit left to change it, or right to delete it.",
+        "Long-press to pick several."
     )
 
     private val settings = FeatureInfo(
-        title = "Settings",
-        summary = "Global preferences and the entry point to every category of Zenith's configuration.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Controls global behavior: screen-time target, emergency recharge, delay-app duration, day start time, and permissions.",
-                "Routes into categorized settings: Features, Appearance, Detection, Privacy, and Data Management.",
-                "Handles app updates and changelog access."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A featured carousel surfacing updates and shortcuts.",
-                "General settings blocks plus one card per category.",
-                "An About section with update options."
-            ),
-            FeatureInfoSections.tips(
-                "Updates are checked automatically on open if enabled; otherwise use the manual check button.",
-                "Bypass Restrictions and Private & Hidden Apps are managed via sheets inside General Settings."
-            )
-        )
+        "Settings",
+        "Your daily target, permissions and which apps are never blocked.",
+        "The pages below hold everything else."
     )
 
     private val usageStats = FeatureInfo(
-        title = "Usage Stats",
-        summary = "Deep-dive analytics of your screen time by day, hour, app, and focus category, plus personal insights.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Breaks usage down into Limit / Other categories and shows where your hours actually go.",
-                "Detects patterns like peak hours, sessions, and a time profile (e.g. Night Owl)."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Your total for the day with the last days as bars. Tap a bar to see that day.",
-                "Your apps, the hours of the day, and where the time went.",
-                "Highlight and About You sections with heatmap, snapshot stamps, and weekly stats."
-            ),
-            FeatureInfoSections.tips(
-                "Tap a donut segment to highlight that category across the charts.",
-                "Tap any hour bar to expand its app breakdown; tap the Time Profile card to jump to your peak hour.",
-                "Pull down to refresh, with Smart Repair enabled it also recalculates inconsistent records."
-            )
-        )
+        "Usage Stats",
+        "Tap a bar at the top to see that day.",
+        "Tap an hour to see its apps."
     )
 
     private val bedtime = FeatureInfo(
-        title = "Bedtime",
-        summary = "A nightly mode that keeps you off distracting apps during sleep hours.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Blocks non-allowed apps during your bedtime window.",
-                "Optional companions: wind-down notification before bed, Do Not Disturb, and pre-bed restrictions."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "By day the sun walks to bedtime. At night the moon walks to the morning.",
-                "A Bedtime Activity hourly chart, and History/Efficiency cards.",
-                "Settings cards for allowed apps, wind-down notification, DND, and restrictions."
-            ),
-            FeatureInfoSections.tips(
-                "Turning bedtime OFF mid-window intentionally requires the hardest confirmation (5 switches in 10 seconds).",
-                "Add trusted apps (e.g. music, phone) to Allowed Apps so they skip the bedtime block, their Limits still apply.",
-                "Tap an activity bar to see exactly which apps were used at that hour."
-            )
-        )
+        "Bedtime",
+        "Closes your apps at night. Allowed Apps stay open, but their limits still count.",
+        "Turning it off during the night takes a puzzle."
     )
 
     private val appDetail = FeatureInfo(
-        title = "App Detail",
-        summary = "Everything about a single app: its usage, limits, and the limit attached to it.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Shows today's usage against this app's limit, yesterday comparison, and trend.",
-                "Lets you manage the app's Limit directly, including pausing it temporarily."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "The day of this app: every ray is one hour.",
-                "Its limit, how much is left, and a few facts and charts.",
-                "Pause or remove the limit at the bottom."
-            ),
-            FeatureInfoSections.tips(
-                "Use the pencil icon in the top bar to open this app's limit settings sheet.",
-                "Pausing asks for a duration via the lever sheet; deleting requires the 3-lever puzzle.",
-                "Pull down to refresh the stats."
-            )
-        )
+        "App Detail",
+        "The day of this app: every ray is one hour.",
+        "Change its limit with the pencil. Pause or remove it at the bottom."
     )
 
     private val lockdown = FeatureInfo(
-        title = "Lockdown",
-        summary = "Schedule hours during which Focus-screen editing is completely blocked, protecting your controls from your future self.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "During lockdown hours you cannot add, edit, or delete limits or schedules.",
-                "Disabling lockdown mid-session deliberately requires the hardest confirmation."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A toggle card and a large countdown ring ('Lockdown starts in…' / red 'ends in…' while active).",
-                "Start/end time pickers, weekday selector, and a Disable Lockdown button."
-            ),
-            FeatureInfoSections.tips(
-                "Set lockdown for your most impulsive hours (e.g. late night).",
-                "Turning it on is easy on purpose; disabling takes 5 switches within 10 seconds, and time/days cannot be changed while active."
-            )
-        )
+        "Lockdown",
+        "In these hours you can’t change limits or schedules.",
+        "Turning it off in these hours takes a puzzle."
     )
 
     private val tamperProtection = FeatureInfo(
-        title = "Tamper Protection",
-        summary = "Anti-uninstall: Zenith becomes a device administrator, so Android asks for an extra step before it can be uninstalled.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Registers Zenith as a device administrator so Android requires an extra deactivation step before the app can be uninstalled.",
-                "Requires a user-set 4-8 digit PIN to turn protection off or change it.",
-                "Optionally blocks turning protection off during Lockdown hours."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A status card showing whether protection is active or whether administrator rights were revoked outside the app.",
-                "A device administrator activation prompt when enabling, and a PIN sheet for every sensitive change."
-            ),
-            FeatureInfoSections.tips(
-                "Set the PIN before you need it, it is the only way to turn protection off inside Zenith.",
-                "If Android no longer lists Zenith as an administrator, use Re-activate to restore protection.",
-                "A factory reset or deactivating the administrator in system settings cannot be blocked; Zenith warns you if it happens."
-            )
-        )
+        "Tamper Protection",
+        "Makes Zenith harder to uninstall. You need your PIN to turn it off.",
+        "Remember the PIN. There is no other way inside Zenith."
     )
 
     private val pomodoro = FeatureInfo(
-        title = "Pomodoro",
-        summary = "A focus timer that breaks work into sessions separated by short breaks, with optional app lockdown.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Runs repeating focus/break cycles with configurable lengths, session counts, and long-break cadence.",
-                "Optionally blocks distracting apps for the whole session, enforced behind a puzzle.",
-                "Relaxed Mode skips Pomodoro blocking so only your regular Zenith limits apply.",
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "The sun crosses the sky once per focus. A break has a moon.",
-                "Configuration cards for durations, sessions, App Protection toggles, and the Allowed Apps picker.",
-                "Named presets you can save, load, and delete (e.g. 'Work', 'Study')."
-            ),
-            FeatureInfoSections.tips(
-                "Emptying the allowed-apps selection means every non-system app is blocked during sessions.",
-                "Ending a session early requires the 5-switch puzzle, commit before you start.",
-                "Pause keeps app blocking on but lets notifications through; break has a 30 min cooldown.",
-                "Turn on Relaxed Mode when you only want the timer, not an extra app lockdown."
-            )
-        )
+        "Pomodoro",
+        "Focus, then a short break. Apps are closed while you focus, except your allowed ones.",
+        "With Relaxed Mode it is only a timer.",
+        "Ending early takes a puzzle."
     )
 
     private val featuresCategory = FeatureInfo(
-        title = "Features",
-        summary = "Toggle Zenith's behavioral modules: interface overlays, notifications, entry control, triggers, and tracking.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Interface Overlays: total usage pill and usage glimpse.",
-                "Entry Control: Pomodoro and Lockdown.",
-                "Triggers: pause media on overlay, battery reset tracking."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Grouped sections of switches and sub-settings, with links to Pomodoro and Lockdown."
-            ),
-                    )
+        "Features",
+        "Extras you can switch on or off, like the always-on screen or pausing media."
     )
 
     private val appearanceCategory = FeatureInfo(
-        title = "Appearance",
-        summary = "Make Zenith yours: theme, dynamic color, expressive colors, and navigation layout.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Chooses light/dark theme, Dynamic Color on Android 12+, and the expressive color set.",
-                "Layout options such as the floating tab bar and overlay appearance live here too."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A theme selector, a switch for wallpaper colors, and layout switches."
-            ),
-            FeatureInfoSections.tips(
-                "Dynamic Color follows your wallpaper; Expressive Colors adds livelier accents on top.",
-                "Open Overlay Appearance from here to style the blocking sheets themselves."
-            )
-        )
+        "Appearance",
+        "Light or dark, and how the pages and block screens look."
     )
 
     private val detectionCategory = FeatureInfo(
-        title = "Detection",
-        summary = "How Zenith notices which app is open. It is always as fast as it can be.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "With the accessibility service, Android tells Zenith at once when an app opens. Without it, Zenith has to look again and again, which is slower.",
-                "Unused Hours stops looking at night to save battery. Without the accessibility service, nothing is blocked in those hours."
-            )
-        )
+        "Detection",
+        "With the accessibility service, Zenith notices an app at once. Without it, it is slower.",
+        "Unused Hours saves battery at night."
     )
 
     private val privacyCategory = FeatureInfo(
-        title = "Privacy & Data",
-        summary = "Decide what Zenith may observe, store, and include in backups, with sensitive apps excluded before processing.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Private & Hidden Apps is one sheet with two levels: Private apps are fully ignored and purged; Hidden apps remain monitored but are excluded from stats.",
-                "Limited Accessibility Mode restricts the service to app-switch events only, without reading any screen content.",
-                "Notification privacy controls exempt apps from interception and can avoid storing message titles/body text."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A unified Private & Hidden Apps picker with Private and Hidden tabs, both available from General Settings and Privacy.",
-                "An Accessibility Mode toggle, Notification Interception controls, excluded notification apps, and a content-storage toggle.",
-                "A notification privacy explainer plus a cloud/local backup summary."
-            ),
-            FeatureInfoSections.tips(
-                "Prefer Private for banking, authenticator, health, or messaging apps; use Hidden when you only want to hide screen time without disabling monitoring.",
-                "Bypass Restrictions only skip schedules and limits; those apps are still tracked. Use Private & Hidden Apps when you want an app ignored or hidden from stats.",
-                "Blocking Mode can flip the list: Whitelist exempts the apps you allow, while Blacklist leaves everything allowed except the apps you pick to block.",
-                "Turn off Store Notification Contents if you want interception without keeping message text.",
-                "Android Auto Backup excludes the usage/notification database, but local backups you create from Data Management include it, so store them privately."
-            )
-        )
+        "Privacy & Data",
+        "Private apps are ignored completely. Hidden apps still count, but don’t show in your stats.",
+        "You can also choose if notification texts are kept."
     )
 
     private val dataManagementCategory = FeatureInfo(
-        title = "Data Management",
-        summary = "Back up and restore your entire Zenith setup so nothing is lost between devices or reinstalls.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Auto Backup saves periodic snapshots (3–24h interval) to a folder you choose.",
-                "Manual Backup exports on demand; Restore brings everything back and restarts the app."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Backup & Restore card with last-backup time, interval chips, and action buttons.",
-                "Sync & Maintenance options like Sync on Entry."
-            ),
-            FeatureInfoSections.tips(
-                "Pick a cloud-synced folder (e.g. Drive) as the auto-backup location for off-device safety.",
-                "Restore shows a metadata confirmation sheet first, verify the date before proceeding."
-            )
-        )
+        "Data Management",
+        "Save everything to a file, or let Zenith do it by itself.",
+        "Restoring replaces what is here now."
     )
 
     private val appCategories = FeatureInfo(
-        title = "App Categories",
-        summary = "Organize your installed apps into functional categories for clearer insights and streamlined blocking.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Categorizes apps into built-in categories (Social, Productivity, Games, Entertainment, etc.) or custom user categories.",
-                "Tracks categorized vs uncategorized completion percentage with a wavy progress indicator and app counters.",
-                "Provides category filters and bulk or individual categorization options."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A circular wavy progress header showing your total categorization percentage and mini pills for apps and custom categories.",
-                "A search bar to quickly find apps.",
-                "Grouped lists of your custom categories and installed apps with their assigned category chips and suggested badges."
-            ),
-            FeatureInfoSections.tips(
-                "Tap any app row to open the category picker and assign it to a new category.",
-                "Create custom categories using the Floating Action Button (FAB) at the bottom right.",
-                "Suggested categories are automatically detected to help you categorize common apps instantly."
-            )
-        )
+        "App Categories",
+        "Sort your apps into groups. Tap an app to pick its group.",
+        "You can make your own with the button at the bottom."
+    )
+
+    private val categoryDetail = FeatureInfo(
+        "Category",
+        "How long you used these apps together.",
+        "Pick another day at the top."
     )
 }

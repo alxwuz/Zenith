@@ -77,7 +77,7 @@ import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.ui.components.UpdateBottomSheet
-import com.etrisad.zenith.ui.components.FeatureInfoSheet
+import com.etrisad.zenith.ui.components.InfoBubble
 import com.etrisad.zenith.ui.components.FeatureInfoRegistry
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -198,7 +198,9 @@ fun MainScreen(
         else -> null
     }
 
-    var showFeatureInfoSheet by remember { mutableStateOf(false) }
+    val pageInfo = FeatureInfoRegistry.infoFor(currentRoute, navBackStackEntry?.arguments?.getString("category"))
+    // Belongs to this page: another page starts without it.
+    var isInfoOpen by remember(navBackStackEntry) { mutableStateOf(false) }
     var showPermissionSheet by remember { mutableStateOf(false) }
     var showOnboardingStatsSheet by remember { mutableStateOf(false) }
     var showOnboardingUpdateSheet by remember { mutableStateOf(false) }
@@ -220,7 +222,6 @@ fun MainScreen(
         showOnboardingStatsSheet,
         showOnboardingUpdateSheet,
         showUpdateSheet,
-        showFeatureInfoSheet,
         showWhatsNewSheet
     ) {
         if (whatsNewChecked || showWhatsNewSheet) return@LaunchedEffect
@@ -231,7 +232,7 @@ fun MainScreen(
             return@LaunchedEffect
         }
         if (showPermissionSheet || showOnboardingStatsSheet || showOnboardingUpdateSheet ||
-            showUpdateSheet || showFeatureInfoSheet
+            showUpdateSheet
         ) return@LaunchedEffect
         val onboardingDone = preferences.onboardingStatsCompleted &&
             (!com.etrisad.zenith.BuildConfig.SHOW_UPDATES || preferences.onboardingUpdateCompleted)
@@ -378,21 +379,6 @@ fun MainScreen(
         )
     }
 
-    if (showFeatureInfoSheet) {
-        LaunchedEffect(currentRoute, navBackStackEntry?.arguments?.getString("category")) {
-            val route = currentRoute ?: return@LaunchedEffect
-            val cat = navBackStackEntry?.arguments?.getString("category") ?: ""
-            val key = if (cat.isNotBlank()) "$route:$cat" else route
-            userPreferencesRepository.addInfoVisitedRoute(key)
-        }
-        FeatureInfoSheet(
-            info = FeatureInfoRegistry.infoFor(
-                currentRoute,
-                navBackStackEntry?.arguments?.getString("category")
-            ),
-            onDismissRequest = { showFeatureInfoSheet = false }
-        )
-    }
     CompositionLocalProvider(
         LocalSharedTransitionsEnabled provides sharedTransitionsEnabled,
         LocalAnimationDurationScale provides animationDurationScale
@@ -470,20 +456,8 @@ fun MainScreen(
                     categoryDetailName = navBackStackEntry?.arguments?.getString("category")
                         ?.let { com.etrisad.zenith.data.model.CategoryCatalog(preferences).get(it).label },
                     onBack = { navController.popBackStack() },
-                    showInfoButton = preferences.headerInfoButtonEnabled && (
-                        (FeatureInfoRegistry.infoFor(
-                            currentRoute,
-                            navBackStackEntry?.arguments?.getString("category")
-                        ) != null && !focusUiState.isSelectionMode) ||
-                        currentRoute?.startsWith("category_detail") == true
-                    ),
-                    onInfoClick = {
-                        if (currentRoute?.startsWith("category_detail") == true) {
-                            homeViewModel.openCategoryInfoDialog()
-                        } else {
-                            showFeatureInfoSheet = true
-                        }
-                    },
+                    showInfoButton = preferences.headerInfoButtonEnabled && pageInfo != null && !focusUiState.isSelectionMode,
+                    onInfoClick = { isInfoOpen = !isInfoOpen },
                     infoNextToAction = !isDeepScreen || currentRoute?.startsWith("app_detail") == true,
                     hasLeftAction = currentRoute == Screen.Focus.route && focusUiState.isSelectionMode,
                     navigationIcon = {
@@ -1158,6 +1132,8 @@ fun MainScreen(
                         )
                     }
                 }
+
+                InfoBubble(pageInfo.takeIf { isInfoOpen }, page, top = innerPadding.calculateTopPadding() - 4.dp, onClose = { isInfoOpen = false })
 
                 CrashSafetyOverlay()
             }

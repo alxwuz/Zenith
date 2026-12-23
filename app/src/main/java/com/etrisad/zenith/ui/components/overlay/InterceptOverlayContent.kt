@@ -72,13 +72,11 @@ fun InterceptOverlayContent(
     shield: ShieldEntity,
     totalUsageToday: Long,
     totalGlobalUsageToday: Long,
-    delayDurationSeconds: Int = 0,
     preferences: UserPreferences?,
     onAllowUse: (Int, Boolean) -> Unit,
     onCloseApp: () -> Unit
 ) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val waitUntil = if (shield.isDelayAppEnabled && shield.lastDelayStartTimestamp > 0L) shield.lastDelayStartTimestamp + delayDurationSeconds * 1000L else 0L
     LaunchedEffect(Unit) {
         while (true) {
             delay(1000)
@@ -87,8 +85,6 @@ fun InterceptOverlayContent(
     }
     val usage = rememberLiveUsage(shield, totalUsageToday)
     val reason = limitReason(shield, appName, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute)
-    val waitSeconds = ((waitUntil - now + 999) / 1000).coerceAtLeast(0L)
-    val isWaiting = !reason.isBlocked && waitSeconds > 0
     var isChoosing by remember { mutableStateOf(false) }
 
     BlockScreen(
@@ -98,11 +94,10 @@ fun InterceptOverlayContent(
         timeLeft = reason.timeLeft,
         opens = reason.opens,
         onClose = onCloseApp,
-        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else 8000L, isPaused = isChoosing || isWaiting, onCloseApp)
+        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else 8000L, isPaused = isChoosing, onCloseApp)
     ) {
         when {
             reason.isBlocked -> EmergencyMinutes(shield.emergencyUseCount, isChoosing, { isChoosing = true }) { onAllowUse(it, true) }
-            isWaiting -> BlockNote("You can open it in ${waitText(waitSeconds)}")
             else -> {
                 val minutesLeft = if (shield.timeLimitMinutes > 0) ((shield.timeLimitMinutes * 60_000L - usage) / 60_000L).toInt() else null
                 OpenMinutes(remember(minutesLeft) { minuteChoices(minutesLeft) }, isChoosing, { isChoosing = true }) { onAllowUse(it, false) }

@@ -51,7 +51,8 @@ class MediaCurtain : ComponentActivity() {
             isWanted = true
             if (isUp) return
             try {
-                context.startActivity(
+                // The accessibility service may always open a page; other ways can be refused in the background.
+                (ZenithService.running ?: context).startActivity(
                     Intent(context, MediaCurtain::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
                 )
                 OverlayLogBuffer.d("Media", "curtain over $packageName")

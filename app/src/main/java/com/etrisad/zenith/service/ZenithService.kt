@@ -84,6 +84,8 @@ class ZenithService : AccessibilityService() {
         var lastEventTime = 0L
         private var instance: ZenithService? = null
 
+        val running: android.content.Context? get() = instance
+
         fun isSplitScreen(): Boolean = try {
             instance?.windows?.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER } == true
         } catch (_: Exception) {

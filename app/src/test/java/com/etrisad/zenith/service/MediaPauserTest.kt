@@ -2,7 +2,13 @@ package com.etrisad.zenith.service
 
 import android.app.Application
 import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.media.AudioManager
+import android.media.session.MediaController
+import android.media.session.MediaSession
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -92,6 +98,43 @@ class MediaPauserTest {
 
         MediaCurtain.close()
         assertTrue("closed before it opened", org.robolectric.Robolectric.buildActivity(MediaCurtain::class.java).create().get().isFinishing)
+    }
+
+    private fun player(name: String, category: Int): MediaController {
+        shadowOf(context.packageManager).installPackage(PackageInfo().apply {
+            packageName = name
+            applicationInfo = ApplicationInfo().apply { packageName = name; this.category = category }
+        })
+        val player = MediaSession(context, name).controller
+        shadowOf(player).setPackageName(name)
+        shadowOf(player).setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0L, 1f).build())
+        shadowOf(context.getSystemService(MediaSessionManager::class.java)).addController(player)
+        return player
+    }
+
+    /** Another app that only says it plays once kept all the sound on. */
+    @Test
+    fun anotherPlayingAppDoesNotKeepTheSoundOn() {
+        player("com.browser", ApplicationInfo.CATEGORY_UNDEFINED)
+        player("com.music", ApplicationInfo.CATEGORY_AUDIO)
+        shadowOf(audio).setIsMusicActive(true)
+        MediaPauser.start(context, owner, "com.video")
+        pass(3_000)
+        assertTrue(audio.isStreamMute(AudioManager.STREAM_MUSIC))
+        MediaPauser.stop(context, owner)
+        pass(1_500)
+        assertFalse(audio.isStreamMute(AudioManager.STREAM_MUSIC))
+    }
+
+    @Test
+    fun aVoiceChatDoesNotKeepTheVideoOn() {
+        audio.mode = AudioManager.MODE_IN_COMMUNICATION
+        shadowOf(audio).setIsMusicActive(true)
+        MediaPauser.start(context, owner, "com.video")
+        pass(500)
+        assertTrue(audio.isStreamMute(AudioManager.STREAM_MUSIC))
+        org.junit.Assert.assertNull("the call keeps its sound", shadowOf(audio).lastAudioFocusRequest)
+        audio.mode = AudioManager.MODE_NORMAL
     }
 
     @Test

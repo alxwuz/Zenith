@@ -2,9 +2,12 @@ package com.etrisad.zenith.service
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.view.KeyEvent
@@ -17,8 +20,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Silences and stops the app behind a block screen: it is told to pause, a [MediaCurtain] sends it to the background,
- * and the sound goes off. Music from another app keeps playing, when Zenith can see whose it is (that needs notification access).
+ * Silences everything behind a block screen: what plays is told to pause, a [MediaCurtain] sends the app to the background,
+ * and the sound goes off. Nothing is spared because another app also seems to play: apps often say so long after they stopped.
+ * Music from a real music app goes on afterwards.
  */
 object MediaPauser {
     private const val PREFS = "media_pauser"
@@ -34,6 +38,7 @@ object MediaPauser {
     private var pausing: Job? = null
     private var ending: Job? = null
     private var request: AudioFocusRequest? = null
+    private val interrupted = mutableMapOf<String, MediaController>()
 
     fun start(context: Context, owner: Any, packageName: String) {
         val app = context.applicationContext
@@ -44,14 +49,11 @@ object MediaPauser {
         pausing = scope.launch {
             var round = 0
             while (true) {
-                // Never touch a phone call.
-                if (audio.mode == AudioManager.MODE_NORMAL || audio.mode == AudioManager.MODE_RINGTONE) {
-                    try {
-                        silence(app, audio, packageName, isFirst = round == 0)
-                    } catch (e: Exception) {
-                        // Some phones refuse one of these; the next round tries again.
-                        OverlayLogBuffer.w("Media", "round $round: ${e.message}")
-                    }
+                try {
+                    silence(app, audio, packageName, round)
+                } catch (e: Exception) {
+                    // Some phones refuse one of these; the next round tries again.
+                    OverlayLogBuffer.w("Media", "round $round: ${e.message}")
                 }
                 // Videos often start a moment after the app opened, so look often at first.
                 delay(if (round++ < 8) 400L else 2_000L)
@@ -78,6 +80,7 @@ object MediaPauser {
             }
             letGo(audio)
             restoreSound(app)
+            resumeMusic()
         }
     }
 
@@ -95,27 +98,42 @@ object MediaPauser {
         if (owner == null) unmute(context)
     }
 
-    private fun silence(context: Context, audio: AudioManager, packageName: String, isFirst: Boolean) {
-        val playing = playingSessions(context)
-        playing?.filter { it.packageName == packageName }?.forEach { it.transportControls.pause() }
+    private fun silence(context: Context, audio: AudioManager, packageName: String, round: Int) {
+        playingSessions(context)?.forEach { player ->
+            if (player.packageName != packageName && isMusicApp(context, player.packageName)) interrupted[player.packageName] = player
+            player.transportControls.pause()
+        }
         val isSounding = audio.isMusicActive
         // In split screen the curtain would close both apps.
         if (isSounding && !MediaCurtain.isUp && !ZenithService.isSplitScreen()) MediaCurtain.show(context, packageName)
-        if (playing?.any { it.packageName != packageName } == true) {
-            unmute(context)
-            return
-        }
-        if (!isFirst && !isSounding) return
         if (!audio.isStreamMute(AudioManager.STREAM_MUSIC)) {
             audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
             // Newer phones can ignore this without a word, so look if it worked.
             if (audio.isStreamMute(AudioManager.STREAM_MUSIC)) setMuted(context, true)
         }
+        if (round < 4) {
+            OverlayLogBuffer.d("Media", "round $round: sounding=$isSounding muted=${audio.isStreamMute(AudioManager.STREAM_MUSIC)} curtain=${MediaCurtain.isUp} mode=${audio.mode}")
+        }
+        // Calls have their own sound; taking the focus or pressing pause could end or hold them.
+        val isCall = audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
+        if (isCall || (round > 0 && !isSounding)) return
         takeOver(audio)
         if (isSounding) {
             audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE))
             audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE))
         }
+    }
+
+    private fun isMusicApp(context: Context, packageName: String) = try {
+        context.packageManager.getApplicationInfo(packageName, 0).category == ApplicationInfo.CATEGORY_AUDIO
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    /** Music that Zenith stopped although it was not the blocked app goes on. */
+    private fun resumeMusic() {
+        interrupted.values.forEach { try { it.transportControls.play() } catch (_: Exception) {} }
+        interrupted.clear()
     }
 
     /** Gives the sound back if Zenith took it. Remembered until it really worked. */

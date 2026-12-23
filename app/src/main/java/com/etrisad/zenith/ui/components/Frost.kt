@@ -48,8 +48,12 @@ import androidx.compose.ui.window.DialogWindowProvider
 
 // Frosted glass only for what really lies over something: the menu bar, the top bar, a sheet, and the cards on Home that slide over the sun.
 
-/** Strong blur under a thin veil: the colors behind shine through, but no shapes that get in the way of the text. */
-private val BlurRadius = 18.dp
+/** Soft, but with little spread: with more, shapes behind the glass grow round and run into each other. */
+private val BlurRadius = 5.dp
+
+/** A faint, almost sharp copy over the blur: shapes keep their edges, and text behind the glass can still be read. */
+private val EdgeRadius = 1.dp
+private const val EdgeStrength = 0.5f
 private val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /** Keeps a picture of the page, so what floats over it can show it blurred. */
@@ -65,6 +69,7 @@ fun Modifier.behindGlass(layer: GraphicsLayer): Modifier = if (!canBlur) this el
  */
 fun Modifier.frosted(behind: GraphicsLayer, veil: Color, softEdge: Boolean = false, density: Float = 0.42f, strength: () -> Float = { 1f }): Modifier = composed {
     val blurred = rememberGraphicsLayer()
+    val edges = rememberGraphicsLayer()
     val pane = rememberGraphicsLayer()
     var place by remember { mutableStateOf(Offset.Zero) }
     onPlaced { place = it.positionInRoot() }.drawBehind {
@@ -73,10 +78,16 @@ fun Modifier.frosted(behind: GraphicsLayer, veil: Color, softEdge: Boolean = fal
         if (canBlur) {
             blurred.renderEffect = RenderEffect.createBlurEffect(BlurRadius.toPx(), BlurRadius.toPx(), Shader.TileMode.CLAMP).asComposeRenderEffect()
             blurred.record { translate(-place.x, -place.y) { drawLayer(behind) } }
+            edges.renderEffect = RenderEffect.createBlurEffect(EdgeRadius.toPx(), EdgeRadius.toPx(), Shader.TileMode.CLAMP).asComposeRenderEffect()
+            edges.alpha = EdgeStrength
+            edges.record { translate(-place.x, -place.y) { drawLayer(behind) } }
         }
         if (softEdge) pane.compositingStrategy = CompositingStrategy.Offscreen
         pane.record {
-            if (canBlur) drawLayer(blurred)
+            if (canBlur) {
+                drawLayer(blurred)
+                drawLayer(edges)
+            }
             drawRect(veil, alpha = if (!canBlur) 0.95f else density)
             if (softEdge) drawRect(Brush.verticalGradient(0f to Color.Black, 0.72f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
         }
@@ -113,7 +124,7 @@ fun ModalBottomSheet(
 private fun BlurBehindWindow(isOn: Boolean) {
     val view = LocalView.current
     val window = remember(view) { view.dialogWindow() } ?: return
-    val animated = animateIntAsState(if (isOn) 28 else 0, tween(260), label = "blur behind")
+    val animated = animateIntAsState(if (isOn) 12 else 0, tween(260), label = "blur behind")
     // Read here and not inside the effect, or the effect would never run again.
     val radius = animated.value
     SideEffect {

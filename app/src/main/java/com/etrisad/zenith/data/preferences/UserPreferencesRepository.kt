@@ -1092,9 +1092,23 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
+    private fun Preferences.lockdown() = UserPreferences(
+        lockdownEnabled = this[PreferencesKeys.LOCKDOWN_ENABLED] ?: false,
+        lockdownStartTime = this[PreferencesKeys.LOCKDOWN_START_TIME] ?: "22:00",
+        lockdownEndTime = this[PreferencesKeys.LOCKDOWN_END_TIME] ?: "07:00",
+        lockdownDays = this[PreferencesKeys.LOCKDOWN_DAYS]?.split(",")?.mapNotNull { it.toIntOrNull() }?.toSet() ?: (1..7).toSet()
+    )
+
     /** True, with a short message, while Lockdown runs. Everything that could loosen a block asks here first, whatever screen it comes from. */
     suspend fun refusedByLockdown(): Boolean {
-        if (!userPreferencesFlow.first().isInLockdown()) return false
+        // Asked as an edit, so it waits for changes that are being saved: a plain read can still give the old settings.
+        var isLocked = false
+        try {
+            context.dataStore.edit { settings -> isLocked = settings.lockdown().isInLockdown() }
+        } catch (_: IOException) {
+            isLocked = userPreferencesFlow.first().isInLockdown()
+        }
+        if (!isLocked) return false
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             android.widget.Toast.makeText(context, "Locked during Lockdown hours", android.widget.Toast.LENGTH_SHORT).show()
         }

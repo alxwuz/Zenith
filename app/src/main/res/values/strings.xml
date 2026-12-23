@@ -223,11 +223,6 @@
     <string name="i18n_pomodoro_save_current">Save current</string>
     <string name="i18n_pomodoro_load_preset">Load preset</string>
     <string name="i18n_pomodoro_delete">Delete</string>
-    <string name="i18n_pomodoro_ready_to_focus">Ready to Focus</string>
-    <string name="i18n_pomodoro_long_break_progress">Long Break %1$d/%2$d</string>
-    <string name="i18n_pomodoro_break_progress">Break %1$d/%2$d</string>
-    <string name="i18n_pomodoro_paused_progress">Paused - Session %1$d/%2$d</string>
-    <string name="i18n_pomodoro_session_progress">Session %1$d/%2$d</string>
     <string name="i18n_pomodoro_permissions_title">Focus Permissions</string>
     <string name="i18n_pomodoro_permissions_desc">Display over other apps is required to show blocking overlays. Accessibility and Notification Access are optional.</string>
     <string name="i18n_pomodoro_required">Required</string>
@@ -265,8 +260,6 @@
     <string name="i18n_bedtime_dnd_permission_toast">Allow Do Not Disturb access in settings</string>
     <string name="i18n_bedtime_wind_down_restrictions">Wind Down Restrictions</string>
     <string name="i18n_bedtime_wind_down_restrictions_desc">Restrict app usage 30-min before bedtime</string>
-    <string name="i18n_bedtime_ends_in">Bedtime ends in</string>
-    <string name="i18n_bedtime_starts_in">Starts in</string>
     <string name="i18n_bedtime_activity">Bedtime Activity</string>
     <string name="i18n_bedtime_time_distribution">Time distribution</string>
     <string name="i18n_bedtime_usage_efficiency">Usage Efficiency</string>
@@ -275,9 +268,6 @@
     <string name="i18n_bedtime_total_period">Total Period</string>
     <string name="i18n_bedtime_exceeded">Exceeded</string>
     <string name="i18n_bedtime_left">Left</string>
-    <string name="i18n_bedtime_bedtime_mode">Bedtime Mode</string>
-    <string name="i18n_bedtime_active_schedule">Active based on schedule</string>
-    <string name="i18n_bedtime_currently_disabled">Currently disabled</string>
     <string name="i18n_bedtime_start">Start</string>
     <string name="i18n_bedtime_end">End</string>
     <string name="i18n_bedtime_repeat_days">Repeat Days</string>

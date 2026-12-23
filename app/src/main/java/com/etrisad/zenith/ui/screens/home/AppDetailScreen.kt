@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
@@ -33,6 +32,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
+import com.etrisad.zenith.ui.components.SkyHero
+import com.etrisad.zenith.ui.components.sheetBehind
+import com.etrisad.zenith.ui.components.sheetStart
+import com.etrisad.zenith.util.readableTime
+import com.etrisad.zenith.ui.components.focus.limitStatus
+import com.etrisad.zenith.ui.theme.OnSun
+import com.etrisad.zenith.ui.theme.sun
+import com.etrisad.zenith.util.dayProgress
+import androidx.compose.ui.semantics.semantics
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.model.AppCategory
@@ -247,6 +255,7 @@ fun AppDetailScreen(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
+                    .sheetBehind(listState, MaterialTheme.colorScheme.surfaceContainerLow)
                     .padding(horizontal = 16.dp),
                 userScrollEnabled = !isExiting,
                 contentPadding = PaddingValues(
@@ -270,7 +279,7 @@ fun AppDetailScreen(
                         shield = shield,
                         sharedOrigin = sharedOrigin
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
 
                 if (showLoadingIndicator) {
@@ -288,46 +297,36 @@ fun AppDetailScreen(
 
                     item {
                         StaggeredItem(index = 0, staggerStage = staggerStage) {
-                            UsageCard(
-                                title = "Today's Usage",
-                                time = formatDuration(uiState.todayUsage),
-                                targetMillis = targetMillis,
-                                currentUsage = uiState.todayUsage,
-                                focusType = uiState.type,
-                                formatDuration = formatDuration,
-                                isActive = isFocusActive,
-                                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                            val dayStart = preferences.dayStartHour
+                            SkyHero(
+                                at = dayProgress(nowMillis, dayStart),
+                                label = "Today",
+                                value = readableTime(uiState.todayUsage),
+                                hours = List(24) { uiState.hourlyUsage.getOrElse((dayStart + it) % 24) { 0L } },
+                                note = compareWithYesterday(uiState.todayUsage, uiState.yesterdayUsage)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
                         }
                     }
 
+                    sheetStart()
+
                     item {
                         StaggeredItem(index = 1, staggerStage = staggerStage) {
-                            UsageTrendsRow(
-                                yesterdayUsage = uiState.yesterdayUsage,
-                                yesterdayTime = formatDuration(uiState.yesterdayUsage),
-                                percentageChange = uiState.percentageChange,
-                                focusType = uiState.type
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            LimitPart(shield, nowMillis, onAdd = { if (!isInLockdown) viewModel.openSettingsSheet() else blockedByLockdown() })
                         }
                     }
 
                     item {
                         StaggeredItem(index = 2, staggerStage = staggerStage) {
-                            val category = categoryCatalog.resolve(packageName, uiState.appName)
-                            AppCategoryCard(
-                                category = category,
-                                isSuggested = categoryCatalog.isSuggested(packageName, uiState.appName),
-                                sharedOrigin = AppSharedTransition.ORIGIN_APP_DETAIL_CATEGORY,
-                                onClick = { showCategorySheet = true },
-                                onDetailsClick = { onOpenCategoryDetails(category) },
-                                shape = RoundedCornerShape(8.dp)
+                            Facts(
+                                "Yesterday" to readableTime(uiState.yesterdayUsage),
+                                "Average a day" to readableTime(uiState.averageUsage),
+                                "Opened today" to (if (uiState.totalSessions == 1) "Once" else "${uiState.totalSessions} times"),
+                                "Busiest hour" to (if (uiState.peakHour < 0 || uiState.averageUsage + uiState.todayUsage < 60_000L) "None yet" else "${uiState.peakHour}:00 to ${(uiState.peakHour + 1) % 24}:00")
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
                         }
                     }
+
                     item {
                         StaggeredItem(index = 4, staggerStage = staggerStage) {
                             UsageHistoryCard(
@@ -342,12 +341,6 @@ fun AppDetailScreen(
                                 shape = RoundedCornerShape(8.dp)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                        }
-                    }
-
-                    item {
-                        StaggeredItem(index = 5, staggerStage = staggerStage) {
-                            PerAppLongTermSection(packageName = packageName, viewModel = viewModel)
                         }
                     }
 
@@ -371,10 +364,20 @@ fun AppDetailScreen(
                     }
 
                     item {
-                        StaggeredItem(index = 7, staggerStage = staggerStage) {
-                            SecondaryStatsRow(
-                                averageUsage = formatDuration(uiState.averageUsage),
-                                totalSessions = uiState.totalSessions,
+                        StaggeredItem(index = 5, staggerStage = staggerStage) {
+                            PerAppLongTermSection(packageName = packageName, viewModel = viewModel)
+                        }
+                    }
+
+                    item {
+                        StaggeredItem(index = 2, staggerStage = staggerStage) {
+                            val category = categoryCatalog.resolve(packageName, uiState.appName)
+                            AppCategoryCard(
+                                category = category,
+                                isSuggested = categoryCatalog.isSuggested(packageName, uiState.appName),
+                                sharedOrigin = AppSharedTransition.ORIGIN_APP_DETAIL_CATEGORY,
+                                onClick = { showCategorySheet = true },
+                                onDetailsClick = { onOpenCategoryDetails(category) },
                                 shape = RoundedCornerShape(8.dp)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
@@ -395,22 +398,6 @@ fun AppDetailScreen(
                         }
                     }
 
-                    item {
-                        StaggeredItem(index = 9, staggerStage = staggerStage) {
-                            PeakHourCard(
-                                peakHour = uiState.peakHour,
-                                shape = RoundedCornerShape(
-                                    topStart = 8.dp,
-                                    topEnd = 8.dp,
-                                    bottomStart = if (!isFocusActive) 24.dp else 8.dp,
-                                    bottomEnd = if (!isFocusActive) 24.dp else 8.dp
-                                )
-                            )
-                            if (isFocusActive) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                            }
-                        }
-                    }
 
                     item {
                         StaggeredItem(index = 10, staggerStage = staggerStage) {
@@ -573,7 +560,7 @@ fun AppHeader(
         }
         Box(
             modifier = Modifier
-                .size(96.dp)
+                .size(76.dp)
                 .appSharedBounds(
                     key = iconSharedKey,
                     scaleToBounds = true,
@@ -585,7 +572,7 @@ fun AppHeader(
                 model = "app-icon://$packageName",
                 contentDescription = null,
                 modifier = Modifier
-                    .size(80.dp)
+                    .size(64.dp)
                     .clip(detailIconShape),
                 contentScale = ContentScale.Crop,
                 colorFilter = colorFilter,
@@ -593,7 +580,7 @@ fun AppHeader(
                 error = {
                     Box(
                         modifier = Modifier
-                            .size(80.dp)
+                            .size(64.dp)
                             .clip(detailIconShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
@@ -638,7 +625,7 @@ fun AppHeader(
 
                 Box(
                     modifier = Modifier
-                        .size(96.dp)
+                        .size(76.dp)
                 ) {
                     Surface(
                         modifier = Modifier
@@ -671,7 +658,7 @@ fun AppHeader(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = appName,
@@ -695,208 +682,8 @@ fun AppHeader(
             )
         }
 
-        AnimatedVisibility(
-            visible = isActive && focusType != null,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
-        ) {
-            if (focusType != null) {
-                val typeColor = if (focusType == FocusType.SHIELD) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
-                Surface(
-                    color = typeColor.copy(alpha = 0.1f),
-                    shape = CircleShape,
-                    modifier = Modifier.padding(top = 8.dp)
-                ) {
-                    Text(
-                        text = "Limit",
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = typeColor,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
     }
 }
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun UsageCard(
-    title: String,
-    time: String,
-    targetMillis: Long,
-    currentUsage: Long,
-    focusType: FocusType?,
-    formatDuration: (Long) -> String,
-    isActive: Boolean,
-    shape: Shape
-) {
-    val isTargetSet = targetMillis > 0
-    val isExceeded = isTargetSet && focusType == FocusType.SHIELD && currentUsage > targetMillis
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        ),
-        shape = shape
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                text = time,
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            AnimatedVisibility(
-                visible = isActive && isTargetSet && focusType != null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                if (focusType != null) {
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = run {
-                                if (isExceeded) "Limit exceeded!"
-                                else "Limit: ${formatDuration(targetMillis)} (${formatDuration(targetMillis - currentUsage)} left)"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (isExceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        val progress = run {
-                            if (isExceeded) 0f
-                            else ((targetMillis - currentUsage).toFloat() / targetMillis).coerceIn(0f, 1f)
-                        }
-
-                        val dashboardProgress by animateFloatAsState(
-                            targetValue = progress,
-                            animationSpec = spring(dampingRatio = 0.4f, stiffness = 50f),
-                            label = "AppUsageProgress"
-                        )
-
-                        val progressColor = when {
-                            isExceeded -> MaterialTheme.colorScheme.error
-                            else -> MaterialTheme.colorScheme.primary
-                        }
-
-                        LinearWavyProgressIndicator(
-                            progress = { dashboardProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(12.dp),
-                            color = progressColor,
-                            trackColor = progressColor.copy(alpha = 0.1f)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun UsageTrendsRow(
-    yesterdayUsage: Long,
-    yesterdayTime: String,
-    percentageChange: Float,
-    focusType: FocusType?
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Card(
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    "Yesterday",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    if (yesterdayUsage > 0) yesterdayTime else "-",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    "Trend",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (yesterdayUsage > 0) {
-                        val isUp = percentageChange >= 0
-                        val isPositiveTrend = !isUp
-                        val trendColor = if (isPositiveTrend) Color(0xFF4CAF50) else MaterialTheme.colorScheme.error
-
-                        ZenithIcon(
-                            symbol = if (isUp) ZenithIcons.TrendingUp else ZenithIcons.TrendingDown,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = trendColor
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        val absPercentage = kotlin.math.abs(percentageChange).toInt()
-                        Text(
-                            text = if (absPercentage > 100) "100%+" else "$absPercentage%",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = trendColor
-                        )
-                    } else {
-                        Text(
-                            "-",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 
 @Composable
 fun PauseShieldCard(
@@ -907,7 +694,7 @@ fun PauseShieldCard(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.2f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
         Row(
@@ -1038,120 +825,6 @@ fun ResumeCard(
                         "Estimated time: $resumeTimeStr",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun SecondaryStatsRow(
-    averageUsage: String,
-    totalSessions: Int,
-    shape: Shape = RoundedCornerShape(8.dp)
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Card(
-            modifier = Modifier.weight(1f),
-            shape = shape,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    "Daily Average",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    averageUsage,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier.weight(1f),
-            shape = shape,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    "Today's Opens",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ZenithIcon(
-                        symbol = ZenithIcons.Launch,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        "$totalSessions",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PeakHourCard(
-    peakHour: Int,
-    shape: Shape = RoundedCornerShape(8.dp)
-) {
-    if (peakHour != -1) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = shape,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ZenithIcon(
-                    symbol = ZenithIcons.Timeline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        "Peak Usage Hour",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    val amPm = if (peakHour < 12) "AM" else "PM"
-                    val displayHour = when {
-                        peakHour == 0 -> 12
-                        peakHour > 12 -> peakHour - 12
-                        else -> peakHour
-                    }
-                    Text(
-                        "Most active around $displayHour $amPm",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -1409,7 +1082,7 @@ fun DeleteShieldCard(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
         Row(
@@ -1502,4 +1175,56 @@ fun PerAppLongTermSection(
         }
         Spacer(modifier = Modifier.height(4.dp))
     }
+}
+
+/** The limit of this app with its bar, or an invitation to add one. */
+@Composable
+private fun LimitPart(shield: ShieldEntity?, now: Long, onAdd: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 20.dp)) {
+        if (shield == null) {
+            Text("No limit", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+            Text("Choose how long this app may stay open each day.", color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
+            Button(onAdd, colors = ButtonDefaults.buttonColors(containerColor = colors.sun, contentColor = OnSun)) { Text("Add a limit") }
+            return@Column
+        }
+        val status = limitStatus(shield, now, Calendar.getInstance().get(Calendar.DAY_OF_WEEK))
+        val tone = if (status.isQuiet) colors.outline else if (status.isLow) colors.error else colors.primary
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                status.value + (if (shield.timeLimitMinutes > 0 && !status.isQuiet && status.used < 1f && status.value.first().isDigit()) " left" else ""),
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium,
+                color = if (status.isLow) colors.error else colors.onSurface, modifier = Modifier.weight(1f)
+            )
+            Text(status.note, color = colors.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(colors.surfaceVariant)) {
+            Box(Modifier.fillMaxWidth(status.used.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(tone))
+        }
+    }
+}
+
+/** Small facts, two in a row. */
+@Composable
+private fun Facts(vararg facts: Pair<String, String>) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        facts.toList().chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                row.forEach { (name, value) ->
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                        Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Null without a yesterday to compare with. */
+private fun compareWithYesterday(today: Long, yesterday: Long): String? = when {
+    yesterday < 60_000L -> null
+    today > yesterday -> "${readableTime(today - yesterday)} more than all of yesterday"
+    else -> "${readableTime(yesterday)} yesterday"
 }

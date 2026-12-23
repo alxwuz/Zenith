@@ -9,6 +9,8 @@ import com.etrisad.zenith.ui.components.focus.scheduleStatus
 import com.etrisad.zenith.ui.components.overlay.limitReason
 import com.etrisad.zenith.ui.components.overlay.minuteChoices
 import com.etrisad.zenith.ui.components.overlay.scheduleReason
+import com.etrisad.zenith.ui.screens.bedtime.BedtimeSkyState
+import com.etrisad.zenith.ui.screens.bedtime.bedtimeSky
 import com.etrisad.zenith.ui.screens.home.yesterdayNote
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.util.usageUntil
@@ -78,6 +80,17 @@ class BlockReasonTest {
         assertEquals("Tomorrow at 21:30" to false, scheduleStatus(night.copy(activeDays = setOf(4)), 3, 12 * 60))
         assertEquals("Sunday at 21:30" to false, scheduleStatus(night, 4, 12 * 60))
         assertEquals("Chat is closed until 06:30.", scheduleReason(night, "Chat", 0).body)
+    }
+
+    @Test
+    fun theBedtimeSkyKnowsDayAndNight() {
+        val evening = 22 * 60
+        val morning = 7 * 60
+        assertEquals(BedtimeSkyState(isNight = false, passed = 1f / 3, minutesLeft = 600), bedtimeSky(evening, morning, 12 * 60))
+        assertEquals(BedtimeSkyState(isNight = true, passed = 1f / 3, minutesLeft = 360), bedtimeSky(evening, morning, 60))
+        assertTrue(bedtimeSky(evening, morning, evening).isNight)
+        assertFalse(bedtimeSky(evening, morning, morning).isNight)
+        assertTrue("a nap in the day", bedtimeSky(13 * 60, 14 * 60, 13 * 60 + 30).isNight)
     }
 
     @Test

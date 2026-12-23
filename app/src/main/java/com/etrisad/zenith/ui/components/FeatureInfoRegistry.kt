@@ -90,8 +90,8 @@ object FeatureInfoRegistry {
                 "Detects patterns like peak hours, sessions, and a time profile (e.g. Night Owl)."
             ),
             FeatureInfoSections.whatYoullSee(
-                "A donut chart per category, hourly bar chart (bedtime hours tinted), and weekly trend calendar.",
-                "Per-hour drill-down lists ('Apps used at HH:00') with Usage/Recent sorting.",
+                "Your total for the day with the last days as bars. Tap a bar to see that day.",
+                "Your apps, the hours of the day, and where the time went.",
                 "Highlight and About You sections with heatmap, snapshot stamps, and weekly stats."
             ),
             FeatureInfoSections.tips(
@@ -111,7 +111,7 @@ object FeatureInfoRegistry {
                 "Optional companions: wind-down notification before bed, Do Not Disturb, and pre-bed restrictions."
             ),
             FeatureInfoSections.whatYoullSee(
-                "A large breathing countdown ring showing when bedtime ends or starts, plus weekday picker.",
+                "By day the sun walks to bedtime. At night the moon walks to the morning.",
                 "A Bedtime Activity hourly chart, and History/Efficiency cards.",
                 "Settings cards for allowed apps, wind-down notification, DND, and restrictions."
             ),
@@ -132,9 +132,9 @@ object FeatureInfoRegistry {
                 "Lets you manage the app's Limit directly, including pausing it temporarily."
             ),
             FeatureInfoSections.whatYoullSee(
-                "Header with the app icon (dimmed when blocked) and LIMIT chip.",
-                "'Today's Usage' hero card, Yesterday/Trend stat cards, a 21-day history chart, and an hourly chart.",
-                "Battery usage, Peak Usage Hour, and Pause/Delete actions when a focus is active."
+                "The day of this app: every blue ray is one hour.",
+                "Its limit, how much is left, and a few facts and charts.",
+                "Pause or remove the limit at the bottom."
             ),
             FeatureInfoSections.tips(
                 "Use the pencil icon in the top bar to open this app's limit settings sheet.",
@@ -194,7 +194,7 @@ object FeatureInfoRegistry {
                 "Relaxed Mode skips Pomodoro blocking so only your regular Zenith limits apply.",
             ),
             FeatureInfoSections.whatYoullSee(
-                "A big wavy circular countdown that changes color between session, break, and paused states.",
+                "The sun crosses the sky once per focus. A break has a moon.",
                 "Configuration cards for durations, sessions, App Protection toggles, and the Allowed Apps picker.",
                 "Named presets you can save, load, and delete (e.g. 'Work', 'Study')."
             ),

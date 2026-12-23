@@ -80,44 +80,45 @@ fun UsageHistoryCard(
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (title.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
 
-                AnimatedContent(
-                    targetState = selectedUsage,
-                    transitionSpec = {
-                        (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                slideInVertically { it / 2 })
-                            .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                    slideOutVertically { -it / 2 })
-                    },
-                    label = "SelectedUsageAnim",
-                    modifier = Modifier.height(24.dp)
-                ) { usage ->
-                    if (usage != null) {
-                        Text(
-                            text = formatDuration(usage.totalTime),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.wrapContentHeight()
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.fillMaxHeight())
+                    AnimatedContent(
+                        targetState = selectedUsage,
+                        transitionSpec = {
+                            (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
+                                    slideInVertically { it / 2 })
+                                .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
+                                        slideOutVertically { -it / 2 })
+                        },
+                        label = "SelectedUsageAnim",
+                        modifier = Modifier.height(24.dp)
+                    ) { usage ->
+                        if (usage != null) {
+                            Text(
+                                text = formatDuration(usage.totalTime),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.wrapContentHeight()
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.fillMaxHeight())
+                        }
                     }
                 }
+                Spacer(modifier = Modifier.height(16.dp))
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
             UsageGraph(
                 history = history,
                 targetMillis = targetMillis,

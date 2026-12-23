@@ -36,6 +36,11 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import com.etrisad.zenith.ui.components.PartTitle
+import com.etrisad.zenith.ui.components.sheetBehind
+import com.etrisad.zenith.ui.components.sheetStart
+import com.etrisad.zenith.util.readableTime
+import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
 import com.etrisad.zenith.ui.components.AppClickTarget
@@ -145,6 +150,7 @@ fun UsageStatsScreen(
         Triple(reg, low, low.sumOf { it.totalTimeVisible })
     }
 
+    val canShowMoreApps = regularApps.size > APPS_SHOWN
     val totalAppsCount = remember(regularApps.size, lowUsageApps.size, totalLowUsageTime,
             isOtherAppsExpanded) {
         val otherAppSize = if (totalLowUsageTime > 0) (if (isOtherAppsExpanded) 1 + lowUsageApps.size else 1) else 0
@@ -231,7 +237,7 @@ fun UsageStatsScreen(
         targetValue = if (selectedHour != null && isBedtimeHour(selectedHour!!)) {
             MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
         } else {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+            MaterialTheme.colorScheme.surfaceContainerLow
         },
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = "HourlyAccentContainerColor"
@@ -285,6 +291,7 @@ fun UsageStatsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .sharedSkipToLookaheadSize()
+                .sheetBehind(guideListState, MaterialTheme.colorScheme.surfaceContainerLow)
                 .padding(horizontal = 16.dp),
             userScrollEnabled = !isExiting,
             contentPadding = PaddingValues(
@@ -292,33 +299,164 @@ fun UsageStatsScreen(
                 bottom = innerPadding.calculateBottomPadding() + 24.dp
             )
         ) {
-        item(key = "zenith_dashboard") {
-            Column(
-                modifier = Modifier
-                    .animateItem()
-            ) {
-                val selectedDayTotal = uiState.totalScreenTime
-                UsageBreakdownDashboard(
-                    totalTime = selectedDayTotal,
-                    targetTime = uiState.targetMillis,
-                    yesterdayTime = uiState.yesterdayScreenTime,
-                    shieldUsage = shieldUsage,
-                    otherUsage = otherUsage,
-                    topApp = uiState.topApps.firstOrNull(),
-                    activeShieldsCount = uiState.activeShields.size,
+        item(key = "day_total") {
+            DayTotal(uiState)
+        }
+
+        item(key = "usage_trends_group_item") {
+            Column(modifier = Modifier.animateItem()) {
+                UsageHistoryCard(
+                    history = uiState.dailyUsageHistory,
+                    targetMillis = uiState.targetMillis,
+                    selectedDateMillis = uiState.selectedDateMillis,
                     formatDuration = viewModel::formatDuration,
-                    highlightedCategory = highlightedCategory,
-                    onCategoryClick = { highlightedCategory = if (highlightedCategory == it) null else it },
-                    categoryUsage = dashboardCategoryUsage,
-                    onOpenCategory = { cat ->
-                        onCategoryClick(cat, AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD)
+                    onDaySelected = { usage ->
+                        viewModel.selectDate(usage?.date)
                     },
-                    showCategories = preferences.usageStatsShowCategories,
-                    onShowCategoriesChange = { viewModel.setUsageStatsShowCategories(it) }
+                    onChunkSelected = viewModel::onVisibleWeekChanged,
+                    olderWeekLoader = viewModel::getGlobalWeekHistory,
+                    loaderKey = "global",
+                    title = "",
+                    shape = getGroupShape(hourlyGroupTotal - 1, hourlyGroupTotal),
+                    containerColor = Color.Transparent
                 )
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
+
+        sheetStart()
+
+        item(key = "app_usage_header") {
+            PartTitle("Apps", if (!canShowMoreApps) null else if (isOtherAppsExpanded) "Show less" else "Show all", onAction = { isOtherAppsExpanded = !isOtherAppsExpanded }, start = 16.dp)
+        }
+
+
+        itemsIndexed(
+            items = if (isOtherAppsExpanded) regularApps else regularApps.take(APPS_SHOWN),
+            key = { _, app -> "regular-${app.packageName}" }
+        ) { index, app ->
+            Column(modifier = Modifier.animateItem()) {
+                UsageItem(
+                    app = app,
+                    type = appTypes[app.packageName] ?: "OTHER",
+                    category = categoryCatalog.resolve(app.packageName, app.appName),
+                    formatDuration = { readableTime(it) },
+                    index = index,
+                    total = totalAppsCount,
+                    onClick = {
+                        onAppClick(
+                            AppClickTarget(
+                                packageName = app.packageName,
+                                appName = app.appName,
+                                sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS,
+                            )
+                        )
+                    },
+                    sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+        }
+        if (totalLowUsageTime > 0 && (isOtherAppsExpanded || regularApps.size <= APPS_SHOWN)) {
+            val otherAppIndex = regularApps.size
+
+            item(key = "other_apps_header") {
+                Column(modifier = Modifier.animateItem()) {
+                    GroupedCard(
+                        index = otherAppIndex,
+                        total = totalAppsCount,
+                        onClick = { isOtherAppsExpanded = !isOtherAppsExpanded }
+                    ) {
+                        ListItem(
+                            headlineContent = {
+                                Text(
+                                    text = "Other Apps",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            supportingContent = {
+                                Text(
+                                    text = "${lowUsageApps.size} apps with minimal usage",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            trailingContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = viewModel.formatDuration(totalLowUsageTime),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                    ZenithIcon(
+                                        symbol = if (isOtherAppsExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp).padding(start = 4.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            },
+                            leadingContent = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Android,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            },
+                            colors = ListItemDefaults.colors(
+                                containerColor = Color.Transparent
+                            )
+                        )
+                    }
+                    if (isOtherAppsExpanded) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                }
+            }
+
+            if (isOtherAppsExpanded) {
+                itemsIndexed(
+                    items = lowUsageApps,
+                    key = { _, app -> "low-${app.packageName}" }
+                ) { index, app ->
+                    Column(modifier = Modifier.animateItem()) {
+                        UsageItem(
+                            app = app,
+                            type = appTypes[app.packageName] ?: "OTHER",
+                        category = categoryCatalog.resolve(app.packageName, app.appName),
+                            formatDuration = viewModel::formatDuration,
+                            index = otherAppIndex + 1 + index,
+                            total = totalAppsCount,
+                            onClick = {
+                                onAppClick(
+                                    AppClickTarget(
+                                        packageName = app.packageName,
+                                        appName = app.appName,
+                                        sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS,
+                                    )
+                                )
+                            },
+                            sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS
+                        )
+                        if (index < lowUsageApps.size - 1) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "hours_space") { Spacer(Modifier.height(16.dp)) }
 
         item(key = "hourly_stats_header") {
             Column(modifier = Modifier.animateItem()) {
@@ -526,37 +664,42 @@ fun UsageStatsScreen(
             }
         }
 
-        item(key = "usage_trends_group_item") {
-            Column(modifier = Modifier.animateItem()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                UsageHistoryCard(
-                    history = uiState.dailyUsageHistory,
-                    targetMillis = uiState.targetMillis,
-                    selectedDateMillis = uiState.selectedDateMillis,
+        item(key = "breakdown_header") {
+            Spacer(Modifier.height(16.dp))
+            PartTitle("Where the time went", start = 16.dp)
+        }
+
+        item(key = "zenith_dashboard") {
+            Column(
+                modifier = Modifier
+                    .animateItem()
+            ) {
+                val selectedDayTotal = uiState.totalScreenTime
+                UsageBreakdownDashboard(
+                    totalTime = selectedDayTotal,
+                    targetTime = uiState.targetMillis,
+                    yesterdayTime = uiState.yesterdayScreenTime,
+                    shieldUsage = shieldUsage,
+                    otherUsage = otherUsage,
+                    topApp = uiState.topApps.firstOrNull(),
+                    activeShieldsCount = uiState.activeShields.size,
                     formatDuration = viewModel::formatDuration,
-                    onDaySelected = { usage ->
-                        viewModel.selectDate(usage?.date)
+                    highlightedCategory = highlightedCategory,
+                    onCategoryClick = { highlightedCategory = if (highlightedCategory == it) null else it },
+                    categoryUsage = dashboardCategoryUsage,
+                    onOpenCategory = { cat ->
+                        onCategoryClick(cat, AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD)
                     },
-                    onChunkSelected = viewModel::onVisibleWeekChanged,
-                    olderWeekLoader = viewModel::getGlobalWeekHistory,
-                    loaderKey = "global",
-                    title = "Usage Trends",
-                    shape = getGroupShape(hourlyGroupTotal - 1, hourlyGroupTotal),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    showCategories = preferences.usageStatsShowCategories,
+                    onShowCategoriesChange = { viewModel.setUsageStatsShowCategories(it) }
                 )
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
 
         item(key = "highlight_header") {
-            Column(modifier = Modifier.animateItem()) {
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = "Highlight",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
-            }
+            Spacer(Modifier.height(16.dp))
+            PartTitle("Highlights", start = 16.dp)
         }
 
         item(key = "snapshot_stamps") {
@@ -633,15 +776,8 @@ fun UsageStatsScreen(
         }
 
         item(key = "about_you_header") {
-            Column(modifier = Modifier.animateItem()) {
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = "About You",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
-            }
+            Spacer(Modifier.height(16.dp))
+            PartTitle("About you", start = 16.dp)
         }
 
         val aboutYouTotal = if (isMoreInsightsExpanded) 8 else 6
@@ -838,147 +974,35 @@ fun UsageStatsScreen(
             }
         }
 
-        item(key = "app_usage_header") {
-            Column(modifier = Modifier.animateItem()) {
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = "App Usage",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
-            }
-        }
-
-        itemsIndexed(
-            items = regularApps,
-            key = { _, app -> "regular-${app.packageName}" }
-        ) { index, app ->
-            Column(modifier = Modifier.animateItem()) {
-                UsageItem(
-                    app = app,
-                    type = appTypes[app.packageName] ?: "OTHER",
-                    category = categoryCatalog.resolve(app.packageName, app.appName),
-                    formatDuration = viewModel::formatDuration,
-                    index = index,
-                    total = totalAppsCount,
-                    onClick = {
-                        onAppClick(
-                            AppClickTarget(
-                                packageName = app.packageName,
-                                appName = app.appName,
-                                sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS,
-                            )
-                        )
-                    },
-                    sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-        }
-        if (totalLowUsageTime > 0) {
-            val otherAppIndex = regularApps.size
-
-            item(key = "other_apps_header") {
-                Column(modifier = Modifier.animateItem()) {
-                    GroupedCard(
-                        index = otherAppIndex,
-                        total = totalAppsCount,
-                        onClick = { isOtherAppsExpanded = !isOtherAppsExpanded }
-                    ) {
-                        ListItem(
-                            headlineContent = {
-                                Text(
-                                    text = "Other Apps",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            },
-                            supportingContent = {
-                                Text(
-                                    text = "${lowUsageApps.size} apps with minimal usage",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            trailingContent = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = viewModel.formatDuration(totalLowUsageTime),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
-                                    ZenithIcon(
-                                        symbol = if (isOtherAppsExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp).padding(start = 4.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            },
-                            leadingContent = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    ZenithIcon(
-                                        symbol = ZenithIcons.Android,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent
-                            )
-                        )
-                    }
-                    if (isOtherAppsExpanded) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
-                }
-            }
-
-            if (isOtherAppsExpanded) {
-                itemsIndexed(
-                    items = lowUsageApps,
-                    key = { _, app -> "low-${app.packageName}" }
-                ) { index, app ->
-                    Column(modifier = Modifier.animateItem()) {
-                        UsageItem(
-                            app = app,
-                            type = appTypes[app.packageName] ?: "OTHER",
-                        category = categoryCatalog.resolve(app.packageName, app.appName),
-                            formatDuration = viewModel::formatDuration,
-                            index = otherAppIndex + 1 + index,
-                            total = totalAppsCount,
-                            onClick = {
-                                onAppClick(
-                                    AppClickTarget(
-                                        packageName = app.packageName,
-                                        appName = app.appName,
-                                        sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS,
-                                    )
-                                )
-                            },
-                            sharedOrigin = AppSharedTransition.ORIGIN_USAGE_STATS
-                        )
-                        if (index < lowUsageApps.size - 1) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                        }
-                    }
-                }
-            }
-        }
     }
 
     SnapshotShieldSheets(focusViewModel = focusViewModel)
 }
+    }
+}
+
+private const val APPS_SHOWN = 6
+
+/** The chosen day in one number. A tap on a bar below chooses another day. */
+@Composable
+private fun DayTotal(state: com.etrisad.zenith.ui.viewmodel.HomeUiState) {
+    val zone = ZoneId.systemDefault()
+    val day = Instant.ofEpochMilli(state.selectedDateMillis).atZone(zone).toLocalDate()
+    val today = LocalDate.now(zone)
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val name = when (day) {
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        else -> day.format(java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale))
+    }
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
+        Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(readableTime(state.totalScreenTime), style = MaterialTheme.typography.displayMedium.copy(letterSpacing = (-1.5).sp), maxLines = 1)
+        // Only days with data: the ones before Zenith was installed say nothing.
+        val others = state.dailyUsageHistory.filter { it.totalTime >= 60_000L && it.date != state.selectedDateMillis }
+        if (others.size >= 2) {
+            Text("Usually ${readableTime(others.sumOf { it.totalTime } / others.size)} a day", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

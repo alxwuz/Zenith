@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import com.etrisad.zenith.ui.components.sheetBehind
+import com.etrisad.zenith.ui.components.sheetStart
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
 import com.etrisad.zenith.data.preferences.UserPreferences
@@ -221,7 +223,7 @@ fun CategoryDetailScreen(
     ) {
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().sheetBehind(listState, MaterialTheme.colorScheme.surfaceContainerLow),
         userScrollEnabled = !isExiting,
         contentPadding = PaddingValues(
             start = 16.dp,
@@ -246,7 +248,7 @@ fun CategoryDetailScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = color.copy(alpha = 0.12f)
+                    containerColor = Color.Transparent
                 ),
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             ) {
@@ -292,6 +294,8 @@ fun CategoryDetailScreen(
             Spacer(modifier = Modifier.height(4.dp))
             }
         }
+
+        sheetStart()
 
         item(key = "category_detail_stats_row1") {
             StaggeredItem(index = 1, staggerStage = staggerStage) {

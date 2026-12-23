@@ -114,12 +114,12 @@ fun HomeScreen(
                     if (state.activeShields.isEmpty()) {
                         NoLimits(onOpenFocus)
                     } else {
-                        PartTitle("Running out first", "All limits", onOpenFocus)
+                        PartTitle("Running out first", "All limits", onAction = onOpenFocus)
                         val shown = remember(state.activeShields) { runningOutFirst(state.activeShields).take(LIMITS_SHOWN) }
                         shown.forEach { shield -> LimitRow(shield, now, onClick = { onAppClick(AppClickTarget(shield.packageName, shield.appName, null)) }) }
                     }
                     Spacer(Modifier.height(12.dp))
-                    PartTitle("Most used today", "Usage stats", onOpenStats)
+                    PartTitle("Most used today", "Usage stats", onAction = onOpenStats)
                     val apps = remember(state.topApps) { state.topApps.filter { it.totalTimeVisible >= 60_000L }.take(APPS_SHOWN) }
                     if (apps.isEmpty()) {
                         Text("Nothing yet today.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))

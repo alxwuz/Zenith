@@ -81,6 +81,11 @@ private val Moon = Color(0xFFDDE6FF)
 private val Ray = Color(0xFF7FA6FF)
 private const val ARC_SHAPE = 1.62f
 
+/** The colours of a [SkyArc]. [ground] is what lies behind it. */
+data class SkyArcColors(val sun: Color, val moon: Color, val ray: Color, val track: Color, val ground: Color)
+
+private val AodColors = SkyArcColors(Sun, Moon, Ray, Track, Color.Black)
+
 /**
  * The always-on screen: the same sun as on Home, drawn on pure black so an OLED screen lights only the lines.
  * Without a Pomodoro the sun shows the time of day; with one it crosses the sky once per focus, and a break has a moon.
@@ -114,7 +119,7 @@ fun AodFace(state: AodState, modifier: Modifier = Modifier) {
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(arcWidth, arcWidth / ARC_SHAPE), contentAlignment = Alignment.BottomCenter) {
-                AodArc(
+                SkyArc(
                     at = if (pomodoro == null) dayProgress(state.now, state.dayStartHour)
                     else 1f - (pomodoro.remainingMillis.toFloat() / pomodoro.totalMillis.coerceAtLeast(1L)).coerceIn(0f, 1f),
                     hours = if (pomodoro == null) state.hours else emptyList(),
@@ -187,15 +192,16 @@ private fun Line(text: String, size: Dp, color: Color, weight: FontWeight = Font
     )
 }
 
+/** The way of the sun or the moon over the sky, [at] 0 to 1, with a ray for each hour of phone time in [hours]. */
 @Composable
-private fun AodArc(at: Float, hours: List<Long>, isMoon: Boolean, isFaded: Boolean) {
+internal fun SkyArc(at: Float, hours: List<Long>, isMoon: Boolean, isFaded: Boolean, colors: SkyArcColors = AodColors) {
     val still = LocalReduceMotion.current
     val rise = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { rise.animateTo(1f, tween(if (still) 0 else 1_400, easing = FastOutSlowInEasing)) }
     val smoothAt by animateFloatAsState(at, tween(if (still) 0 else 900), label = "sun")
-    val body = if (isMoon) Moon else Sun
+    val body = if (isMoon) colors.moon else colors.sun
 
-    Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; alpha = if (isFaded) 0.5f else 1f }) {
+    Canvas(Modifier.fillMaxSize().graphicsLayer { if (isFaded) compositingStrategy = CompositingStrategy.Offscreen; alpha = if (isFaded) 0.5f else 1f }) {
         val radius = size.width * 0.365f
         val center = Offset(size.width / 2, size.height * 0.88f)
         fun point(day: Float, distance: Float): Offset {
@@ -210,10 +216,10 @@ private fun AodArc(at: Float, hours: List<Long>, isMoon: Boolean, isFaded: Boole
 
         // A soft shine around the sun, under everything else.
         val shine = sunRadius * 4.2f
-        drawCircle(Brush.radialGradient(listOf(body.copy(alpha = 0.32f), body.copy(alpha = 0.09f), Color.Transparent), spot, shine), shine, spot)
+        drawCircle(Brush.radialGradient(listOf(body.copy(alpha = 0.32f), body.copy(alpha = 0.09f), body.copy(alpha = 0f)), spot, shine), shine, spot)
 
         val line = Stroke(size.width * 0.0085f, cap = StrokeCap.Round)
-        drawArc(Track, 180f, 180f, false, topLeft, box, style = line)
+        drawArc(colors.track, 180f, 180f, false, topLeft, box, style = line)
         drawArc(body, 180f, 180f * sunAt, false, topLeft, box, style = line)
 
         val foot = radius + size.width * 0.042f
@@ -221,15 +227,15 @@ private fun AodArc(at: Float, hours: List<Long>, isMoon: Boolean, isFaded: Boole
             val middle = (index + 0.5f) / hours.size
             if (used >= 60_000L && middle <= sunAt + 0.5f / hours.size) {
                 val length = size.width * 0.08f * (used / 3_600_000f).coerceIn(0.1f, 1f) * rise.value
-                drawLine(Ray, point(middle, foot), point(middle, foot + length), size.width * 0.017f, StrokeCap.Round)
+                drawLine(colors.ray, point(middle, foot), point(middle, foot + length), size.width * 0.017f, StrokeCap.Round)
             } else {
-                drawCircle(if (middle < sunAt) Ray else Track, size.width * 0.0048f, point(middle, foot))
+                drawCircle(if (middle < sunAt) colors.ray else colors.track, size.width * 0.0048f, point(middle, foot))
             }
         }
 
         // A dark edge keeps the sun apart from its own path.
-        drawCircle(Color.Black, sunRadius * 1.42f, spot)
+        drawCircle(colors.ground, sunRadius * 1.42f, spot)
         drawCircle(body, sunRadius, spot)
-        if (isMoon) drawCircle(Color.Black, sunRadius * 0.82f, spot + Offset(sunRadius * 0.52f, -sunRadius * 0.34f), blendMode = BlendMode.SrcOver)
+        if (isMoon) drawCircle(colors.ground, sunRadius * 0.82f, spot + Offset(sunRadius * 0.52f, -sunRadius * 0.34f), blendMode = BlendMode.SrcOver)
     }
 }

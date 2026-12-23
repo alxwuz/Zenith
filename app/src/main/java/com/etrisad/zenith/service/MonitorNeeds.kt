@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.data.preferences.AodMode
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.repository.ShieldRepository
@@ -8,7 +9,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** True when a setting alone needs the monitor running. */
 fun UserPreferences.needMonitor(): Boolean =
-    bedtimeEnabled || usageGlimpseEnabled || pomodoroEnabled ||
+    bedtimeEnabled || usageGlimpseEnabled || pomodoroEnabled || aodMode == AodMode.ALWAYS ||
         (blockAppsOnTargetReached && screenTimeTargetMinutes > 0) ||
         (blockingMode == BlockingMode.BLACKLIST && blacklistedPackages.isNotEmpty())
 

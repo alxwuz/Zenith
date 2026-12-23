@@ -122,7 +122,7 @@
     <string name="i18n_features_tamper_protection_on">On. PIN required to turn it off</string>
     <string name="i18n_features_tamper_protection_off">Add an extra Android step before Zenith can be uninstalled</string>
     <string name="i18n_features_pause_media">Pause Media</string>
-    <string name="i18n_features_pause_media_desc">Automatically pause media when an overlay appears</string>
+    <string name="i18n_features_pause_media_desc">Turn the sound off and pause the app behind a block screen</string>
     <string name="i18n_features_battery_reset">Battery Usage Reset</string>
     <string name="i18n_features_battery_reset_desc">Track app usage since last charge and provide a reset option in app details</string>
     <string name="i18n_features_app_categories">App Categories</string>

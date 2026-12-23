@@ -431,7 +431,7 @@ private fun RowScope.Shortcut(icon: MaterialSymbol, title: String, status: Strin
         Modifier
             .weight(1f)
             .clip(RoundedCornerShape(20.dp))
-            .background(if (isOn) colors.primaryContainer else colors.surfaceContainerHigh)
+            .background(if (isOn) colors.primaryContainer else colors.surfaceContainerLow)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {

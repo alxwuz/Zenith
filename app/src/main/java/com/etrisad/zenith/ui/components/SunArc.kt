@@ -68,7 +68,7 @@ fun SunArc(hours: List<Long>, now: Float, total: Long, dayStartHour: Int, modifi
             val box = Size(radius * 2, radius * 2)
             val line = Stroke(size.width * 0.008f, cap = StrokeCap.Round)
             val sunAt = now.coerceIn(0f, 1f) * rise.value
-            drawArc(colors.surfaceVariant, 180f, 180f, false, topLeft, box, style = line)
+            drawArc(colors.outlineVariant, 180f, 180f, false, topLeft, box, style = line)
             drawArc(colors.sun, 180f, 180f * sunAt, false, topLeft, box, style = line)
 
             val foot = radius + size.width * 0.045f

@@ -109,7 +109,7 @@ object BaseStrings {
         StringKey.Features.tamperProtectionOn to "On. PIN required to turn it off",
         StringKey.Features.tamperProtectionOff to "Add an extra Android step before Zenith can be uninstalled",
         StringKey.Features.pauseMedia to "Pause Media",
-        StringKey.Features.pauseMediaDesc to "Automatically pause media when an overlay appears",
+        StringKey.Features.pauseMediaDesc to "Turn the sound off and pause the app behind a block screen",
         StringKey.Features.batteryReset to "Battery Usage Reset",
         StringKey.Features.batteryResetDesc to "Track app usage since last charge and provide a reset option in app details",
         StringKey.Features.appCategories to "App Categories",

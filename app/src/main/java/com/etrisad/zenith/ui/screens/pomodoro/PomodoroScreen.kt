@@ -125,7 +125,7 @@ fun PomodoroScreen(
         ) {
             item(key = "status") {
                 val longBreakEvery = uiState.sessionsBeforeLongBreak.coerceAtLeast(1)
-                val isLongBreak = uiState.isBreakActive && uiState.currentSessionNumber % longBreakEvery == 0
+                val isLongBreak = uiState.isBreakActive && (uiState.currentSessionNumber - 1) % longBreakEvery == 0 // the counter is already on the next session
                 val heroSize by animateDpAsState(
                     targetValue = if (uiState.isSessionActive) 320.dp else 240.dp,
                     animationSpec = spring(
@@ -311,6 +311,15 @@ fun PomodoroScreen(
                             fillMaxWidth = true
                         )
                     }
+
+                    ZenithButton(
+                        onClick = { com.etrisad.zenith.service.AodActivity.openByHand(pomoContext) },
+                        text = "Always-on screen",
+                        icon = ZenithIcons.Fullscreen,
+                        type = ZenithButtonType.Tonal,
+                        size = ZenithButtonSize.Large,
+                        fillMaxWidth = true
+                    )
 
                     ZenithButton(
                         onClick = { showDisableSheet = true },

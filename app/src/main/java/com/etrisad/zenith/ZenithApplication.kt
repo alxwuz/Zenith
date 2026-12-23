@@ -84,6 +84,7 @@ class ZenithApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         CrashHandler.install(this)
+        com.etrisad.zenith.service.MediaPauser.restoreSound(this)
 
         lastUiMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         com.etrisad.zenith.service.AppStateHolder.refreshInteractiveState(this)
@@ -102,8 +103,14 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         val appScreenReceiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
                 when (intent?.action) {
-                    Intent.ACTION_SCREEN_ON -> com.etrisad.zenith.service.AppStateHolder.isScreenOn.value = true
-                    Intent.ACTION_SCREEN_OFF -> com.etrisad.zenith.service.AppStateHolder.isScreenOn.value = false
+                    Intent.ACTION_SCREEN_ON -> {
+                        com.etrisad.zenith.service.AppStateHolder.isScreenOn.value = true
+                        com.etrisad.zenith.service.AodActivity.onScreenOn()
+                    }
+                    Intent.ACTION_SCREEN_OFF -> {
+                        com.etrisad.zenith.service.AppStateHolder.isScreenOn.value = false
+                        com.etrisad.zenith.service.AodActivity.onScreenOff(this@ZenithApplication)
+                    }
                     PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> {
                         val pm = (ctx ?: this@ZenithApplication).getSystemService(Context.POWER_SERVICE) as? PowerManager
                         if (pm != null) {

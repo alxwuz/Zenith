@@ -23,6 +23,13 @@ import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
+import android.annotation.SuppressLint
+import android.os.Build
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.etrisad.zenith.data.preferences.AodMode
 
 @Composable
 fun FeaturesSettings(
@@ -33,6 +40,7 @@ fun FeaturesSettings(
     onInterceptAudioFocusEnabledChange: (Boolean) -> Unit,
     onBatteryStatsResetEnabledChange: (Boolean) -> Unit,
     onWeeklyInsightEnabledChange: (Boolean) -> Unit,
+    onAodModeChange: (AodMode) -> Unit,
     onNavigateToLockdown: () -> Unit,
     onNavigateToTamperProtection: () -> Unit,
     onNavigateToPomodoro: () -> Unit,
@@ -44,6 +52,10 @@ fun FeaturesSettings(
     val F = com.etrisad.zenith.i18n.StringKey.Features
 
     Column {
+        PreferenceCategory(title = "Always-on screen")
+        AodSettings(preferences.aodMode, onAodModeChange)
+
+        Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.overlays))
 
         SettingsToggle(
@@ -159,6 +171,66 @@ fun FeaturesSettings(
             containerSharedKey = remember { featureContainerSharedKey("app_categories", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
         )
     }
+}
+
+/** When the always-on screen shows, a way to see it now, and the one permission newer phones ask for. */
+@Composable
+private fun AodSettings(mode: AodMode, onModeChange: (AodMode) -> Unit) {
+    val context = LocalContext.current
+    val manager = remember { context.getSystemService(android.app.NotificationManager::class.java) }
+    var mayOpen by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        mayOpen = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || manager.canUseFullScreenIntent()
+        onPauseOrDispose { }
+    }
+    val needsPermission = mode != AodMode.OFF && !mayOpen
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                when (mode) {
+                    AodMode.OFF -> "Shows the time, your day or your Pomodoro on a black screen while the phone is locked."
+                    AodMode.POMODORO -> "Shows when the phone locks while a Pomodoro runs."
+                    AodMode.ALWAYS -> "Shows every time the phone locks. It uses extra battery, so it stays off at bedtime, in battery saver and below 15 %."
+                },
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(16.dp))
+            val options = listOf(AodMode.OFF to "Off", AodMode.POMODORO to "Pomodoro", AodMode.ALWAYS to "Always")
+            ZenithToggleButtonGroup(
+                options = options.map { ZenithToggleOption(text = it.second) },
+                selectedIndices = setOf(options.indexOfFirst { it.first == mode }),
+                onToggle = { index -> onModeChange(options[index].first) },
+                size = ZenithButtonSize.Medium,
+                isInsideContainer = true
+            )
+        }
+    }
+    if (needsPermission) {
+        Spacer(Modifier.height(4.dp))
+        SettingsActionItem(
+            title = "Allow it on the lock screen",
+            summary = "Your phone needs you to allow full screen notifications for Zenith",
+            onClick = {
+                @SuppressLint("InlinedApi") // only shown on Android 14 and newer
+                val page = android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:${context.packageName}"))
+                try { context.startActivity(page) } catch (_: Exception) {}
+            },
+            icon = ZenithIcons.Lock,
+            shape = RoundedCornerShape(8.dp)
+        )
+    }
+    Spacer(Modifier.height(4.dp))
+    SettingsActionItem(
+        title = "Show it now",
+        summary = "Tap to close, swipe up or down for brightness",
+        onClick = { com.etrisad.zenith.service.AodActivity.openByHand(context) },
+        icon = ZenithIcons.Smartphone,
+        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+    )
 }
 
 @Composable

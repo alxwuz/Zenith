@@ -229,6 +229,10 @@ enum class ForegroundNotificationStatusMode {
     DAILY_USAGE, ACTIVE_FOCUS, DEFAULT
 }
 
+enum class AodMode {
+    OFF, POMODORO, ALWAYS
+}
+
 enum class BlockingMode {
     WHITELIST, BLACKLIST
 }
@@ -268,6 +272,8 @@ class UserPreferencesRepository(private val context: Context) {
         val BEDTIME_WIND_DOWN_ENABLED = booleanPreferencesKey("bedtime_wind_down_enabled")
         val BEDTIME_NOTIFICATION_ENABLED = booleanPreferencesKey("bedtime_notification_enabled")
         val BEDTIME_WHITELISTED_PACKAGES = stringPreferencesKey("bedtime_whitelisted_packages")
+        val AOD_MODE = stringPreferencesKey("aod_mode")
+        val AOD_BRIGHTNESS = floatPreferencesKey("aod_brightness")
         val INFO_VISITED_ROUTES = stringPreferencesKey("info_visited_routes")
         val INTERCEPT_AUDIO_FOCUS_ENABLED = booleanPreferencesKey("intercept_audio_focus_enabled")
         val PREFER_SYSTEM_USAGE_HISTORY = booleanPreferencesKey("prefer_system_usage_history")
@@ -429,6 +435,8 @@ class UserPreferencesRepository(private val context: Context) {
             bedtimeWhitelistedPackages = settings[PreferencesKeys.BEDTIME_WHITELISTED_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
             infoVisitedRoutes = settings[PreferencesKeys.INFO_VISITED_ROUTES]
                 ?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
+            aodMode = settings[PreferencesKeys.AOD_MODE]?.let { runCatching { AodMode.valueOf(it) }.getOrNull() } ?: AodMode.OFF,
+            aodBrightness = settings[PreferencesKeys.AOD_BRIGHTNESS] ?: -1f,
             interceptAudioFocusEnabled = settings[PreferencesKeys.INTERCEPT_AUDIO_FOCUS_ENABLED] ?: true,
             lastSyncTimestamp = runtime[RuntimeKeys.LAST_SYNC_TIMESTAMP] ?: 0L,
             preferSystemUsageHistory = settings[PreferencesKeys.PREFER_SYSTEM_USAGE_HISTORY] ?: true,
@@ -914,6 +922,14 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
 
+    suspend fun setAodMode(mode: AodMode) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.AOD_MODE] = mode.name }
+    }
+
+    suspend fun setAodBrightness(brightness: Float) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.AOD_BRIGHTNESS] = brightness }
+    }
+
     suspend fun setInterceptAudioFocusEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.INTERCEPT_AUDIO_FOCUS_ENABLED] = enabled }
     }
@@ -1398,6 +1414,9 @@ data class UserPreferences(
     val bedtimeNotificationEnabled: Boolean = true,
     val bedtimeWhitelistedPackages: Set<String> = emptySet(),
     val infoVisitedRoutes: Set<String> = emptySet(),
+    val aodMode: AodMode = AodMode.OFF,
+    /** Below 0: the brightness of the phone. */
+    val aodBrightness: Float = -1f,
     val interceptAudioFocusEnabled: Boolean = true,
     val lastSyncTimestamp: Long = 0L,
     val preferSystemUsageHistory: Boolean = true,

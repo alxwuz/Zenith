@@ -84,6 +84,8 @@
 - **Focus Sessions / Smart Schedules**: Time-based app blocking with BLOCK and ALLOW modes, plus notification interception (BLOCK schedules).
 - **Pomodoro**: Focus/break cycles with presets, pause/resume, session history and stats.
 - **Lockdown**: Restrict adding/editing/deleting shields and schedules during set hours and days.
+- **Always-on screen**: Your day or your Pomodoro on a black screen while the phone is locked.
+- **Media pause**: The app behind a block screen goes silent and pauses.
 - **Heatmap & History**: Long-term weekly/monthly/yearly summaries, per-app breakdown, week detail with delta, unlimited swipe-back history.
 - **Blocked Apps List**: Switch from "block everything but these" to "block only these".
 - **Widgets**: Total screen time, time left until your daily target, and phone-free time on your home screen.

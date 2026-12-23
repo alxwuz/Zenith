@@ -59,10 +59,14 @@ private const val EdgeStrength = 0.3f
 
 /** How milky the glass is. The same everywhere. */
 const val VEIL = 0.56f
-private val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+internal val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** Where each picture begins: next to a navigation rail that is not the edge of the window. */
+private val origins = java.util.WeakHashMap<GraphicsLayer, androidx.compose.runtime.MutableState<Offset>>()
+private fun originOf(layer: GraphicsLayer) = origins.getOrPut(layer) { mutableStateOf(Offset.Zero) }
 
 /** Keeps a picture of the page, so what floats over it can show it blurred. */
-fun Modifier.behindGlass(layer: GraphicsLayer): Modifier = if (!canBlur) this else drawWithContent {
+fun Modifier.behindGlass(layer: GraphicsLayer): Modifier = if (!canBlur) this else onGloballyPositioned { originOf(layer).value = it.positionInRoot() }.drawWithContent {
     layer.record { this@drawWithContent.drawContent() }
     drawLayer(layer)
 }
@@ -80,12 +84,13 @@ fun Modifier.frosted(behind: GraphicsLayer, veil: Color, softEdge: Boolean = fal
     onGloballyPositioned { place = it.positionInRoot() }.drawBehind {
         val shown = strength()
         if (shown <= 0.01f) return@drawBehind
+        val origin = originOf(behind).value
         if (canBlur) {
             blurred.renderEffect = RenderEffect.createBlurEffect(BlurRadius.toPx(), BlurRadius.toPx(), Shader.TileMode.CLAMP).asComposeRenderEffect()
-            blurred.record { translate(-place.x, -place.y) { drawLayer(behind) } }
+            blurred.record { translate(origin.x - place.x, origin.y - place.y) { drawLayer(behind) } }
             edges.renderEffect = RenderEffect.createBlurEffect(EdgeRadius.toPx(), EdgeRadius.toPx(), Shader.TileMode.CLAMP).asComposeRenderEffect()
             edges.alpha = EdgeStrength
-            edges.record { translate(-place.x, -place.y) { drawLayer(behind) } }
+            edges.record { translate(origin.x - place.x, origin.y - place.y) { drawLayer(behind) } }
         }
         if (softEdge) pane.compositingStrategy = CompositingStrategy.Offscreen
         pane.record {

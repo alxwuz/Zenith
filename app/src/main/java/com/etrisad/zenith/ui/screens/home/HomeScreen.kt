@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.AppClickTarget
@@ -88,7 +89,8 @@ fun HomeScreen(
 
     val schedules by viewModel.schedules.collectAsState(emptyList())
     // From the status bar down: the number, the target, the rays, the water.
-    val horizon = 8.dp + NumberHeight + NoteHeight + sunWidth() * RAYS_HEIGHT
+    val noteHeight = 46.dp + 70.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
+    val horizon = 8.dp + NumberHeight + noteHeight + sunWidth() * RAYS_HEIGHT
     Sea(horizon) {
     PullToRefreshBox(isRefreshing = state.isLoading && state.totalScreenTime > 0L, onRefresh = viewModel::onRefresh, modifier = Modifier.fillMaxSize()) {
         val sky = rememberGraphicsLayer()
@@ -115,7 +117,7 @@ fun HomeScreen(
         }
         Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(top + 8.dp + NumberHeight))
-            Box(Modifier.height(NoteHeight).graphicsLayer { alpha = 1f - (scroll.value / (step * 0.35f)).coerceIn(0f, 1f) }, contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.height(noteHeight).graphicsLayer { alpha = 1f - (scroll.value / (step * 0.35f)).coerceIn(0f, 1f) }, contentAlignment = Alignment.TopCenter) {
                 DayNote(state, preferences) { isTargetOpen = true }
             }
             Spacer(Modifier.height(sunWidth() * RAYS_HEIGHT + 20.dp))
@@ -156,7 +158,6 @@ fun HomeScreen(
 }
 
 private val NumberHeight = 76.dp
-private val NoteHeight = 46.dp
 
 /** The daily target, or yesterday when there is none. A tap sets the target. */
 @Composable
@@ -170,7 +171,7 @@ private fun DayNote(state: HomeUiState, preferences: UserPreferences, onSetTarge
                 left > 0 -> "${readableTime(left, roundUp = true)} left of your ${readableMinutes(target)} target"
                 else -> "${readableTime(-left)} over your ${readableMinutes(target)} target"
             },
-            style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
             color = if (target > 0 && left <= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
         )
     }

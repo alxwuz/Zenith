@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.home
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.Role
@@ -105,7 +108,8 @@ internal fun NextRow(schedules: List<ScheduleEntity>, preferences: UserPreferenc
             Modifier.heightIn(min = 48.dp).clip(CircleShape).background(colors.primary).clickable(role = Role.Button, onClick = onPomodoro).padding(horizontal = 18.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
+            // With large letters the word would push "Next" away.
+            if (LocalDensity.current.fontScale > 1.25f) ZenithIcon(ZenithIcons.Timer, contentDescription = "Pomodoro", tint = colors.onPrimary) else Text(
                 if (!isRunning) "Pomodoro" else if (preferences.pomodoroBreakEndTimestamp > now) "On a break" else "Focusing",
                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colors.onPrimary, maxLines = 1
             )
@@ -120,7 +124,7 @@ private val DAYS = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"
 internal fun LimitGauges(limits: List<ShieldEntity>, now: Long, onClick: (ShieldEntity) -> Unit) {
     val day = remember(now) { Calendar.getInstance().get(Calendar.DAY_OF_WEEK) }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 8.dp, end = 8.dp, bottom = 16.dp)) {
-        limits.forEachIndexed { index, shield -> GaugeCell(shield, limitStatus(shield, now, day), 54.dp, 98.dp, index, Modifier.width(88.dp).clip(RoundedCornerShape(18.dp)).clickable { onClick(shield) }) }
+        limits.forEachIndexed { index, shield -> GaugeCell(shield, limitStatus(shield, now, day), 54.dp, 98.dp, index, Modifier.width(88.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { onClick(shield) }) }
     }
 }
 
@@ -130,12 +134,12 @@ internal fun GaugeCell(shield: ShieldEntity, status: LimitStatus, width: Dp, hei
     val colors = MaterialTheme.colorScheme
     val growth = rememberGrowth(index)
     Column(
-        modifier.padding(vertical = 6.dp).clearAndSetSemantics { contentDescription = "${shield.appName}, ${status.value} ${status.note}" },
+        modifier.semantics(mergeDescendants = true) {}.padding(vertical = 6.dp).clearAndSetSemantics { contentDescription = "${shield.appName}, ${status.value}${if (status.isQuiet || status.isLow && status.used >= 1f) "" else " left"} ${status.note}" },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         LimitGauge(status, shield.packageName, width, height, growth = { growth.value })
         Spacer(Modifier.height(8.dp))
-        Text(status.value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (status.isLow) colors.error else colors.onSurface, maxLines = 1)
+        Text(status.value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (status.isLow) colors.error else colors.onSurface, maxLines = 2, textAlign = TextAlign.Center)
         if (isTall) Text(status.note, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         Text(
             shield.appName, style = MaterialTheme.typography.bodySmall, fontWeight = if (isTall) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,

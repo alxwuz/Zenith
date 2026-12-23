@@ -35,6 +35,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
@@ -78,7 +82,7 @@ fun sunHeight(usedMillis: Long, targetMillis: Long): Float {
 
 /** The width everything round the sun is measured by. */
 @Composable
-fun sunWidth(): Dp = min(LocalConfiguration.current.screenWidthDp.dp, 440.dp)
+fun sunWidth(): Dp = LocalConfiguration.current.let { minOf(it.screenWidthDp.toFloat(), it.screenHeightDp * 0.6f, 440f).dp }
 
 /** How far the rays of Home reach above the horizon. */
 const val RAYS_HEIGHT = 0.47f
@@ -126,15 +130,24 @@ data class SunsetState(
     val isFaded: Boolean = false
 )
 
-private val SunsetText = 168.dp
+/** Room for the words, more with large letters and less on a phone that lies on its side. */
+@Composable
+private fun sunsetText(): Dp = min(168.dp + 90.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f), (LocalConfiguration.current.screenHeightDp * 0.4f).dp)
 
 /** Below the status bar: the top bar, the words, and the whole sun. */
 @Composable
-fun sunsetHorizon(): Dp = 64.dp + SunsetText + sunWidth() * 0.54f
+fun sunsetHorizon(): Dp = 64.dp + sunsetText() + sunWidth() * 0.54f
 
-/** The sun of a page. It stands still behind the content. */
+/** A page with a big sun that stands still while the [content] moves over it as frosted glass. */
 @Composable
-fun SunsetSun(state: SunsetState) {
+fun SunsetPage(state: SunsetState, content: @Composable () -> Unit) {
+    val sky = rememberGraphicsLayer()
+    Box(Modifier.fillMaxSize().behindGlass(sky).pageGround()) { SunsetSun(state) }
+    CompositionLocalProvider(LocalBehind provides sky, content = content)
+}
+
+@Composable
+private fun SunsetSun(state: SunsetState) {
     val sea = MaterialTheme.colorScheme.seaColors
     val still = LocalReduceMotion.current
     val passed by animateFloatAsState(state.passed.coerceIn(0f, 1f), tween(if (still) 0 else 900), label = "sunset")
@@ -152,7 +165,7 @@ fun SunsetSun(state: SunsetState) {
 fun SunsetWords(state: SunsetState, modifier: Modifier = Modifier, marks: @Composable ColumnScope.() -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(Modifier.height(SunsetText + sunWidth() * 0.54f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.height(sunsetText() + sunWidth() * 0.54f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(state.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
             val size = with(LocalDensity.current) { (sunWidth() * (if (state.value.length > 8) 0.13f else if (state.value.length > 5) 0.17f else 0.22f)).toSp() }
             Text(
@@ -165,10 +178,13 @@ fun SunsetWords(state: SunsetState, modifier: Modifier = Modifier, marks: @Compo
     }
 }
 
-/** Large bold numbers with small units. */
-fun bigTime(millis: Long): AnnotatedString = buildAnnotatedString {
-    val number = SpanStyle(fontSize = 62.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp)
-    val unit = SpanStyle(fontSize = 25.sp, fontWeight = FontWeight.Medium)
+/** Large bold numbers with small units. They are big already, so large letters don't make them bigger. */
+@Composable
+fun bigTime(millis: Long): AnnotatedString = LocalDensity.current.run { bigTime(millis, 62.dp.toSp(), 25.dp.toSp()) }
+
+private fun bigTime(millis: Long, large: TextUnit, small: TextUnit): AnnotatedString = buildAnnotatedString {
+    val number = SpanStyle(fontSize = large, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp)
+    val unit = SpanStyle(fontSize = small, fontWeight = FontWeight.Medium)
     val minutes = millis / 60_000L
     if (minutes >= 60) {
         withStyle(number) { append("${minutes / 60}") }

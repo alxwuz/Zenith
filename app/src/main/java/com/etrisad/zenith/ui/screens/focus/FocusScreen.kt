@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.focus
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -391,9 +393,10 @@ fun FocusScreenContent(
                                     val isSelected = selecting && shield.packageName in uiState.selectedShields
                                     GaugeCell(
                                         shield, limitStatus(shield, now, day), 60.dp, 136.dp, row * columns + index,
-                                        Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                                        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).semantics { if (selecting) selected = isSelected }
                                             .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent)
                                             .combinedClickable(
+                                                role = androidx.compose.ui.semantics.Role.Button,
                                                 onClick = { onAppClick(AppClickTarget(shield.packageName, shield.appName, null)) },
                                                 onLongClick = { onAppLongClick(shield.packageName) }
                                             ),

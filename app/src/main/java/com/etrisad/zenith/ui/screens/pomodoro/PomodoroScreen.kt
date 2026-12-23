@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.ui.components.SunsetState
-import com.etrisad.zenith.ui.components.SunsetSun
+import com.etrisad.zenith.ui.components.SunsetPage
 import com.etrisad.zenith.ui.components.SunsetWords
 import com.etrisad.zenith.ui.components.sunsetHorizon
 import com.etrisad.zenith.util.readableTime
@@ -127,7 +127,7 @@ fun PomodoroScreen(
     val listState = rememberLazyListState()
     val sunset = pomodoroSunset(uiState)
     SharedScreenContainer(key = sharedKey, horizon = sunsetHorizon()) { isExiting ->
-        SunsetSun(sunset)
+        SunsetPage(sunset) {
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -207,6 +207,7 @@ fun PomodoroScreen(
                     )
                 }
             }
+        }
         }
 
         Column(

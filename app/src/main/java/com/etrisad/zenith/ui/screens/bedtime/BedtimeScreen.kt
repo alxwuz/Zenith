@@ -8,7 +8,7 @@ import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ui.components.AlertDialog
 import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.components.SunsetState
-import com.etrisad.zenith.ui.components.SunsetSun
+import com.etrisad.zenith.ui.components.SunsetPage
 import com.etrisad.zenith.ui.components.SunsetWords
 import com.etrisad.zenith.ui.components.sunsetHorizon
 import com.etrisad.zenith.util.readableTime
@@ -140,8 +140,8 @@ fun BedtimeScreen(
     val sunset = if (preferences.bedtimeEnabled) bedtimeSunset(preferences.bedtimeStartTime, preferences.bedtimeEndTime, currentTime)
         else SunsetState("Apps close at", preferences.bedtimeStartTime, "They open again at ${preferences.bedtimeEndTime}.", passed = 0.5f, isMoon = true)
     SharedScreenContainer(key = sharedKey, horizon = sunsetHorizon()) { isExiting ->
-    SunsetSun(sunset)
-    LazyColumn(
+    SunsetPage(sunset) {
+        LazyColumn(
         state = listState,
         modifier = Modifier
             .fillMaxSize()
@@ -489,6 +489,7 @@ fun BedtimeScreen(
             }
         }
     }
+        }
     }
 
     weakerChange?.let { apply ->

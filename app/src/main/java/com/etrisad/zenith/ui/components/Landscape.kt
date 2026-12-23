@@ -139,6 +139,9 @@ private val LocalLandscapes = staticCompositionLocalOf<Landscapes?> { null }
 /** Null where there is no landscape: in sheets, and on screens over other apps. */
 val LocalLandscape = staticCompositionLocalOf<Landscape?> { null }
 
+/** A picture with a moving sun in it, where the still [LocalLandscape] is not enough. Then cards blur that one. */
+val LocalBehind = staticCompositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
+
 /** Where the sea begins on pages without a big sun. */
 val HORIZON = 126.dp
 
@@ -172,6 +175,7 @@ fun Modifier.pageGround(): Modifier = composed {
 /** Under a see-through card: what lies behind it, frosted. */
 fun Modifier.frostCard(shape: Shape): Modifier = composed {
     val landscape = LocalLandscape.current ?: return@composed this
+    LocalBehind.current?.takeIf { canBlur }?.let { return@composed clip(shape).frosted(it, androidx.compose.ui.graphics.Color.Transparent) }
     var place by remember { mutableStateOf(Offset.Zero) }
     onGloballyPositioned { place = it.positionInRoot() }.clip(shape).drawBehind {
         translate(-place.x, -place.y) { drawImage(landscape.frosted, dstSize = landscape.size) }

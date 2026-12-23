@@ -5,6 +5,9 @@ import android.graphics.Shader
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -56,9 +59,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.navigation.Screen
-import com.etrisad.zenith.ui.theme.LocalGlass
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
-import com.etrisad.zenith.ui.theme.glass
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -78,8 +79,8 @@ fun Modifier.behindGlass(layer: GraphicsLayer, isUsed: Boolean): Modifier = if (
 @Composable
 fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val pane = LocalGlass.current
-    val isNight = pane?.isNight == true
+    val isNight = colors.background.luminance() < 0.5f
+    val edge = BorderStroke(1.dp, if (isNight) Color(0x26FFFFFF) else Color(0x14000000))
     val stillness = LocalReduceMotion.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -99,7 +100,7 @@ fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSele
         modifier
             .navigationBarsPadding()
             .padding(bottom = 16.dp)
-            .shadow(14.dp, CircleShape, ambientColor = Color(0x66101840), spotColor = Color(0x66101840))
+            .shadow(14.dp, CircleShape, ambientColor = Color(0x59000000), spotColor = Color(0x59000000))
             .onPlaced { place = it.positionInRoot() }
             .clip(CircleShape)
             .drawBehind {
@@ -108,10 +109,10 @@ fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSele
                     blurred.record { translate(-place.x, -place.y) { drawLayer(behind) } }
                     drawLayer(blurred)
                 }
-                val veil = if (isNight) Color(0xFF1B2146) else Color(0xFFF4F6FF)
+                val veil = if (isNight) Color(0xFF262523) else Color(0xFFFAFAF9)
                 drawRect(veil, alpha = if (canBlur) 0.62f else 0.95f)
             }
-            .glass(CircleShape)
+            .border(edge, CircleShape)
             .pointerInput(tabs.size) {
                 detectHorizontalDragGestures(
                     onDragStart = { isSliding = true },
@@ -140,8 +141,7 @@ fun GlassTabBar(tabs: List<Screen>, selected: Int, behind: GraphicsLayer, onSele
                     scaleY = 1f - stretch * 0.6f
                 }
                 .size(TabWidth, TabHeight)
-                .drawBehind { drawRoundRect(if (isNight) Color(0x33DCE2FF) else Color(0xB3FFFFFF), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
-                .glass(CircleShape)
+                .drawBehind { drawRoundRect(if (isNight) Color(0x2EFFFFFF) else Color(0x1F1A1A18), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
         )
         Row(Modifier.selectableGroup()) {
             tabs.forEachIndexed { index, screen ->

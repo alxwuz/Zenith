@@ -1,7 +1,6 @@
 package com.etrisad.zenith.ui.components.focus
 
-import com.etrisad.zenith.ui.theme.fainter
-import com.etrisad.zenith.ui.components.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -357,7 +356,7 @@ fun ScheduleSettingsBottomSheet(
                                 Surface(
                                     modifier = Modifier.width(72.dp).height(40.dp),
                                     shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f)
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         BasicTextField(

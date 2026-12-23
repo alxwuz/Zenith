@@ -36,10 +36,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
-import com.etrisad.zenith.ui.theme.fainter
 import com.etrisad.zenith.ui.components.PartTitle
-import com.etrisad.zenith.ui.components.sheetBehind
-import com.etrisad.zenith.ui.components.sheetStart
 import com.etrisad.zenith.util.readableTime
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.model.AppCategory
@@ -292,7 +289,6 @@ fun UsageStatsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .sharedSkipToLookaheadSize()
-                .sheetBehind(guideListState)
                 .padding(horizontal = 16.dp),
             userScrollEnabled = !isExiting,
             contentPadding = PaddingValues(
@@ -323,8 +319,6 @@ fun UsageStatsScreen(
                 )
             }
         }
-
-        sheetStart()
 
         item(key = "app_usage_header") {
             PartTitle("Apps", if (!canShowMoreApps) null else if (isOtherAppsExpanded) "Show less" else "Show all", onAction = { isOtherAppsExpanded = !isOtherAppsExpanded }, start = 16.dp)
@@ -2136,7 +2130,7 @@ fun TargetHeatmapItem(
                     }
 
                     val finalTargetColor = when {
-                        day.totalTime == 0L -> MaterialTheme.colorScheme.surfaceVariant.fainter(0.3f)
+                        day.totalTime == 0L -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                         isMet -> MaterialTheme.colorScheme.tertiary.copy(alpha = targetMetAlpha)
                         else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
                     }

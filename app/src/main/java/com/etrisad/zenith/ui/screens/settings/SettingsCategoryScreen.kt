@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import androidx.compose.foundation.background
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,7 +19,6 @@ import androidx.compose.ui.zIndex
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.etrisad.zenith.ui.theme.sky
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.UserPreferences
@@ -206,7 +206,7 @@ fun SettingsCategoryScreen(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
-            .sky()
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
             modifier = Modifier

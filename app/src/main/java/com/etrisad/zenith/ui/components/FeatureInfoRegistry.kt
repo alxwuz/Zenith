@@ -31,12 +31,15 @@ object FeatureInfoRegistry {
         summary = "Your phone day as the path of the sun.",
         sections = listOf(
             FeatureInfoSections.whatYoullSee(
-                "The sun stands at the time it is now. Every blue ray is one hour, and a longer ray means more phone time.",
+                "The sun stands at the time it is now. Every ray is one hour, and a longer ray means more phone time.",
                 "Your total for today, compared with yesterday at the same time.",
-                "The limits that run out first, and the apps you used most."
+                "Pomodoro, Bedtime and Stats at one tap.",
+                "Your limits as rings: the ring is the time that is left.",
+                "The last 7 days. The dotted line is your daily target."
             ),
             FeatureInfoSections.tips(
                 "Tap the line below the sun to set a daily target.",
+                "Tap a day to see its apps.",
                 "Pull down to refresh.",
                 "After installing, Zenith needs about 3 days before the comparisons are useful."
             )
@@ -49,8 +52,7 @@ object FeatureInfoRegistry {
         sections = listOf(
             FeatureInfoSections.whatYoullSee(
                 "Limits: how much time each app has left. The bar shows what is used.",
-                "Schedules: the bar is the whole day, blue is when apps are closed, and the yellow line is now.",
-                "Pomodoro, Bedtime and Stats at the top."
+                "Schedules: the bar is the whole day, the dark part is when apps are closed, and the yellow line is now."
             ),
             FeatureInfoSections.tips(
                 "Tap a limit for its details. Swipe left to change it, or right to delete it.",
@@ -132,7 +134,7 @@ object FeatureInfoRegistry {
                 "Lets you manage the app's Limit directly, including pausing it temporarily."
             ),
             FeatureInfoSections.whatYoullSee(
-                "The day of this app: every blue ray is one hour.",
+                "The day of this app: every ray is one hour.",
                 "Its limit, how much is left, and a few facts and charts.",
                 "Pause or remove the limit at the bottom."
             ),

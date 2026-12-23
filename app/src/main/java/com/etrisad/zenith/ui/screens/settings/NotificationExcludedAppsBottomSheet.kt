@@ -1,7 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import com.etrisad.zenith.ui.theme.fainter
-import com.etrisad.zenith.ui.components.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -252,7 +251,7 @@ fun NotificationExcludedAppsBottomSheet(
                                     Surface(
                                         onClick = { isSystemAppsExpanded = !isSystemAppsExpanded },
                                         shape = RoundedCornerShape(24.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(vertical = 8.dp)

@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.theme.fainter
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
@@ -267,7 +266,7 @@ private fun BackupBadge(
     isAvailable: Boolean
 ) {
     Surface(
-        color = if (isAvailable) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f),
+        color = if (isAvailable) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         shape = CircleShape
     ) {
         Row(

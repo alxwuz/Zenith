@@ -1,7 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import com.etrisad.zenith.ui.theme.fainter
-import com.etrisad.zenith.ui.components.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -269,7 +268,7 @@ fun DiagnosticExportBottomSheet(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant.fainter(0.4f),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {

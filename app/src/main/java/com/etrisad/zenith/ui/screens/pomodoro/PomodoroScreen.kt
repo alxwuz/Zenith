@@ -1,7 +1,6 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
-import com.etrisad.zenith.ui.theme.fainter
-import com.etrisad.zenith.ui.components.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheet
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -34,8 +33,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.ui.components.SkyHero
-import com.etrisad.zenith.ui.components.sheetBehind
-import com.etrisad.zenith.ui.components.sheetStart
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.SessionMarks
 import com.etrisad.zenith.ui.theme.OnSun
@@ -123,7 +120,7 @@ fun PomodoroScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .sharedSkipToLookaheadSize()
-                .then(if (uiState.isSessionActive) Modifier else Modifier.sheetBehind(listState)),
+                .then(if (uiState.isSessionActive) Modifier else Modifier),
             userScrollEnabled = !isExiting,
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -139,7 +136,6 @@ fun PomodoroScreen(
                 RunningPomodoro(uiState)
             }
 
-            if (!uiState.isSessionActive) sheetStart()
 
             if (!uiState.isSessionActive) {
                 item(key = "settings") {
@@ -529,7 +525,7 @@ fun TimeSettingsCard(
     var breakText by remember(breakDuration) { mutableStateOf(breakDuration.toString()) }
     var longBreakText by remember(longBreakDuration) { mutableStateOf(longBreakDuration.toString()) }
 
-    val timeAdjustmentColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val timeAdjustmentColor = containerColor
 
     Column {
         Row(
@@ -1215,7 +1211,7 @@ private fun PomodoroPermissionItemRow(
                     .size(44.dp)
                     .background(
                         if (isGranted) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                        else MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f),
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         CircleShape
                     ),
                 contentAlignment = Alignment.Center

@@ -29,7 +29,6 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.etrisad.zenith.ui.theme.fainter
 import com.etrisad.zenith.ui.theme.ZenithTheme
 
 class UsageGlimpseOverlayManager(private val context: Context) {
@@ -219,7 +218,7 @@ fun UsageGlimpseHUD(
             surface = colorScheme.surface,
             tertiary = colorScheme.tertiary,
             onSurface = colorScheme.onSurface,
-            track = colorScheme.surfaceVariant.fainter(0.5f)
+            track = colorScheme.surfaceVariant.copy(alpha = 0.5f)
         )
     }
 

@@ -1,23 +1,15 @@
 package com.etrisad.zenith.ui.screens.home
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,19 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.theme.glass
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.AppClickTarget
-import com.etrisad.zenith.ui.components.AppIcon
+import com.etrisad.zenith.ui.components.Group
 import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.components.SunArc
-import com.etrisad.zenith.ui.components.focus.LimitRow
 import com.etrisad.zenith.ui.theme.OnSun
 import com.etrisad.zenith.ui.theme.sun
-import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.HomeUiState
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.runningOutFirst
@@ -62,8 +50,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-private const val LIMITS_SHOWN = 3
-private const val APPS_SHOWN = 4
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,7 +59,9 @@ fun HomeScreen(
     innerPadding: PaddingValues,
     onAppClick: (AppClickTarget) -> Unit,
     onOpenFocus: () -> Unit,
-    onOpenStats: () -> Unit
+    onOpenStats: () -> Unit,
+    onOpenPomodoro: () -> Unit,
+    onOpenBedtime: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
     val preferences by viewModel.homeScreenPreferences.collectAsState()
@@ -89,44 +77,40 @@ fun HomeScreen(
     LaunchedEffect(Unit) { viewModel.selectDate(null) }
 
     PullToRefreshBox(isRefreshing = state.isLoading && state.totalScreenTime > 0L, onRefresh = viewModel::onRefresh, modifier = Modifier.fillMaxSize()) {
-        BoxWithConstraints {
-            val page = maxHeight
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 28.dp))
-                SunArc(
-                    hours = remember(state.hourlyUsage, state.dayStartHour) {
-                        val byHour = state.hourlyUsage.associate { it.hour to it.usageTimeMillis }
-                        List(24) { byHour[(state.dayStartHour + it) % 24] ?: 0L }
-                    },
-                    now = dayProgress(now, state.dayStartHour),
-                    total = state.totalScreenTime,
-                    dayStartHour = state.dayStartHour,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-                DayNote(state, preferences) { isTargetOpen = true }
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = page * 0.6f)
-                        .glass(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
-                        .padding(top = 16.dp, bottom = innerPadding.calculateBottomPadding() + 112.dp)
-                ) {
-                    if (state.activeShields.isEmpty()) {
-                        NoLimits(onOpenFocus)
-                    } else {
-                        PartTitle("Running out first", "All limits", onAction = onOpenFocus)
-                        val shown = remember(state.activeShields) { runningOutFirst(state.activeShields).take(LIMITS_SHOWN) }
-                        shown.forEach { shield -> LimitRow(shield, now, onClick = { onAppClick(AppClickTarget(shield.packageName, shield.appName, null)) }) }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 28.dp))
+            SunArc(
+                hours = remember(state.hourlyUsage, state.dayStartHour) {
+                    val byHour = state.hourlyUsage.associate { it.hour to it.usageTimeMillis }
+                    List(24) { byHour[(state.dayStartHour + it) % 24] ?: 0L }
+                },
+                now = dayProgress(now, state.dayStartHour),
+                total = state.totalScreenTime,
+                dayStartHour = state.dayStartHour,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+            DayNote(state, preferences) { isTargetOpen = true }
+            QuickActions(preferences, now, onOpenPomodoro, onOpenBedtime, onOpenStats)
+
+            Spacer(Modifier.height(14.dp))
+            Group {
+                if (state.activeShields.isEmpty()) NoLimits(onOpenFocus) else {
+                    PartTitle("Limits", "All", start = 16.dp, onAction = onOpenFocus)
+                    LimitRings(remember(state.activeShields) { runningOutFirst(state.activeShields) }, now) { shield ->
+                        onAppClick(AppClickTarget(shield.packageName, shield.appName, null))
                     }
-                    Spacer(Modifier.height(12.dp))
-                    PartTitle("Most used today", "Usage stats", onAction = onOpenStats)
-                    val apps = remember(state.topApps) { state.topApps.filter { it.totalTimeVisible >= 60_000L }.take(APPS_SHOWN) }
-                    if (apps.isEmpty()) {
-                        Text("Nothing yet today.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-                    }
-                    apps.forEach { app -> UsedAppRow(app) { onAppClick(AppClickTarget(app.packageName, app.appName, null)) } }
                 }
             }
+
+            Spacer(Modifier.height(14.dp))
+            Group {
+                PartTitle("Last 7 days", "Stats", start = 16.dp, onAction = onOpenStats)
+                WeekBars(state.dailyUsageHistory, preferences.screenTimeTargetMinutes * 60_000L) { day ->
+                    viewModel.selectDate(day)
+                    onOpenStats()
+                }
+            }
+            Spacer(Modifier.height(innerPadding.calculateBottomPadding() + 112.dp))
         }
     }
 
@@ -176,27 +160,12 @@ fun yesterdayNote(today: Long, yesterdayByNow: Long): String? {
 
 @Composable
 private fun NoLimits(onAdd: () -> Unit) {
-    Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(20.dp)) {
         Text("No limits yet", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
         Text(
             "Pick an app that takes too much of your day, and choose how long it may stay open.",
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 16.dp)
         )
         Button(onAdd, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.sun, contentColor = OnSun)) { Text("Add a limit") }
-    }
-}
-
-@Composable
-private fun UsedAppRow(app: AppUsageInfo, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        AppIcon(app.packageName, Modifier.size(44.dp))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(app.appName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (app.sessionCount > 0) {
-                Text("Opened ${if (app.sessionCount == 1) "once" else "${app.sessionCount} times"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Text(readableTime(app.totalTimeVisible), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
     }
 }

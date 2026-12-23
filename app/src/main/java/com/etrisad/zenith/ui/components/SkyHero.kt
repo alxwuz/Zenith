@@ -6,28 +6,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.drawscope.Stroke
-import com.etrisad.zenith.ui.theme.LocalGlass
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -93,32 +82,6 @@ fun SessionMarks(session: Int, sessions: Int, isMoon: Boolean, modifier: Modifie
                 else -> colors.outlineVariant
             }
             Box(Modifier.size(if (isNow) 26.dp else 8.dp, 8.dp).clip(CircleShape).background(color))
-        }
-    }
-}
-
-private const val SHEET = "sheet"
-
-/** Where the white sheet of a page starts. Draw it with [sheetBehind]. */
-fun LazyListScope.sheetStart() = item(key = SHEET) { Spacer(Modifier.height(24.dp)) }
-
-/** Draws one sheet with a round top under everything after [sheetStart], down to the end of the page. */
-fun Modifier.sheetBehind(state: LazyListState): Modifier = composed {
-    val glass = LocalGlass.current
-    val solid = MaterialTheme.colorScheme.surface
-    drawBehind {
-        val layout = state.layoutInfo
-        val start = layout.visibleItemsInfo.firstOrNull { it.key == SHEET }
-        val round = 32.dp.toPx()
-        val top = when {
-            start != null -> (start.offset - layout.viewportStartOffset).toFloat()
-            state.firstVisibleItemIndex > 0 -> -round
-            else -> return@drawBehind
-        }
-        drawRoundRect(glass?.pane ?: solid, Offset(0f, top), Size(size.width, (size.height - top + round).coerceAtLeast(0f)), CornerRadius(round))
-        if (glass != null && top > -round) {
-            val line = 1.2.dp.toPx()
-            drawRoundRect(glass.rim, Offset(-line / 2, top), Size(size.width + line, size.height - top + round), CornerRadius(round), style = Stroke(line))
         }
     }
 }

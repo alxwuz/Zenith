@@ -47,6 +47,10 @@ import java.util.Calendar
 /** What a limit shows: a big value, a small note, and how much is used (0 to 1). */
 data class LimitStatus(val value: String, val note: String, val used: Float, val isLow: Boolean = false, val isQuiet: Boolean = false)
 
+/** The stored time left can be old, or empty for a new limit; today's use is always fresh. A weekly limit needs the whole week, so it keeps the stored one. */
+fun ShieldEntity.withUsedToday(usedToday: Long): ShieldEntity =
+    if (limitPeriod == LimitPeriod.WEEKLY) this else copy(remainingTimeMillis = (timeLimitMinutes * 60_000L - usedToday).coerceAtLeast(0L))
+
 fun limitStatus(shield: ShieldEntity, now: Long, dayOfWeek: Int): LimitStatus {
     val limit = shield.timeLimitMinutes * 60_000L
     val left = shield.remainingTimeMillis.coerceIn(0L, limit.coerceAtLeast(0L))
@@ -92,7 +96,7 @@ fun LimitRow(
             .fillMaxWidth()
             .background(if (isSelected == true) colors.primaryContainer else Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 24.dp, vertical = 13.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSelected != null) {
@@ -159,7 +163,7 @@ fun ScheduleRow(
             .fillMaxWidth()
             .background(if (isSelected == true) colors.primaryContainer else Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSelected != null) {
@@ -208,7 +212,7 @@ fun ScheduleRow(
 /** The hours below the schedule bars. */
 @Composable
 fun DayAxis(modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         listOf("0:00", "6:00", "12:00", "18:00", "24:00").forEachIndexed { index, label ->
             if (index > 0) Spacer(Modifier.weight(1f))
             Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)

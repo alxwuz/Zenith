@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -52,7 +54,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.theme.fainter
 import com.etrisad.zenith.data.model.AppCategory
 import kotlin.math.roundToInt
 import com.etrisad.zenith.ui.icons.MaterialSymbol
@@ -517,7 +518,7 @@ fun CategoryDonutChart(
     }
     val sliceColors = visible.map { it.first to appCategoryColor(it.first) }
     val sliceValues = visible.map { it.first to it.second }
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant.fainter(0.45f)
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
 
     Box(modifier = modifier.size(152.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {

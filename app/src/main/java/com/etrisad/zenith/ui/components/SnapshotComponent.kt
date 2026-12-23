@@ -26,7 +26,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.etrisad.zenith.ui.theme.fainter
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import kotlinx.coroutines.launch
@@ -514,7 +513,7 @@ fun SnapshotCard(
                         val baseColor = if (streak > 0) {
                             streakColor.copy(alpha = 0.1f + accentAlpha)
                         } else {
-                            MaterialTheme.colorScheme.surface.fainter(0.6f)
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
                         }
 
                         Box(

@@ -6,6 +6,8 @@ import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.focus.limitStatus
 import com.etrisad.zenith.ui.components.focus.scheduleStatus
+import com.etrisad.zenith.ui.components.focus.withUsedToday
+import com.etrisad.zenith.ui.viewmodel.runningOutFirst
 import com.etrisad.zenith.ui.components.overlay.limitReason
 import com.etrisad.zenith.ui.components.overlay.minuteChoices
 import com.etrisad.zenith.ui.components.overlay.scheduleReason
@@ -70,6 +72,21 @@ class BlockReasonTest {
         assertEquals("Paused", status(limit.copy(isPaused = true)).value)
         assertEquals("Off", status(limit.copy(activeDays = setOf(3))).value)
         assertEquals("Break", limitStatus(limit.copy(currentPeriodUses = 5, remainingTimeMillis = 20 * minute), now, 2).value)
+    }
+
+    @Test
+    fun aLimitShowsTheTimeOfTodayNotAnOldOne() {
+        val stale = limit.copy(remainingTimeMillis = 0L, currentPeriodUses = 0)
+        assertEquals("20 min", limitStatus(stale.withUsedToday(10 * minute), now, 2).value)
+        assertEquals("Used up", limitStatus(stale.withUsedToday(31 * minute), now, 2).value)
+        val weekly = limit.copy(limitPeriod = LimitPeriod.WEEKLY, remainingTimeMillis = 5 * minute)
+        assertEquals(5 * minute, weekly.withUsedToday(0L).remainingTimeMillis)
+    }
+
+    @Test
+    fun pausedLimitsComeLast() {
+        val sorted = runningOutFirst(listOf(limit.copy(packageName = "paused", isPaused = true), limit.copy(packageName = "long", remainingTimeMillis = 20 * minute), limit.copy(packageName = "short", remainingTimeMillis = minute)))
+        assertEquals(listOf("short", "long", "paused"), sorted.map { it.packageName })
     }
 
     @Test

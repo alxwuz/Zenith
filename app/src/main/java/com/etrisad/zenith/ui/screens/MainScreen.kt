@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens
 
+import androidx.compose.foundation.background
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.SharedTransitionLayout
@@ -32,9 +33,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.etrisad.zenith.ui.components.GlassTabBar
 import com.etrisad.zenith.ui.components.behindGlass
-import com.etrisad.zenith.ui.theme.GlassTheme
-import com.etrisad.zenith.ui.theme.OnGlassSheet
-import com.etrisad.zenith.ui.theme.sky
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -407,8 +405,7 @@ fun MainScreen(
         LocalSharedTransitionsEnabled provides sharedTransitionsEnabled,
         LocalAnimationDurationScale provides animationDurationScale
     ) {
-    GlassTheme {
-    SharedTransitionLayout(modifier = Modifier.fillMaxSize().sky()) {
+    SharedTransitionLayout(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
     Box(modifier = Modifier.fillMaxSize()) {
     Row(
@@ -783,7 +780,7 @@ fun MainScreen(
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Home.route,
-                    modifier = Modifier.fillMaxSize().behindGlass(page, isUsed = !useNavigationRail && !isDeepScreen).sky(),
+                    modifier = Modifier.fillMaxSize().behindGlass(page, isUsed = !useNavigationRail && !isDeepScreen).background(MaterialTheme.colorScheme.background),
                     enterTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
@@ -905,7 +902,9 @@ fun MainScreen(
                                     restoreState = true
                                 }
                             },
-                            onOpenStats = { navController.navigate(Screen.UsageStats.createRoute()) }
+                            onOpenStats = { navController.navigate(Screen.UsageStats.createRoute()) },
+                            onOpenPomodoro = { navController.navigate(Screen.Pomodoro.createRoute()) },
+                            onOpenBedtime = { navController.navigate(Screen.Bedtime.createRoute()) }
                         )
                         }
                     }
@@ -915,9 +914,6 @@ fun MainScreen(
                         FocusScreen(
                             focusViewModel,
                             innerPadding,
-                            onOpenPomodoro = { navController.navigate(Screen.Pomodoro.createRoute()) },
-                            onOpenBedtime = { navController.navigate(Screen.Bedtime.createRoute()) },
-                            onOpenStats = { navController.navigate(Screen.UsageStats.createRoute()) },
                             onAppClick = { target ->
                                 navController.navigate(
                                     Screen.AppDetail.createRoute(
@@ -969,7 +965,7 @@ fun MainScreen(
                     ) { backStackEntry ->
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            OnGlassSheet { BedtimeScreen(bedtimeViewModel, innerPadding, sharedOrigin = sharedOrigin) }
+                            BedtimeScreen(bedtimeViewModel, innerPadding, sharedOrigin = sharedOrigin)
                         }
                     }
                     composable(
@@ -1006,12 +1002,12 @@ fun MainScreen(
                     ) { backStackEntry ->
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            OnGlassSheet { PomodoroScreen(
+                            PomodoroScreen(
                                 viewModel = PomodoroViewModel,
                                 innerPadding = innerPadding,
                                 preferencesRepository = userPreferencesRepository,
                                 sharedOrigin = sharedOrigin
-                            ) }
+                            )
                         }
                     }
                     composable(
@@ -1020,7 +1016,7 @@ fun MainScreen(
                     ) { backStackEntry ->
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                        OnGlassSheet { UsageStatsScreen(
+                        UsageStatsScreen(
                             viewModel = homeViewModel,
                             focusViewModel = focusViewModel,
                             userPreferencesRepository = userPreferencesRepository,
@@ -1043,7 +1039,7 @@ fun MainScreen(
                                     )
                                 )
                             }
-                        ) }
+                        )
                         }
                     }
                     composable(
@@ -1068,7 +1064,7 @@ fun MainScreen(
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         val initialAppName = backStackEntry.arguments?.getString("appName") ?: ""
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                        OnGlassSheet { com.etrisad.zenith.ui.screens.home.AppDetailScreen(
+                        com.etrisad.zenith.ui.screens.home.AppDetailScreen(
                             packageName = packageName,
                             initialAppName = initialAppName,
                             sharedOrigin = sharedOrigin,
@@ -1092,7 +1088,7 @@ fun MainScreen(
                                     )
                                 )
                             }
-                        ) }
+                        )
                         }
                     }
                     composable(
@@ -1111,7 +1107,7 @@ fun MainScreen(
                         val categoryId = backStackEntry.arguments?.getString("category") ?: ""
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            OnGlassSheet { com.etrisad.zenith.ui.screens.home.CategoryDetailScreen(
+                            com.etrisad.zenith.ui.screens.home.CategoryDetailScreen(
                                 categoryId = categoryId,
                                 sharedOrigin = sharedOrigin,
                                 viewModel = homeViewModel,
@@ -1126,7 +1122,7 @@ fun MainScreen(
                                         )
                                     )
                                 }
-                            ) }
+                            )
                         }
                     }
                     composable(
@@ -1184,7 +1180,6 @@ fun MainScreen(
     }
     }
         }
-    }
     }
     }
 }

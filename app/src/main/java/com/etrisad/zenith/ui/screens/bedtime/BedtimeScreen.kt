@@ -1,10 +1,8 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
-import com.etrisad.zenith.ui.components.AlertDialog
+import androidx.compose.material3.AlertDialog
 import com.etrisad.zenith.ui.components.PartTitle
 import com.etrisad.zenith.ui.components.SkyHero
-import com.etrisad.zenith.ui.components.sheetBehind
-import com.etrisad.zenith.ui.components.sheetStart
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.theme.OnSun
@@ -137,7 +135,6 @@ fun BedtimeScreen(
         modifier = Modifier
             .fillMaxSize()
             .sharedSkipToLookaheadSize()
-            .sheetBehind(listState)
             .padding(horizontal = 16.dp),
         userScrollEnabled = !isExiting,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -154,11 +151,9 @@ fun BedtimeScreen(
             }
         }
 
-        sheetStart()
-
         if (!preferences.bedtimeEnabled) {
             item(key = "bedtime_turn_on") {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                Column(Modifier.padding(top = 8.dp).fillMaxWidth().background(containerColor, RoundedCornerShape(24.dp)).padding(20.dp)) {
                     Text("Sleep without your phone", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
                     Text(
                         "At bedtime all apps close, except the ones you allow. You choose the times and the days.",
@@ -866,7 +861,7 @@ fun TimeSelectionRow(
 @Composable
 private fun RowScope.TimeTile(label: String, time: String, onClick: () -> Unit) {
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(onClickLabel = "Change", onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

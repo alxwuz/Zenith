@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.theme.fainter
 import com.etrisad.zenith.ui.screens.settings.PrivacyInfoBottomSheet
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -657,7 +656,7 @@ private fun PermissionItemRow(
                     .align(Alignment.CenterVertically)
                     .background(
                         if (isGranted) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                        else MaterialTheme.colorScheme.surfaceVariant.fainter(0.5f),
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         CircleShape
                     ),
                 contentAlignment = Alignment.Center

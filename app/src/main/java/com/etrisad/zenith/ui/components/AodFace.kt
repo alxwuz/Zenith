@@ -216,9 +216,9 @@ internal fun SkyArc(at: Float, hours: List<Long>, isMoon: Boolean, isFaded: Bool
         val spot = point(sunAt, radius)
         val sunRadius = size.width * 0.034f
 
-        // A soft shine around the sun, under everything else.
+        // A soft shine around the sun, under everything else. Only on black: on a page it looks like a stain.
         val shine = sunRadius * 4.2f
-        drawCircle(Brush.radialGradient(listOf(body.copy(alpha = 0.32f), body.copy(alpha = 0.09f), body.copy(alpha = 0f)), spot, shine), shine, spot)
+        if (colors.ground == Color.Black) drawCircle(Brush.radialGradient(listOf(body.copy(alpha = 0.32f), body.copy(alpha = 0.09f), body.copy(alpha = 0f)), spot, shine), shine, spot)
 
         val line = Stroke(size.width * 0.0085f, cap = StrokeCap.Round)
         drawArc(colors.track, 180f, 180f, false, topLeft, box, style = line)

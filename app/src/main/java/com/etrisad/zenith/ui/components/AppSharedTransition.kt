@@ -2,6 +2,8 @@
 
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.EnterExitState
@@ -35,7 +37,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.NavBackStackEntry
-import com.etrisad.zenith.ui.theme.sky
 import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import com.etrisad.zenith.ui.theme.ZenithMotion
@@ -598,7 +599,7 @@ fun SharedScreenContainer(
                     AppSharedTransition.boundsTransform
                 }
             )
-            .sky()
+            .background(MaterialTheme.colorScheme.background)
     ) {
         content(isExiting)
     }

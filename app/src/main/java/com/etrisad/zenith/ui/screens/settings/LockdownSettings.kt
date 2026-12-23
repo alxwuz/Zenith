@@ -1,6 +1,5 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import com.etrisad.zenith.ui.theme.fainter
 import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appSharedElement
 import com.etrisad.zenith.ui.components.featureContainerSharedKey
@@ -449,7 +448,7 @@ fun LockdownStatus(
             progress = { animatedProgress },
             modifier = Modifier.fillMaxSize(),
             color = accentColor,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant.fainter(0.3f),
+            trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
             stroke = Stroke(width = strokeWidthPx),
             trackStroke = Stroke(width = strokeWidthPx),
             amplitude = { waveAmplitude },

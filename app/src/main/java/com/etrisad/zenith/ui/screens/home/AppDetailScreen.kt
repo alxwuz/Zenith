@@ -32,12 +32,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
-import com.etrisad.zenith.ui.theme.sky
 import com.etrisad.zenith.ui.components.SkyHero
-import com.etrisad.zenith.ui.components.sheetBehind
-import com.etrisad.zenith.ui.components.sheetStart
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.focus.limitStatus
+import com.etrisad.zenith.ui.components.focus.withUsedToday
 import com.etrisad.zenith.ui.theme.OnSun
 import com.etrisad.zenith.ui.theme.sun
 import com.etrisad.zenith.util.dayProgress
@@ -208,7 +206,7 @@ fun AppDetailScreen(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
-            .sky()
+            .background(MaterialTheme.colorScheme.background)
             .then(
                 if (isExiting && onReOpen != null) {
                     Modifier.clickable(
@@ -256,7 +254,6 @@ fun AppDetailScreen(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .sheetBehind(listState)
                     .padding(horizontal = 16.dp),
                 userScrollEnabled = !isExiting,
                 contentPadding = PaddingValues(
@@ -309,11 +306,9 @@ fun AppDetailScreen(
                         }
                     }
 
-                    sheetStart()
-
                     item {
                         StaggeredItem(index = 1, staggerStage = staggerStage) {
-                            LimitPart(shield, nowMillis, onAdd = { if (!isInLockdown) viewModel.openSettingsSheet() else blockedByLockdown() })
+                            LimitPart(shield?.withUsedToday(uiState.todayUsage), nowMillis, onAdd = { if (!isInLockdown) viewModel.openSettingsSheet() else blockedByLockdown() })
                         }
                     }
 
@@ -1182,7 +1177,7 @@ fun PerAppLongTermSection(
 @Composable
 private fun LimitPart(shield: ShieldEntity?, now: Long, onAdd: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 20.dp)) {
+    Column(Modifier.padding(top = 8.dp, bottom = 4.dp).fillMaxWidth().background(colors.surfaceContainerLow, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)).padding(20.dp)) {
         if (shield == null) {
             Text("No limit", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
             Text("Choose how long this app may stay open each day.", color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
@@ -1209,7 +1204,7 @@ private fun LimitPart(shield: ShieldEntity?, now: Long, onAdd: () -> Unit) {
 /** Small facts, two in a row. */
 @Composable
 private fun Facts(vararg facts: Pair<String, String>) {
-    Column(Modifier.padding(horizontal = 16.dp)) {
+    Column(Modifier.padding(bottom = 4.dp).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(8.dp)).padding(horizontal = 20.dp, vertical = 10.dp)) {
         facts.toList().chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 row.forEach { (name, value) ->

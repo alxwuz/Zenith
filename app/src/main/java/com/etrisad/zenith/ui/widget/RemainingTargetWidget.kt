@@ -26,7 +26,6 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -44,7 +43,6 @@ import androidx.graphics.shapes.toPath
 import com.etrisad.zenith.MainActivity
 import com.etrisad.zenith.R
 import com.etrisad.zenith.ZenithApplication
-import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first

@@ -7,7 +7,7 @@ import android.content.Intent
 import com.etrisad.zenith.receiver.MidnightResetReceiver
 import java.util.Calendar
 
-object AlarmTasksSchedulingHelper {
+object MidnightResetScheduler {
     fun scheduleMidnightResetTask(context: Context, dayStartHour: Int = 0, dayStartMinute: Int = 0) {
         val now = System.currentTimeMillis()
         val cal = Calendar.getInstance().apply {

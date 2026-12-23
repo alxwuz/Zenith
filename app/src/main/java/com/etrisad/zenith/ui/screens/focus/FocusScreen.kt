@@ -2,79 +2,40 @@ package com.etrisad.zenith.ui.screens.focus
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.compose.SubcomposeAsyncImage
-import coil.request.ImageRequest
 import kotlinx.coroutines.delay
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
-import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.ShieldSortHeader
-import com.etrisad.zenith.ui.components.UninstalledAppCard
 import com.etrisad.zenith.ui.theme.ZenithTheme
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ZenithApplication
-import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
 import com.etrisad.zenith.ui.components.focus.*
-import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.icons.ZenithIcon
@@ -101,20 +62,6 @@ fun FocusScreen(
 
     val isAppPickerOpen = remember { mutableStateOf(false) }
     var isFabMenuExpanded by remember { mutableStateOf(false) }
-
-    val guideActions = com.etrisad.zenith.ui.onboarding.LocalOnboardingActions.current
-    androidx.compose.runtime.DisposableEffect(guideActions) {
-        guideActions.register(com.etrisad.zenith.ui.onboarding.GuideAction.ExpandFocusFab) {
-            isFabMenuExpanded = true
-        }
-        guideActions.register(com.etrisad.zenith.ui.onboarding.GuideAction.CollapseFocusFab) {
-            isFabMenuExpanded = false
-        }
-        onDispose {
-            guideActions.unregister(com.etrisad.zenith.ui.onboarding.GuideAction.ExpandFocusFab)
-            guideActions.unregister(com.etrisad.zenith.ui.onboarding.GuideAction.CollapseFocusFab)
-        }
-    }
 
     var pendingDeleteShield by remember { mutableStateOf<ShieldEntity?>(null) }
     var pendingDeleteSchedule by remember { mutableStateOf<ScheduleEntity?>(null) }
@@ -270,7 +217,7 @@ fun FocusScreen(
                         modifier = Modifier
                             .size(80.dp)
                             .offset(x = fabOffset, y = -fabOffset)
-                            .onboardingAnchor("focus.fab"),
+                            ,
                         containerColor = ToggleFloatingActionButtonDefaults.containerColor(
                             MaterialTheme.colorScheme.primaryContainer,
                             MaterialTheme.colorScheme.primary
@@ -300,7 +247,7 @@ fun FocusScreen(
                     }
                 }
             ) {
-                Box(modifier = Modifier.onboardingAnchor("focus.fab.add_shield")) {
+                Box(modifier = Modifier) {
                     ExpressiveFabMenuItem(
                         onClick = {
                             isFabMenuExpanded = false
@@ -312,7 +259,7 @@ fun FocusScreen(
                     )
                 }
 
-                Box(modifier = Modifier.onboardingAnchor("focus.fab.add_goal")) {
+                Box(modifier = Modifier) {
                     ExpressiveFabMenuItem(
                         onClick = {
                             isFabMenuExpanded = false
@@ -324,7 +271,7 @@ fun FocusScreen(
                     )
                 }
 
-                Box(modifier = Modifier.onboardingAnchor("focus.fab.add_schedule")) {
+                Box(modifier = Modifier) {
                     ExpressiveFabMenuItem(
                         onClick = {
                             isFabMenuExpanded = false
@@ -469,8 +416,6 @@ fun FocusScreen(
     }
 }
 
-
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun FocusScreenContent(
@@ -519,7 +464,7 @@ fun FocusScreenContent(
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + 16.dp))
-        Box(modifier = Modifier.onboardingAnchor("focus.tabs")) {
+        Box(modifier = Modifier) {
             AppTypeTabRow(
                 selectedTab = activeTab,
                 onTabChange = { activeTab = it }
@@ -691,10 +636,6 @@ fun FocusScreenContent(
     }
 }
 }
-
-
-
-
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

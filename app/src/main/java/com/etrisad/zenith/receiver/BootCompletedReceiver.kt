@@ -24,8 +24,8 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 val app = context.applicationContext as ZenithApplication
                 val prefs = app.userPreferencesRepository.userPreferencesFlow.first()
                 if (!com.etrisad.zenith.crash.SafeMode.isEnabled(context)) {
-                    val needsService = prefs.alarmMasterEnabled ||
-                        prefs.bedtimeEnabled || prefs.eyeCareEnabled ||
+                    val needsService =
+                        prefs.bedtimeEnabled ||
                         prefs.usageGlimpseEnabled || prefs.pomodoroEnabled ||
                         prefs.reelsShieldEnabled
                     if (needsService) {
@@ -37,13 +37,6 @@ class BootCompletedReceiver : BroadcastReceiver() {
                         } catch (_: Exception) {}
                     }
                 }
-                if (prefs.alarmMasterEnabled) {
-                    val enabledAlarms = app.userPreferencesRepository
-                        .parseAlarms(prefs.alarmsJson)
-                        .filter { it.enabled }
-                    AlarmBroadcastReceiver.rescheduleAllAlarms(context, enabledAlarms)
-                } else {
-                }
                 val hasWidgets = try {
                     androidx.glance.appwidget.GlanceAppWidgetManager(context)
                         .getGlanceIds(com.etrisad.zenith.ui.widget.TotalScreenTimeWidget::class.java).isNotEmpty() ||
@@ -51,18 +44,11 @@ class BootCompletedReceiver : BroadcastReceiver() {
                         .getGlanceIds(com.etrisad.zenith.ui.widget.GlobalStreakWidget::class.java).isNotEmpty()
                 } catch (_: Exception) { false }
                 try {
-                    com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
+                    com.etrisad.zenith.util.MidnightResetScheduler.scheduleMidnightResetTask(
                         context,
                         prefs.dayStartHour,
                         prefs.dayStartMinute
                     )
-                } catch (_: Exception) {}
-                try {
-                    if (prefs.alarmMasterEnabled) {
-                        com.etrisad.zenith.worker.AlarmWatchdogWorker.enqueue(context)
-                    } else {
-                        com.etrisad.zenith.worker.AlarmWatchdogWorker.cancel(context)
-                    }
                 } catch (_: Exception) {}
                 try {
                     if (prefs.bedtimeEnabled && prefs.bedtimeDndEnabled) {

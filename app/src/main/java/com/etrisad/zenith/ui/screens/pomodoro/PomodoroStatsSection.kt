@@ -23,7 +23,6 @@ import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.LongTermSection
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModel
-import com.etrisad.zenith.ui.viewmodel.StatsRange
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date

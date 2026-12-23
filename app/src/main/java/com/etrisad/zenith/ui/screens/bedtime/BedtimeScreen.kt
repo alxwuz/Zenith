@@ -7,31 +7,23 @@ import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import android.content.Intent
 import android.provider.Settings
@@ -42,9 +34,6 @@ import androidx.compose.ui.platform.LocalDensity
 import com.etrisad.zenith.util.hasNotificationPolicyAccess
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
-import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.local.entity.FocusType
@@ -61,9 +50,7 @@ import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.BedtimeViewModel
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
 import com.etrisad.zenith.ui.viewmodel.HourlySortType
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.LocalTime
 import java.util.Locale
@@ -172,7 +159,7 @@ fun BedtimeScreen(
                        shrinkVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)),
                 modifier = Modifier.animateItem()
             ) {
-                Column(modifier = Modifier.onboardingAnchor("bedtime.hero")) {
+                Column(modifier = Modifier) {
                     BedtimeToggleCard(
                         enabled = preferences.bedtimeEnabled,
                         switchModifier = Modifier.appSharedElement(
@@ -199,7 +186,6 @@ fun BedtimeScreen(
                 Column(
                     modifier = Modifier
                         .animateItem()
-                        .onboardingAnchor("bedtime.hero")
                 ) {
                     BedtimeStatusProgress(
                         startTimeStr = preferences.bedtimeStartTime,

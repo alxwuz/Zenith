@@ -24,34 +24,16 @@ sealed class Screen(
             else "bedtime?origin=${android.net.Uri.encode(sharedOrigin)}"
     }
 
-    object Alarm : Screen("alarm?origin={origin}", "Alarm", ZenithIcons.Alarm) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "alarm"
-            else "alarm?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
     object GracePeriod : Screen("grace_period?origin={origin}", "Grace Period", ZenithIcons.FreeBreakfast) {
         fun createRoute(sharedOrigin: String? = null): String =
             if (sharedOrigin.isNullOrBlank()) "grace_period"
             else "grace_period?origin=${android.net.Uri.encode(sharedOrigin)}"
     }
 
-    object EyeCare : Screen("eye_care?origin={origin}", "Eye Care", ZenithIcons.Visibility) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "eye_care"
-            else "eye_care?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
     object ReelsShield : Screen("reels_shield?origin={origin}", "Reels Shield", ZenithIcons.Shield) {
         fun createRoute(sharedOrigin: String? = null): String =
             if (sharedOrigin.isNullOrBlank()) "reels_shield"
             else "reels_shield?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
-    object RedirectShield : Screen("redirect_shield?origin={origin}", "Redirect Shield", ZenithIcons.Shield) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "redirect_shield"
-            else "redirect_shield?origin=${android.net.Uri.encode(sharedOrigin)}"
     }
 
     object AppCategories : Screen("app_categories?origin={origin}", "App Categories", ZenithIcons.Settings) {
@@ -100,21 +82,11 @@ sealed class Screen(
         }
     }
 
-    object DatabaseDebug : Screen("database_debug", "Database Records", ZenithIcons.Settings)
-
-    object DataRepairment : Screen("data_repairment", "Data Repairment", ZenithIcons.Settings)
-
-    object FontTest : Screen("font_test", "Font Test", ZenithIcons.Settings)
-
     object GSFlexCustomizer : Screen("gs_flex_customizer?origin={origin}", "GS Flex Customizer", ZenithIcons.Settings) {
         fun createRoute(sharedOrigin: String? = null): String =
             if (sharedOrigin.isNullOrBlank()) "gs_flex_customizer"
             else "gs_flex_customizer?origin=${android.net.Uri.encode(sharedOrigin)}"
     }
-
-    object SystemUsageDebug : Screen("system_usage_debug", "System Usage Fetch", ZenithIcons.Settings)
-
-    object ScreenTimeDebug : Screen("screen_time_debug", "Usage Diagnostics", ZenithIcons.Settings)
 
     object OverlayAppearance : Screen("overlay_appearance?origin={origin}", "Overlay Appearance", ZenithIcons.Settings) {
         fun createRoute(sharedOrigin: String? = null): String =
@@ -124,25 +96,6 @@ sealed class Screen(
 
     object SettingsCategory : Screen("settings_category/{category}", "Settings", ZenithIcons.Settings) {
         fun createRoute(category: String) = "settings_category/$category"
-    }
-
-    object LanguageSettings :
-        Screen("language_settings?origin={origin}", "Language", ZenithIcons.Translate) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "language_settings"
-            else "language_settings?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
-    object TranslationLanguages :
-        Screen("translation_languages?origin={origin}", "Translations", ZenithIcons.Translate) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "translation_languages"
-            else "translation_languages?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
-    object TranslationStrings :
-        Screen("translation_strings/{locale}", "Strings", ZenithIcons.Translate) {
-        fun createRoute(locale: String) = "translation_strings/${android.net.Uri.encode(locale)}"
     }
 
     object Lockdown : Screen("lockdown?origin={origin}", "Lockdown", ZenithIcons.Settings) {
@@ -177,33 +130,6 @@ sealed class Screen(
         fun createRoute(type: String) = "pause_point_type/$type"
     }
 
-    object Profile :
-        Screen("profile?origin={origin}", "Profile", ZenithIcons.Person) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "profile"
-            else "profile?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
-    object Recap :
-        Screen("recap?origin={origin}", "Recap", ZenithIcons.AutoAwesome) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "recap"
-            else "recap?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
-    object Achievements :
-        Screen("achievements?highlightId={highlightId}&origin={origin}", "Achievements", ZenithIcons.EmojiEvents) {
-        fun createRoute(highlightId: String? = null, sharedOrigin: String? = null): String {
-            val query = buildList {
-                if (!highlightId.isNullOrBlank()) add("highlightId=${android.net.Uri.encode(highlightId)}")
-                if (!sharedOrigin.isNullOrBlank()) add("origin=${android.net.Uri.encode(sharedOrigin)}")
-            }
-            return if (query.isEmpty()) "achievements" else "achievements?${query.joinToString("&")}"
-        }
-    }
-
-    object Level :
-        Screen("level", "Level", ZenithIcons.EmojiEvents)
 }
 
 val navItems = listOf(

@@ -13,7 +13,7 @@ import com.etrisad.zenith.ui.widget.GlobalStreakWidget
 import com.etrisad.zenith.ui.widget.PhoneFreeTimeWidget
 import com.etrisad.zenith.ui.widget.RemainingTargetWidget
 import com.etrisad.zenith.ui.widget.TotalScreenTimeWidget
-import com.etrisad.zenith.util.AlarmTasksSchedulingHelper
+import com.etrisad.zenith.util.MidnightResetScheduler
 import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.ScreenUsageHelper
 import com.etrisad.zenith.util.SharedPrefsHelper
@@ -80,8 +80,8 @@ class MidnightResetWorker(context: Context, params: WorkerParameters) : Coroutin
             false
         }
 
-        val needsService = hasShieldsOrSchedules || prefs.alarmMasterEnabled || prefs.bedtimeEnabled ||
-            prefs.eyeCareEnabled || prefs.usageGlimpseEnabled || prefs.pomodoroEnabled ||
+        val needsService = hasShieldsOrSchedules || prefs.bedtimeEnabled ||
+            prefs.usageGlimpseEnabled || prefs.pomodoroEnabled ||
             prefs.reelsShieldEnabled
         if (needsService) {
             AppUsageMonitorService.startMonitorService(
@@ -89,7 +89,7 @@ class MidnightResetWorker(context: Context, params: WorkerParameters) : Coroutin
                 ACTION_MIDNIGHT_RESET_SERVICE
             )
         }
-        AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
+        MidnightResetScheduler.scheduleMidnightResetTask(
             applicationContext,
             prefs.dayStartHour,
             prefs.dayStartMinute

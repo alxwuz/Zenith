@@ -255,22 +255,15 @@ class UsageSyncManager(
             }
         )
 
-        val hasDevOverride = isToday && com.etrisad.zenith.util.DevUsageOverrideStore.hasAnyAppOverride(dateStr)
         val filteredAppUsages = HashMap<String, Long>()
         for ((pkg, duration) in windowResult.appUsageMap) {
             if (duration > 0L && UsagePackageFilter.isTrackableUserApp(context, pkg, excludePackages, packageSnapshot)) {
-                val cap = if (isToday && com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(pkg, dateStr)) {
-                    86_400_000L
-                } else {
-                    maxDayDuration
-                }
-                filteredAppUsages[pkg] = duration.coerceAtMost(cap)
+                filteredAppUsages[pkg] = duration.coerceAtMost(maxDayDuration)
             }
         }
 
         val existingTotal = existingDaily.find { it.packageName == "TOTAL" }?.usageTimeMillis ?: 0L
-        val totalCap = if (hasDevOverride) 86_400_000L else maxDayDuration
-        val newSum = filteredAppUsages.values.sum().coerceAtMost(totalCap)
+        val newSum = filteredAppUsages.values.sum().coerceAtMost(maxDayDuration)
 
         if (!isToday) {
             if (!windowResult.hadRawEvents && existingDaily.isNotEmpty()) {
@@ -339,7 +332,7 @@ class UsageSyncManager(
         val shieldPkgs = allShields.asSequence().filter { it.type == FocusType.SHIELD }.map { it.packageName }.toSet()
         val goalPkgs = allShields.asSequence().filter { it.type == FocusType.GOAL }.map { it.packageName }.toSet()
 
-        val finalTotal = filteredAppUsages.values.sum().coerceAtMost(totalCap)
+        val finalTotal = filteredAppUsages.values.sum().coerceAtMost(maxDayDuration)
         var shieldTime = 0L
         var goalTime = 0L
         val dailyEntities = ArrayList<DailyUsageEntity>(filteredAppUsages.size + 4)

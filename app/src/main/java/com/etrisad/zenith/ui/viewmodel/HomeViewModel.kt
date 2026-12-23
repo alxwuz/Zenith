@@ -1,12 +1,9 @@
 package com.etrisad.zenith.ui.viewmodel
 
 import android.app.usage.UsageStatsManager
-import android.app.usage.UsageEvents
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.etrisad.zenith.data.local.entity.ShieldEntity
@@ -475,7 +472,6 @@ class HomeViewModel(
             old.screenTimeTargetMinutes == new.screenTimeTargetMinutes &&
                     old.blockAppsOnTargetReached == new.blockAppsOnTargetReached &&
                     old.homeQuickActions == new.homeQuickActions &&
-                    old.showDatabaseIndicator == new.showDatabaseIndicator &&
                     old.expressiveColors == new.expressiveColors &&
                     old.heroGradientBallsEnabled == new.heroGradientBallsEnabled &&
                     old.heroBallsIdleAnimationEnabled == new.heroBallsIdleAnimationEnabled &&
@@ -488,8 +484,7 @@ class HomeViewModel(
                     old.pomodoroSessionEndTimestamp == new.pomodoroSessionEndTimestamp &&
                     old.pomodoroBreakEndTimestamp == new.pomodoroBreakEndTimestamp &&
                     old.pomodoroSessionDurationMinutes == new.pomodoroSessionDurationMinutes &&
-                    old.pomodoroBreakDurationMinutes == new.pomodoroBreakDurationMinutes &&
-                    old.recapLastOpened == new.recapLastOpened
+                    old.pomodoroBreakDurationMinutes == new.pomodoroBreakDurationMinutes
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserPreferences())
 
@@ -992,8 +987,7 @@ class HomeViewModel(
         val dateFormat = usageHistoryManager.getDateFormat()
 
         val todayDateStr = dateFormat.format(Date(todayStart))
-        val hasAnyDevOverride = com.etrisad.zenith.util.DevUsageOverrideStore.hasAnyAppOverride(todayDateStr)
-        val todayTotalCap = if (hasAnyDevOverride) 86_400_000L else timeSinceMidnight
+        val todayTotalCap = timeSinceMidnight
 
         val todayDetailed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             ScreenUsageHelper.fetchDetailedUsageToday(
@@ -1007,11 +1001,7 @@ class HomeViewModel(
         val filteredTodayUsage = todayDetailed.appUsageMap.filter { (pkg, usage) ->
             usage > 0L && UsagePackageFilter.isTrackableUserApp(this@HomeViewModel.context, pkg, excludePackages, packageSnapshot)
         }.mapValues { (pkg, usage) ->
-            val cap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(pkg, todayDateStr)) {
-                86_400_000L
-            } else {
-                timeSinceMidnight
-            }
+            val cap = timeSinceMidnight
             usage.coerceAtMost(cap)
         }
 
@@ -1176,8 +1166,7 @@ class HomeViewModel(
             }
             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
             val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
-            val hasDevOverrideForPkg = com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(shield.packageName, todayDateStr)
-            val finalRemaining = if (!hasDevOverrideForPkg && shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
+            val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
                 shield.remainingTimeMillis
             } else {
                 liveRemaining

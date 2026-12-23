@@ -3,10 +3,8 @@ package com.etrisad.zenith.ui.screens.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,19 +13,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -35,18 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -56,7 +42,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,20 +60,14 @@ import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.components.UninstalledAppCard
 import com.etrisad.zenith.ui.components.focus.AppTypeTab
-import com.etrisad.zenith.ui.components.focus.ShieldSectionContent
 import com.etrisad.zenith.ui.components.focus.AccessibilityWarningCard
 import com.etrisad.zenith.ui.components.focus.rememberAccessibilityServiceEnabled
 import com.etrisad.zenith.ui.components.focus.activeShieldSection
 import com.etrisad.zenith.ui.components.focus.activeTypeTabRow
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingScroll
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingTargets
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
-import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.appCategoryColor
-import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.ShieldSortHeader
 import com.etrisad.zenith.ui.components.UsageHistoryCard
@@ -102,10 +81,6 @@ import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
 import kotlinx.coroutines.launch
 
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import java.text.SimpleDateFormat
-import java.util.Locale
 import java.util.Calendar
 import kotlin.math.abs
 import kotlin.math.cos
@@ -116,13 +91,11 @@ import kotlin.math.pow
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
-import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.preferences.HomeQuickActionsDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
-import java.time.LocalDate
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -139,7 +112,6 @@ fun HomeScreen(
     onBedtimeClick: () -> Unit,
     onDeleteShield: (ShieldEntity) -> Unit,
     onDismissUninstalled: (String) -> Unit,
-    onAlarmClick: () -> Unit = {},
     onPomodoroClick: () -> Unit = {},
     onStatsClick: () -> Unit = onSeeFullList,
     customizeState: HomeCustomizeState = remember { HomeCustomizeState() },
@@ -147,9 +119,6 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences by viewModel.homeScreenPreferences.collectAsState()
-    val bannerPrefs by userPreferencesRepository.bannerPrefsFlow.collectAsState(
-        initial = UserPreferencesRepository.BannerPrefs()
-    )
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -179,8 +148,6 @@ fun HomeScreen(
         customizeState = customizeState,
         onSetQuickActions = onSaveQuickActions,
         onNavigateRoute = onNavigateRoute,
-        bannerUri = bannerPrefs.userBannerUri,
-        showBanner = bannerPrefs.profileBannerOnHome,
         innerPadding = innerPadding,
         onSetTarget = onSetTarget,
         onSetBlockAppsOnTargetReached = { enabled ->
@@ -194,7 +161,6 @@ fun HomeScreen(
         onSeeFullList = onSeeFullList,
         onAppClick = onAppClick,
         onBedtimeClick = onBedtimeClick,
-        onAlarmClick = onAlarmClick,
         onPomodoroClick = onPomodoroClick,
         onStatsClick = onStatsClick,
         onDaySelected = onDaySelected,
@@ -214,8 +180,6 @@ fun HomeScreenContent(
     onSetQuickActions: (List<String>) -> Unit,
     onNavigateRoute: (String) -> Unit,
     innerPadding: PaddingValues,
-    bannerUri: String = "",
-    showBanner: Boolean = false,
     onSetTarget: (Int) -> Unit,
     onSetBlockAppsOnTargetReached: (Boolean) -> Unit = {},
     formatDuration: (Long) -> String,
@@ -224,7 +188,6 @@ fun HomeScreenContent(
     onSeeFullList: () -> Unit,
     onAppClick: (AppClickTarget) -> Unit,
     onBedtimeClick: () -> Unit,
-    onAlarmClick: () -> Unit = {},
     onPomodoroClick: () -> Unit = {},
     onStatsClick: () -> Unit,
     onDaySelected: (Long?) -> Unit,
@@ -265,44 +228,9 @@ fun HomeScreenContent(
         onPauseOrDispose { isResumed = false }
     }
     val isHeroVisible by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
-    val guideScrollHub = LocalOnboardingScroll.current
-    val guideTargets = LocalOnboardingTargets.current
     var guideListTopPx by remember { mutableStateOf(0) }
     val guideHeaderPx = with(LocalDensity.current) { innerPadding.calculateTopPadding().roundToPx() }
 
-    suspend fun scrollGuideTo(index: Int, anchorId: String) {
-        val viewportHeight = listState.layoutInfo.viewportSize.height
-        if (viewportHeight <= 0) return
-        val visibleTop = maxOf(guideListTopPx, guideHeaderPx)
-        val centreTop = visibleTop + viewportHeight / 2f
-
-        if (guideTargets.bounds(anchorId) == null) {
-            val aim = -(centreTop - guideListTopPx).roundToInt()
-            listState.animateScrollToItem(index, scrollOffset = aim)
-        }
-
-        val anchor = guideTargets.await(anchorId, timeoutMs = 800) ?: return
-        val targetTop = centreTop - anchor.height / 2f
-        val delta = anchor.top - targetTop
-        if (delta > 1f || delta < -1f) listState.animateScrollBy(delta)
-
-        withFrameNanos { }
-        val settled = guideTargets.bounds(anchorId) ?: return
-        val residue = settled.top - (centreTop - settled.height / 2f)
-        if (residue > 1f || residue < -1f) listState.scrollBy(residue)
-    }
-
-    DisposableEffect(guideScrollHub, listState, innerPadding) {
-        guideScrollHub.register("usage_dashboard") { scrollGuideTo(0, "home.dashboard.target") }
-        guideScrollHub.register("usage_trends") { scrollGuideTo(1, "home.trends") }
-        guideScrollHub.register("top_apps") { scrollGuideTo(4, "home.top_apps") }
-        guideScrollHub.register("quick_actions") { scrollGuideTo(5, "home.quick_actions") }
-        guideScrollHub.register("focus_list") { scrollGuideTo(6, "home.focus_list") }
-        onDispose {
-            listOf("usage_dashboard", "usage_trends", "top_apps", "quick_actions", "focus_list")
-                .forEach { guideScrollHub.unregister(it) }
-        }
-    }
     val editorScrollOffsetPx = with(LocalDensity.current) {
         -(innerPadding.calculateTopPadding() + 16.dp).roundToPx()
     }
@@ -413,8 +341,6 @@ fun HomeScreenContent(
                     screenTimeTargetMinutes = preferences.screenTimeTargetMinutes,
                     formatDuration = formatDuration,
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                    bannerUri = bannerUri,
-                    showBanner = showBanner,
                     heroGradientBallsEnabled = preferences.heroGradientBallsEnabled,
                     heroBallsIdleAnimationEnabled = preferences.heroBallsIdleAnimationEnabled && isResumed && isHeroVisible,
                     heroAmbientGlowScale = preferences.heroAmbientGlowScale,
@@ -422,28 +348,12 @@ fun HomeScreenContent(
                     dataReady = !uiState.isLoading,
                     todayCategoryUsage = todayCategoryUsage
                 )
-                val today = remember { LocalDate.now() }
-                val lastDayOfMonth = today.lengthOfMonth()
-                val isInLastWeekOfMonth = today.dayOfMonth > (lastDayOfMonth - 7)
-                val currentMonthKey = remember(today) { RecapRange.monthOf(today).key }
-                val hasOpenedThisMonthRecap = preferences.recapLastOpened == currentMonthKey
-                val showRecapBanner = preferences.recapDebugForce || (isInLastWeekOfMonth && !hasOpenedThisMonthRecap)
 
-                if (showRecapBanner) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    RecapBanner(
-                        onClick = {
-                            onNavigateRoute(
-                                Screen.Recap.createRoute(AppSharedTransition.ORIGIN_HOME_RECAP)
-                            )
-                        }
-                    )
-                }
                 Spacer(modifier = Modifier.height(4.dp))
             }
 
             item(key = "usage_trends") {
-                Box(modifier = Modifier.onboardingAnchor("home.trends")) {
+                Box(modifier = Modifier) {
                     UsageTrendsRow(
                         yesterdayScreenTime = uiState.yesterdayScreenTime,
                         percentageChange = uiState.percentageChange,
@@ -531,7 +441,6 @@ fun HomeScreenContent(
                 UsageHistoryCard(
                     history = uiState.dailyUsageHistory,
                     targetMillis = targetMillis,
-                    showDatabaseIndicator = preferences.showDatabaseIndicator,
                     selectedDateMillis = uiState.selectedDateMillis,
                     formatDuration = formatDuration,
                     onDaySelected = { usage ->
@@ -545,7 +454,7 @@ fun HomeScreenContent(
             }
 
             item(key = "top_apps") {
-                Box(modifier = Modifier.onboardingAnchor("home.top_apps")) {
+                Box(modifier = Modifier) {
                     TopAppsSection(
                         topApps = uiState.topApps,
                         formatDuration = formatDuration,
@@ -567,7 +476,7 @@ fun HomeScreenContent(
             }
 
             item(key = "quick_actions") {
-                Box(modifier = Modifier.onboardingAnchor("home.quick_actions")) {
+                Box(modifier = Modifier) {
                 AnimatedContent(
                     targetState = customizeState.quickEditOpen,
                     transitionSpec = {
@@ -604,7 +513,6 @@ fun HomeScreenContent(
                             animatedVisibilityScope = this@AnimatedContent,
                             onActionClick = { type ->
                                 when (type) {
-                                    QuickActionType.ALARM -> onAlarmClick()
                                     QuickActionType.POMODORO -> onPomodoroClick()
                                     QuickActionType.STATS -> onStatsClick()
                                     QuickActionType.BEDTIME -> onBedtimeClick()
@@ -858,77 +766,6 @@ fun HomeScreenContent(
     }
 }
 
-@Composable
-private fun RecapBanner(onClick: () -> Unit) {
-    val strings = LocalAppStrings.current
-    val recapKey = remember {
-        com.etrisad.zenith.ui.components.recapEntryContainerSharedKey(
-            AppSharedTransition.ORIGIN_HOME_RECAP
-        )
-    }
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        modifier = Modifier
-            .fillMaxWidth()
-            .appSharedBounds(
-                key = recapKey,
-                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
-                clipShape = RoundedCornerShape(8.dp)
-            )
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        )
-                    )
-                )
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.45f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                ZenithIcon(
-                    symbol = ZenithIcons.CalendarMonth,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = strings.t(StringKey.Home.recapTitle),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Text(
-                    text = strings.t(StringKey.Home.recapSubtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-                )
-            }
-            ZenithIcon(
-                symbol = ZenithIcons.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
-
 private const val QUICK_ACTIONS_ITEM_INDEX = 5
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -939,8 +776,6 @@ fun UsageDashboard(
     screenTimeTargetMinutes: Int,
     formatDuration: (Long) -> String,
     shape: Shape = RoundedCornerShape(32.dp),
-    bannerUri: String = "",
-    showBanner: Boolean = false,
     heroGradientBallsEnabled: Boolean = false,
     heroBallsIdleAnimationEnabled: Boolean = false,
     heroAmbientGlowScale: Float = 1.4f,
@@ -949,7 +784,6 @@ fun UsageDashboard(
     todayCategoryUsage: Map<AppCategory, Long> = emptyMap()
 ) {
     val strings = LocalAppStrings.current
-    val bannerVisible = showBanner && bannerUri.isNotEmpty()
     val baseContainerColor = if (heroGradientBallsEnabled) {
         MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f)
     } else {
@@ -959,12 +793,12 @@ fun UsageDashboard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = if (bannerVisible) Color.Transparent else baseContainerColor
+            containerColor = baseContainerColor
         ),
         shape = shape
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (heroGradientBallsEnabled && !bannerVisible && todayCategoryUsage.isNotEmpty()) {
+            if (heroGradientBallsEnabled && todayCategoryUsage.isNotEmpty()) {
                 HeroGradientBalls(
                     categories = todayCategoryUsage,
                     dataKey = dataDayKey,
@@ -974,35 +808,6 @@ fun UsageDashboard(
                     modifier = Modifier.matchParentSize()
                 )
             }
-            if (bannerVisible) {
-                SubcomposeAsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(bannerUri).crossfade(300).build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize(),
-                    loading = {
-                        Box(
-                            modifier = Modifier.matchParentSize()
-                                .background(
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                                )
-                        )
-                    },
-                    error = {
-                        Box(
-                            modifier = Modifier.matchParentSize()
-                                .background(
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                                )
-                        )
-                    }
-                )
-                Box(
-                    modifier = Modifier.matchParentSize()
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
-                )
-            }
         Column(
             modifier = Modifier.padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -1010,7 +815,7 @@ fun UsageDashboard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onboardingAnchor("home.dashboard.target"),
+                    ,
                 contentAlignment = Alignment.Center
             ) {
                 if (screenTimeTargetMinutes > 0) {
@@ -2390,37 +2195,6 @@ fun ShieldItem(
                 color = indicatorColor,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
-        }
-    }
-}
-
-@Composable
-fun EmptyShieldsMessage(message: String) {
-    AnimatedVisibility(
-        visible = true,
-        enter = scaleIn(animationSpec = spring(dampingRatio = 0.5f, stiffness = 200f)) + fadeIn()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 32.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                ZenithIcon(
-                    symbol = ZenithIcons.Security,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.outlineVariant
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline,
-                    textAlign = TextAlign.Center
-                )
-            }
         }
     }
 }

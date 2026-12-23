@@ -2,7 +2,6 @@ package com.etrisad.zenith.ui.screens.home
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,30 +17,21 @@ import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.toShape
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.Shape
 import java.util.Locale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingScroll
-import com.etrisad.zenith.ui.onboarding.LocalOnboardingTargets
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
@@ -55,7 +45,6 @@ import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedKey
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.WeekStepperIndicator
-import com.etrisad.zenith.ui.components.CategoryDonutChart
 import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appContainerSharedKey
 import com.etrisad.zenith.ui.components.appIconSharedKey
@@ -90,9 +79,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.etrisad.zenith.ui.icons.MaterialSymbol
@@ -106,7 +93,6 @@ fun UsageStatsScreen(
     focusViewModel: FocusViewModel,
     userPreferencesRepository: com.etrisad.zenith.data.preferences.UserPreferencesRepository,
     innerPadding: PaddingValues,
-    showDatabaseIndicator: Boolean,
     sharedOrigin: String? = null,
     onAppClick: (AppClickTarget) -> Unit,
     onCategoryClick: (AppCategory, String?) -> Unit
@@ -333,35 +319,6 @@ fun UsageStatsScreen(
             .graphicsLayer { clip = false }
     ) {
         val guideListState = rememberLazyListState()
-        val guideScrollHub = LocalOnboardingScroll.current
-        val guideTargets = LocalOnboardingTargets.current
-        val guideTopOffsetPx = with(androidx.compose.ui.platform.LocalDensity.current) {
-            (innerPadding.calculateTopPadding() + 24.dp).roundToPx()
-        }
-        androidx.compose.runtime.DisposableEffect(guideScrollHub) {
-            guideScrollHub.register("usage_stats.donut") { guideListState.animateScrollToItem(0) }
-            guideScrollHub.register("usage_stats.heatmap") {
-                if (guideTargets.bounds("usage_stats.heatmap") == null) {
-                    var frames = 0
-                    while (guideListState.layoutInfo.totalItemsCount == 0 && frames < 8) {
-                        withFrameNanos { }
-                        frames++
-                    }
-                    var index = 0
-                    val last = guideListState.layoutInfo.totalItemsCount - 1
-                    while (index <= last && guideTargets.bounds("usage_stats.heatmap") == null) {
-                        guideListState.scrollToItem(index, scrollOffset = -guideTopOffsetPx)
-                        withFrameNanos { }
-                        withFrameNanos { }
-                        index += 2
-                    }
-                }
-            }
-            onDispose {
-                guideScrollHub.unregister("usage_stats.donut")
-                guideScrollHub.unregister("usage_stats.heatmap")
-            }
-        }
         LazyColumn(
             state = guideListState,
             modifier = Modifier
@@ -378,7 +335,6 @@ fun UsageStatsScreen(
             Column(
                 modifier = Modifier
                     .animateItem()
-                    .onboardingAnchor("usage_stats.donut")
             ) {
                 val selectedDayTotal = uiState.totalScreenTime
                 UsageBreakdownDashboard(
@@ -405,8 +361,6 @@ fun UsageStatsScreen(
             }
         }
 
-
-
         item(key = "hourly_stats_header") {
             Column(modifier = Modifier.animateItem()) {
                 GroupedCard(
@@ -425,7 +379,6 @@ fun UsageStatsScreen(
                         bedtimeDays = uiState.bedtimeDays,
                         dateMillis = uiState.selectedDateMillis,
                         accentColor = hourlyAccentColor,
-                        showDatabaseIndicator = showDatabaseIndicator
                     )
                 }
             }
@@ -723,7 +676,6 @@ fun UsageStatsScreen(
                     olderWeekLoader = viewModel::getGlobalWeekHistory,
                     loaderKey = "global",
                     title = "Usage Trends",
-                    showDatabaseIndicator = showDatabaseIndicator,
                     shape = getGroupShape(hourlyGroupTotal - 1, hourlyGroupTotal),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
@@ -753,7 +705,6 @@ fun UsageStatsScreen(
                     },
                     onDaySelected = { viewModel.selectDate(it) },
                     formatDuration = viewModel::formatDuration,
-                    showDatabaseIndicator = showDatabaseIndicator,
                     startIndex = 0,
                     totalCount = 5,
                     olderStampLoader = viewModel::getSnapshotWeekStamps,
@@ -828,7 +779,6 @@ fun UsageStatsScreen(
             Column(
                 modifier = Modifier
                     .animateItem()
-                    .onboardingAnchor("usage_stats.heatmap")
             ) {
                 GoalHeatmapItem(
                     history = uiState.dailyUsageHistory,
@@ -2182,7 +2132,6 @@ fun HourlyStatsContent(
     bedtimeDays: Set<Int>,
     dateMillis: Long,
     accentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
-    showDatabaseIndicator: Boolean = false
 ) {
     val maxUsage = remember(hourlyUsage) { hourlyUsage.maxOfOrNull { it.usageTimeMillis }?.coerceAtLeast(1L) ?: 1L }
     
@@ -2320,33 +2269,6 @@ fun HourlyStatsContent(
             }
         }
         
-        if (showDatabaseIndicator) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                hourlyUsage.forEach { hourInfo ->
-                    val indicatorColor = when {
-                        hourInfo.usageTimeMillis == 0L && !hourInfo.isLive -> MaterialTheme.colorScheme.error
-                        hourInfo.isLive -> MaterialTheme.colorScheme.tertiary
-                        hourInfo.hasDatabaseRecord -> MaterialTheme.colorScheme.primary
-                        hourInfo.hasSystemData -> MaterialTheme.colorScheme.secondary
-                        else -> MaterialTheme.colorScheme.error
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 1.5.dp)
-                            .height(2.dp)
-                            .clip(CircleShape)
-                            .background(indicatorColor)
-                    )
-                }
-            }
-        }
-
         Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("00:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

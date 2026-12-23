@@ -1,11 +1,9 @@
 package com.etrisad.zenith.util
 
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
-import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_ACTIVITY_DESTROYED
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_ACTIVITY_PAUSED
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_ACTIVITY_RESUMED
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_ACTIVITY_STOPPED
-import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_DEVICE_SHUTDOWN
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_DEVICE_STARTUP
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_KEYGUARD_HIDDEN
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_KEYGUARD_SHOWN

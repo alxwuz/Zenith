@@ -9,9 +9,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModelProvider
 import com.etrisad.zenith.crash.SafeMode
-import com.etrisad.zenith.i18n.AppLocaleSync
-import com.etrisad.zenith.data.local.database.ZenithDatabase
-import com.etrisad.zenith.data.repository.ShieldRepository
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -30,7 +27,6 @@ import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +34,6 @@ import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
     private var initialPackageName by mutableStateOf<String?>(null)
-    private var openRecap by mutableStateOf(false)
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,14 +42,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         initialPackageName = intent.getStringExtra("package_name")
-        openRecap = intent.getBooleanExtra("open_recap", false)
 
         val app = application as ZenithApplication
         val shieldRepository = app.shieldRepository
         val userPreferencesRepository = app.userPreferencesRepository
         val safeMode = SafeMode.isEnabled(this)
-
-        applySystemLanguageSelection(userPreferencesRepository)
 
         if (!safeMode) {
             DailyUsageWorker.schedule(applicationContext)
@@ -98,21 +90,6 @@ class MainActivity : ComponentActivity() {
                 initial = com.etrisad.zenith.data.preferences.UserPreferencesRepository.AppearancePrefs()
             )
 
-            val translationPrefs by userPreferencesRepository.userPreferencesFlow.collectAsState(
-                initial = com.etrisad.zenith.data.preferences.UserPreferences()
-            )
-            val translationCatalogs by app.translationRepository.catalogs.collectAsState()
-            val appStrings = androidx.compose.runtime.remember(
-                translationPrefs.activeLanguageTag,
-                translationCatalogs
-            ) {
-                com.etrisad.zenith.i18n.TranslationRepository.appStringsFor(
-                    this@MainActivity,
-                    translationPrefs.activeLanguageTag,
-                    translationCatalogs
-                )
-            }
-
             val darkTheme = when (appearance.themeConfig) {
                 com.etrisad.zenith.data.preferences.ThemeConfig.FOLLOW_SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
                 com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
@@ -127,13 +104,9 @@ class MainActivity : ComponentActivity() {
                 expressiveColors = appearance.expressiveColors,
                 gsFlexSettings = appearance.gsFlexSettings
             ) {
-                androidx.compose.runtime.LaunchedEffect(translationPrefs.recapDurationUseDaysHours) {
-                    com.etrisad.zenith.ui.screens.recap.recapDurationUseDaysHours =
-                        translationPrefs.recapDurationUseDaysHours
-                }
                 val windowSizeClass = calculateWindowSizeClass(this)
                 androidx.compose.runtime.CompositionLocalProvider(
-                    com.etrisad.zenith.i18n.LocalAppStrings provides appStrings
+                    com.etrisad.zenith.i18n.LocalAppStrings provides com.etrisad.zenith.i18n.AppStringsHolder.current
                 ) {
                 MainScreen(
                     homeViewModel = homeViewModel,
@@ -143,8 +116,6 @@ class MainActivity : ComponentActivity() {
                     windowSizeClass = windowSizeClass,
                     initialPackageName = initialPackageName,
                     onInitialPackageHandled = { initialPackageName = null },
-                    initialRecap = openRecap,
-                    onInitialRecapHandled = { openRecap = false }
                 )
                 }
             }
@@ -156,17 +127,6 @@ class MainActivity : ComponentActivity() {
         if (!SafeMode.isEnabled(this)) {
             AppUsageMonitorService.requestCameraTypeUpgrade(this)
         }
-        applySystemLanguageSelection((application as ZenithApplication).userPreferencesRepository)
-    }
-
-    private fun applySystemLanguageSelection(repository: UserPreferencesRepository) {
-        val tag = AppLocaleSync.pendingSystemSelection(this) ?: return
-        lifecycleScope.launch {
-            val current = repository.userPreferencesFlow.first().activeLanguageTag
-            if (current != tag) {
-                repository.setActiveLanguageTag(tag)
-            }
-        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -175,9 +135,6 @@ class MainActivity : ComponentActivity() {
         val pkg = intent.getStringExtra("package_name")
         if (pkg != null) {
             initialPackageName = pkg
-        }
-        if (intent.getBooleanExtra("open_recap", false)) {
-            openRecap = true
         }
     }
 

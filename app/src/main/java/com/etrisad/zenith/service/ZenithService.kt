@@ -4,7 +4,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.accessibilityservice.AccessibilityService
 import android.app.usage.UsageStatsManager
-import android.app.usage.UsageEvents
 import android.content.Context
 import android.content.Intent
 import android.app.PendingIntent
@@ -17,7 +16,6 @@ import com.etrisad.zenith.R
 import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
-import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.database.OverlayLogBuffer
@@ -35,7 +33,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -94,7 +91,6 @@ class ZenithService : AccessibilityService() {
     )
     private val websiteUrlTracker = WebsiteUrlTracker(this)
     private val websiteBlocker = WebsiteBlocker()
-    private val redirectShield = RedirectShieldController()
     private var urlPollJob: kotlinx.coroutines.Job? = null
     @Volatile
     private var isOverlayCheckInProgress = false
@@ -141,7 +137,6 @@ class ZenithService : AccessibilityService() {
                 SharedMonitoringState.currentPreferences = prefs
                 reelsTrackingWanted = prefs.reelsShieldEnabled && !prefs.accessibilityLimitedMode
                 reelsShield.updatePreferences(prefs)
-                redirectShield.updatePreferences(prefs)
                 applyAccessibilityServiceInfo(prefs.accessibilityLimitedMode)
                 SharedMonitoringState.performanceLevel = prefs.performanceLevel
                 val initCfg = prefs.buildPerformanceConfig()
@@ -318,7 +313,6 @@ class ZenithService : AccessibilityService() {
                         websiteBlocker.loadBundledAdultDomains(applicationContext)
                     }
                 }
-                redirectShield.updatePreferences(preferences)
                 applyAccessibilityServiceInfo(preferences.accessibilityLimitedMode)
                 SharedMonitoringState.updateRestrictedPackages()
                 if (trackingPrefsChanged) {
@@ -989,18 +983,6 @@ class ZenithService : AccessibilityService() {
             isKeyboardApp(currentApp) || currentApp == packageName
         if (!isNoise) {
             ShieldLatencyTracker.onDetected(currentApp, "a11y")
-            val redirect = redirectShield.onForegroundChanged(currentApp)
-            if (redirect.redirect) {
-                OverlayLogBuffer.d(
-                    "RedirectShield",
-                    "redirect $currentApp -> ${redirect.returnToPackage ?: "home"} (${redirect.reason})"
-                )
-                returnToPreviousApp(redirect.returnToPackage)
-                return
-            }
-            if (redirect.reason in redirectDiagnosticReasons) {
-                OverlayLogBuffer.d("RedirectShield", "allow $currentApp (${redirect.reason})")
-            }
         }
         if (SharedMonitoringState.isPrivatePackage(currentApp)) return
         val visiblePkgs = getVisibleApplicationPackages()
@@ -1680,7 +1662,7 @@ class ZenithService : AccessibilityService() {
             SharedMonitoringState.cachedDayStartMinute
         )
         val elapsedToday = (currentTime - SharedMonitoringState.getStartOfDay()).coerceAtLeast(0L)
-        val globalCap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAnyAppOverride(todayDateStr)) 86_400_000L else elapsedToday
+        val globalCap = elapsedToday
         cachedTotalGlobalUsage = totalToday.coerceAtMost(globalCap)
         lastGlobalUsageCacheTime = currentTime
         return cachedTotalGlobalUsage
@@ -1740,7 +1722,7 @@ class ZenithService : AccessibilityService() {
                 SharedMonitoringState.cachedDayStartMinute
             )
             tempMap.forEach { (pkg, time) ->
-                val cap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(pkg, todayDateStr)) 86_400_000L else timeSinceMidnight
+                val cap = timeSinceMidnight
                 val cappedTime = if (time > cap) cap else time
                 if (cappedTime > 0) SharedMonitoringState.dailyUsageCache[pkg] = cappedTime
             }
@@ -1976,39 +1958,6 @@ class ZenithService : AccessibilityService() {
 
     private fun queryCurrentForegroundApp(): String? {
         return foregroundTracker.query(usageStatsManager)
-    }
-
-    private val redirectDiagnosticReasons = setOf(
-        "shielded",
-        "cooldown",
-        "from_whitelisted",
-        "not_armed"
-    )
-
-    private fun returnToPreviousApp(packageName: String?) {
-        val target = packageName?.takeIf { it != this.packageName }
-        serviceScope.launch(Dispatchers.Main) {
-            delay(250)
-            performGlobalAction(GLOBAL_ACTION_BACK)
-            delay(450)
-            val current = rootInActiveWindow?.packageName?.toString()
-            if (target != null && current != target) {
-                val launchIntent = packageManager.getLaunchIntentForPackage(target)
-                if (launchIntent != null) {
-                    launchIntent.addFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
-                    )
-                    try {
-                        startActivity(launchIntent)
-                        return@launch
-                    } catch (_: Exception) {
-                    }
-                }
-            }
-            if (current != target) {
-                goToHomeScreen()
-            }
-        }
     }
 
     private fun goToHomeScreen() {

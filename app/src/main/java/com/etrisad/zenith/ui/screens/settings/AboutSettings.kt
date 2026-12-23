@@ -1,10 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import com.etrisad.zenith.ui.components.AppSharedTransition
-import com.etrisad.zenith.ui.components.appSharedBounds
-import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
 
-import android.widget.Toast
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -29,7 +25,6 @@ import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.data.config.UpdateConfig
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,8 +36,6 @@ import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun AboutSettings(
-    developerModeEnabled: Boolean,
-    onDeveloperModeChange: (Boolean) -> Unit,
     checkUpdateOnStart: Boolean,
     onCheckUpdateOnStartChange: (Boolean) -> Unit,
     isCheckingForUpdate: Boolean,
@@ -50,7 +43,6 @@ fun AboutSettings(
     onViewChangelog: () -> Unit,
     onViewMajorChangelog: () -> Unit,
     onExportDiagnostics: () -> Unit,
-    onHelpTranslate: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val versionName = BuildConfig.VERSION_NAME
@@ -61,8 +53,6 @@ fun AboutSettings(
 
         AppInfoCard(
             versionName = versionName,
-            developerModeEnabled = developerModeEnabled,
-            onDeveloperModeChange = onDeveloperModeChange,
             onViewMajorChangelog = onViewMajorChangelog,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
@@ -128,42 +118,17 @@ fun AboutSettings(
             icon = ZenithIcons.Code,
             shape = RoundedCornerShape(8.dp),
             onClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/1372Slash/Zenith"))
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/alxwuz/Zenith"))
                 context.startActivity(intent)
             }
         )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        val helpTranslateSharedKey = remember {
-            settingsSubScreenContainerSharedKey(
-                "language_settings",
-                AppSharedTransition.ORIGIN_SETTINGS_ABOUT
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .appSharedBounds(
-                    key = helpTranslateSharedKey,
-                    zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
-                    clipShape = RoundedCornerShape(8.dp)
-                )
-        ) {
-            AboutActionCard(
-                title = strings.t(com.etrisad.zenith.i18n.StringKey.About.helpTranslate),
-                icon = ZenithIcons.Translate,
-                shape = RoundedCornerShape(8.dp),
-                onClick = onHelpTranslate
-            )
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
+Spacer(modifier = Modifier.height(4.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.license),
             icon = ZenithIcons.Description,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
             onClick = {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/1372Slash/Zenith/blob/master/LICENSE"))
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/alxwuz/Zenith/blob/master/LICENSE"))
                 context.startActivity(intent)
             }
         )
@@ -174,14 +139,10 @@ fun AboutSettings(
 @Composable
 fun AppInfoCard(
     versionName: String,
-    developerModeEnabled: Boolean,
-    onDeveloperModeChange: (Boolean) -> Unit,
     onViewMajorChangelog: () -> Unit,
     shape: Shape = RoundedCornerShape(24.dp)
 ) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    var clickCount by remember { mutableIntStateOf(0) }
     
     val logoShape = remember {
         GenericShape { size, _ ->
@@ -197,21 +158,7 @@ fun AppInfoCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .clickable {
-                clickCount++
-                if (!developerModeEnabled) {
-                    if (clickCount >= 3) {
-                        onDeveloperModeChange(true)
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                        Toast.makeText(context, "Developer mode enabled!", Toast.LENGTH_SHORT).show()
-                        clickCount = 0
-                    } else {
-                        val remaining = 3 - clickCount
-                        Toast.makeText(context, "Tap $remaining more times for Developer Mode", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            },
+            .clip(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow

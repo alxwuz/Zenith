@@ -32,7 +32,6 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.etrisad.zenith.data.preferences.FontOption
 import com.etrisad.zenith.ui.theme.GSFlexSettings
 import com.etrisad.zenith.ui.theme.ZenithTheme
-import java.util.Locale
 
 class UsageGlimpseOverlayManager(private val context: Context) {
 

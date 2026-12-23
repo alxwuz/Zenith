@@ -52,18 +52,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         UserPreferencesRepository(this)
     }
 
-    val translationRepository: com.etrisad.zenith.i18n.TranslationRepository by lazy {
-        com.etrisad.zenith.i18n.TranslationRepository(this)
-    }
-
-    val recapRepository: com.etrisad.zenith.data.repository.RecapRepository by lazy {
-        com.etrisad.zenith.data.repository.RecapRepository(
-            this,
-            ZenithDatabase.getDatabase(this).recapDao(),
-            userPreferencesRepository
-        )
-    }
-
     val shieldRepository: ShieldRepository by lazy {
         try {
             DbLogBuffer.d("ZenithDB", "Initializing database...")
@@ -100,7 +88,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         CrashHandler.install(this)
-        com.etrisad.zenith.util.DevUsageOverrideStore.init(this)
 
         lastUiMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         com.etrisad.zenith.service.AppStateHolder.refreshInteractiveState(this)
@@ -214,22 +201,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         }
         applicationScope.launch {
             try {
-                kotlinx.coroutines.flow.combine(
-                    userPreferencesRepository.userPreferencesFlow,
-                    translationRepository.catalogs
-                ) { prefs, catalogs -> prefs.activeLanguageTag to catalogs }
-                    .collect { (tag, catalogs) ->
-                        com.etrisad.zenith.i18n.AppStringsHolder.update(
-                            this@ZenithApplication,
-                            tag,
-                            catalogs
-                        )
-                    }
-            } catch (_: Exception) {
-            }
-        }
-        applicationScope.launch {
-            try {
                 userPreferencesRepository.userPreferencesFlow.collect { prefs ->
                     com.etrisad.zenith.service.SharedMonitoringState.currentPreferences = prefs
                     com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartHour = prefs.dayStartHour
@@ -251,35 +222,26 @@ class ZenithApplication : Application(), ImageLoaderFactory {
             applicationScope.launch {
                 try {
                     val prefs = userPreferencesRepository.userPreferencesFlow.first()
+                    // Jobs of features removed in 2.0.0; WorkManager keeps them across updates.
+                    androidx.work.WorkManager.getInstance(this@ZenithApplication).run {
+                        cancelUniqueWork("DailyRecapWorker")
+                        cancelUniqueWork("MonthlyRecapWorker")
+                        cancelUniqueWork("AlarmWatchdogWorker")
+                    }
                     com.etrisad.zenith.service.UsageSyncWorker.enqueue(this@ZenithApplication)
                     com.etrisad.zenith.worker.StreakRefreshWorker.enqueue(this@ZenithApplication)
-                    com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
+                    com.etrisad.zenith.util.MidnightResetScheduler.scheduleMidnightResetTask(
                         this@ZenithApplication,
                         prefs.dayStartHour,
                         prefs.dayStartMinute
                     )
-                    if (prefs.dailyRecapEnabled) {
-                        com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleDailyRecap(this@ZenithApplication)
-                    }
                     if (prefs.weeklyInsightEnabled) {
                         com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleWeeklyInsight(this@ZenithApplication)
-                    }
-                    if (prefs.recapNotificationEnabled) {
-                        com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleMonthlyRecap(this@ZenithApplication)
-                    }
-                    if (prefs.alarmMasterEnabled) {
-                        com.etrisad.zenith.worker.AlarmWatchdogWorker.enqueue(this@ZenithApplication)
                     }
                 } catch (_: Exception) {
                     try { com.etrisad.zenith.service.UsageSyncWorker.enqueue(this@ZenithApplication) } catch (_: Exception) {}
                 }
             }
-        }
-
-        applicationScope.launch {
-            try {
-                userPreferencesRepository.migrateAlarmIdsIfNeeded()
-            } catch (_: Exception) {}
         }
 
         applicationScope.launch {
@@ -347,7 +309,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         if (level >= TRIM_MEMORY_UI_HIDDEN || level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL) {
             try { coil.Coil.imageLoader(this).memoryCache?.clear() } catch (_: Exception) {}
             try { com.etrisad.zenith.ui.widget.WidgetBitmapCache.clear() } catch (_: Exception) {}
-            try { com.etrisad.zenith.ui.screens.recap.RecapPalettes.clearCache() } catch (_: Exception) {}
             try { com.etrisad.zenith.util.InstalledAppsCache.trimMemory() } catch (_: Exception) {}
             try { DbLogBuffer.trimTo(200) } catch (_: Exception) {}
             try { com.etrisad.zenith.data.local.database.OverlayLogBuffer.trimTo(100) } catch (_: Exception) {}

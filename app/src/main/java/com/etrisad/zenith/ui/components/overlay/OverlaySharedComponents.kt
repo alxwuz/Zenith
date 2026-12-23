@@ -5,7 +5,6 @@ import android.os.Build
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -30,19 +29,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.toArgb
-import com.etrisad.zenith.data.CurrentCalendarEvent
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.model.IncentiveTier
@@ -51,7 +41,6 @@ import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 import com.etrisad.zenith.ui.icons.ZenithIcon
@@ -311,13 +300,6 @@ fun generateDynamicColorScheme(
     } else {
         scheme
     }
-}
-
-fun lightenColorHSV(color: Color, targetV: Float): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
-    hsv[2] = targetV
-    return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -879,167 +861,3 @@ fun formatCountdown(millis: Long): String {
     return String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun CurrentEventPill(
-    currentEvent: CurrentCalendarEvent,
-    modifier: Modifier = Modifier
-) {
-    val eventProgress = remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(currentEvent) {
-        while (true) {
-            val now = System.currentTimeMillis()
-            val duration = currentEvent.eventEndMillis - currentEvent.eventStartMillis
-            eventProgress.floatValue = if (duration > 0) {
-                ((now - currentEvent.eventStartMillis).toFloat() / duration).coerceIn(0f, 1f)
-            } else 0f
-            if (now >= currentEvent.eventEndMillis) break
-            delay(1000)
-        }
-    }
-
-    val pillColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f)
-    val pillLarge = 24.dp
-    val pillSmall = 4.dp
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            modifier = Modifier.fillMaxHeight(),
-            shape = RoundedCornerShape(
-                topStart = pillLarge, bottomStart = pillLarge,
-                topEnd = pillSmall, bottomEnd = pillSmall
-            )
-        ) {
-            Box(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                ZenithIcon(
-                    symbol = ZenithIcons.CalendarMonth,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-        }
-
-        Surface(
-            color = pillColor,
-            shape = RoundedCornerShape(pillSmall),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.Center
-            ) {
-                RollingText(
-                    text = currentEvent.title,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (!currentEvent.description.isNullOrBlank()) {
-                    RollingText(
-                        text = currentEvent.description,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        Surface(
-            color = pillColor,
-            modifier = Modifier.fillMaxHeight(),
-            shape = RoundedCornerShape(
-                topStart = pillSmall, bottomStart = pillSmall,
-                topEnd = pillLarge, bottomEnd = pillLarge
-            )
-        ) {
-            Box(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularWavyProgressIndicator(
-                    progress = { eventProgress.floatValue.coerceIn(0f, 1f) },
-                    modifier = Modifier.size(24.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.outlineVariant,
-                    stroke = Stroke(width = 6.dp.value),
-                    trackStroke = Stroke(width = 6.dp.value),
-                    wavelength = 8.dp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun RollingText(
-    text: String,
-    style: TextStyle,
-    fontWeight: FontWeight? = null,
-    color: Color
-) {
-    val textMeasurer = rememberTextMeasurer()
-    val textWidth = remember(text, style, fontWeight) {
-        val mergedStyle = if (fontWeight != null) style.copy(fontWeight = fontWeight) else style
-        textMeasurer.measure(
-            text = AnnotatedString(text),
-            style = mergedStyle,
-            maxLines = 1,
-            softWrap = false
-        ).size.width
-    }
-    var containerWidth by remember { mutableIntStateOf(0) }
-    val needsScroll = textWidth > containerWidth
-    val offsetX = remember { Animatable(0f) }
-
-    LaunchedEffect(needsScroll, textWidth, containerWidth) {
-        if (needsScroll && textWidth > 0 && containerWidth > 0) {
-            val maxScroll = -(textWidth - containerWidth + 24f).coerceAtMost(0f)
-            while (true) {
-                offsetX.animateTo(
-                    targetValue = maxScroll,
-                    animationSpec = tween(durationMillis = 3000, easing = LinearEasing)
-                )
-                delay(1500)
-                offsetX.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 3000, easing = LinearEasing)
-                )
-                delay(1500)
-            }
-        } else {
-            offsetX.snapTo(0f)
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .graphicsLayer { clip = true }
-            .onSizeChanged { containerWidth = it.width },
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Text(
-            text = text,
-            style = style,
-            fontWeight = fontWeight,
-            color = color,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Visible,
-            modifier = Modifier.graphicsLayer { translationX = offsetX.value }
-        )
-    }
-}

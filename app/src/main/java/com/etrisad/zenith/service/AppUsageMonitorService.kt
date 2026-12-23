@@ -7,7 +7,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -23,7 +22,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.etrisad.zenith.R
 import com.etrisad.zenith.data.local.entity.FocusType
-import com.etrisad.zenith.receiver.AlarmBroadcastReceiver
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.database.DbLogBuffer
@@ -35,7 +33,6 @@ import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.data.website.WebsiteStateHolder
 import com.etrisad.zenith.service.earlykick.EarlyKickHandler
-import com.etrisad.zenith.service.earlykick.EarlyKickManager
 import com.etrisad.zenith.ui.components.overlay.SessionUsageOverlayManager
 import com.etrisad.zenith.ui.components.overlay.UsageGlimpseOverlayManager
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
@@ -126,12 +123,6 @@ class AppUsageMonitorService : Service() {
     private val GLIMPSE_INTERVAL_MS = 5 * 60 * 1000L
     private val GLIMPSE_DISPLAY_MS = 5000L
 
-    @Volatile
-    private var eyeCareCumulativeSeconds = 0
-    @Volatile
-    private var eyeCareOnBreak = false
-    private var eyeCareJob: kotlinx.coroutines.Job? = null
-
     private var lastUsageCacheTime = 0L
 
     private var foregroundNotificationStarted = false
@@ -210,7 +201,6 @@ class AppUsageMonitorService : Service() {
                     foregroundTracker.reset()
                     overlayActionHandler.cancelPendingTimers()
             sessionUsageOverlayManager.destroyAllHUDs()
-                    stopEyeCareTimer()
                     usageGlimpseManager?.hide()
                     usageGlimpseJob?.cancel()
                     scheduleScreenOffGoalAlarm()
@@ -290,9 +280,7 @@ class AppUsageMonitorService : Service() {
         if (SharedMonitoringState.isPomodoroActive) return true
         if (prefs != null) {
             if (prefs.bedtimeEnabled) return true
-            if (prefs.eyeCareEnabled) return true
             if (prefs.usageGlimpseEnabled) return true
-            if (prefs.alarmMasterEnabled) return true
             if (prefs.reelsShieldEnabled) return true
             if (prefs.pomodoroEnabled &&
                 prefs.pomodoroSessionEndTimestamp > System.currentTimeMillis()
@@ -575,12 +563,7 @@ class AppUsageMonitorService : Service() {
             SharedMonitoringState.cachedDayStartHour = initPrefs.dayStartHour
             SharedMonitoringState.cachedDayStartMinute = initPrefs.dayStartMinute
             lastCheckedDayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(System.currentTimeMillis(), initPrefs.dayStartHour, initPrefs.dayStartMinute)
-            com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(this@AppUsageMonitorService, initPrefs.dayStartHour, initPrefs.dayStartMinute)
-            if (initPrefs.alarmMasterEnabled) {
-                val alarms = preferencesRepository.parseAlarms(initPrefs.alarmsJson)
-                val enabledAlarms = alarms.filter { it.enabled }
-                AlarmBroadcastReceiver.rescheduleAllAlarms(this@AppUsageMonitorService, enabledAlarms)
-            }
+            com.etrisad.zenith.util.MidnightResetScheduler.scheduleMidnightResetTask(this@AppUsageMonitorService, initPrefs.dayStartHour, initPrefs.dayStartMinute)
             startMonitoring()
             scheduleHeartbeatAlarm()
         }
@@ -891,8 +874,6 @@ class AppUsageMonitorService : Service() {
         }
     }
 
-
-
     private var startMonitoringCount = 0
 
     private fun launchCollectors() {
@@ -978,7 +959,6 @@ class AppUsageMonitorService : Service() {
                 updateBedtimeStatus(preferences)
                 updateGracePeriodStatus(preferences)
                 updatePomodoroStatus(preferences)
-                if (preferences.eyeCareEnabled) startEyeCareTimer() else stopEyeCareTimer()
                 if (preferences.usageGlimpseEnabled) startUsageGlimpseTimer() else usageGlimpseJob?.cancel()
                 refreshForegroundNotification(force = true)
             }
@@ -1120,55 +1100,6 @@ class AppUsageMonitorService : Service() {
                 usageGlimpseManager?.hide()
             }
         }
-    }
-
-    private fun startEyeCareTimer() {
-        eyeCareJob?.cancel()
-        eyeCareCumulativeSeconds = 0
-        eyeCareOnBreak = false
-
-        eyeCareJob = serviceScope.launch {
-            while (true) {
-                if (!isScreenOn) {
-                    delay(30000)
-                    continue
-                }
-                val prefs = SharedMonitoringState.currentPreferences ?: run { delay(5000); continue }
-                if (!prefs.eyeCareEnabled) {
-                    eyeCareCumulativeSeconds = 0
-                    delay(30000)
-                    continue
-                }
-                if (eyeCareOnBreak) {
-                    delay(5000)
-                    continue
-                }
-                delay(1000)
-
-                eyeCareCumulativeSeconds++
-                val workSeconds = prefs.eyeCareWorkMinutes * 60
-                if (eyeCareCumulativeSeconds >= workSeconds) {
-                    eyeCareOnBreak = true
-                    eyeCareCumulativeSeconds = 0
-
-                    withContext(Dispatchers.Main) {
-                        overlayManager.showEyeCareRestOverlay(
-                            durationSeconds = prefs.eyeCareRestSeconds,
-                            onRestComplete = {
-                                eyeCareOnBreak = false
-                            }
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    private fun stopEyeCareTimer() {
-        eyeCareJob?.cancel()
-        eyeCareJob = null
-        eyeCareCumulativeSeconds = 0
-        eyeCareOnBreak = false
     }
 
     private suspend fun logError(t: Throwable) {
@@ -1403,8 +1334,8 @@ class AppUsageMonitorService : Service() {
                     SharedMonitoringState.cachedDayStartHour,
                     SharedMonitoringState.cachedDayStartMinute
                 )
-                val appCap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(currentApp, todayDateStr)) 86_400_000L else timeSinceMidnight
-                val globalCap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAnyAppOverride(todayDateStr)) 86_400_000L else timeSinceMidnight
+                val appCap = timeSinceMidnight
+                val globalCap = timeSinceMidnight
 
                 if (shield.limitPeriod == LimitPeriod.WEEKLY) {
                     val weeklyTotal = withContext(Dispatchers.IO) {
@@ -1873,9 +1804,8 @@ class AppUsageMonitorService : Service() {
                         SharedMonitoringState.cachedDayStartHour,
                         SharedMonitoringState.cachedDayStartMinute
                     )
-                    val hasDevOverride = com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(packageName, todayDateStr)
-                    val appCap = if (hasDevOverride) 86_400_000L else timeSinceMidnight
-                    val globalCap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAnyAppOverride(todayDateStr)) 86_400_000L else timeSinceMidnight
+                    val appCap = timeSinceMidnight
+                    val globalCap = timeSinceMidnight
 
                     val s = currentShieldCache
                     if (s != null && s.limitPeriod == LimitPeriod.WEEKLY) {
@@ -1885,16 +1815,11 @@ class AppUsageMonitorService : Service() {
                         periodUsageCache[packageName] = weeklyBase
                     } else {
                         val systemBase = systemUsage.coerceAtMost(appCap)
-                        if (hasDevOverride) {
+                        if (systemBase > baseUsageAtSessionStart) {
                             baseUsageAtSessionStart = systemBase
-                            cachedTotalUsage = systemBase
-                        } else {
-                            if (systemBase > baseUsageAtSessionStart) {
-                                baseUsageAtSessionStart = systemBase
-                            }
-                            baseUsageAtSessionStart = cachedTotalUsage.coerceAtLeast(baseUsageAtSessionStart)
-                            cachedTotalUsage = baseUsageAtSessionStart
                         }
+                        baseUsageAtSessionStart = cachedTotalUsage.coerceAtLeast(baseUsageAtSessionStart)
+                        cachedTotalUsage = baseUsageAtSessionStart
                     }
                     val globalBase = systemGlobal.coerceAtMost(globalCap)
                     if (globalBase > baseGlobalUsageAtSessionStart) {
@@ -2452,7 +2377,7 @@ class AppUsageMonitorService : Service() {
             val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute)
             SharedMonitoringState.dailyUsageCache.clear()
             detailedUsage.appUsageMap.forEach { (pkg, time) ->
-                val cap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(pkg, todayDateStr)) 86_400_000L else timeSinceMidnight
+                val cap = timeSinceMidnight
                 val cappedTime = if (time > cap) cap else time
                 if (cappedTime > 0) SharedMonitoringState.dailyUsageCache[pkg] = cappedTime
             }
@@ -2461,8 +2386,6 @@ class AppUsageMonitorService : Service() {
         lastUsageCacheTime = currentTime
         SharedMonitoringState.lastDailyUsageFetchTime = currentTime
     }
-
-
 
     private fun goToHomeScreen() {
         val closedTarget = InterceptOverlayManager.lastClosedPackage?.let { closed ->
@@ -2972,7 +2895,6 @@ class AppUsageMonitorService : Service() {
         try {
             unregisterReceiver(screenStateReceiver)
         } catch (_: Exception) {}
-        stopEyeCareTimer()
         usageGlimpseJob?.cancel()
         usageGlimpseManager?.hide()
         serviceJob.cancel()

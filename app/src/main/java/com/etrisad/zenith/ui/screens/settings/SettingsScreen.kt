@@ -12,9 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -23,7 +21,6 @@ import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.config.UpdateConfig
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.BlockingMode
-import com.etrisad.zenith.data.preferences.PerformanceConfig
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -43,7 +40,6 @@ fun SettingsScreen(
     navController: NavController,
     onOpenPermissions: () -> Unit,
     permissionsMissing: Boolean = false,
-    onOpenGuidedPath: () -> Unit = {}
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
@@ -184,7 +180,6 @@ fun SettingsScreen(
 
             item {
                 GeneralSettings(
-                    onOpenGuidedPath = onOpenGuidedPath,
                     preferences = preferences,
                     onSetTarget = { mins -> coroutineScope.launch { preferencesRepository.setScreenTimeTarget(mins) } },
                     onSetBlockAppsOnTargetReached = { enabled -> coroutineScope.launch { preferencesRepository.setBlockAppsOnTargetReached(enabled) } },
@@ -265,30 +260,15 @@ fun SettingsScreen(
                     icon = ZenithIcons.Storage,
                     shape = RoundedCornerShape(
                         topStart = 8.dp, topEnd = 8.dp,
-                        bottomStart = if (preferences.developerModeEnabled) 8.dp else 24.dp,
-                        bottomEnd = if (preferences.developerModeEnabled) 8.dp else 24.dp
                     ),
                     containerSharedKey = remember { settingsCategoryContainerSharedKey("data management") }
                 )
 
-                if (preferences.developerModeEnabled) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    SettingsActionItem(
-                        title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.developer),
-                        summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.developerSummary),
-                        onClick = { navController.navigate(Screen.SettingsCategory.createRoute("developer")) },
-                        icon = ZenithIcons.Build,
-                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
-                        containerSharedKey = remember { settingsCategoryContainerSharedKey("developer") }
-                    )
-                }
             }
 
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 AboutSettings(
-                    developerModeEnabled = preferences.developerModeEnabled,
-                    onDeveloperModeChange = { enabled -> coroutineScope.launch { preferencesRepository.setDeveloperModeEnabled(enabled) } },
                     checkUpdateOnStart = preferences.checkUpdateOnStart,
                     onCheckUpdateOnStartChange = { enabled -> coroutineScope.launch { preferencesRepository.setCheckUpdateOnStart(enabled) } },
                     isCheckingForUpdate = checkingForUpdate,
@@ -301,13 +281,6 @@ fun SettingsScreen(
                         diagnosticExporting = false
                         showDiagnosticSheet = true
                     },
-                    onHelpTranslate = {
-                        navController.navigate(
-                            Screen.LanguageSettings.createRoute(
-                                com.etrisad.zenith.ui.components.AppSharedTransition.ORIGIN_SETTINGS_ABOUT
-                            )
-                        )
-                    }
                 )
             }
         }

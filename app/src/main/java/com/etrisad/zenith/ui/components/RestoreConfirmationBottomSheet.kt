@@ -329,7 +329,6 @@ private fun HistoryDetail(
         history = history,
         targetMillis = preferences.screenTimeTargetMinutes * 60 * 1000L,
         formatDuration = { formatDuration(it) },
-        showDatabaseIndicator = preferences.showDatabaseIndicator,
         selectedDateMillis = history.lastOrNull()?.date,
         containerColor = Color.Transparent,
         shape = RoundedCornerShape(0.dp),
@@ -400,7 +399,6 @@ private fun SnapshotDetail(
         getAppType = { _ -> null },
         onDaySelected = { _ -> },
         formatDuration = { formatDuration(it) },
-        showDatabaseIndicator = preferences.showDatabaseIndicator,
         pagerState = pagerState,
         isBackupPreview = true,
         referenceDateMillis = latestDateMillis,
@@ -454,7 +452,6 @@ private fun HourlyDetail(preferences: UserPreferences, metadata: BackupUtils.Bac
                 bedtimeEndTime = "07:00",
                 bedtimeDays = emptySet(),
                 dateMillis = latestDateMillis,
-                showDatabaseIndicator = preferences.showDatabaseIndicator
             )
         }
     }
@@ -572,7 +569,6 @@ fun HourlyStatsContent(
     bedtimeDays: Set<Int>,
     dateMillis: Long,
     accentColor: Color = MaterialTheme.colorScheme.primary,
-    showDatabaseIndicator: Boolean = false
 ) {
     val maxUsage = hourlyUsage.maxOfOrNull { it.usageTimeMillis }?.coerceAtLeast(1L) ?: 1L
     
@@ -626,33 +622,6 @@ fun HourlyStatsContent(
                         .clip(CircleShape)
                         .background(barColor)
                 )
-            }
-        }
-        
-        if (showDatabaseIndicator) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                hourlyUsage.forEach { hourInfo ->
-                    val indicatorColor = when {
-                        hourInfo.usageTimeMillis == 0L && !hourInfo.isLive -> MaterialTheme.colorScheme.error
-                        hourInfo.isLive -> MaterialTheme.colorScheme.tertiary
-                        hourInfo.hasDatabaseRecord -> MaterialTheme.colorScheme.primary
-                        hourInfo.hasSystemData -> MaterialTheme.colorScheme.secondary
-                        else -> MaterialTheme.colorScheme.error
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 1.5.dp)
-                            .height(2.dp)
-                            .clip(CircleShape)
-                            .background(indicatorColor)
-                    )
-                }
             }
         }
         

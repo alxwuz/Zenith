@@ -35,7 +35,6 @@ import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
 import com.etrisad.zenith.ui.components.StaggeredItem
 import com.etrisad.zenith.ui.components.appCategoryColor
-import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.appContainerSharedKey

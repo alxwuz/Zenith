@@ -24,7 +24,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 object DiagnosticReportUtils {
-    const val GITHUB_ISSUES_URL = "https://github.com/1372Slash/Zenith/issues/new"
+    const val GITHUB_ISSUES_URL = "https://github.com/alxwuz/Zenith/issues/new"
 
     private val PII_KEY_VALUE = Regex(
         "(pkg|appName|packageName|actualPkg|currentApp|newPackage|target|shield)\\s*[:=]\\s*([^\\s,\\)\\]]+)"
@@ -184,11 +184,9 @@ object DiagnosticReportUtils {
         sb.appendLine("    \"usageGlimpse\": ${p.usageGlimpseEnabled},")
         sb.appendLine("    \"websiteAutoTracking\": ${p.websiteAutoTrackingEnabled},")
         sb.appendLine("    \"incentiveLock\": ${p.incentiveLockEnabled},")
-        sb.appendLine("    \"dailyRecap\": ${p.dailyRecapEnabled},")
         sb.appendLine("    \"weeklyInsight\": ${p.weeklyInsightEnabled},")
         sb.appendLine("    \"trendMilestone\": ${p.trendMilestoneEnabled},")
         sb.appendLine("    \"batteryStatsReset\": ${p.batteryStatsResetEnabled},")
-        sb.appendLine("    \"showCurrentEvent\": ${p.showCurrentEvent},")
         sb.appendLine("    \"refreshOnOpenStats\": ${p.refreshOnOpenUsageStats},")
         sb.appendLine("    \"checkUpdateOnStart\": ${p.checkUpdateOnStart},")
         sb.appendLine("    \"preferSystemHistory\": ${p.preferSystemUsageHistory},")
@@ -196,10 +194,7 @@ object DiagnosticReportUtils {
         sb.appendLine("    \"accessibilityRequired\": ${p.accessibilityRequired},")
         sb.appendLine("    \"accessibilityDisabled\": ${p.accessibilityDisabled},")
         sb.appendLine("    \"disableTrackingAtUnusedHours\": ${p.disableTrackingAtUnusedHours},")
-        sb.appendLine("    \"disableTrackingWindow\": \"${p.disableTrackingStartHour}-${p.disableTrackingEndHour}\",")
-        sb.appendLine("    \"eyeCare\": ${p.eyeCareEnabled},")
-        sb.appendLine("    \"eyeCareWorkMinutes\": ${p.eyeCareWorkMinutes},")
-        sb.appendLine("    \"eyeCareRestSeconds\": ${p.eyeCareRestSeconds}")
+        sb.appendLine("    \"disableTrackingWindow\": \"${p.disableTrackingStartHour}-${p.disableTrackingEndHour}\"")
         sb.appendLine("  },")
         sb.appendLine("  \"schedules\": {")
         sb.appendLine("    \"bedtimeEnabled\": ${p.bedtimeEnabled},")
@@ -242,15 +237,7 @@ object DiagnosticReportUtils {
         sb.appendLine("    \"sheetOpacity\": ${p.overlaySheetOpacity},")
         sb.appendLine("    \"fullScreen\": ${p.overlayFullScreen}")
         sb.appendLine("  },")
-        sb.appendLine("  \"alarms\": {")
-        sb.appendLine("    \"masterEnabled\": ${p.alarmMasterEnabled},")
-        sb.appendLine("    \"autoRepeat\": ${p.alarmAutoRepeatEnabled},")
-        sb.appendLine("    \"hasCustomSound\": ${!p.alarmSoundUri.isNullOrEmpty()},")
-        sb.appendLine("    \"legacyTime\": \"${esc(p.alarmTime)}\"")
-        sb.appendLine("  },")
         sb.appendLine("  \"state\": {")
-        sb.appendLine("    \"developerMode\": ${p.developerModeEnabled},")
-        sb.appendLine("    \"showDatabaseIndicator\": ${p.showDatabaseIndicator},")
         sb.appendLine("    \"blockingMode\": \"${p.blockingMode.name}\",")
         sb.appendLine("    \"whitelistedCount\": ${p.whitelistedPackages.size},")
         sb.appendLine("    \"blacklistedCount\": ${p.blacklistedPackages.size},")
@@ -259,7 +246,6 @@ object DiagnosticReportUtils {
         sb.appendLine("    \"autoBackupEnabled\": ${p.autoBackupEnabled},")
         sb.appendLine("    \"hasBackupDirectory\": ${p.backupDirectoryUri.isNotEmpty()},")
         sb.appendLine("    \"backupIntervalHours\": ${p.backupIntervalHours},")
-        sb.appendLine("    \"hasLifetimeSnapshot\": ${p.lifetimeSnapshot.isNotEmpty()},")
         sb.appendLine("    \"lastSyncTimestamp\": ${p.lastSyncTimestamp},")
         sb.appendLine("    \"lastBackupTimestamp\": ${p.lastBackupTimestamp},")
         sb.appendLine("    \"globalCurrentStreak\": ${p.globalCurrentStreak},")
@@ -341,8 +327,7 @@ object DiagnosticReportUtils {
             appendLine("  \"ignoringBatteryOptimizations\": ${check { isIgnoringBatteryOptimizations(context) }},")
             appendLine("  \"canScheduleExactAlarms\": ${check { canScheduleExactAlarms(context) }},")
             appendLine("  \"powerSaveMode\": ${check { powerManager?.isPowerSaveMode == true }},")
-            appendLine("  \"lowRamDevice\": ${check { isAndroidGo(context) }},")
-            appendLine("  \"calendarGranted\": ${check { hasCalendarPermission(context) }}")
+            appendLine("  \"lowRamDevice\": ${check { isAndroidGo(context) }}")
             appendLine("}")
         }
     }

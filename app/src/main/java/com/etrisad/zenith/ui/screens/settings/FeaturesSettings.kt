@@ -30,11 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import com.etrisad.zenith.data.preferences.ForegroundNotificationStatusMode
 import com.etrisad.zenith.data.preferences.MindfulGatewayDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.util.hasCalendarPermission
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.featureContainerSharedKey
@@ -45,7 +43,6 @@ import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.focus.CardGroup
 import com.etrisad.zenith.ui.components.focus.ZenithDropdown
-import com.etrisad.zenith.ui.navigation.Screen
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
@@ -59,16 +56,12 @@ fun FeaturesSettings(
     onSessionUsageOverlaySizeChange: (Int) -> Unit,
     onSessionUsageOverlayOpacityChange: (Int) -> Unit,
     onUsageGlimpseEnabledChange: (Boolean) -> Unit,
-    onNavigateToEyeCare: () -> Unit,
     onMindfulGatewayEnabledChange: (Boolean) -> Unit,
     onEarlyKickEnabledChange: (Boolean) -> Unit,
     onInterceptAudioFocusEnabledChange: (Boolean) -> Unit,
     onBatteryStatsResetEnabledChange: (Boolean) -> Unit,
-    onShowCurrentEventEnabledChange: (Boolean) -> Unit,
-    onDailyRecapEnabledChange: (Boolean) -> Unit,
     onWeeklyInsightEnabledChange: (Boolean) -> Unit,
     onTrendMilestoneEnabledChange: (Boolean) -> Unit,
-    onRecapNotificationEnabledChange: (Boolean) -> Unit,
     onIncentiveLockEnabledChange: (Boolean) -> Unit,
     onIncentiveLockDisableRequest: () -> Unit,
     onIncentiveLockCancelDisableRequest: () -> Unit,
@@ -91,7 +84,6 @@ fun FeaturesSettings(
         autoQuitEnabled: Boolean,
     ) -> Unit,
     onNavigateToReelsShield: () -> Unit = {},
-    onNavigateToRedirectShield: () -> Unit = {},
     onNavigateToAppCategories: () -> Unit = {},
     onEditCategories: () -> Unit = {},
     goalCount: Int
@@ -99,7 +91,6 @@ fun FeaturesSettings(
     val context = LocalContext.current
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val F = com.etrisad.zenith.i18n.StringKey.Features
-    val calendarPermissionGranted = remember { hasCalendarPermission(context) }
     var showConfirmSheet by remember { mutableStateOf(false) }
     var showGatewayDefaultsSheet by remember { mutableStateOf(false) }
     var showKeywordsSheet by remember { mutableStateOf(false) }
@@ -187,26 +178,7 @@ fun FeaturesSettings(
             icon = ZenithIcons.Visibility,
             shape = RoundedCornerShape(8.dp)
         )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.showCurrentEvent),
-            description = if (calendarPermissionGranted) strings.t(F.showCurrentEventDesc)
-            else strings.t(F.showCurrentEventNoPermission),
-            checked = preferences.showCurrentEvent,
-            onCheckedChange = { enabled ->
-                if (calendarPermissionGranted) {
-                    onShowCurrentEventEnabledChange(enabled)
-                } else {
-                    Toast.makeText(context, strings.t(F.showCurrentEventPermissionToast), Toast.LENGTH_SHORT).show()
-                }
-            },
-            icon = ZenithIcons.CalendarMonth,
-            enabled = calendarPermissionGranted,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
+Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.notifications))
 
         ForegroundNotificationStatusSelector(
@@ -214,18 +186,7 @@ fun FeaturesSettings(
             onModeChange = onForegroundNotificationStatusModeChange,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(F.dailyFocusRecap),
-            description = strings.t(F.dailyFocusRecapDesc),
-            checked = preferences.dailyRecapEnabled,
-            onCheckedChange = onDailyRecapEnabledChange,
-            icon = ZenithIcons.Today,
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
+Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
             title = strings.t(F.weeklyInsight),
             description = strings.t(F.weeklyInsightDesc),
@@ -244,23 +205,10 @@ fun FeaturesSettings(
             icon = ZenithIcons.EmojiEvents,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = strings.t(F.recap))
-
-        SettingsToggle(
-            title = strings.t(F.monthlyRecap),
-            description = strings.t(F.monthlyRecapDesc),
-            checked = preferences.recapNotificationEnabled,
-            onCheckedChange = onRecapNotificationEnabledChange,
-            icon = ZenithIcons.AutoAwesome,
-            shape = RoundedCornerShape(24.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
+Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.entryControl))
 
-        Box(modifier = Modifier.onboardingAnchor("features.mindful_gateway")) {
+        Box(modifier = Modifier) {
             SettingsToggle(
                 title = strings.t(F.mindfulGateway),
                 description = strings.t(F.mindfulGatewayDesc),
@@ -382,7 +330,7 @@ fun FeaturesSettings(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier.onboardingAnchor("features.grace_period")) {
+        Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.gracePeriod),
                 summary = strings.t(F.gracePeriodDesc),
@@ -392,21 +340,8 @@ fun FeaturesSettings(
                 containerSharedKey = remember { featureContainerSharedKey("grace_period", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
         }
-
-        Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier.onboardingAnchor("features.eye_care")) {
-            SettingsActionItem(
-                title = strings.t(F.eyeCare),
-                summary = strings.t(F.eyeCareDesc, preferences.eyeCareWorkMinutes),
-                onClick = onNavigateToEyeCare,
-                icon = ZenithIcons.RemoveRedEye,
-                shape = RoundedCornerShape(8.dp),
-                containerSharedKey = remember { featureContainerSharedKey("eye_care", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier.onboardingAnchor("features.pomodoro")) {
+Spacer(modifier = Modifier.height(4.dp))
+        Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.pomodoro),
                 summary = strings.t(F.pomodoroDesc),
@@ -418,7 +353,7 @@ fun FeaturesSettings(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier.onboardingAnchor("features.lockdown")) {
+        Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.lockdown),
                 summary = if (preferences.lockdownEnabled && preferences.isInLockdown()) strings.t(F.lockdownRestricted)
@@ -433,7 +368,7 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.shortVideo))
 
-        Box(modifier = Modifier.onboardingAnchor("features.reels_shield")) {
+        Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.reelsShield),
                 summary = if (preferences.reelsShieldEnabled) {
@@ -451,19 +386,6 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.protection))
 
-        SettingsActionItem(
-            title = strings.t(F.redirectShield),
-            summary = if (preferences.redirectShieldEnabled) {
-                strings.t(F.redirectShieldOn, preferences.redirectShieldApps.size, preferences.redirectShieldTriggerApps.size)
-            } else {
-                strings.t(F.redirectShieldOff)
-            },
-            onClick = onNavigateToRedirectShield,
-            icon = ZenithIcons.Security,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-            containerSharedKey = remember { featureContainerSharedKey("redirect_shield", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
-        )
-
         Spacer(modifier = Modifier.height(4.dp))
 
         SettingsActionItem(
@@ -479,7 +401,7 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.pausePointSection))
 
-        Box(modifier = Modifier.onboardingAnchor("features.pause_point")) {
+        Box(modifier = Modifier) {
             SettingsActionItem(
                 title = strings.t(F.pausePoint),
                 summary = if (preferences.pausePointEnabled) {
@@ -507,7 +429,7 @@ fun FeaturesSettings(
         )
 
         Spacer(modifier = Modifier.height(4.dp))
-        Box(modifier = Modifier.onboardingAnchor("features.early_kick")) {
+        Box(modifier = Modifier) {
             SettingsToggle(
                 title = strings.t(F.earlyKick),
                 description = strings.t(F.earlyKickDesc),
@@ -531,7 +453,7 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(F.website))
 
-        Box(modifier = Modifier.onboardingAnchor("features.website_tracking")) {
+        Box(modifier = Modifier) {
             SettingsToggle(
                 title = strings.t(F.autoTrackWebsites),
                 description = strings.t(F.autoTrackWebsitesDesc),

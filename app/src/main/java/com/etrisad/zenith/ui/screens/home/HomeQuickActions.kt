@@ -107,7 +107,6 @@ enum class QuickActionType(
     val icon: MaterialSymbol,
     val route: String? = null
 ) {
-    ALARM("alarm", "Alarm", ZenithIcons.Alarm),
     POMODORO("pomodoro", "Pomodoro", ZenithIcons.Timer),
     STATS("stats", "Stats", ZenithIcons.Insights),
     BEDTIME("bedtime", "Bedtime", ZenithIcons.Bedtime),
@@ -117,20 +116,17 @@ enum class QuickActionType(
     ),
     FOCUS("focus", "Focus", ZenithIcons.Shield, Screen.Focus.route),
     SETTINGS("settings", "Settings", ZenithIcons.Settings, Screen.Settings.route),
-    EYE_CARE("eye_care", "Eye Care", ZenithIcons.RemoveRedEye, Screen.EyeCare.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
     GRACE_PERIOD("grace_period", "Grace Period", ZenithIcons.FreeBreakfast, Screen.GracePeriod.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
     LOCKDOWN("lockdown", "Lockdown", ZenithIcons.Lock, Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
     PAUSE_POINT("pause_point", "Pause Point", ZenithIcons.PauseCircle, Screen.PausePoint.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION));
 
     fun label(strings: AppStrings): String = when (this) {
-        ALARM -> strings.t(StringKey.Home.qaAlarm)
         POMODORO -> strings.t(StringKey.Home.qaPomodoro)
         STATS -> strings.t(StringKey.Home.qaStats)
         BEDTIME -> strings.t(StringKey.Home.qaBedtime)
         REELS_SHIELD -> strings.t(StringKey.Home.qaReelsShield)
         FOCUS -> strings.t(StringKey.Home.qaFocus)
         SETTINGS -> strings.t(StringKey.Home.qaSettings)
-        EYE_CARE -> strings.t(StringKey.Home.qaEyeCare)
         GRACE_PERIOD -> strings.t(StringKey.Home.qaGracePeriod)
         LOCKDOWN -> strings.t(StringKey.Home.qaLockdown)
         PAUSE_POINT -> strings.t(StringKey.Home.qaPausePoint)

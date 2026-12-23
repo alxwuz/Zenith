@@ -22,7 +22,6 @@ import com.etrisad.zenith.ui.viewmodel.FocusViewModelFactory
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.glance.state.PreferencesGlanceStateDefinition
-import androidx.datastore.preferences.core.MutablePreferences
 
 class AppStreakWidgetConfigurationActivity : ComponentActivity() {
 

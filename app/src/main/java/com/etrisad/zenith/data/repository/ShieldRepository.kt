@@ -507,7 +507,6 @@ class ShieldRepository(
         val packageName = WebsiteRepository.createPackageName(domain)
         deleteAllUsageHistoryForPackage(packageName)
         userPreferencesRepository.setAppCategory(packageName, AppCategory.UNCATEGORIZED)
-        userPreferencesRepository.removePackageFromLifetimeSnapshot(packageName)
     }
 
     suspend fun deleteAllUsageHistoryForPackage(packageName: String) {

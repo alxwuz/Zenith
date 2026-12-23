@@ -3,7 +3,6 @@ package com.etrisad.zenith.service.earlykick
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.data.website.WebsiteRepository
 
 data class EarlyKickDecision(
     val shouldKick: Boolean,

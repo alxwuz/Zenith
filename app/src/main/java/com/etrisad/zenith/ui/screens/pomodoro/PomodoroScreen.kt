@@ -1,10 +1,8 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -36,16 +34,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.StreakCard
-import com.etrisad.zenith.ui.components.StreakGauge
-import com.etrisad.zenith.ui.viewmodel.PomodoroUiState
-import com.etrisad.zenith.util.DateTimeUtils
-import com.etrisad.zenith.util.PomodoroStreak
-import com.etrisad.zenith.util.PomodoroXp
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -213,21 +204,12 @@ fun PomodoroScreen(
                     )
                 }
 
-                item(key = "stats_and_streak") {
+                item(key = "stats") {
                     Column {
                         PreferenceCategory(title = strings.t(StringKey.Pomodoro.statistics))
                         PomodoroStatsSection(
                             viewModel = viewModel,
-                            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                        )
-                        PomodoroStreakCard(
-                            currentStreak = preferences.pomodoroCurrentStreak,
-                            bestStreak = preferences.pomodoroBestStreak,
-                            lastStreakDate = preferences.pomodoroLastStreakDate,
-                            dayStartHour = preferences.dayStartHour,
-                            dayStartMinute = preferences.dayStartMinute,
-                            expressiveColors = preferences.expressiveColors,
-                            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                            shape = RoundedCornerShape(24.dp)
                         )
                     }
                 }
@@ -285,10 +267,6 @@ fun PomodoroScreen(
             ) { sessionActive ->
                 if (!sessionActive) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        PomodoroXpInfoCard(
-                            uiState = uiState,
-                            preferences = preferences
-                        )
                         ZenithButton(
                             onClick = { startWithPreflight() },
                             text = strings.t(StringKey.Pomodoro.startFocus),
@@ -1179,178 +1157,6 @@ private fun SessionDots(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun PomodoroStreakCard(
-    currentStreak: Int,
-    bestStreak: Int,
-    lastStreakDate: String,
-    dayStartHour: Int,
-    dayStartMinute: Int,
-    expressiveColors: Boolean,
-    shape: RoundedCornerShape = RoundedCornerShape(24.dp)
-) {
-    val strings = LocalAppStrings.current
-    val todayDate = remember(dayStartHour, dayStartMinute) {
-        DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), dayStartHour, dayStartMinute)
-    }
-    val effective = PomodoroStreak.effectiveStreak(currentStreak, lastStreakDate, todayDate)
-    val capDays = PomodoroStreak.CAP_DAYS
-
-    val projected = PomodoroStreak.projectedStreak(currentStreak, lastStreakDate, todayDate)
-    val multiplier = PomodoroStreak.multiplierLabel(projected)
-    val bonus = PomodoroStreak.bonusPercent(projected)
-
-    StreakCard(
-        currentStreak = effective,
-        bestStreak = bestStreak,
-        expressiveColors = expressiveColors,
-        shape = shape,
-        title = strings.t(StringKey.Pomodoro.streakTitle),
-        bestLabel = strings.t(StringKey.Pomodoro.bestStreak),
-        currentLabel = strings.t(StringKey.Pomodoro.daysStreak),
-        showDivider = false,
-        footer = {
-            StreakGauge(
-                streakDays = effective,
-                capDays = capDays
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.tertiaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        ZenithIcon(
-                            symbol = ZenithIcons.Bolt,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column {
-                        Text(
-                            text = strings.t(StringKey.Pomodoro.nextSessionBoost),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = strings.t(StringKey.Pomodoro.xpBonusNext, bonus),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
-                ) {
-                    Text(
-                        text = multiplier,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
-            }
-        }
-    )
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun PomodoroXpInfoCard(
-    uiState: PomodoroUiState,
-    preferences: UserPreferences
-) {
-    val strings = LocalAppStrings.current
-    val todayDate = remember(preferences.dayStartHour, preferences.dayStartMinute) {
-        DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), preferences.dayStartHour, preferences.dayStartMinute)
-    }
-    val projected = PomodoroStreak.projectedStreak(
-        preferences.pomodoroCurrentStreak, preferences.pomodoroLastStreakDate, todayDate
-    )
-    val totalXp = PomodoroXp.totalXpForPlan(
-        uiState.sessionDurationMinutes, uiState.sessionCount, uiState.relaxedMode, projected
-    )
-    val multiplier = PomodoroStreak.multiplierLabel(projected)
-
-    var isXpDetailExpanded by remember { mutableStateOf(false) }
-
-    Card(
-        onClick = { isXpDetailExpanded = !isXpDetailExpanded },
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 4.dp),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ZenithIcon(
-                    symbol = ZenithIcons.WorkspacePremium,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                AnimatedContent(
-                    targetState = strings.t(StringKey.Pomodoro.earnUpToXp, totalXp, multiplier),
-                    transitionSpec = {
-                        (fadeIn(animationSpec = tween(220)) + slideInVertically { it / 2 })
-                            .togetherWith(fadeOut(animationSpec = tween(140)) + slideOutVertically { -it / 2 })
-                    },
-                    label = "xpTextAnimation",
-                    modifier = Modifier.weight(1f)
-                ) { text ->
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                ZenithIcon(
-                    symbol = if (isXpDetailExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            AnimatedVisibility(visible = isXpDetailExpanded) {
-                Column {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = strings.t(
-                            StringKey.Pomodoro.xpExplanation,
-                            uiState.sessionCount,
-                            uiState.sessionDurationMinutes,
-                            multiplier,
-                            if (uiState.relaxedMode) strings.t(StringKey.Pomodoro.modeRelaxed) else strings.t(StringKey.Pomodoro.modeFullFocus)
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PomodoroPermissionBottomSheet(
@@ -1646,6 +1452,4 @@ private fun PomodoroPermissionItemRow(
         }
     }
 }
-
-
 

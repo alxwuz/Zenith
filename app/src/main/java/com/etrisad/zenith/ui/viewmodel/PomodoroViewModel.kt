@@ -1,8 +1,6 @@
 package com.etrisad.zenith.ui.viewmodel
 
 import android.content.Context
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.etrisad.zenith.data.preferences.UserPreferences
@@ -10,7 +8,6 @@ import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.PomodoroNotificationHelper
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.service.ZenithNotificationListener
-import com.etrisad.zenith.util.PomodoroXp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -406,15 +403,6 @@ class PomodoroViewModel(
                     date = dateStr,
                     focusMillis = focusMillis,
                     sessionNumber = sessionNumber
-                )
-                val streakDays = userPreferencesRepository.recordPomodoroStreak(dateStr)
-                userPreferencesRepository.awardPomodoroXp(
-                    todayDate = dateStr,
-                    xp = PomodoroXp.xpForSession(
-                        focusMinutes = prefs.pomodoroSessionDurationMinutes,
-                        relaxedMode = prefs.pomodoroRelaxedMode,
-                        streakDays = streakDays
-                    )
                 )
             } catch (_: Exception) {
             }

@@ -6,10 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.BiasAlignment
@@ -56,7 +54,6 @@ fun ZenithHeader(
     currentRoute: String?,
     scrollBehavior: TopAppBarScrollBehavior,
     isNavRailVisible: Boolean = false,
-    userName: String = "User",
     categoryName: String? = null,
     categoryDetailName: String? = null,
     pausePointTypeName: String? = null,
@@ -65,40 +62,24 @@ fun ZenithHeader(
     showInfoButton: Boolean = false,
     onInfoClick: () -> Unit = {},
     infoNextToAction: Boolean = false,
-    overMedia: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    var showBetaTranslationSheet by remember { mutableStateOf(false) }
     val isHome = currentRoute == Screen.Home.route
     val isDeepScreen =
         currentRoute?.startsWith("usage_stats") == true ||
         currentRoute?.startsWith("bedtime") == true ||
         currentRoute?.startsWith("grace_period") == true ||
-        currentRoute?.startsWith("eye_care") == true ||
         currentRoute?.startsWith("reels_shield") == true ||
-        currentRoute?.startsWith("redirect_shield") == true ||
         currentRoute?.startsWith("app_categories") == true ||
         currentRoute?.startsWith("lockdown") == true ||
         currentRoute?.startsWith("tamper_protection") == true ||
-        currentRoute == Screen.DatabaseDebug.route ||
-        currentRoute == Screen.DataRepairment.route ||
-        currentRoute == Screen.FontTest.route ||
         currentRoute?.startsWith("gs_flex_customizer") == true ||
-        currentRoute == Screen.SystemUsageDebug.route ||
-        currentRoute == Screen.ScreenTimeDebug.route ||
         currentRoute?.startsWith("overlay_appearance") == true ||
-        currentRoute?.startsWith("alarm") == true ||
         currentRoute?.startsWith("pomodoro") == true ||
         currentRoute?.startsWith("pause_point") == true ||
         currentRoute?.startsWith("settings_category") == true ||
-        currentRoute?.startsWith("language_settings") == true ||
-        currentRoute?.startsWith("translation_") == true ||
         currentRoute?.startsWith("app_detail") == true ||
-        currentRoute?.startsWith("category_detail") == true ||
-        currentRoute?.startsWith("profile") == true ||
-        currentRoute?.startsWith("achievements") == true ||
-        currentRoute == Screen.Level.route ||
-        currentRoute?.startsWith("recap") == true
+        currentRoute?.startsWith("category_detail") == true
 
     val sideSlotWidth = 68.dp
 
@@ -107,12 +88,12 @@ fun ZenithHeader(
     val smoothedOffset = smoothed.offset
 
     val topBgAlpha by animateFloatAsState(
-        targetValue = if (overMedia) 0.6f else 1f,
+        targetValue = 1f,
         animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
         label = "HeaderTopBgAlpha"
     )
     val midBgAlpha by animateFloatAsState(
-        targetValue = if (overMedia) 0.3f else 0.8f,
+        targetValue = 0.8f,
         animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
         label = "HeaderMidBgAlpha"
     )
@@ -178,32 +159,19 @@ fun ZenithHeader(
                 currentRoute?.startsWith("usage_stats") == true -> "Usage Stats"
                 currentRoute?.startsWith("bedtime") == true -> "Bedtime"
                 currentRoute?.startsWith("grace_period") == true -> "Grace Period"
-                currentRoute?.startsWith("eye_care") == true -> "Eye Care"
                 currentRoute?.startsWith("reels_shield") == true -> "Reels Shield"
-                currentRoute?.startsWith("redirect_shield") == true -> "Redirect Shield"
                 currentRoute?.startsWith("app_categories") == true -> "App Categories"
                 currentRoute?.startsWith("lockdown") == true -> "Lockdown"
                 currentRoute?.startsWith("tamper_protection") == true -> "Tamper Protection"
-                currentRoute == Screen.DatabaseDebug.route -> "Database"
-                currentRoute == Screen.DataRepairment.route -> "Data Repairment"
-                currentRoute == Screen.FontTest.route -> "M3 Expressive Editor"
                 currentRoute?.startsWith("gs_flex_customizer") == true -> "GS Flex Designer"
-                currentRoute == Screen.SystemUsageDebug.route -> "System Usage Fetch"
-                currentRoute == Screen.ScreenTimeDebug.route -> "Usage Diagnostics"
                 currentRoute?.startsWith("overlay_appearance") == true -> "Overlay Appearance"
-                currentRoute?.startsWith("alarm") == true -> "Alarm"
                 currentRoute?.startsWith("pomodoro") == true -> "Pomodoro"
                 currentRoute?.startsWith("pause_point?") == true || currentRoute == "pause_point" -> "Pause Point"
-                currentRoute?.startsWith("profile") == true -> "Profile"
-                currentRoute?.startsWith("achievements") == true -> "Achievements"
-                currentRoute == Screen.Level.route -> "Level"
-                currentRoute?.startsWith("recap") == true -> "Recap"
                 currentRoute?.startsWith("pause_point_type") == true ->
                     pausePointTypeName?.ifEmpty { null } ?: "Pause Point"
                 currentRoute?.startsWith("settings_category") == true -> {
                     val raw = categoryName ?: ""
                     when (raw.lowercase()) {
-                        "developer" -> "Developer"
                         "features" -> "Features"
                         "appearance" -> "Appearance"
                         "performance" -> "Performance"
@@ -211,9 +179,6 @@ fun ZenithHeader(
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { "Settings" }
                 }
-                currentRoute?.startsWith("language_settings") == true -> "Language"
-                currentRoute?.startsWith("translation_languages") == true -> "Translations"
-                currentRoute?.startsWith("translation_strings") == true -> "Strings"
                 currentRoute?.startsWith("app_detail") == true -> "App Detail"
                 currentRoute?.startsWith("category_detail") == true -> "Category Detail"
                 else -> "Zenith"
@@ -241,8 +206,6 @@ fun ZenithHeader(
                     LaunchedEffect(Unit) {
                         delay(1700)
                         stage = 1
-                        delay(1700)
-                        stage = 2
                     }
 
                     AnimatedContent(
@@ -256,11 +219,10 @@ fun ZenithHeader(
                         Text(
                             text = when (currentStage) {
                                 0 -> greeting
-                                1 -> userName
                                 else -> "Zenith"
                             },
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = if (currentStage == 2) FontWeight.ExtraBold else FontWeight.Bold,
+                            fontWeight = if (currentStage == 1) FontWeight.ExtraBold else FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                             maxLines = 1
@@ -279,11 +241,7 @@ fun ZenithHeader(
                             textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
                             maxLines = 1
                         )
-                        val isBetaLanguageRoute =
-                            currentRoute?.startsWith("language_settings") == true ||
-                                currentRoute?.startsWith("translation_") == true
-                        if (currentRoute?.startsWith("reels_shield") == true || isBetaLanguageRoute) {
-                            if (currentRoute?.startsWith("reels_shield") == true) {
+                        if (currentRoute?.startsWith("reels_shield") == true) {
                                 val coroutineScope = rememberCoroutineScope()
                                 val tooltipState = rememberTooltipState(isPersistent = true)
                                 ZenithTooltipBox(
@@ -310,22 +268,6 @@ fun ZenithHeader(
                                         )
                                     }
                                 }
-                            } else {
-                                Surface(
-                                    onClick = { showBetaTranslationSheet = true },
-                                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = "β",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        maxLines = 1
-                                    )
-                                }
-                            }
                         }
                     }
                 }
@@ -451,33 +393,4 @@ fun ZenithHeader(
         }
     }
 
-    if (showBetaTranslationSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { showBetaTranslationSheet = false },
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-                    .navigationBarsPadding()
-            ) {
-                Text(
-                    text = "Beta",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Translating many screens to be translatable takes more time. Please wait, one by one.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-            }
-        }
-    }
 }

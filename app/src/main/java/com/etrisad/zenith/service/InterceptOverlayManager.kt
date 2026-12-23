@@ -27,7 +27,6 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.etrisad.zenith.ui.components.overlay.BedtimeOverlayContent
 import com.etrisad.zenith.ui.components.overlay.PomodoroAfterType
 import com.etrisad.zenith.ui.components.overlay.PomodoroPuzzleContent
-import com.etrisad.zenith.ui.components.overlay.EyeCareOverlayContent
 import com.etrisad.zenith.ui.components.overlay.InterceptOverlayContent
 import com.etrisad.zenith.ui.components.overlay.ScheduleOverlayContent
 import com.etrisad.zenith.ui.components.overlay.WindDownOverlayContent
@@ -41,7 +40,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class InterceptOverlayManager(
@@ -510,76 +508,6 @@ class InterceptOverlayManager(
                 }
             }
         }
-        setupAndAddView(composeView, lOwner)
-    }
-
-    fun showEyeCareRestOverlay(
-        durationSeconds: Int,
-        onRestComplete: () -> Unit
-    ) {
-        synchronized(this) {
-            if (isShowing) return
-
-            if (Looper.myLooper() != Looper.getMainLooper()) {
-                mainHandler.post {
-                    showEyeCareRestOverlay(durationSeconds, onRestComplete)
-                }
-                return
-            }
-
-            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
-
-            isShowing = true
-            currentPackage = context.packageName
-        }
-
-        recreateOverlay = {
-            showEyeCareRestOverlay(durationSeconds, onRestComplete)
-        }
-
-        val vStore = ViewModelStore()
-        viewModelStore = vStore
-
-        val lOwner = MyLifecycleOwner()
-        lOwner.performRestore(null)
-        lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-        lifecycleOwner = lOwner
-
-        val composeView = ComposeView(context).apply {
-            setContent {
-                val userPrefs by sharedPrefs.collectAsState(initial = null)
-                val prefs = userPrefs
-
-                val darkTheme = when (prefs?.themeConfig) {
-                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                    else -> androidx.compose.foundation.isSystemInDarkTheme()
-                }
-
-                val isLandscape = context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-
-                if (prefs != null) {
-                    com.etrisad.zenith.ui.theme.ZenithTheme(
-                        darkTheme = darkTheme,
-                        fontOption = prefs.fontOption,
-                        dynamicColor = prefs.dynamicColor,
-                        expressiveColors = prefs.expressiveColors,
-                        gsFlexSettings = prefs.gsFlexSettings
-                    ) {
-                        EyeCareOverlayContent(
-                            restSeconds = durationSeconds,
-                            onRestComplete = {
-                                onRestComplete()
-                                hideOverlay()
-                            },
-                            userPrefs = prefs,
-                            isLandscape = isLandscape
-                        )
-                    }
-                }
-            }
-        }
-
         setupAndAddView(composeView, lOwner)
     }
 

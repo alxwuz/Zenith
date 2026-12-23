@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,7 +32,6 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
-import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import com.etrisad.zenith.ui.theme.ZenithMotion
 import kotlinx.coroutines.delay
 import com.etrisad.zenith.ui.icons.ZenithIcon
@@ -53,14 +51,11 @@ fun AppearanceSettings(
     onHeaderInfoButtonEnabledChange: (Boolean) -> Unit,
     onSharedTransitionsEnabledChange: (Boolean) -> Unit,
     onAnimationDurationScaleChange: (Float) -> Unit = {},
-    onRecapDurationUseDaysHoursChange: (Boolean) -> Unit = {},
     onNavigateToGSFlexCustomizer: () -> Unit,
     onNavigateToOverlayAppearance: () -> Unit,
-    activeLanguageTag: String = "",
-    onNavigateToLanguageSettings: () -> Unit = {}
 ) {
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
-    Column(modifier = Modifier.onboardingAnchor("settings.appearance")) {
+    Column(modifier = Modifier) {
         PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.theming))
 
         ThemeSelector(
@@ -133,23 +128,6 @@ fun AppearanceSettings(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.languageText)
         )
 
-        val activeLanguageSummary = if (activeLanguageTag.isBlank()) {
-            strings.t(com.etrisad.zenith.i18n.StringKey.Language.english)
-        } else {
-            com.etrisad.zenith.i18n.TranslationRepository.displayNameFor(activeLanguageTag) +
-                " (" + activeLanguageTag + ")"
-        }
-        SettingsActionItem(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.languageCard),
-            summary = activeLanguageSummary,
-            onClick = onNavigateToLanguageSettings,
-            icon = ZenithIcons.Translate,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-            containerSharedKey = remember {
-                settingsSubScreenContainerSharedKey("language_settings", AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)
-            }
-        )
-
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.headerInfoButton),
@@ -159,18 +137,7 @@ fun AppearanceSettings(
             icon = ZenithIcons.Info,
             shape = RoundedCornerShape(8.dp)
         )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = "Use days + hours for long durations",
-            description = "Show durations over 24 hours as ddhh instead of hhmm.",
-            checked = preferences.recapDurationUseDaysHours,
-            onCheckedChange = onRecapDurationUseDaysHoursChange,
-            icon = ZenithIcons.Schedule,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
+Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.layout))
 
         SettingsToggle(

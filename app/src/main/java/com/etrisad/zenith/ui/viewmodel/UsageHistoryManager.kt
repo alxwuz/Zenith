@@ -578,22 +578,15 @@ class UsageHistoryManager(
             dayStartHour = dayStartHour,
             dayStartMinute = dayStartMinute
         )
-        val hasDevOverride = com.etrisad.zenith.util.DevUsageOverrideStore.hasAnyAppOverride(todayStr)
         val todayLiveRecords = todayDetailed.appUsageMap.mapNotNull { (pkg, time) ->
             if (time <= 0L || !UsagePackageFilter.isTrackableUserApp(context, pkg, excludePackages, snapshot)) {
                 null
             } else {
-                val cap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(pkg, todayStr)) {
-                    86_400_000L
-                } else {
-                    elapsedToday
-                }
-                UsageRecord.Live(pkg, time.coerceAtMost(cap))
+                UsageRecord.Live(pkg, time.coerceAtMost(elapsedToday))
             }
         }.toMutableList()
 
-        val totalCap = if (hasDevOverride) 86_400_000L else elapsedToday
-        val todayTotal = todayLiveRecords.sumOf { it.usageTimeMillis }.coerceAtMost(totalCap)
+        val todayTotal = todayLiveRecords.sumOf { it.usageTimeMillis }.coerceAtMost(elapsedToday)
         if (todayTotal > 0L) {
             todayLiveRecords.add(UsageRecord.Live("TOTAL", todayTotal))
         }

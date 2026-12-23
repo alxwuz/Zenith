@@ -11,19 +11,10 @@ import android.view.accessibility.AccessibilityManager
 import android.app.AlarmManager
 import android.content.pm.PackageManager
 import android.os.PowerManager
-import androidx.core.content.ContextCompat
 
 fun hasNotificationPolicyAccess(context: Context): Boolean {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
     return nm.isNotificationPolicyAccessGranted
-}
-
-fun hasAllPermissions(context: Context): Boolean {
-    val hasUsageStats = hasUsageStatsPermission(context)
-    val hasOverlay = Settings.canDrawOverlays(context)
-    val hasAccessibility = isAccessibilityServiceEnabled(context)
-    
-    return hasUsageStats && hasOverlay && hasAccessibility
 }
 
 fun isAccessibilityServiceEnabled(context: Context): Boolean {
@@ -93,8 +84,4 @@ fun canScheduleExactAlarms(context: Context): Boolean {
 fun isAndroidGo(context: Context): Boolean {
     val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
     return activityManager.isLowRamDevice
-}
-
-fun hasCalendarPermission(context: Context): Boolean {
-    return ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 }

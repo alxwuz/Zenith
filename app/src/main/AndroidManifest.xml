@@ -11,21 +11,16 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.NFC" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
@@ -73,11 +68,6 @@
             </intent-filter>
         </service>
 
-        <service
-            android:name=".service.AlarmPlaybackService"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
-
         <activity
             android:name=".service.AppGoalOverlayActivity"
             android:exported="false"
@@ -93,15 +83,6 @@
             android:launchMode="singleTop"
             android:taskAffinity="com.etrisad.zenith.nfcscan"
             android:excludeFromRecents="true"
-            android:showWhenLocked="true"
-            android:turnScreenOn="true"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
-            android:theme="@style/Theme.Zenith" />
-
-        <activity
-            android:name=".service.AlarmOverlayActivity"
-            android:exported="false"
-            android:launchMode="singleInstance"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
@@ -170,21 +151,6 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="com.etrisad.zenith.action.MIDNIGHT_RESET" />
-            </intent-filter>
-        </receiver>
-
-        <receiver
-            android:name=".receiver.AlarmBroadcastReceiver"
-            android:enabled="true"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.etrisad.zenith.action.FIRE_ALARM" />
-                <action android:name="com.etrisad.zenith.action.CHECK_USAGE" />
-                <action android:name="com.etrisad.zenith.action.RE_TRIGGER_ALARM" />
-                <action android:name="com.etrisad.zenith.action.PRE_WAKE_PRIMER" />
-                <action android:name="com.etrisad.zenith.action.RELAPSE_GUARD_CHECK" />
-                <action android:name="com.etrisad.zenith.action.RELAPSE_CONFIRM_AWAKE" />
-                <action android:name="com.etrisad.zenith.action.RELAPSE_GUARD_TIMEOUT" />
             </intent-filter>
         </receiver>
 

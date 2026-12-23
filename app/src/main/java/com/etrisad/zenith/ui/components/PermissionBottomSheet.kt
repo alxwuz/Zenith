@@ -47,7 +47,6 @@ import com.etrisad.zenith.ui.components.nfc.openNfcSettings
 import com.etrisad.zenith.service.AppUsageMonitorService
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.util.canScheduleExactAlarms
-import com.etrisad.zenith.util.hasCalendarPermission
 import com.etrisad.zenith.util.hasNotificationPermission
 import com.etrisad.zenith.util.hasUsageStatsPermission
 import com.etrisad.zenith.util.isAccessibilityServiceEnabled
@@ -86,7 +85,6 @@ fun PermissionBottomSheet(
     var hasNotifications by remember { mutableStateOf(hasNotificationPermission(context)) }
     var hasNotificationPolicy by remember { mutableStateOf((context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted) }
     var hasNotificationListener by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
-    var hasCalendar by remember { mutableStateOf(hasCalendarPermission(context)) }
     var hasNfcSupport by remember { mutableStateOf(isNfcSupported(context)) }
     var hasNfcEnabled by remember { mutableStateOf(isNfcEnabled(context)) }
     var hasCamera by remember {
@@ -96,13 +94,6 @@ fun PermissionBottomSheet(
         )
     }
     var cameraAsked by remember { mutableStateOf(false) }
-    var hasMicrophone by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
-    var microphoneAsked by remember { mutableStateOf(false) }
     var isBatteryOptimized by remember { mutableStateOf(!isIgnoringBatteryOptimizations(context)) }
     var canExactAlarm by remember { mutableStateOf(canScheduleExactAlarms(context)) }
     
@@ -146,45 +137,6 @@ fun PermissionBottomSheet(
             }
         }
     )
-    var calendarAsked by remember { mutableStateOf(false) }
-    val calendarPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { isGranted ->
-            hasCalendar = isGranted
-            if (!isGranted) calendarAsked = true
-        }
-    )
-    fun openCalendarPermission() {
-        val permanentlyDenied = !hasCalendar && calendarAsked &&
-            (context as? Activity)?.let {
-                !ActivityCompat.shouldShowRequestPermissionRationale(it, android.Manifest.permission.READ_CALENDAR)
-            } == true
-        if (permanentlyDenied) {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-        } else {
-            try {
-                calendarAsked = true
-                calendarPermissionLauncher.launch(android.Manifest.permission.READ_CALENDAR)
-            } catch (_: Exception) {
-                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = Uri.fromParts("package", context.packageName, null)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(intent)
-            }
-        }
-    }
-    val microphonePermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { isGranted ->
-            hasMicrophone = isGranted
-            if (!isGranted) microphoneAsked = true
-        }
-    )
 
     val cameraPermanentlyDenied = !hasCamera && cameraAsked &&
         (context as? Activity)?.let {
@@ -201,32 +153,6 @@ fun PermissionBottomSheet(
         } else {
             cameraAsked = true
             cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
-        }
-    }
-
-    val microphonePermanentlyDenied = !hasMicrophone && microphoneAsked &&
-        (context as? Activity)?.let {
-            !ActivityCompat.shouldShowRequestPermissionRationale(it, android.Manifest.permission.RECORD_AUDIO)
-        } == true
-
-    fun openMicrophonePermission() {
-        if (microphonePermanentlyDenied) {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-        } else {
-            try {
-                microphoneAsked = true
-                microphonePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
-            } catch (_: Exception) {
-                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = Uri.fromParts("package", context.packageName, null)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(intent)
-            }
         }
     }
 
@@ -272,16 +198,11 @@ fun PermissionBottomSheet(
                 hasNotifications = hasNotificationPermission(context)
                 hasNotificationPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
                 hasNotificationListener = isNotificationListenerEnabled(context)
-                hasCalendar = hasCalendarPermission(context)
                 hasNfcSupport = isNfcSupported(context)
                 hasNfcEnabled = isNfcEnabled(context)
                 hasCamera = ContextCompat.checkSelfPermission(
                     context,
                     android.Manifest.permission.CAMERA
-                ) == PackageManager.PERMISSION_GRANTED
-                hasMicrophone = ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.RECORD_AUDIO
                 ) == PackageManager.PERMISSION_GRANTED
                 isBatteryOptimized = !isIgnoringBatteryOptimizations(context)
                 canExactAlarm = canScheduleExactAlarms(context)
@@ -485,17 +406,7 @@ fun PermissionBottomSheet(
                         position = if (preferences.accessibilityRequired) GroupPosition.Top else GroupPosition.Middle,
                         isInsideCollapse = true
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    PermissionItemRow(
-                        title = "Calendar Access",
-                        description = "Show current calendar event during app delay",
-                        isGranted = hasCalendar,
-                        onClick = { openCalendarPermission() },
-                        icon = ZenithIcons.CalendarMonth,
-                        position = GroupPosition.Middle,
-                        isInsideCollapse = true
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
+Spacer(modifier = Modifier.height(4.dp))
                     PermissionItemRow(
                         title = "Camera",
                         description = if (cameraPermanentlyDenied)
@@ -523,18 +434,6 @@ fun PermissionBottomSheet(
                         isInsideCollapse = true
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    PermissionItemRow(
-                        title = "Microphone",
-                        description = if (microphonePermanentlyDenied)
-                            "Denied. Open Settings to enable for Neuro-Wake voice & breath checks"
-                        else
-                            "Only needed for offline Neuro-Wake voice & breath checks",
-                        isGranted = hasMicrophone,
-                        onClick = { openMicrophonePermission() },
-                        icon = ZenithIcons.Mic,
-                        position = GroupPosition.Bottom,
-                        isInsideCollapse = true
-                    )
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))

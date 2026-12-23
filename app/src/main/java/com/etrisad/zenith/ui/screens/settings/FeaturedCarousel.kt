@@ -198,7 +198,7 @@ fun FeaturedCarousel(
                 icon = ZenithIcons.Star,
                 isTertiary = true,
                 onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/1372Slash/Zenith"))
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/alxwuz/Zenith"))
                     context.startActivity(intent)
                 }
             )

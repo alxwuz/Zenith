@@ -10,39 +10,23 @@ object FeatureInfoRegistry {
         route == Screen.Settings.route -> settings
         route?.startsWith("usage_stats") == true -> usageStats
         route?.startsWith("bedtime") == true -> bedtime
-        route?.startsWith("alarm") == true -> alarm
         route?.startsWith("grace_period") == true -> gracePeriod
-        route?.startsWith("eye_care") == true -> eyeCare
         route?.startsWith("reels_shield") == true -> reelsShield
-        route?.startsWith("redirect_shield") == true -> redirectShield
         route?.startsWith("app_categories") == true -> appCategories
         route?.startsWith("app_detail") == true -> appDetail
         route?.startsWith("lockdown") == true -> lockdown
         route?.startsWith("tamper_protection") == true -> tamperProtection
         route?.startsWith("pomodoro") == true -> pomodoro
         route?.startsWith("pause_point?") == true || route == "pause_point" -> pausePoint
-        route?.startsWith("profile") == true -> profile
-        route?.startsWith("achievements") == true -> achievements
-        route == Screen.Level.route -> level
-        route?.startsWith("recap") == true -> recap
         route?.startsWith("pause_point_type") == true -> pausePointType
         route?.startsWith("overlay_appearance") == true -> overlayAppearance
         route?.startsWith("gs_flex_customizer") == true -> gsFlexCustomizer
-        route == Screen.DatabaseDebug.route -> databaseDebug
-        route == Screen.DataRepairment.route -> dataRepairment
-        route == Screen.SystemUsageDebug.route -> systemUsageDebug
-        route == Screen.ScreenTimeDebug.route -> screenTimeDebug
-        route == Screen.FontTest.route -> fontTest
-        route?.startsWith("language_settings") == true -> languageSettings
-        route?.startsWith("translation_languages") == true -> translationLanguages
-        route?.startsWith("translation_strings") == true -> translationStrings
         route?.startsWith("settings_category") == true -> when (category?.lowercase()) {
             "features" -> featuresCategory
             "appearance" -> appearanceCategory
             "performance" -> performanceCategory
             "privacy" -> privacyCategory
             "data management" -> dataManagementCategory
-            "developer" -> developerCategory
             else -> null
         }
         else -> null
@@ -60,7 +44,7 @@ object FeatureInfoRegistry {
             FeatureInfoSections.whatYoullSee(
                 "Animated usage dashboard with a wavy progress bar, streak flame badge, and Yesterday/Trend cards.",
                 "Usage history calendar (tap a bar to inspect a specific day) and an expandable Top Used Apps list.",
-                "Quick Actions row (Bedtime, Alarm, Stats, Pomodoro) and Apps/Websites tabs with active Goals & Shields."
+                "Quick Actions row (Bedtime, Stats, Pomodoro) and Apps/Websites tabs with active Goals & Shields."
             ),
             FeatureInfoSections.tips(
                 "Tap the dashboard to change your daily target, presets like 2h/4h/6h are available.",
@@ -114,26 +98,6 @@ object FeatureInfoRegistry {
         )
     )
 
-    private val redirectShield = FeatureInfo(
-        title = "Redirect Shield",
-        summary = "Bounce you back to the home screen when a shielded app is opened while a trigger app is active.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Opening any shielded app while a trigger app is in the foreground sends you straight back home.",
-                "Whitelisted apps stay exempt, so they can still open shielded apps without being redirected."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A master toggle, an accessibility warning when the service is off, and three dedicated app lists.",
-                "Shielded Apps, Whitelisted Apps, and Trigger Apps each open a full-screen multi-app selector with search, select all, and per-app checkboxes."
-            ),
-            FeatureInfoSections.tips(
-                "Pick a few trigger apps you actually work inside, and the shield arms every time you open one.",
-                "Whitelist the launcher or a trusted app if you still need to reach a shielded app on purpose.",
-                "Zenith's accessibility service must stay enabled for app switches to be detected."
-            )
-        )
-    )
-
     private val usageStats = FeatureInfo(
         title = "Usage Stats",
         summary = "Deep-dive analytics of your screen time by day, hour, app, website, and focus category, plus personal insights.",
@@ -176,27 +140,6 @@ object FeatureInfoRegistry {
         )
     )
 
-    private val alarm = FeatureInfo(
-        title = "Alarm",
-        summary = "A full alarm clock built to get you out of bed, integrated with Zenith's anti-oversleep tooling.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Fires alarms with rich wake-up enforcement: pause-point dismiss missions, spoken phrases, gradual volume, and snooze limits.",
-                "Can auto-open selected 'wake up' apps when dismissed so you start your morning routine."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Alarm cards grouped by day with name, oversized time, live countdown chip, and repeat/vibrate icons.",
-                "A sort control (Time / Name / Closest), a + button to add alarms, and a detailed edit sheet.",
-                "Today-active alarms highlight with primary-container color."
-            ),
-            FeatureInfoSections.tips(
-                "Swipe an alarm row left/right for edit and delete actions.",
-                "Long-press to enter selection mode for bulk deletion (3-lever puzzle).",
-                "Changing an alarm's time or days re-enables it automatically; the master switch in the header gates all alarms."
-            )
-        )
-    )
-
     private val gracePeriod = FeatureInfo(
         title = "Grace Period",
         summary = "A scheduled daily window (up to 2 hours) in which every Zenith restriction is lifted, making blocking sustainable instead of absolute.",
@@ -217,26 +160,6 @@ object FeatureInfoRegistry {
                 "Enable Weekly Edit Lock once your window is settled to protect it from impulsive edits; turning the lock back off requires the 10-lever confirmation.",
                 "Disabling the window mid-session requires the 10-lever confirmation but does not consume the weekly change; only window and days edits do.",
                 "Combine with Lockdown if you want editing protected while grace period is off."
-            )
-        )
-    )
-
-    private val eyeCare = FeatureInfo(
-        title = "Eye Care",
-        summary = "Applies the 20-20-20 rule: after a stretch of screen time you get a short, unskippable rest overlay.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Tracks continuous usage and forces a brief rest break so your eyes can recover.",
-                "Both the work length and rest length are tunable."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A toggle card, a Work Time slider (1–60 min), and a Rest Time slider (5–60 sec).",
-                "While active, a full-screen rest overlay appears when work time expires."
-            ),
-            FeatureInfoSections.tips(
-                "Classic guidance is ~20 minutes of work followed by ~20 seconds looking away, both sliders let you adapt it.",
-                "Sliders commit on release, so drag freely until the value feels right.",
-                "The break overlay is intentionally unskippable, that's the point."
             )
         )
     )
@@ -372,89 +295,6 @@ object FeatureInfoRegistry {
                 "Enable multiple task types so the challenge stays unpredictable.",
                 "If you enable QR/NFC scanning, register codes/tags first, otherwise the task cannot be satisfied.",
                 "Fewer enabled types = faster unblock, more types = stronger friction."
-            )
-        )
-    )
-
-    private val profile = FeatureInfo(
-        title = "Profile",
-        summary = "Your identity, lifetime top apps, activity heatmap, streak, XP level, and achievements, all computed offline.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Shows your banner, photo, name, and bio (tap the edit icons to change them).",
-                "Top 3 lifetime apps come from an incremental snapshot so the full history is never re-summed on every open."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Activity heatmap, screen time streak, and an XP level that rewards staying under shield limits and hitting goal targets.",
-                "Explorer badges for trying Zenith features and tiered accumulation badges (star, moon, sun, comet, crown, diamond, trophy).",
-                "A Share button that renders your profile to an image you can send anywhere."
-            ),
-            FeatureInfoSections.tips(
-                "XP is awarded once per day: shields pay for unused headroom, goals pay for reaching or passing the target.",
-                "Achievement tiers use custom roman numerals, collect higher tiers by growing streaks and saved time."
-            )
-        )
-    )
-
-    private val achievements = FeatureInfo(
-        title = "Achievements",
-        summary = "Every badge in one place: explorer badges for trying features and tiered accumulation badges with unlock history.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Lists all achievements grouped by Explorer and Accumulation with live progress.",
-                "Tapping a badge opens its detail: tier ladder (before, current, next) and unlock dates."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Grouped rows with progress bars and numeric targets.",
-                "Custom roman tier icons from star up to trophy."
-            ),
-            FeatureInfoSections.tips(
-                "New unlocks also pop up as a springy banner on the Profile screen."
-            )
-        )
-    )
-
-    private val recap = FeatureInfo(
-        title = "Recap",
-        summary = "Your month in focus: personalized Zenith Focus Capsule card, tabbed summaries, and an immersive story playback.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Builds a personalized Focus Capsule card for the current month or earlier periods from recorded usage data.",
-                "Unlocks once the period has at least 7 tracked days and 3 apps.",
-                "Play the recap story directly from the card to experience an immersive animated wrapped presentation of your screen time, app highlights, and habits.",
-                "Everything is derived on read, so data repairs, restored backups, or deleted apps are instantly reflected."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A personalized Focus Capsule card with your equipped profile shape, custom banner, and period label, accompanied by tabbed summary cards (Time, Apps, Categories, Habits).",
-                "An archive of earlier periods to explore past recaps and insights.",
-                "Share or copy a text summary of the period from the hub, and manage monthly recap notifications in features."
-            )
-        )
-    )
-
-    private val level = FeatureInfo(
-        title = "Level",
-        summary = "Your XP level, level rewards, and daily XP history.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Tracks total XP and shows progress to the next level, each level needs more XP than the last.",
-                "Level milestones unlock titles, avatar borders, profile shapes, and background shapes you can equip from the card rows.",
-                "Shields earn XP for staying under the limit: less usage means more XP, and going over the limit gives 0.",
-                "Goals earn XP for reaching the target, plus a bonus for going over it.",
-                "Completed Pomodoro focus sessions earn XP based on focus time, Relaxed Mode pays slightly less.",
-                "Finishing onboarding guide steps also grants a one-time XP bonus."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Titles from Initiate up to Infinite, avatar rings growing from 1 solid color to a 5-color gradient, and both profile and background shape tracks.",
-                "The 5th ring of each color group is animated: Rose shines, Lagoon, Candy, Spring, and Eternity spin.",
-                "Unlocked rewards turn primary-colored; locked ones stay neutral until their level is reached.",
-                "Daily XP cards paged by day with date pills, saved screen time per day, the change versus the previous day, and an expandable XP Breakdown showing which shields, goals, and focus sessions earned the XP."
-            ),
-            FeatureInfoSections.tips(
-                "Tap an unlocked reward to equip it, tap again to unequip.",
-                "Swipe the Daily XP cards or tap a date pill to move between days, then expand XP Breakdown to see where that day's XP came from.",
-                "Daily XP keeps the last 30 recorded days, older entries are trimmed automatically.",
-                "Your equipped title also appears on the shared profile card."
             )
         )
     )
@@ -614,180 +454,6 @@ object FeatureInfoRegistry {
             FeatureInfoSections.tips(
                 "Pick a cloud-synced folder (e.g. Drive) as the auto-backup location for off-device safety.",
                 "Restore shows a metadata confirmation sheet first, verify the date before proceeding."
-            )
-        )
-    )
-
-    private val developerCategory = FeatureInfo(
-        title = "Developer",
-        summary = "Power tools: database editor, repair utilities, live logs, onboarding triggers, and UI test harnesses.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Edits raw records (streaks, global stats), inspects the database, and runs Smart Repair.",
-                "Re-runs onboarding flows and provides functional test surfaces (overlays, TTS, fonts)."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Database Editor, Database Records viewer, System Usage Fetch, Data Repairment entries.",
-                "Live DB and Overlay log viewers plus various test launchers."
-            ),
-            FeatureInfoSections.tips(
-                "Prefer Smart Repair over manual edits unless you know exactly what you're changing.",
-                "Log viewers are invaluable when reporting bugs, attach their output."
-            )
-        )
-    )
-
-    private val databaseDebug = FeatureInfo(
-        title = "Database Records",
-        summary = "Raw view of every recorded daily usage row stored by Zenith.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Lists all daily usage records so you can inspect exactly what the tracker has collected."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "The record list (with an analysing loader) and a Manage Carryover FAB for reviewing/deleting hourly carryover entries grouped by hour."
-            ),
-            FeatureInfoSections.tips(
-                "Use this read-only inspector to sanity-check numbers seen on charts.",
-                "Delete carryover entries only if you understand they affect recalculated history."
-            )
-        )
-    )
-
-    private val dataRepairment = FeatureInfo(
-        title = "Data Repairment",
-        summary = "Detects and fixes missing or inconsistent days in your usage history.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Scans history for gaps or wrong values and walks you through repairing selected days.",
-                "Shows a success state when everything already looks good."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Either an 'All data looks good!' message or a list of repairable days.",
-                "An Advanced Repair Mode switch revealing today and days that already have records."
-            ),
-            FeatureInfoSections.tips(
-                "Run this after reinstalling the app or changing system clock settings.",
-                "Advanced mode can overwrite existing records, use it only when values look clearly wrong."
-            )
-        )
-    )
-
-    private val systemUsageDebug = FeatureInfo(
-        title = "System Usage Fetch",
-        summary = "Diagnostic ground truth pulled straight from Android's UsageStatsManager using Digital Wellbeing logic.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Fetches usage events directly from the OS to compare against Zenith's own database."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A 'System Usage (21 Days)' chart with explanatory text about the calculation method."
-            ),
-            FeatureInfoSections.tips(
-                "Read-only by design, nothing here modifies your data.",
-                "Use it to verify whether a mismatch comes from Android itself or from Zenith's storage."
-            )
-        )
-    )
-
-    private val screenTimeDebug = FeatureInfo(
-        title = "Usage Diagnostics",
-        summary = "Comprehensive screen-time diagnostic snapshot comparing live Android UsageEvents against Zenith's stored database and background sync state.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Cross-checks today's live UsageEvents, widget total, DB TOTAL, hourly buckets, and 7-day history side by side.",
-                "Detects anomalies such as screen-state mismatches, battery/alarm restrictions, OEM keyguard quirks, or DB vs Events drift.",
-                "Generates a structured plain-text report you can copy or share with the developer to help diagnose inaccurate screen time."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Quick action buttons to Copy Report, Share, Force Re-Sync, or Refresh.",
-                "A Redact App Names switch that masks installed package names as App #1, App #2 across both screenshots and copied reports.",
-                "Grouped cards for Health & Today, Hourly Breakdown, 7-Day History, Top Apps, Background/Worker status, and raw event telemetry."
-            ),
-            FeatureInfoSections.tips(
-                "Private apps are always redacted as <private> even when Redact App Names is turned off.",
-                "Turn Redact App Names on to protect your app list; note that hiding package names can make app-specific or OEM filter bugs harder to pinpoint.",
-                "Tap Force Re-Sync if you want to immediately rebuild today's and recent days' database records from raw system events."
-            )
-        )
-    )
-
-    private val fontTest = FeatureInfo(
-        title = "M3 Expressive Editor",
-        summary = "Variable-font playground for testing type scales, presets, and axis values.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Renders sample text and specimens at display size so typography changes can be evaluated quickly."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Tabs for Custom text, Scale specimens, and Presets, plus sliders for global font axes."
-            ),
-            FeatureInfoSections.tips(
-                "Type anything in Custom to stress-test glyphs at large sizes.",
-                "Presets are a fast way to A/B different axis combinations."
-            )
-        )
-    )
-
-    private val languageSettings = FeatureInfo(
-        title = "Language",
-        summary = "Choose the app language and contribute translations for languages that are not complete yet.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Switches the app between English (the built-in language) and every language installed on this device.",
-                "Shows the completion percentage of each language against the strings in the current app version.",
-                "Opens the translation workspace where contributors fill in missing strings."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A Language picker sheet listing English and installed languages with their percentages.",
-                "An entry point to the translation workspace where missing strings and new languages are handled.",
-                "A note about how much of the interface is already translated."
-            ),
-            FeatureInfoSections.tips(
-                "A language below 100% after an app update simply needs the new strings filled in; existing translations are kept.",
-                "Translations are stored on this device only, so back them up before reinstalling the app."
-            )
-        )
-    )
-
-    private val translationLanguages = FeatureInfo(
-        title = "Translations",
-        summary = "Your contributed languages, their progress, and the entry point to continue or submit work.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Lists every language stored on this device with its completion percentage for the current string catalog.",
-                "Requires the language details (name, locale, translator) before strings can be edited.",
-                "Provides restore, export, compile, and delete actions per language."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "Cards with a wavy progress bar, translated/total counts, and the translator name.",
-                "An Add a language sheet where installed languages resume from their percentage and new ones start at 0%.",
-                "A menu with Edit details, Restore from file, Export JSON, Compile submission TXT, and Delete."
-            ),
-            FeatureInfoSections.tips(
-                "Compile the submission TXT once a language hits 100% and attach it to a Zenith issue.",
-                "Export JSON is the editable source; the bundle file backs up every language at once."
-            )
-        )
-    )
-
-    private val translationStrings = FeatureInfo(
-        title = "Strings",
-        summary = "Every string of one language, grouped by the screen it appears on.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Shows the catalog total, translated count, and percentage for the selected language.",
-                "Groups strings into collapsible cards per screen, with a wavy progress ring per group.",
-                "Filters by missing, translated, or invalid placeholders and searches keys, English, or translations."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A circular wavy overall progress with the language name and counts.",
-                "Screen groups with icons that expand to rounded rows; tapping a row opens the editor sheet.",
-                "Zen mode and Fill next empty shortcuts for working through the remaining strings."
-            ),
-            FeatureInfoSections.tips(
-                "Zen mode serves random unfinished strings and moves to the next one after each save.",
-                "Opening a language from the picker jumps straight to the first screen that still needs work."
             )
         )
     )

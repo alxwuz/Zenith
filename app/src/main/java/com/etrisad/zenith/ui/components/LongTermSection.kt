@@ -968,9 +968,6 @@ private fun formatShortDuration(millis: Long): String = when {
     else -> "${millis / 60000L}m"
 }
 
-
-
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun heatmapShapes(): List<Shape> = listOf(

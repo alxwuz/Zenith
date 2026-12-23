@@ -3,12 +3,7 @@ package com.etrisad.zenith.ui.components.overlay
 import android.content.res.Configuration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,20 +13,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
-import com.etrisad.zenith.data.CalendarEventProvider
-import com.etrisad.zenith.data.CurrentCalendarEvent
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
@@ -45,12 +35,9 @@ import com.etrisad.zenith.ui.components.ZenithButtonType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
 import java.util.*
 import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.ui.icons.ZenithIcon
@@ -394,21 +381,6 @@ fun ShieldOverlaySheetContent(
         if (isDelaying) motivationalMessages.random() else ""
     }
 
-    var currentEvent by remember { mutableStateOf<CurrentCalendarEvent?>(null) }
-
-    LaunchedEffect(userPrefs.showCurrentEvent, isBlocked, isDelaying) {
-        if (userPrefs.showCurrentEvent && (isBlocked || isDelaying)) {
-            while (true) {
-                withContext(Dispatchers.IO) {
-                    currentEvent = CalendarEventProvider.fetchCurrentEvent(context)
-                }
-                delay(60000)
-            }
-        } else {
-            currentEvent = null
-        }
-    }
-
     LaunchedEffect(isDelaying) {
         if (isDelaying && delayDurationSeconds > 0) {
             val totalDuration = delayDurationSeconds * 1000L
@@ -510,7 +482,6 @@ fun ShieldOverlaySheetContent(
             isEmergencyUnlocked = isEmergencyUnlocked,
             isDelaying = isDelaying,
             randomMessage = randomMessage,
-            currentEvent = currentEvent,
             delayProgressAnimatable = delayProgressAnimatable,
             delayDurationSeconds = delayDurationSeconds,
             isUsesExceeded = isUsesExceeded,
@@ -544,7 +515,6 @@ fun ShieldOverlaySheetContent(
             isEmergencyUnlocked = isEmergencyUnlocked,
             isDelaying = isDelaying,
             randomMessage = randomMessage,
-            currentEvent = currentEvent,
             delayProgressAnimatable = delayProgressAnimatable,
             delayDurationSeconds = delayDurationSeconds,
             isUsesExceeded = isUsesExceeded,
@@ -582,7 +552,6 @@ fun PortraitInterceptLayout(
     isEmergencyUnlocked: Boolean,
     isDelaying: Boolean,
     randomMessage: String,
-    currentEvent: CurrentCalendarEvent?,
     delayProgressAnimatable: Animatable<Float, AnimationVector1D>,
     delayDurationSeconds: Int,
     isUsesExceeded: Boolean,
@@ -706,7 +675,6 @@ fun PortraitInterceptLayout(
                     incentiveProgress = incentiveProgress,
                     isIncentiveBlocked = isIncentiveBlocked,
                     bonusConsumedThisSession = bonusConsumedThisSession,
-                    currentEvent = currentEvent,
                     onConsumeBonusUse = onConsumeBonusUse,
                     onEmergencyClick = onEmergencyClick,
                     onEmergencyHoldingChange = onEmergencyHoldingChange
@@ -732,7 +700,7 @@ fun PortraitInterceptLayout(
                         label = "delayContent"
                     ) { delaying ->
                         if (delaying) {
-                            DelayInProgressSection(randomMessage, delayProgressAnimatable, delayDurationSeconds, currentEvent)
+                            DelayInProgressSection(randomMessage, delayProgressAnimatable, delayDurationSeconds)
                         } else {
                             DurationSelectionSection(minutesToDisplay, isEmergencyUnlocked, onAllowUse, useExpressiveColors = userPrefs.expressiveColors)
                         }
@@ -761,7 +729,6 @@ fun LandscapeInterceptLayout(
     isEmergencyUnlocked: Boolean,
     isDelaying: Boolean,
     randomMessage: String,
-    currentEvent: CurrentCalendarEvent?,
     delayProgressAnimatable: Animatable<Float, AnimationVector1D>,
     delayDurationSeconds: Int,
     isUsesExceeded: Boolean,
@@ -931,7 +898,6 @@ fun LandscapeInterceptLayout(
                     isEmergencyUnlocked = isEmergencyUnlocked,
                     isDelaying = isDelaying,
                     randomMessage = randomMessage,
-                    currentEvent = currentEvent,
                     delayProgressAnimatable = delayProgressAnimatable,
                     delayDurationSeconds = delayDurationSeconds,
                     isUsesExceeded = isUsesExceeded,
@@ -1195,7 +1161,6 @@ fun ShieldLandscapeContent(
     isEmergencyUnlocked: Boolean,
     isDelaying: Boolean,
     randomMessage: String,
-    currentEvent: CurrentCalendarEvent?,
     delayProgressAnimatable: Animatable<Float, AnimationVector1D>,
     delayDurationSeconds: Int,
     isUsesExceeded: Boolean,
@@ -1227,10 +1192,6 @@ fun ShieldLandscapeContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (currentEvent != null) {
-                CurrentEventPill(currentEvent = currentEvent)
-                Spacer(modifier = Modifier.height(24.dp))
-            }
             LimitReachedContent(
                 isUsesExceeded = isUsesExceeded,
                 isTimeLimitReached = isTimeLimitReached,
@@ -1264,7 +1225,7 @@ fun ShieldLandscapeContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.weight(1f))
-                DelayInProgressSection(randomMessage, delayProgressAnimatable, delayDurationSeconds, currentEvent)
+                DelayInProgressSection(randomMessage, delayProgressAnimatable, delayDurationSeconds)
                 Spacer(modifier = Modifier.weight(1f))
                 CloseAppTextButton(onCloseApp, autoKickProgress, size = ZenithButtonSize.Large, isWebsite = isWebsite)
             }
@@ -1300,15 +1261,10 @@ fun LimitReachedSection(
     incentiveProgress: Float = 0f,
     isIncentiveBlocked: Boolean = false,
     bonusConsumedThisSession: Boolean = false,
-    currentEvent: CurrentCalendarEvent? = null,
     onConsumeBonusUse: () -> Unit = {},
     onEmergencyClick: () -> Unit,
     onEmergencyHoldingChange: (Boolean) -> Unit = {}
 ) {
-    if (currentEvent != null) {
-        Spacer(modifier = Modifier.height(16.dp))
-        CurrentEventPill(currentEvent = currentEvent)
-    }
     Spacer(modifier = Modifier.height(24.dp))
     LimitReachedContent(
         isUsesExceeded = isUsesExceeded,
@@ -1484,25 +1440,20 @@ fun DelayInProgressSection(
     randomMessage: String,
     delayProgressAnimatable: Animatable<Float, AnimationVector1D>,
     delayDurationSeconds: Int,
-    currentEvent: CurrentCalendarEvent? = null
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (currentEvent != null) {
-            CurrentEventPill(currentEvent = currentEvent)
-            Spacer(modifier = Modifier.height(24.dp))
-        } else {
-            Text(
-                text = randomMessage,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-        }
+
+        Text(
+            text = randomMessage,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
 
         Box(contentAlignment = Alignment.Center) {
             CircularWavyProgressIndicator(

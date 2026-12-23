@@ -2,7 +2,6 @@ package com.etrisad.zenith.ui.components
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,20 +19,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.cos
 import kotlin.math.sin
@@ -108,7 +103,6 @@ fun SnapshotSection(
     getAppType: (String) -> FocusType?,
     onDaySelected: (Long) -> Unit,
     formatDuration: (Long) -> String,
-    showDatabaseIndicator: Boolean = false,
     startIndex: Int = 0,
     totalCount: Int = 2,
     olderStampLoader: (suspend (chunkOffset: Int) -> List<AppUsageInfo>)? = null,
@@ -189,7 +183,6 @@ fun SnapshotSection(
             getAppType = getAppType,
             onDaySelected = onDaySelected,
             formatDuration = formatDuration,
-            showDatabaseIndicator = showDatabaseIndicator,
             pagerState = pagerState,
             isLoadingOlder = loadingOlder,
             shape = getLocalGroupShape(startIndex)
@@ -346,7 +339,6 @@ fun SnapshotCard(
     getAppType: (String) -> FocusType?,
     onDaySelected: (Long) -> Unit,
     formatDuration: (Long) -> String,
-    showDatabaseIndicator: Boolean = false,
     pagerState: PagerState,
     isBackupPreview: Boolean = false,
     referenceDateMillis: Long? = null,
@@ -653,23 +645,6 @@ fun SnapshotCard(
                                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                if (showDatabaseIndicator) {
-                                    val indicatorColor = when {
-                                        (app.totalTimeVisible == 0L || app.packageName.isEmpty()) && !app.isLive -> MaterialTheme.colorScheme.error
-                                        app.isLive -> MaterialTheme.colorScheme.tertiary
-                                        app.hasDatabaseRecord -> MaterialTheme.colorScheme.primary
-                                        app.hasSystemData -> MaterialTheme.colorScheme.secondary
-                                        else -> MaterialTheme.colorScheme.error
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(top = 2.dp)
-                                            .width(12.dp)
-                                            .height(2.dp)
-                                            .clip(CircleShape)
-                                            .background(indicatorColor)
-                                    )
-                                }
                             }
                         }
                     }

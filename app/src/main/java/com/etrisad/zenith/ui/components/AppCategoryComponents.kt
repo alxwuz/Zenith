@@ -55,8 +55,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.model.AppCategory
-import com.etrisad.zenith.data.model.CategoryCatalog
-import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import kotlin.math.roundToInt
 import com.etrisad.zenith.ui.icons.MaterialSymbol
 import com.etrisad.zenith.ui.icons.ZenithIcon
@@ -574,109 +572,6 @@ fun CategoryDonutChart(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-    }
-}
-
-@Composable
-fun CategoryBreakdownCard(
-    apps: List<AppUsageInfo>,
-    catalog: CategoryCatalog,
-    formatDuration: (Long) -> String,
-    onCategoryClick: (AppCategory) -> Unit,
-    shape: Shape,
-    modifier: Modifier = Modifier
-) {
-    val grouped = remember(apps, catalog) {
-        apps.filter { it.totalTimeVisible > 0 }
-            .groupBy { catalog.resolve(it.packageName, it.appName) }
-            .mapValues { (_, list) -> list.sortedByDescending { it.totalTimeVisible } }
-    }
-    val total = remember(grouped) {
-        grouped.values.sumOf { list -> list.sumOf { it.totalTimeVisible } }
-    }
-    if (total <= 0L) return
-
-    val ordered = remember(grouped, catalog) {
-        catalog.categories
-            .filter { grouped.containsKey(it) }
-            .sortedByDescending { category ->
-                grouped[category]?.sumOf { it.totalTimeVisible } ?: 0L
-            }
-    }
-    val visibleAppCount = remember(apps) { apps.count { it.totalTimeVisible > 0 } }
-    val categorizedCount = remember(apps, catalog) {
-        apps.count {
-            it.totalTimeVisible > 0 &&
-                catalog.resolve(it.packageName, it.appName) != AppCategory.UNCATEGORIZED
-        }
-    }
-    val slices = remember(ordered, grouped) {
-        ordered.map { category ->
-            category to (grouped[category]?.sumOf { it.totalTimeVisible } ?: 0L)
-        }
-    }
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ZenithIcon(
-                        symbol = ZenithIcons.Label,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Categories",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "$categorizedCount of $visibleAppCount apps categorized · Tap a category for details",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CategoryDonutChart(
-                slices = slices,
-                total = total,
-                centerLabel = formatDuration(total),
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            ordered.forEach { category ->
-                val millis = grouped[category]?.sumOf { it.totalTimeVisible } ?: 0L
-                CategoryStatRow(
-                    category = category,
-                    millis = millis,
-                    appCount = grouped[category]?.size ?: 0,
-                    total = total,
-                    formatDuration = formatDuration,
-                    onClick = { onCategoryClick(category) }
-                )
-            }
         }
     }
 }

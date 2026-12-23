@@ -20,7 +20,6 @@ import com.etrisad.zenith.data.local.database.OverlayLogBuffer
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
-import com.etrisad.zenith.ui.components.overlay.ReelsShieldOverlayManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -45,22 +44,10 @@ class ZenithService : AccessibilityService() {
     private lateinit var shieldRepository: ShieldRepository
     private lateinit var preferencesRepository: UserPreferencesRepository
     private lateinit var overlayManager: InterceptOverlayManager
-    private lateinit var reelsShieldOverlay: ReelsShieldOverlayManager
-    private lateinit var reelsShield: ReelsShieldController
     private lateinit var overlayActionHandler: OverlayActionHandler
     private val usageStatsManager by lazy { getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager }
     private val notificationManager by lazy { getSystemService(NotificationManager::class.java) }
     private val reusableCalendar = Calendar.getInstance()
-    private val ownActivityClasses: Set<String> by lazy {
-        try {
-            packageManager.getPackageInfo(
-                packageName,
-                android.content.pm.PackageManager.GET_ACTIVITIES
-            ).activities?.mapNotNull { it.name }?.toSet().orEmpty()
-        } catch (_: Exception) {
-            emptySet()
-        }
-    }
 
     private var lastForegroundApp: String? = null
     @Volatile
@@ -114,8 +101,6 @@ class ZenithService : AccessibilityService() {
             try {
                 val prefs = preferencesRepository.userPreferencesFlow.first()
                 SharedMonitoringState.currentPreferences = prefs
-                reelsTrackingWanted = prefs.reelsShieldEnabled && !prefs.accessibilityLimitedMode
-                reelsShield.updatePreferences(prefs)
                 applyAccessibilityServiceInfo(prefs.accessibilityLimitedMode)
                 SharedMonitoringState.performanceLevel = prefs.performanceLevel
                 val initCfg = prefs.buildPerformanceConfig()
@@ -184,8 +169,6 @@ class ZenithService : AccessibilityService() {
         shieldRepository = app.shieldRepository
         preferencesRepository = app.userPreferencesRepository
         overlayManager = InterceptOverlayManager(this, preferencesRepository)
-        reelsShieldOverlay = ReelsShieldOverlayManager(this)
-        reelsShield = ReelsShieldController(this, preferencesRepository, reelsShieldOverlay)
         overlayActionHandler = OverlayActionHandler(
             shieldRepository = shieldRepository,
             overlayManager = overlayManager,
@@ -254,8 +237,6 @@ class ZenithService : AccessibilityService() {
                 SharedMonitoringState.notificationInterceptionEnabled = preferences.notificationInterceptionEnabled
                 SharedMonitoringState.notificationExcludedPackages = preferences.notificationExcludedPackages
                 SharedMonitoringState.storeInterceptedNotificationContent = preferences.storeInterceptedNotificationContent
-                reelsTrackingWanted = preferences.reelsShieldEnabled && !preferences.accessibilityLimitedMode
-                reelsShield.updatePreferences(preferences)
                 applyAccessibilityServiceInfo(preferences.accessibilityLimitedMode)
                 SharedMonitoringState.updateRestrictedPackages()
                 if (trackingPrefsChanged) {
@@ -330,31 +311,18 @@ class ZenithService : AccessibilityService() {
 
     @Volatile
     private var appliedLimitedMode: Boolean? = null
-    @Volatile
-    private var reelsTrackingWanted: Boolean = false
-    @Volatile
-    private var appliedReelsTracking: Boolean? = null
     private fun applyAccessibilityServiceInfo(limited: Boolean) {
-        val reelsTracking = reelsTrackingWanted && !limited
-        if (appliedLimitedMode == limited && appliedReelsTracking == reelsTracking) return
-        appliedReelsTracking = reelsTracking
+        if (appliedLimitedMode == limited) return
         appliedLimitedMode = limited
-        val scrollEvents = if (reelsTracking) {
-            AccessibilityEvent.TYPE_VIEW_SCROLLED or AccessibilityEvent.TYPE_VIEW_SELECTED
-        } else {
-            0
-        }
         val info = android.accessibilityservice.AccessibilityServiceInfo().apply {
             if (limited) {
                 flags = 0
                 eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
             } else {
                 flags = android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
-                        android.accessibilityservice.AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
-                        android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
                         android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
-                eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
-                        AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or scrollEvents
+                // Only app switches. Zenith never asks for screen content, typed text or scrolling.
+                eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
             }
             feedbackType = android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_GENERIC
             notificationTimeout = 100
@@ -366,7 +334,6 @@ class ZenithService : AccessibilityService() {
         monitoringJob = serviceScope.launch {
             while (true) {
                 if (!AppStateHolder.isScreenOn.value) {
-                    reelsShield.onScreenOff()
                     foregroundTracker.reset()
                     delay(30_000L)
                     continue
@@ -414,48 +381,23 @@ class ZenithService : AccessibilityService() {
 
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
-    private var lastA11yEventProcessedTime = 0L
     private val lastA11yPackageTime = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val lastBankingNotificationTime = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         lastEventTime = System.currentTimeMillis()
         if (!AppStateHolder.isScreenOn.value && !AppStateHolder.refreshInteractiveState(this)) return
-        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SELECTED) {
-            reelsShield.handleViewSelectedEvent(event)
-            return
-        }
 
-        val now = System.currentTimeMillis()
-        val isWindowState = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-        val isScrollEvent = event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED
-        if (!isWindowState && !isScrollEvent && now - lastA11yEventProcessedTime < 40) return
-        if (!isScrollEvent) lastA11yEventProcessedTime = now
-
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val packageName = event.packageName?.toString() ?: return
-        if (packageName == this.packageName) {
-            val ownActivityClass = event.className?.toString().orEmpty()
-            val isOwnActivityWindow = ownActivityClass in ownActivityClasses ||
-                (ownActivityClasses.isEmpty() && ownActivityClass.endsWith("Activity"))
-            if (isWindowState && isOwnActivityWindow) {
-                reelsShield.onForegroundChanged(packageName)
-            }
-            return
-        }
-        if (isScrollEvent) {
-            reelsShield.handleScriptEvent(event)
-            reelsShield.handleScrollEvent(event)
-            return
-        }
+        if (packageName == this.packageName) return
         if (SharedMonitoringState.isPrivatePackage(packageName)) {
             lastForegroundApp = packageName
             AppStateHolder.foregroundApp.value = packageName
-            reelsShield.onForegroundChanged(packageName)
             overlayManager.hideOverlay()
             return
         }
 
-        if (SharedMonitoringState.accessibilityLimitedMode && !isWindowState) return
 
         val className = event.className?.toString() ?: ""
         if (className.contains("Toast") || className.contains("Notification") || className.contains("Tooltip")) {
@@ -475,22 +417,11 @@ class ZenithService : AccessibilityService() {
             return
         }
 
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            reelsShield.handleScriptEvent(event)
-            handleWindowStateChanged(packageName, event)
-        } else if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
-            reelsShield.handleScriptEvent(event)
-            reelsShield.onContentChanged(event, packageName)
-        }
+        handleWindowStateChanged(packageName, event)
     }
 
     private fun handleWindowStateChanged(packageName: String, event: AccessibilityEvent) {
         val now = System.currentTimeMillis()
-        reelsShield.onForegroundChanged(
-            packageName,
-            event.className?.toString(),
-            event.text?.joinToString(" ")
-        )
 
         val lastPkgTime = lastA11yPackageTime[packageName] ?: 0L
         if (packageName == lastForegroundApp && now - lastPkgTime < 150) return
@@ -643,7 +574,6 @@ class ZenithService : AccessibilityService() {
 
     private suspend fun handlePackageChange(currentApp: String) {
         OverlayLogBuffer.d("Zenith_HPC", "handlePackageChange: $currentApp (lfga=$lastForegroundApp, isShowing=${InterceptOverlayManager.isShowing})")
-        reelsShield.onForegroundChanged(currentApp)
         if (currentApp != packageName && !InterceptOverlayManager.isSystemUiPackage(currentApp) && !isKeyboardApp(currentApp)) {
             SharedMonitoringState.strictLockAllowZenith = false
         }
@@ -1506,7 +1436,6 @@ class ZenithService : AccessibilityService() {
         try {
             overlayManager.hideOverlay(recordCooldown = false)
             overlayManager.destroy()
-            reelsShield.destroy()
         } catch (_: Exception) {}
         serviceJob.cancel()
     }

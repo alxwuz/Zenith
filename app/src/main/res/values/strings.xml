@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">Zenith</string>
-    <string name="accessibility_service_description">Detects which app is in the foreground so Zenith can show mindful messages and shields. Standard mode also reads browser address bars for website blocking and counts swipes in the short-video feeds you choose to limit. Limited mode receives only app-switch events and no screen or notification content. Zenith never records keystrokes.</string>
+    <string name="accessibility_service_description">Tells Zenith which app is open, so it can show a block screen right away. Zenith does not ask for screen content, typed text or scrolling.</string>
     <string name="total_screen_time_widget_description">Shows total screen time today.</string>
     <string name="remaining_target_widget_description">Shows remaining time before daily screen time target.</string>
     <string name="phone_free_time_widget_description">Shows phone-free time today - how long you haven\'t used your phone, resets daily.</string>
@@ -112,7 +112,6 @@
     <string name="i18n_features_overlays">Interface Overlays</string>
     <string name="i18n_features_notifications">Notifications</string>
     <string name="i18n_features_entry_control">Entry Control</string>
-    <string name="i18n_features_short_video">Short Video</string>
     <string name="i18n_features_protection">Protection</string>
     <string name="i18n_features_triggers">Triggers</string>
     <string name="i18n_features_usage_tracking">Usage Tracking</string>
@@ -127,9 +126,6 @@
     <string name="i18n_features_lockdown">Lockdown</string>
     <string name="i18n_features_lockdown_desc">Restrict editing during specific hours</string>
     <string name="i18n_features_lockdown_restricted">Editing is currently restricted</string>
-    <string name="i18n_features_reels_shield">Reels Shield</string>
-    <string name="i18n_features_reels_shield_on">On · %1$d reels per day shared across %2$d apps</string>
-    <string name="i18n_features_reels_shield_off">Count short videos watched across apps, then press back when the daily limit is reached</string>
     <string name="i18n_features_tamper_protection">Tamper Protection</string>
     <string name="i18n_features_tamper_protection_on">On. PIN required to turn it off</string>
     <string name="i18n_features_tamper_protection_off">Add an extra Android step before Zenith can be uninstalled</string>
@@ -145,7 +141,7 @@
     <string name="i18n_privacy_guarantees_desc">How Zenith handles access, storage, and backups</string>
     <string name="i18n_privacy_accessibility_mode">Accessibility Mode</string>
     <string name="i18n_privacy_limited_accessibility">Limited Accessibility Mode</string>
-    <string name="i18n_privacy_limited_accessibility_desc">Uses Accessibility ONLY for detecting app switches/launches (for mindful messages and shields). Disables reading screen content, node trees, text changes, and web URL tracking.</string>
+    <string name="i18n_privacy_limited_accessibility_desc">Only tells Zenith which app was opened. Split screen is no longer covered, and the back key no longer closes the block screen.</string>
     <string name="i18n_privacy_notification_privacy">Notification Privacy</string>
     <string name="i18n_privacy_notification_interception">Notification Interception</string>
     <string name="i18n_privacy_notification_interception_desc">Allow Zenith to pause distracting notifications during active schedules or focus sessions.</string>
@@ -207,7 +203,6 @@
     <string name="i18n_home_qa_pomodoro">Pomodoro</string>
     <string name="i18n_home_qa_stats">Stats</string>
     <string name="i18n_home_qa_bedtime">Bedtime</string>
-    <string name="i18n_home_qa_reels_shield">Reels Shield</string>
     <string name="i18n_home_qa_focus">Focus</string>
     <string name="i18n_home_qa_settings">Settings</string>
     <string name="i18n_home_qa_lockdown">Lockdown</string>

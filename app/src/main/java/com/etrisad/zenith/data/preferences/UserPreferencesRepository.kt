@@ -288,16 +288,6 @@ class UserPreferencesRepository(private val context: Context) {
         val ONBOARDING_UPDATE_COMPLETED = booleanPreferencesKey("onboarding_update_completed")
         val SMART_REPAIR_ON_REFRESH = booleanPreferencesKey("smart_repair_on_refresh")
         val ALLOW_REPAIR_NON_UNAVAILABLE = booleanPreferencesKey("allow_repair_non_unavailable")
-        val REELS_SHIELD_ENABLED = booleanPreferencesKey("reels_shield_enabled")
-        val REELS_SHIELD_DAILY_LIMIT = intPreferencesKey("reels_shield_daily_limit")
-        val REELS_SHIELD_PACKAGES = stringPreferencesKey("reels_shield_packages")
-        val REELS_SHIELD_TODAY_DATE = stringPreferencesKey("reels_shield_today_date")
-        val REELS_SHIELD_TODAY_COUNT = intPreferencesKey("reels_shield_today_count")
-        val REELS_SHIELD_TODAY_BY_APP = stringPreferencesKey("reels_shield_today_by_app")
-        val REELS_SHIELD_TOTAL_COUNT = longPreferencesKey("reels_shield_total_count")
-        val REELS_SHIELD_HISTORY = stringPreferencesKey("reels_shield_history")
-        val REELS_SHIELD_HISTORY_BY_APP = stringPreferencesKey("reels_shield_history_by_app")
-        val REELS_SHIELD_APP_LIMITS = stringPreferencesKey("reels_shield_app_limits")
         val HOME_QUICK_ACTIONS = stringPreferencesKey("home_quick_actions")
         val REFRESH_ON_OPEN_USAGE_STATS = booleanPreferencesKey("refresh_on_open_usage_stats")
         val CHECK_UPDATE_ON_START = booleanPreferencesKey("check_update_on_start")
@@ -398,7 +388,6 @@ class UserPreferencesRepository(private val context: Context) {
         val POMODORO_RELAXED_MODE = booleanPreferencesKey("pomodoro_relaxed_mode")
         val POMODORO_STRICT_LOCK_MODE = booleanPreferencesKey("pomodoro_strict_lock_mode")
 
-        val PAUSE_POINT_ENABLED = booleanPreferencesKey("pause_point_enabled")
     }
 
     private object RuntimeKeys {
@@ -409,7 +398,6 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_KNOWN_DAILY_USAGE_DATE = stringPreferencesKey("last_known_daily_usage_date")
         val LAST_SYNC_TIMESTAMP = longPreferencesKey("last_sync_timestamp")
         val WHITELIST_INITIALIZED = booleanPreferencesKey("whitelist_initialized")
-        val SHORTS_SCREEN_TIME_MS = longPreferencesKey("shorts_screen_time_ms")
         val LAST_CHARGE_TIMESTAMP = longPreferencesKey("last_charge_timestamp")
         val MANUAL_RESET_TIMESTAMPS = stringPreferencesKey("manual_reset_timestamps")
         val LAST_WEEKLY_RESET_DATE = longPreferencesKey("last_weekly_reset_date")
@@ -492,27 +480,6 @@ class UserPreferencesRepository(private val context: Context) {
             whitelistInitialized = runtime[RuntimeKeys.WHITELIST_INITIALIZED] ?: false,
             smartRepairOnRefresh = settings[PreferencesKeys.SMART_REPAIR_ON_REFRESH] ?: false,
             allowRepairNonUnavailable = settings[PreferencesKeys.ALLOW_REPAIR_NON_UNAVAILABLE] ?: false,
-            shortsScreenTimeMs = runtime[RuntimeKeys.SHORTS_SCREEN_TIME_MS] ?: 0L,
-            reelsShieldEnabled = settings[PreferencesKeys.REELS_SHIELD_ENABLED] ?: false,
-            reelsShieldDailyLimit = settings[PreferencesKeys.REELS_SHIELD_DAILY_LIMIT] ?: ReelsShieldDefaults.DAILY_LIMIT,
-            reelsShieldPackages = settings[PreferencesKeys.REELS_SHIELD_PACKAGES]
-                ?.split(",")
-                ?.filter { it in ReelsShieldDefaults.SUPPORTED_PACKAGES }
-                ?.toSet()
-                ?: ReelsShieldDefaults.PACKAGES,
-            reelsShieldTodayDate = settings[PreferencesKeys.REELS_SHIELD_TODAY_DATE] ?: "",
-            reelsShieldTodayCount = settings[PreferencesKeys.REELS_SHIELD_TODAY_COUNT] ?: 0,
-            reelsShieldTodayByApp = settings[PreferencesKeys.REELS_SHIELD_TODAY_BY_APP]?.let { parseCountMap(it) } ?: emptyMap(),
-            reelsShieldTotalCount = settings[PreferencesKeys.REELS_SHIELD_TOTAL_COUNT] ?: 0L,
-            reelsShieldHistory = settings[PreferencesKeys.REELS_SHIELD_HISTORY]?.let { parseCountMap(it) } ?: emptyMap(),
-            reelsShieldHistoryByApp = settings[PreferencesKeys.REELS_SHIELD_HISTORY_BY_APP]
-                ?.let { parseHistoryByAppMap(it) }
-                ?: emptyMap(),
-            reelsShieldAppLimits = settings[PreferencesKeys.REELS_SHIELD_APP_LIMITS]
-                ?.let { parseCountMap(it) }
-                ?.filterKeys { it in ReelsShieldDefaults.SUPPORTED_PACKAGES }
-                ?.filterValues { it > 0 }
-                ?: emptyMap(),
             homeQuickActions = settings[PreferencesKeys.HOME_QUICK_ACTIONS]
                 ?.split(",")
                 ?.filter { it in HomeQuickActionsDefaults.ALL_IDS }
@@ -1092,65 +1059,6 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.ALLOW_REPAIR_NON_UNAVAILABLE] = enabled }
     }
 
-    suspend fun setShortsScreenTimeMs(ms: Long) {
-        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.SHORTS_SCREEN_TIME_MS] = ms }
-    }
-
-    suspend fun setReelsShieldEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.REELS_SHIELD_ENABLED] = enabled }
-    }
-
-    suspend fun setReelsShieldDailyLimit(limit: Int) {
-        val safeLimit = limit.coerceIn(0, MAX_REELS_SHIELD_DAILY_LIMIT)
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.REELS_SHIELD_DAILY_LIMIT] = safeLimit
-            val limits = preferences[PreferencesKeys.REELS_SHIELD_APP_LIMITS]
-                ?.let { parseCountMap(it) }
-                .orEmpty()
-                .filterKeys { it in ReelsShieldDefaults.SUPPORTED_PACKAGES }
-            if (limits.isNotEmpty() && safeLimit > 0) {
-                val tightened = limits
-                    .mapValues { (_, value) -> value.coerceIn(1, safeLimit) }
-                    .filterValues { it < safeLimit }
-                if (tightened.isEmpty()) {
-                    preferences.remove(PreferencesKeys.REELS_SHIELD_APP_LIMITS)
-                } else {
-                    preferences[PreferencesKeys.REELS_SHIELD_APP_LIMITS] = encodeCountMap(tightened)
-                }
-            }
-        }
-    }
-
-    suspend fun setReelsShieldPackages(packages: Set<String>) {
-        val supported = packages.filterTo(LinkedHashSet()) { it in ReelsShieldDefaults.SUPPORTED_PACKAGES }
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.REELS_SHIELD_PACKAGES] = supported.joinToString(",")
-        }
-    }
-    suspend fun setReelsShieldAppLimit(packageName: String, limit: Int) {
-        if (packageName !in ReelsShieldDefaults.SUPPORTED_PACKAGES) return
-        context.dataStore.edit { preferences ->
-            val pool = (preferences[PreferencesKeys.REELS_SHIELD_DAILY_LIMIT]
-                ?: ReelsShieldDefaults.DAILY_LIMIT)
-                .coerceIn(1, MAX_REELS_SHIELD_DAILY_LIMIT)
-            val limits = preferences[PreferencesKeys.REELS_SHIELD_APP_LIMITS]
-                ?.let { parseCountMap(it) }
-                .orEmpty()
-                .filterKeys { it in ReelsShieldDefaults.SUPPORTED_PACKAGES }
-            val safeLimit = limit.coerceIn(1, pool)
-            val updated = if (safeLimit >= pool) {
-                limits - packageName
-            } else {
-                limits + (packageName to safeLimit)
-            }
-            if (updated.isEmpty()) {
-                preferences.remove(PreferencesKeys.REELS_SHIELD_APP_LIMITS)
-            } else {
-                preferences[PreferencesKeys.REELS_SHIELD_APP_LIMITS] = encodeCountMap(updated)
-            }
-        }
-    }
-
     suspend fun setHomeQuickActions(actions: List<String>) {
         val sanitized = actions.filter { it in HomeQuickActionsDefaults.ALL_IDS }
             .distinct()
@@ -1158,23 +1066,6 @@ class UserPreferencesRepository(private val context: Context) {
         if (sanitized.isEmpty()) return
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.HOME_QUICK_ACTIONS] = sanitized.joinToString(",")
-        }
-    }
-    suspend fun setReelsShieldCounters(
-        todayDate: String,
-        todayCount: Int,
-        todayByApp: Map<String, Int>,
-        totalCount: Long,
-        history: Map<String, Int>,
-        historyByApp: Map<String, Map<String, Int>> = emptyMap()
-    ) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.REELS_SHIELD_TODAY_DATE] = todayDate
-            preferences[PreferencesKeys.REELS_SHIELD_TODAY_COUNT] = todayCount.coerceAtLeast(0)
-            preferences[PreferencesKeys.REELS_SHIELD_TODAY_BY_APP] = todayByApp.entries.joinToString(",") { "${it.key}:${it.value}" }
-            preferences[PreferencesKeys.REELS_SHIELD_TOTAL_COUNT] = totalCount.coerceAtLeast(0L)
-            preferences[PreferencesKeys.REELS_SHIELD_HISTORY] = history.entries.joinToString(",") { "${it.key}:${it.value}" }
-            preferences[PreferencesKeys.REELS_SHIELD_HISTORY_BY_APP] = encodeHistoryByAppMap(historyByApp)
         }
     }
 
@@ -1457,80 +1348,6 @@ class UserPreferencesRepository(private val context: Context) {
 
 
 }
-const val MAX_REELS_SHIELD_DAILY_LIMIT = 200
-
-object ReelsShieldDefaults {
-    const val DAILY_LIMIT = 30
-
-    val PACKAGES: Set<String> = setOf(
-        "com.instagram.android",
-        "com.instagram.lite",
-        "com.facebook.katana",
-        "com.facebook.lite",
-        "com.google.android.youtube",
-        "app.revanced.android.youtube",
-        "app.morphe.android.youtube",
-        "com.snapchat.android",
-        "com.zhiliaoapp.musically",
-        "com.zhiliaoapp.musically.go",
-        "com.ss.android.ugc.trill",
-        "com.ss.android.ugc.aweme"
-    )
-
-    val PRIORITY_PACKAGES: Set<String> = setOf(
-        "com.instagram.android",
-        "com.facebook.katana",
-        "com.facebook.lite"
-    )
-
-    val FULLY_SUPPORTED_PACKAGES: Set<String> = setOf(
-        "com.instagram.android",
-        "com.google.android.youtube",
-        "com.zhiliaoapp.musically",
-        "com.zhiliaoapp.musically.go",
-        "com.ss.android.ugc.trill",
-        "com.ss.android.ugc.aweme"
-    )
-
-    val PARTIAL_PACKAGES: Set<String> = setOf(
-        "com.instagram.lite",
-        "app.revanced.android.youtube",
-        "app.morphe.android.youtube",
-        "com.facebook.lite"
-    )
-
-    val UNTESTED_PACKAGES: Set<String> = setOf(
-        "com.facebook.katana",
-        "com.snapchat.android"
-    )
-
-    val SUPPORTED_PACKAGES: Set<String> = PACKAGES
-
-    fun isFullySupported(pkg: String): Boolean = pkg in FULLY_SUPPORTED_PACKAGES
-
-    fun isPartial(pkg: String): Boolean = pkg in PARTIAL_PACKAGES
-
-    fun isUntested(pkg: String): Boolean = !isFullySupported(pkg) && !isPartial(pkg)
-
-    val SHORT_VIDEO_ONLY_PACKAGES: Set<String> = setOf(
-        "com.zhiliaoapp.musically",
-        "com.zhiliaoapp.musically.go",
-        "com.ss.android.ugc.trill",
-        "com.ss.android.ugc.aweme"
-    )
-
-    fun fallbackLabel(pkg: String): String = when (pkg) {
-        "com.instagram.android" -> "Instagram"
-        "com.instagram.lite" -> "Instagram Lite"
-        "com.google.android.youtube" -> "YouTube"
-        "app.revanced.android.youtube", "app.morphe.android.youtube" -> "YouTube"
-        "com.facebook.katana", "com.facebook.lite" -> "Facebook"
-        "com.snapchat.android" -> "Snapchat"
-        "com.zhiliaoapp.musically", "com.zhiliaoapp.musically.go",
-        "com.ss.android.ugc.trill", "com.ss.android.ugc.aweme" -> "TikTok"
-        else -> pkg.substringAfterLast('.')
-    }
-}
 
 object HomeQuickActionsDefaults {
     const val MIN = 1
@@ -1539,46 +1356,11 @@ object HomeQuickActionsDefaults {
     val DEFAULT_ORDER: List<String> = listOf("pomodoro", "stats", "bedtime")
 
     val ALL_IDS: List<String> = DEFAULT_ORDER + listOf(
-        "reels_shield",
         "focus",
         "settings",
         "lockdown",
     )
 }
-
-private fun parseKeywordList(raw: String): List<String> =
-    raw.split('\n')
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .distinct()
-
-private fun parseCountMap(raw: String): Map<String, Int> {
-    if (raw.isEmpty()) return emptyMap()
-    return raw.split(",").mapNotNull { entry ->
-        val separator = entry.lastIndexOf(':')
-        if (separator <= 0) null
-        else entry.substring(0, separator) to (entry.substring(separator + 1).toIntOrNull() ?: 0)
-    }.toMap()
-}
-
-private fun encodeCountMap(map: Map<String, Int>): String =
-    map.entries.joinToString(",") { "${it.key}:${it.value}" }
-
-private fun parseHistoryByAppMap(raw: String): Map<String, Map<String, Int>> {
-    if (raw.isEmpty()) return emptyMap()
-    return raw.split(",").mapNotNull { entry ->
-        val separator = entry.indexOf('|')
-        if (separator <= 0) return@mapNotNull null
-        val date = entry.substring(0, separator)
-        val apps = parseCountMap(entry.substring(separator + 1).replace(';', ','))
-        if (apps.isEmpty()) null else date to apps
-    }.toMap()
-}
-
-private fun encodeHistoryByAppMap(map: Map<String, Map<String, Int>>): String =
-    map.entries.joinToString(",") { (date, apps) ->
-        "$date|" + apps.entries.joinToString(";") { "${it.key}:${it.value}" }
-    }
 
 private fun parseAppCategories(raw: String?): Map<String, String> {
     if (raw.isNullOrBlank()) return emptyMap()
@@ -1726,17 +1508,6 @@ data class UserPreferences(
     val whitelistInitialized: Boolean = false,
     val smartRepairOnRefresh: Boolean = false,
     val allowRepairNonUnavailable: Boolean = false,
-    val shortsScreenTimeMs: Long = 0L,
-    val reelsShieldEnabled: Boolean = false,
-    val reelsShieldDailyLimit: Int = ReelsShieldDefaults.DAILY_LIMIT,
-    val reelsShieldPackages: Set<String> = ReelsShieldDefaults.PACKAGES,
-    val reelsShieldTodayDate: String = "",
-    val reelsShieldTodayCount: Int = 0,
-    val reelsShieldTodayByApp: Map<String, Int> = emptyMap(),
-    val reelsShieldTotalCount: Long = 0L,
-    val reelsShieldHistory: Map<String, Int> = emptyMap(),
-    val reelsShieldHistoryByApp: Map<String, Map<String, Int>> = emptyMap(),
-    val reelsShieldAppLimits: Map<String, Int> = emptyMap(),
     val homeQuickActions: List<String> = HomeQuickActionsDefaults.DEFAULT_ORDER,
     val refreshOnOpenUsageStats: Boolean = false,
     val checkUpdateOnStart: Boolean = false,

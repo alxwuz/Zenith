@@ -86,7 +86,6 @@
 - **Lockdown**: Restrict adding/editing/deleting shields and schedules during set hours and days.
 - **Heatmap & History**: Long-term weekly/monthly/yearly summaries, per-app breakdown, week detail with delta, unlimited swipe-back history.
 - **Blocked Apps List**: Switch from "block everything but these" to "block only these".
-- **Reels Shield**: Count and block short videos.
 - **Widgets**: Total screen time, time left until your daily target, and phone-free time on your home screen.
 - **Weekly Insight**: A weekly notification that compares your focus trends.
 - **Backup & Restore**: Securely save your settings and schedules with automated periodic backups or manual exports.

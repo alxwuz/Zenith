@@ -231,7 +231,6 @@ fun SettingsCategoryScreen(
                         onNavigateToLockdown = { navController.navigate(Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onNavigateToTamperProtection = { navController.navigate(Screen.TamperProtection.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
-                        onNavigateToReelsShield = { navController.navigate(Screen.ReelsShield.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onEditCategories = { showCategorySettingsSheet = true },
                     )

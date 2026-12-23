@@ -24,12 +24,6 @@ sealed class Screen(
             else "bedtime?origin=${android.net.Uri.encode(sharedOrigin)}"
     }
 
-    object ReelsShield : Screen("reels_shield?origin={origin}", "Reels Shield", ZenithIcons.Shield) {
-        fun createRoute(sharedOrigin: String? = null): String =
-            if (sharedOrigin.isNullOrBlank()) "reels_shield"
-            else "reels_shield?origin=${android.net.Uri.encode(sharedOrigin)}"
-    }
-
     object AppCategories : Screen("app_categories?origin={origin}", "App Categories", ZenithIcons.Settings) {
         fun createRoute(sharedOrigin: String? = null): String =
             if (sharedOrigin.isNullOrBlank()) "app_categories"

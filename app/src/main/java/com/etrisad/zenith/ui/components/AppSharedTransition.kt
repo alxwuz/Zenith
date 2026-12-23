@@ -333,7 +333,6 @@ object AppSharedTransition {
             route.startsWith("bedtime") ||
                 route.startsWith("pomodoro") ||
                 route.startsWith("lockdown") ||
-                route.startsWith("reels_shield") ||
                 route.startsWith("app_categories") ||
                 route.startsWith("tamper_protection") -> {
                 val origin = args?.getString("origin").orEmpty()
@@ -380,7 +379,6 @@ object AppSharedTransition {
             route.startsWith("bedtime") ||
             route.startsWith("pomodoro") ||
             route.startsWith("lockdown") ||
-            route.startsWith("reels_shield") ||
             route.startsWith("app_categories") ||
             route.startsWith("tamper_protection") ||
             route.startsWith("overlay_appearance") ||

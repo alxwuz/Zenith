@@ -87,7 +87,6 @@ private fun isDeepRoute(route: String?): Boolean {
     if (route == null) return false
     return route.startsWith("usage_stats") ||
         route.startsWith("bedtime") ||
-        route.startsWith("reels_shield") ||
         route.startsWith("app_categories") ||
         route.startsWith("lockdown") ||
         route.startsWith("tamper_protection") ||
@@ -206,7 +205,6 @@ fun MainScreen(
     val headerSwitchKey: String? = when {
         currentRoute?.startsWith("bedtime") == true && preferences.bedtimeEnabled -> "bedtime"
         currentRoute?.startsWith("lockdown") == true && preferences.lockdownEnabled -> "lockdown"
-        currentRoute?.startsWith("reels_shield") == true && preferences.reelsShieldEnabled -> "reels"
         else -> null
     }
 
@@ -726,22 +724,6 @@ fun MainScreen(
                                                     }
                                                 }
                                             )
-                                            "reels" -> HeaderSwitch(
-                                                checked = preferences.reelsShieldEnabled,
-                                                modifier = sharedSwitchMod,
-                                                onCheckedChange = {
-                                                    scope.launch {
-                                                        val newEnabled = !preferences.reelsShieldEnabled
-                                                        userPreferencesRepository.setReelsShieldEnabled(newEnabled)
-                                                        if (newEnabled) {
-                                                            com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(
-                                                                context,
-                                                                fromForeground = true
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            )
                                         }
                                     }
                                 }
@@ -1060,19 +1042,6 @@ fun MainScreen(
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             BedtimeScreen(bedtimeViewModel, innerPadding, sharedOrigin = sharedOrigin)
-                        }
-                    }
-                    composable(
-                        route = Screen.ReelsShield.route,
-                        arguments = originNavArgs
-                    ) { backStackEntry ->
-                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
-                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            com.etrisad.zenith.ui.screens.settings.ReelsShieldScreen(
-                                preferencesRepository = userPreferencesRepository,
-                                innerPadding = innerPadding,
-                                sharedOrigin = sharedOrigin
-                            )
                         }
                     }
                     composable(

@@ -51,13 +51,13 @@ fun PrivacyInfoBottomSheet(
             PrivacySection(
                 title = "Accessibility Service",
                 icon = ZenithIcons.AccessibilityNew,
-                summary = "Detects app launches in real time. Standard mode reads window titles and active browser URLs; Limited mode requests app-switch events only.",
+                summary = "Detects app launches in real time. It only learns which app is open.",
                 details = listOf(
                     "Why it's needed: to detect app launches instantly so Zenith can show mindful messages and shields.",
-                    "Standard mode reads window titles and active browser URLs for website monitoring. It never stores what you type or the content of your screen.",
-                    "Limited mode requests ONLY app-switch events. Content-change events, text-change events, interactive window trees, and key-event filtering are not requested. Browser URL tracking and the back-key overlay shortcut stop working; mindful messages and app shields keep working.",
+                    "Zenith only asks for app-switch events. It does not ask for screen content, typed text or scrolling.",
+                    "Standard mode can also see which apps are visible side by side, so split screen is covered, and it closes the block screen with the back key. Limited mode turns both off.",
                     "No keylogging: Zenith never listens to or records keystrokes in either mode.",
-                    "If access is revoked, instant app-launch detection, browser tracking, and the back-key shortcut stop. With Usage Stats access, Zenith falls back to polling, so shields may arrive with a delay.",
+                    "If access is revoked, instant app-launch detection and the back-key shortcut stop. With Usage Stats access, Zenith falls back to polling, so shields may arrive with a delay.",
                     "Limited mode reduces what Android sends to Zenith. The Accessibility permission itself stays granted until you revoke it in Android Settings."
                 )
             ),

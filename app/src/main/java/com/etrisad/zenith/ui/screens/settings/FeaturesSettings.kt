@@ -36,7 +36,6 @@ fun FeaturesSettings(
     onNavigateToLockdown: () -> Unit,
     onNavigateToTamperProtection: () -> Unit,
     onNavigateToPomodoro: () -> Unit,
-    onNavigateToReelsShield: () -> Unit = {},
     onNavigateToAppCategories: () -> Unit = {},
     onEditCategories: () -> Unit = {},
 ) {
@@ -107,22 +106,6 @@ fun FeaturesSettings(
             icon = ZenithIcons.Lock,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
             containerSharedKey = remember { featureContainerSharedKey("lockdown", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = strings.t(F.shortVideo))
-
-        SettingsActionItem(
-            title = strings.t(F.reelsShield),
-            summary = if (preferences.reelsShieldEnabled) {
-                strings.t(F.reelsShieldOn, preferences.reelsShieldDailyLimit, preferences.reelsShieldPackages.size)
-            } else {
-                strings.t(F.reelsShieldOff)
-            },
-            onClick = onNavigateToReelsShield,
-            icon = ZenithIcons.SwapVert,
-            shape = RoundedCornerShape(24.dp),
-            containerSharedKey = remember { featureContainerSharedKey("reels_shield", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
         )
 
         Spacer(modifier = Modifier.height(16.dp))

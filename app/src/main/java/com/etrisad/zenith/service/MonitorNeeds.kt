@@ -8,7 +8,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** True when a setting alone needs the monitor running. */
 fun UserPreferences.needMonitor(): Boolean =
-    bedtimeEnabled || usageGlimpseEnabled || pomodoroEnabled || reelsShieldEnabled ||
+    bedtimeEnabled || usageGlimpseEnabled || pomodoroEnabled ||
         (blockAppsOnTargetReached && screenTimeTargetMinutes > 0) ||
         (blockingMode == BlockingMode.BLACKLIST && blacklistedPackages.isNotEmpty())
 

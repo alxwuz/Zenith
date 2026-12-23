@@ -10,7 +10,6 @@ object FeatureInfoRegistry {
         route == Screen.Settings.route -> settings
         route?.startsWith("usage_stats") == true -> usageStats
         route?.startsWith("bedtime") == true -> bedtime
-        route?.startsWith("reels_shield") == true -> reelsShield
         route?.startsWith("app_categories") == true -> appCategories
         route?.startsWith("app_detail") == true -> appDetail
         route?.startsWith("lockdown") == true -> lockdown
@@ -130,31 +129,6 @@ object FeatureInfoRegistry {
                 "Turning bedtime OFF mid-window intentionally requires the hardest confirmation (10 levers in 10 seconds).",
                 "Add trusted apps (e.g. music, phone) to Allowed Apps so they skip the bedtime block, their Shields still apply.",
                 "Tap an activity bar to see exactly which apps were used at that hour."
-            )
-        )
-    )
-
-    private val reelsShield = FeatureInfo(
-        title = "Reels Shield",
-        summary = "One shared daily limit for short videos, optional per-app limits, and an automatic back-press when a limit is reached. Apps are categorized as fully supported, partial support, or untested based on detection accuracy.",
-        sections = listOf(
-            FeatureInfoSections.whatItDoes(
-                "Counts short videos watched across tracked apps, with every short-video feed sharing the same daily limit.",
-                "Fully supported apps offer precise detection, whereas partial support apps may occasionally miss or over-count swipes on secondary screens like comment sections or post details.",
-                "Untested apps are tracked normally, but their detection logic has not been specifically fine-tuned.",
-                "Shares a single daily limit across all tracked apps while maintaining a per-app breakdown of today's videos.",
-                "Allows setting individual app limits below the shared limit, enforcing whichever limit is stricter.",
-                "Presses back automatically when opening or scrolling short videos once the shared limit or an app limit is reached."
-            ),
-            FeatureInfoSections.whatYoullSee(
-                "A visual progress ring showing remaining videos, alongside stat cards for today's usage, active apps, total lifetime count, and shield status.",
-                "Text inputs for setting limits, including the shared daily limit and individual app caps in a per-app usage list.",
-                "A tracked-app selector and a 14-day history chart showing daily usage broken down by app."
-            ),
-            FeatureInfoSections.tips(
-                "Zenith's accessibility service must be active, as scroll detection requires full accessibility mode.",
-                "Detection algorithms only track short-video feeds, never home feeds, comments, or post descriptions.",
-                "Lowering the shared limit on busy days automatically tightens per-app caps. The floating overlay displays your remaining limit and current session count."
             )
         )
     )
@@ -290,7 +264,7 @@ object FeatureInfoRegistry {
                 "Triggers: pause media on overlay, battery reset tracking."
             ),
             FeatureInfoSections.whatYoullSee(
-                "Grouped sections of switches and sub-settings, with links to Pomodoro, Lockdown, and Reels Shield."
+                "Grouped sections of switches and sub-settings, with links to Pomodoro and Lockdown."
             ),
                     )
     )

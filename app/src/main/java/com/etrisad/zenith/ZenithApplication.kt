@@ -300,7 +300,6 @@ class ZenithApplication : Application(), ImageLoaderFactory {
             try { DbLogBuffer.trimTo(200) } catch (_: Exception) {}
             try { com.etrisad.zenith.data.local.database.OverlayLogBuffer.trimTo(100) } catch (_: Exception) {}
             try { com.etrisad.zenith.data.local.database.UsageGraphLogBuffer.trimTo(100) } catch (_: Exception) {}
-            try { com.etrisad.zenith.service.reels.ReelScriptRuntime.clearCaches() } catch (_: Exception) {}
         }
     }
 

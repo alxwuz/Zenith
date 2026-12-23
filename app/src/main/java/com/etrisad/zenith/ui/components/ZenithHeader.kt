@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.BiasAlignment
@@ -23,7 +22,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
@@ -67,7 +65,6 @@ fun ZenithHeader(
     val isDeepScreen =
         currentRoute?.startsWith("usage_stats") == true ||
         currentRoute?.startsWith("bedtime") == true ||
-        currentRoute?.startsWith("reels_shield") == true ||
         currentRoute?.startsWith("app_categories") == true ||
         currentRoute?.startsWith("lockdown") == true ||
         currentRoute?.startsWith("tamper_protection") == true ||
@@ -155,7 +152,6 @@ fun ZenithHeader(
                 currentRoute == Screen.Settings.route -> "Settings"
                 currentRoute?.startsWith("usage_stats") == true -> "Usage Stats"
                 currentRoute?.startsWith("bedtime") == true -> "Bedtime"
-                currentRoute?.startsWith("reels_shield") == true -> "Reels Shield"
                 currentRoute?.startsWith("app_categories") == true -> "App Categories"
                 currentRoute?.startsWith("lockdown") == true -> "Lockdown"
                 currentRoute?.startsWith("tamper_protection") == true -> "Tamper Protection"
@@ -234,34 +230,6 @@ fun ZenithHeader(
                             textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
                             maxLines = 1
                         )
-                        if (currentRoute?.startsWith("reels_shield") == true) {
-                                val coroutineScope = rememberCoroutineScope()
-                                val tooltipState = rememberTooltipState(isPersistent = true)
-                                ZenithTooltipBox(
-                                    tooltipText = "Beta",
-                                    state = tooltipState,
-                                    arrowPosition = TooltipArrowPosition.TopCenter
-                                ) {
-                                    Surface(
-                                        onClick = {
-                                            coroutineScope.launch {
-                                                if (tooltipState.isVisible) tooltipState.dismiss() else tooltipState.show()
-                                            }
-                                        },
-                                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        shape = RoundedCornerShape(8.dp)
-                                    ) {
-                                        Text(
-                                            text = "β",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                        }
                     }
                 }
             }

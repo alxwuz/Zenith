@@ -13,51 +13,18 @@ import com.etrisad.zenith.ui.widget.PhoneFreeTimeWidget
 import com.etrisad.zenith.ui.widget.RemainingTargetWidget
 import com.etrisad.zenith.ui.widget.TotalScreenTimeWidget
 import com.etrisad.zenith.util.MidnightResetScheduler
-import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.ScreenUsageHelper
-import com.etrisad.zenith.util.SharedPrefsHelper
 import kotlinx.coroutines.flow.first
-import java.util.Date
 
 class MidnightResetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return Result.success()
-        SharedPrefsHelper.setShortsScreenTimeMs(applicationContext, 0L)
         ScreenUsageHelper.clearCache()
         UsageSyncManager.invalidateSyncCache()
 
         val app = applicationContext as? ZenithApplication
         val prefsRepo = app?.userPreferencesRepository ?: UserPreferencesRepository(applicationContext)
         val prefs = prefsRepo.userPreferencesFlow.first()
-        if (prefs.reelsShieldEnabled || prefs.reelsShieldTodayCount > 0) {
-            val dayStart = DateTimeUtils.getDayStartTime(
-                System.currentTimeMillis(), prefs.dayStartHour, prefs.dayStartMinute
-            )
-            val todayKey = DateTimeUtils.getDateFormat().format(Date(dayStart))
-            if (prefs.reelsShieldTodayDate != todayKey) {
-                val history = HashMap(prefs.reelsShieldHistory)
-                if (prefs.reelsShieldTodayDate.isNotEmpty()) {
-                    history[prefs.reelsShieldTodayDate] = prefs.reelsShieldTodayCount
-                }
-                val trimmed = history.entries
-                    .sortedByDescending { it.key }
-                    .take(30)
-                    .associate { it.key to it.value }
-                val historyByApp = HashMap(prefs.reelsShieldHistoryByApp.mapValues { HashMap(it.value) })
-                if (prefs.reelsShieldTodayDate.isNotEmpty() && prefs.reelsShieldTodayByApp.isNotEmpty()) {
-                    historyByApp[prefs.reelsShieldTodayDate] = HashMap(prefs.reelsShieldTodayByApp)
-                }
-                val trimmedByApp = historyByApp.filterKeys { it in trimmed.keys }
-                prefsRepo.setReelsShieldCounters(
-                    todayDate = todayKey,
-                    todayCount = 0,
-                    todayByApp = emptyMap(),
-                    totalCount = prefs.reelsShieldTotalCount,
-                    history = trimmed,
-                    historyByApp = trimmedByApp
-                )
-            }
-        }
 
         if (app != null) {
             try {

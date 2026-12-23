@@ -110,10 +110,6 @@ enum class QuickActionType(
     POMODORO("pomodoro", "Pomodoro", ZenithIcons.Timer),
     STATS("stats", "Stats", ZenithIcons.Insights),
     BEDTIME("bedtime", "Bedtime", ZenithIcons.Bedtime),
-    REELS_SHIELD(
-        "reels_shield", "Reels Shield", ZenithIcons.SwapVert,
-        Screen.ReelsShield.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)
-    ),
     FOCUS("focus", "Focus", ZenithIcons.Shield, Screen.Focus.route),
     SETTINGS("settings", "Settings", ZenithIcons.Settings, Screen.Settings.route),
     LOCKDOWN("lockdown", "Lockdown", ZenithIcons.Lock, Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION));
@@ -122,7 +118,6 @@ enum class QuickActionType(
         POMODORO -> strings.t(StringKey.Home.qaPomodoro)
         STATS -> strings.t(StringKey.Home.qaStats)
         BEDTIME -> strings.t(StringKey.Home.qaBedtime)
-        REELS_SHIELD -> strings.t(StringKey.Home.qaReelsShield)
         FOCUS -> strings.t(StringKey.Home.qaFocus)
         SETTINGS -> strings.t(StringKey.Home.qaSettings)
         LOCKDOWN -> strings.t(StringKey.Home.qaLockdown)

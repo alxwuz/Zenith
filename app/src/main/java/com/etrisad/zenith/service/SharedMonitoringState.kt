@@ -27,6 +27,9 @@ class ParsedSchedule(
     fun covers(packageName: String, dayOfWeek: Int, minuteOfDay: Int): Boolean =
         isOn(dayOfWeek, minuteOfDay) && (packageName in packageNames) == (mode == ScheduleMode.BLOCK)
 
+    /** For a schedule that runs now. */
+    fun minutesLeft(minuteOfDay: Int): Int = (endMinutes - minuteOfDay + 1440) % 1440
+
     companion object {
         fun from(schedule: ScheduleEntity): ParsedSchedule = ParsedSchedule(
             id = schedule.id,

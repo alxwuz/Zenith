@@ -144,6 +144,19 @@ class BlockingRulesTest {
     }
 
     @Test
+    fun ofTwoSchedulesTheLongerOneIsShown() {
+        fun clock(minutes: Int) = ((java.time.LocalTime.now().toSecondOfDay() / 60 + minutes + 1440) % 1440).let { String.format(java.util.Locale.US, "%02d:%02d", it / 60, it % 60) }
+        fun until(id: Long, minutes: Int) = allDay(ScheduleMode.BLOCK, pkg).copy(id = id, name = "Schedule $id", startTime = clock(-10), endTime = clock(minutes))
+        fun ids() = state.parsedSchedulesCache.sortedByDescending { it.minutesLeft(java.time.LocalTime.now().toSecondOfDay() / 60) }.map { it.id }
+        schedules(until(1, 20), until(2, 90), until(3, 40))
+        assertTrue(blocked())
+        assertEquals(listOf(2L, 3L, 1L), ids())
+        // The longest one was switched off a moment ago.
+        state.activeSchedules = state.activeSchedules.filter { it.id != 2L }
+        assertTrue(blocked())
+    }
+
+    @Test
     fun bedtimeAndWindDownBlock() {
         state.isBedtimeActive = true
         assertTrue(blocked())

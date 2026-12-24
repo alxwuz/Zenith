@@ -581,8 +581,8 @@ class OverlayActionHandler(
                 reusableCalendar.get(Calendar.HOUR_OF_DAY) * 60 + reusableCalendar.get(Calendar.MINUTE)
             }
 
-            for (ps in schedules) {
-                if (!ps.covers(packageName, currentDayOfWeek, currentTotalMinutes)) continue
+            // The one that ends last first: "ends at 18:00" and its emergencies are wrong while another one goes on until 20:00.
+            for (ps in schedules.filter { it.covers(packageName, currentDayOfWeek, currentTotalMinutes) }.sortedByDescending { it.minutesLeft(currentTotalMinutes) }) {
                 // Deleted or switched off a moment ago: the next schedule still counts.
                 val schedule = SharedMonitoringState.activeSchedules.find { it.id == ps.id } ?: continue
                 showScheduleOverlay(packageName, schedule, getTotalGlobalUsageToday())

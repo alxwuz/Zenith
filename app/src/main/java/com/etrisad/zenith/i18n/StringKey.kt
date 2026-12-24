@@ -192,8 +192,6 @@ object StringKey {
         const val relaxedModeDesc = "pomodoro.relaxed_mode_desc"
         const val askBeforeBreak = "pomodoro.ask_before_break"
         const val askBeforeBreakDesc = "pomodoro.ask_before_break_desc"
-        const val strictPhoneLock = "pomodoro.strict_phone_lock"
-        const val strictPhoneLockDesc = "pomodoro.strict_phone_lock_desc"
         const val pauseableSession = "pomodoro.pauseable_session"
         const val pauseableSessionDesc = "pomodoro.pauseable_session_desc"
         const val appSelection = "pomodoro.app_selection"

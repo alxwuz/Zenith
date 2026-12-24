@@ -108,7 +108,8 @@ fun PomodoroScreen(
         val hasOverlay = Settings.canDrawOverlays(pomoContext)
         val hasAccessibility = isAccessibilityServiceEnabled(pomoContext)
         val hasNotificationListener = isNotificationListenerEnabled(pomoContext)
-        if (!hasOverlay || !hasAccessibility || !hasNotificationListener) {
+        // What Zenith can do without is asked for only once.
+        if (!hasOverlay || (!uiState.isOptionalAsked && (!hasAccessibility || !hasNotificationListener))) {
             showPermissionSheet = true
         } else {
             viewModel.startSession()
@@ -190,13 +191,11 @@ fun PomodoroScreen(
                         blockAllowedApps = uiState.blockAllowedApps,
                         pauseable = uiState.pauseable,
                         relaxedMode = uiState.relaxedMode,
-                        strictLockMode = uiState.strictLockMode,
                         presetsJson = uiState.presetsJson,
                         onAppPickerClick = { showAppPicker = true },
                         onBlockAllowedAppsChange = { viewModel.setBlockAllowedApps(it) },
                         onPauseableChange = { viewModel.setPauseable(it) },
                         onRelaxedModeChange = { viewModel.setRelaxedMode(it) },
-                        onStrictLockModeChange = { viewModel.setStrictLockMode(it) },
                         onMaxSelectionChange = { viewModel.setMaxSelection(it) },
                         onSavePreset = { presetNameInput = ""; showPresetSaveSheet = true },
                         onApplyPreset = { showPresetApplySheet = true },
@@ -349,6 +348,7 @@ fun PomodoroScreen(
             onDismiss = { showPermissionSheet = false },
             onStartSession = {
                 showPermissionSheet = false
+                viewModel.rememberOptionalAsked()
                 viewModel.startSession()
             }
         )
@@ -706,13 +706,11 @@ fun AppSelectionCard(
     blockAllowedApps: Boolean,
     pauseable: Boolean,
     relaxedMode: Boolean,
-    strictLockMode: Boolean,
     presetsJson: String,
     onAppPickerClick: () -> Unit,
     onBlockAllowedAppsChange: (Boolean) -> Unit,
     onPauseableChange: (Boolean) -> Unit,
     onRelaxedModeChange: (Boolean) -> Unit,
-    onStrictLockModeChange: (Boolean) -> Unit,
     onMaxSelectionChange: (Int) -> Unit,
     onSavePreset: () -> Unit,
     onApplyPreset: () -> Unit,
@@ -745,18 +743,6 @@ fun AppSelectionCard(
                 description = strings.t(StringKey.Pomodoro.askBeforeBreakDesc),
                 checked = blockAllowedApps,
                 onCheckedChange = onBlockAllowedAppsChange,
-                icon = ZenithIcons.Lock,
-                shape = middleShape,
-                enabled = !relaxedMode
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        CardGroup(shape = middleShape, containerColor = containerColor, enabled = !relaxedMode) {
-            SettingsToggle(
-                title = strings.t(StringKey.Pomodoro.strictPhoneLock),
-                description = strings.t(StringKey.Pomodoro.strictPhoneLockDesc),
-                checked = strictLockMode,
-                onCheckedChange = onStrictLockModeChange,
                 icon = ZenithIcons.Lock,
                 shape = middleShape,
                 enabled = !relaxedMode
@@ -1082,7 +1068,6 @@ private fun PomodoroPermissionBottomSheet(
                     title = strings.t(StringKey.Pomodoro.overlayPermission),
                     description = strings.t(StringKey.Pomodoro.overlayPermissionDesc),
                     isGranted = hasOverlay,
-                    isOptional = false,
                     icon = ZenithIcons.Layers,
                     shape = singleShape,
                     onClick = {
@@ -1110,7 +1095,6 @@ private fun PomodoroPermissionBottomSheet(
                     title = strings.t(StringKey.Pomodoro.accessibilityService),
                     description = strings.t(StringKey.Pomodoro.accessibilityServiceDesc),
                     isGranted = hasAccessibility,
-                    isOptional = true,
                     icon = ZenithIcons.AccessibilityNew,
                     shape = topShape,
                     onClick = {
@@ -1125,7 +1109,6 @@ private fun PomodoroPermissionBottomSheet(
                     title = strings.t(StringKey.Pomodoro.notificationAccess),
                     description = strings.t(StringKey.Pomodoro.notificationAccessDesc),
                     isGranted = hasNotificationListener,
-                    isOptional = true,
                     icon = ZenithIcons.NotificationsOff,
                     shape = bottomShape,
                     onClick = {
@@ -1189,7 +1172,6 @@ private fun PomodoroPermissionItemRow(
     title: String,
     description: String,
     isGranted: Boolean,
-    isOptional: Boolean,
     icon: MaterialSymbol,
     shape: RoundedCornerShape,
     onClick: () -> Unit
@@ -1244,30 +1226,12 @@ private fun PomodoroPermissionItemRow(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isGranted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (isOptional && !isGranted) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Text(
-                                text = strings.t(StringKey.Pomodoro.optional),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,

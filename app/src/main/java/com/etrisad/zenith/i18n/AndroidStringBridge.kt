@@ -178,8 +178,6 @@ object AndroidStringBridge {
         StringKey.Pomodoro.relaxedModeDesc to R.string.i18n_pomodoro_relaxed_mode_desc,
         StringKey.Pomodoro.askBeforeBreak to R.string.i18n_pomodoro_ask_before_break,
         StringKey.Pomodoro.askBeforeBreakDesc to R.string.i18n_pomodoro_ask_before_break_desc,
-        StringKey.Pomodoro.strictPhoneLock to R.string.i18n_pomodoro_strict_phone_lock,
-        StringKey.Pomodoro.strictPhoneLockDesc to R.string.i18n_pomodoro_strict_phone_lock_desc,
         StringKey.Pomodoro.pauseableSession to R.string.i18n_pomodoro_pauseable_session,
         StringKey.Pomodoro.pauseableSessionDesc to R.string.i18n_pomodoro_pauseable_session_desc,
         StringKey.Pomodoro.appSelection to R.string.i18n_pomodoro_app_selection,

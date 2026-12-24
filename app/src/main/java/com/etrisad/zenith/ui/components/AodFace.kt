@@ -6,52 +6,43 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
-import com.etrisad.zenith.util.dayProgress
 import com.etrisad.zenith.util.readableTime
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.sin
 
 /** A running Pomodoro, as the always-on screen shows it. */
 data class AodPomodoro(
@@ -70,179 +61,168 @@ data class AodState(
     /** Phone time per hour of the day, starting with the hour the day starts in. */
     val hours: List<Long> = emptyList(),
     val totalToday: Long? = null,
+    /** The daily target in millis, 0 without one. */
+    val target: Long = 0L,
+    /** What closes apps next, like "Homework at 16:00". */
+    val next: String? = null,
     val batteryPercent: Int? = null,
     val isCharging: Boolean = false,
     val pomodoro: AodPomodoro? = null
 )
 
-private val White = Color(0xFFF4F6FC)
-private val Soft = Color(0xFFB9C4DA)
-private val Track = Color(0xFF2A3348)
-private val Sun = Color(0xFFFFC043)
-private val Moon = Color(0xFFDDE6FF)
-private val Ray = Color(0xFF7FA6FF)
-private const val ARC_SHAPE = 1.62f
+private val Bright = Color(0xFFEAF2F0)
+private val Clear = Color(0xFFD5E4E2)
+private val Quiet = Color(0xFF86AEAC)
+private val Faint = Color(0xFF5F8A8B)
+private val Waterline = Color(0xFF2F7074)
+private val Coming = Color(0xFF24575B)
+private val Sun = Color(0xFFF2AE22)
+private val SunDeep = Color(0xFF815C12)
+private val Moon = Color(0xFFE6D9A8)
+private val MoonDeep = Color(0xFF6E6748)
+private val Crater = Color(0xFFC9BB86)
+private const val HOUR = 3_600_000f
 
-/** The colours of a [SkyArc]. [ground] is what lies behind it. */
-data class SkyArcColors(val sun: Color, val moon: Color, val ray: Color, val track: Color, val ground: Color)
-
-private val AodColors = SkyArcColors(Sun, Moon, Ray, Track, Color.Black)
+/** One stroke of light on the water. [width] is a part of the widest one. */
+private data class Light(val width: Float, val color: Color)
 
 /**
- * The always-on screen: the same sun as on Home, drawn on pure black so an OLED screen lights only the lines.
- * Without a Pomodoro the sun shows the time of day; with one it crosses the sky once per focus, and a break has a moon.
+ * The always-on screen: the sun of Home on pure black, so an OLED screen lights only a few lines.
+ * It sinks as the daily target or the focus is used up, and its light on the water is the day: one stroke for every hour, the newest on top.
+ * In a Pomodoro the strokes are the sessions. A break and the night have a moon.
  */
 @Composable
 fun AodFace(state: AodState, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
+    val is24 = android.text.format.DateFormat.is24HourFormat(context)
     val timeFormat = android.text.format.DateFormat.getTimeFormat(context)
-    val clock = remember(state.now / 60_000L) {
-        // "4:38 PM" is too wide for the arc: the hours and minutes say enough there.
-        SimpleDateFormat(if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", locale).format(Date(state.now))
-    }
+    val clock = remember(state.now / 60_000L, is24) { SimpleDateFormat(if (is24) "HH:mm" else "h:mm", locale).format(Date(state.now)) }
     val date = remember(state.now / 60_000L, locale) {
         SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale).format(Date(state.now))
     }
+    val hour = remember(state.now / 60_000L) { Calendar.getInstance().apply { timeInMillis = state.now }.get(Calendar.HOUR_OF_DAY) }
     val pomodoro = state.pomodoro
-    val isMoon = pomodoro?.isBreak == true
+    val isMoon = pomodoro?.isBreak ?: (hour >= 20 || hour < 6)
+    val body = if (isMoon) Moon else Sun
+    val deep = if (isMoon) MoonDeep else SunDeep
 
-    BoxWithConstraints(modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        val isLandscape = maxWidth > maxHeight
-        val arcWidth = minOf(maxWidth * 0.94f, maxHeight * (if (isLandscape) 0.62f else 0.5f) * ARC_SHAPE, 460.dp)
+    // How much of the sun is over the water, 0 to 1.
+    val left = if (pomodoro != null) {
+        val share = (pomodoro.remainingMillis.toFloat() / pomodoro.totalMillis.coerceAtLeast(1L)).coerceIn(0f, 1f)
+        // The moon of a break comes up while the sun of a focus goes down.
+        if (pomodoro.isBreak) 1f - share else share
+    } else 1f - ((state.totalToday ?: 0L) / (if (state.target > 0L) state.target.toFloat() else 4 * HOUR)).coerceIn(0f, 0.9f) // Like on Home it never quite goes.
 
-        if (pomodoro != null && !isLandscape) {
-            Column(Modifier.align(Alignment.TopCenter).padding(top = maxHeight * 0.13f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Line(clock, 34.dp, White, FontWeight.Medium)
-                Spacer(Modifier.height(2.dp))
-                Line(date, 16.dp, Soft)
+    val lights = if (pomodoro != null) {
+        val count = pomodoro.sessions.coerceIn(1, 8)
+        List(count) { index ->
+            Light(
+                0.77f - 0.5f * index / count,
+                when {
+                    index == pomodoro.session - 1 -> body
+                    index < pomodoro.session - 1 -> deep
+                    else -> Coming
+                }
+            )
+        }
+    } else {
+        val used = state.hours.filterIndexed { index, millis -> millis >= 60_000L && index <= (hour - state.dayStartHour + 24) % 24 }.takeLast(8).reversed()
+        used.mapIndexed { index, millis -> Light((millis / HOUR).coerceIn(0.05f, 1f), lerp(body, deep, if (used.size < 2) 0f else index / 7f)) }
+    }
+
+    val first: String
+    val second: String
+    val third: AnnotatedString
+    val fourth: String?
+    if (pomodoro == null) {
+        first = clock
+        second = date
+        third = buildAnnotatedString {
+            state.totalToday?.takeIf { it >= 60_000L }?.let {
+                append(readableTime(it))
+                if (state.target > 0L) withStyle(SpanStyle(color = Faint)) { append(" of ${readableTime(state.target)}") }
             }
         }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(arcWidth, arcWidth / ARC_SHAPE), contentAlignment = Alignment.BottomCenter) {
-                SkyArc(
-                    at = if (pomodoro == null) dayProgress(state.now, state.dayStartHour)
-                    else 1f - (pomodoro.remainingMillis.toFloat() / pomodoro.totalMillis.coerceAtLeast(1L)).coerceIn(0f, 1f),
-                    hours = if (pomodoro == null) state.hours else emptyList(),
-                    isMoon = isMoon,
-                    isFaded = pomodoro?.isPaused == true
-                )
-                Column(Modifier.padding(bottom = arcWidth * 0.075f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (pomodoro == null) {
-                        Line(clock, arcWidth * 0.205f, White, FontWeight.Normal)
-                    } else {
-                        val label = when {
-                            pomodoro.isPaused -> "Paused"
-                            pomodoro.isLongBreak -> "Long break"
-                            pomodoro.isBreak -> "Break"
-                            else -> "Focus"
-                        }
-                        Line(label, 17.dp, if (isMoon) Moon else Sun, FontWeight.Medium)
-                        val seconds = (pomodoro.remainingMillis.coerceAtLeast(0L) + 999L) / 1_000L
-                        val digits = arcWidth * (if (seconds >= 6_000L) 0.16f else 0.19f)
-                        Line(String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60), digits, if (pomodoro.isPaused) Soft else White, FontWeight.Normal)
-                    }
-                }
-            }
-            Spacer(Modifier.height(if (isLandscape) 2.dp else 14.dp))
-            if (pomodoro == null) {
-                Line(date, 20.dp, White, FontWeight.Medium)
-                state.totalToday?.takeIf { it >= 60_000L }?.let {
-                    Spacer(Modifier.height(6.dp))
-                    Line("${readableTime(it)} on your phone today", 16.dp, Soft)
-                }
-            } else {
-                Line(
-                    if (pomodoro.isPaused) "Session ${pomodoro.session} of ${pomodoro.sessions}"
-                    else "Until ${timeFormat.format(Date(state.now + pomodoro.remainingMillis))}",
-                    17.dp, Soft
-                )
-                Spacer(Modifier.height(18.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    repeat(pomodoro.sessions.coerceIn(1, 12)) { index ->
-                        val isNow = index == pomodoro.session - 1
-                        val color = when {
-                            isNow -> if (isMoon) Moon else Sun
-                            index < pomodoro.session - 1 -> Soft
-                            else -> Track
-                        }
-                        Box(Modifier.size(if (isNow) 26.dp else 8.dp, 8.dp).clip(CircleShape).background(color))
-                    }
-                }
-            }
+        fourth = state.next
+    } else {
+        val seconds = (pomodoro.remainingMillis.coerceAtLeast(0L) + 999L) / 1_000L
+        first = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
+        val until = "until ${timeFormat.format(Date(state.now + pomodoro.remainingMillis))}"
+        second = when {
+            pomodoro.isPaused -> "Paused"
+            pomodoro.isLongBreak -> "Long break $until"
+            pomodoro.isBreak -> "Break $until"
+            else -> "Focus $until"
         }
-
-        state.batteryPercent?.let { percent ->
-            Box(Modifier.align(if (isLandscape) Alignment.TopEnd else Alignment.BottomCenter).padding(horizontal = 32.dp, vertical = if (isLandscape) 24.dp else 64.dp)) {
-                Line(if (state.isCharging) "Charging, $percent %" else "$percent %", 15.dp, Soft)
-            }
+        third = buildAnnotatedString {
+            append("Session ${pomodoro.session}")
+            withStyle(SpanStyle(color = Faint)) { append(" of ${pomodoro.sessions}") }
         }
-        if (isLandscape && pomodoro != null) {
-            Box(Modifier.align(Alignment.TopStart).padding(horizontal = 32.dp, vertical = 24.dp)) { Line(clock, 22.dp, White, FontWeight.Medium) }
+        fourth = clock
+    }
+
+    BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
+        val isWide = maxWidth > maxHeight
+        // On its side the words stand left and the sun right.
+        val part = if (isWide) maxWidth / 2 else maxWidth
+        val unit = if (isWide) minOf(maxHeight / 520, part / 400) else minOf(maxHeight / 860, maxWidth / 400)
+        Water(
+            left, lights, body, isMoon, isFaded = pomodoro?.isPaused == true, unit,
+            Modifier.offset(x = if (isWide) part else 0.dp).width(part), horizon = if (isWide) maxHeight * 0.52f else maxHeight * 0.572f
+        )
+        val top = if (isWide) maxHeight * 0.16f else maxHeight * 0.155f
+        Line(AnnotatedString(first), unit * (if (first.length > 5) 96f else 118f), if (pomodoro?.isPaused == true) Quiet else Bright, part, top, FontWeight.Light)
+        Line(AnnotatedString(second), unit * 20f, Quiet, part, top + unit * 138f)
+        Line(third, unit * 26f, Clear, part, if (isWide) top + unit * 218f else maxHeight * 0.808f)
+        if (fourth != null) Line(AnnotatedString(fourth), unit * (if (pomodoro == null) 18f else 22f), Quiet, part, if (isWide) top + unit * 262f else maxHeight * 0.87f)
+        state.batteryPercent?.let {
+            Line(AnnotatedString(if (state.isCharging) "Charging, $it %" else "$it %"), unit * 14f, Faint, part, if (isWide) top + unit * 312f else maxHeight * 0.938f)
         }
     }
 }
 
-/** Sized in dp: a larger system font would push the time out of the arc. */
+/** The horizon, what is left of the sun over it, and its light on the water. */
 @Composable
-private fun Line(text: String, size: Dp, color: Color, weight: FontWeight = FontWeight.Normal) {
-    val fontSize = with(LocalDensity.current) { size.toSp() }
-    Text(
-        text, color = color, maxLines = 1, softWrap = false,
-        style = TextStyle(fontSize = fontSize, lineHeight = fontSize * 1.16f, fontWeight = weight, letterSpacing = fontSize * (if (size > 40.dp) -0.03f else 0f), fontFeatureSettings = "tnum")
-    )
-}
-
-/** The way of the sun or the moon over the sky, [at] 0 to 1, with a ray for each hour of phone time in [hours]. */
-@Composable
-internal fun SkyArc(at: Float, hours: List<Long>, isMoon: Boolean, isFaded: Boolean, colors: SkyArcColors = AodColors) {
+private fun Water(left: Float, lights: List<Light>, body: Color, isMoon: Boolean, isFaded: Boolean, unit: Dp, modifier: Modifier, horizon: Dp) {
     val still = LocalReduceMotion.current
     val rise = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { rise.animateTo(1f, tween(if (still) 0 else 1_400, easing = FastOutSlowInEasing)) }
-    val smoothAt by animateFloatAsState(at, tween(if (still) 0 else 900), label = "sun")
-    val body = if (isMoon) colors.moon else colors.sun
-
-    Canvas(Modifier.fillMaxSize().graphicsLayer { if (isFaded) compositingStrategy = CompositingStrategy.Offscreen; alpha = if (isFaded) 0.5f else 1f }) {
-        val radius = size.width * 0.365f
-        val center = Offset(size.width / 2, size.height * 0.88f)
-        fun point(day: Float, distance: Float): Offset {
-            val angle = Math.PI * (1 - day)
-            return Offset(center.x + (cos(angle) * distance).toFloat(), center.y - (sin(angle) * distance).toFloat())
-        }
-        val topLeft = Offset(center.x - radius, center.y - radius)
-        val box = Size(radius * 2, radius * 2)
-        val sunAt = smoothAt.coerceIn(0f, 1f) * rise.value
-        val spot = point(sunAt, radius)
-        val sunRadius = size.width * 0.034f
-
-        // A soft shine around the sun, under everything else. Only on black: on a page it looks like a stain.
-        val shine = sunRadius * 4.2f
-        if (colors.ground == Color.Black) drawCircle(Brush.radialGradient(listOf(body.copy(alpha = 0.32f), body.copy(alpha = 0.09f), body.copy(alpha = 0f)), spot, shine), shine, spot)
-
-        val line = Stroke(size.width * 0.0085f, cap = StrokeCap.Round)
-        drawArc(colors.track, 180f, 180f, false, topLeft, box, style = line)
-        drawArc(body, 180f, 180f * sunAt, false, topLeft, box, style = line)
-
-        val foot = radius + size.width * 0.042f
-        hours.forEachIndexed { index, used ->
-            val middle = (index + 0.5f) / hours.size
-            if (used >= 60_000L && middle <= sunAt + 0.5f / hours.size) {
-                val length = size.width * 0.08f * (used / 3_600_000f).coerceIn(0.1f, 1f) * rise.value
-                drawLine(colors.ray, point(middle, foot), point(middle, foot + length), size.width * 0.017f, StrokeCap.Round)
-            } else {
-                drawCircle(if (middle < sunAt) colors.ray else colors.track, size.width * 0.0048f, point(middle, foot))
+    val height by animateFloatAsState(left, tween(if (still) 0 else 900), label = "sun")
+    val strength = if (isFaded) 0.5f else 1f
+    Canvas(modifier.fillMaxSize()) {
+        val u = unit.toPx()
+        val y = horizon.toPx()
+        val middle = size.width / 2
+        val radius = 100 * u
+        drawLine(Waterline, Offset(middle - 172 * u, y), Offset(middle + 172 * u, y), 1.5f * u, StrokeCap.Round)
+        clipRect(bottom = y - 5 * u) {
+            val center = Offset(middle, y + radius - 2 * radius * height * rise.value)
+            drawCircle(body, radius, center, alpha = strength)
+            if (isMoon) listOf(Triple(-0.38f, -0.45f, 0.13f), Triple(0.30f, -0.62f, 0.08f), Triple(0.48f, -0.20f, 0.11f), Triple(-0.05f, 0.25f, 0.18f)).forEach { (x, down, r) ->
+                drawCircle(Crater, radius * r, center + Offset(radius * x, radius * down), alpha = strength)
             }
         }
-
-        // On a plain ground a dark edge keeps the sun apart from its own path.
-        if (colors.ground != Color.Transparent) drawCircle(colors.ground, sunRadius * 1.42f, spot)
-        if (isMoon) {
-            fun disc(middle: Offset, size: Float) = Path().apply { addOval(Rect(middle, size)) }
-            val crescent = Path.combine(PathOperation.Difference, disc(spot, sunRadius * 1.25f), disc(spot + Offset(sunRadius * 0.62f, -sunRadius * 0.4f), sunRadius))
-            drawPath(crescent, body)
-        } else {
-            drawCircle(body, sunRadius, spot)
+        var at = y + 17 * u
+        lights.forEachIndexed { index, light ->
+            val thick = (5f + 3f * index / 7f) * u
+            val wide = (240 * u * light.width * rise.value).coerceAtLeast(thick)
+            // A little to the side now and then, like light on moving water.
+            val aside = listOf(0f, -3f, 4f, -5f, 6f, -5f, 5f, -3f)[index % 8] * u
+            drawRoundRect(light.color, Offset(middle + aside - wide / 2, at - thick / 2), Size(wide, thick), CornerRadius(thick / 2), alpha = strength)
+            at += (15f + 1.8f * index) * u
         }
+    }
+}
+
+/** Sized in dp: a larger system font would push the lines into each other. */
+@Composable
+private fun Line(text: AnnotatedString, size: Dp, color: Color, width: Dp, top: Dp, weight: FontWeight = FontWeight.Normal) {
+    val fontSize = with(LocalDensity.current) { size.toSp() }
+    Box(Modifier.offset(y = top).width(width)) {
+        Text(
+            text, Modifier.width(width), color = color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            style = TextStyle(fontSize = fontSize, lineHeight = fontSize * 1.16f, fontWeight = weight, letterSpacing = fontSize * (if (size > 40.dp) -0.025f else 0f), fontFeatureSettings = "tnum")
+        )
     }
 }

@@ -621,18 +621,8 @@ class AppUsageMonitorService : Service() {
             return
         }
 
-        if (currentApp != packageName && !InterceptOverlayManager.isSystemUiPackage(currentApp) && !isKeyboardApp(currentApp)) {
-            SharedMonitoringState.strictLockAllowZenith = false
-        }
-
-        val isStrictLockActive = SharedMonitoringState.isPomodoroActive &&
-            !SharedMonitoringState.isPomodoroRelaxedMode &&
-            SharedMonitoringState.isPomodoroStrictLockMode &&
-            !SharedMonitoringState.isPomodoroBreakActive &&
-            !SharedMonitoringState.isPomodoroPaused
-
         val isLauncher = isHomeLauncherPackage(currentApp) || currentApp == packageName
-        if (isLauncher && !isStrictLockActive) {
+        if (isLauncher) {
             if (!ZenithService.isServiceRunning) {
                 if (currentApp == packageName) {
                     launcherRecheckJob?.cancel()
@@ -1415,21 +1405,10 @@ class AppUsageMonitorService : Service() {
         SharedMonitoringState.isPomodoroActive = isActive
         SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused && !prefs.pomodoroRelaxedMode
         SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
-        SharedMonitoringState.isPomodoroStrictLockMode = isActive && prefs.pomodoroStrictLockMode && !prefs.pomodoroRelaxedMode
         SharedMonitoringState.pomodoroSessionEndTimestamp = if (isActive) prefs.pomodoroSessionEndTimestamp else 0L
         SharedMonitoringState.isPomodoroBreakActive = isBreak
         SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
         SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
-        if (InterceptOverlayManager.isStrictLockOverlayShowing &&
-            (!isActive || isBreak || isPaused || !SharedMonitoringState.isPomodoroStrictLockMode)) {
-            overlayManager.hideOverlay(animated = false, recordCooldown = false)
-        } else if (SharedMonitoringState.isPomodoroStrictLockMode && !isBreak && !isPaused &&
-            !InterceptOverlayManager.isStrictLockOverlayShowing && !ZenithService.isServiceRunning) {
-            val fg = lastForegroundApp ?: packageName
-            if (fg !in SharedMonitoringState.pomodoroAllowedPackages) {
-                checkSchedules(fg)
-            }
-        }
     }
 
     private fun checkSchedulesTransition(currentTotalMinutes: Int) {
@@ -1449,8 +1428,7 @@ class AppUsageMonitorService : Service() {
 
     private fun shouldBypassBlocking(packageName: String): Boolean {
         val now = System.currentTimeMillis()
-        if (!SharedMonitoringState.isPomodoroStrictLockMode &&
-            packageName == cachedBypassPackage && now - cachedBypassTime < 2000) {
+        if (packageName == cachedBypassPackage && now - cachedBypassTime < 2000) {
             return cachedBypassResult
         }
 

@@ -17,7 +17,6 @@ import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.util.ScreenUsageHelper
-import com.etrisad.zenith.util.readableTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -176,18 +175,5 @@ fun WindDownOverlayContent(
 
 private const val WIND_DOWN_WAIT_SECONDS = 30L
 private val WIND_DOWN_MINUTES = listOf(2, 5, 10)
-
-/** Focus time of a Pomodoro, for an app that stays closed until the break. */
-@Composable
-fun PomodoroBlockedContent(packageName: String, appName: String, onCloseApp: () -> Unit) {
-    val end = remember { SharedMonitoringState.pomodoroSessionEndTimestamp }
-    val left = readableTime((end - System.currentTimeMillis()).coerceAtLeast(0L), roundUp = true)
-    BlockScreen(
-        packageName, "It's focus time",
-        if (SharedMonitoringState.isPomodoroBreakActive) "$appName stays closed until the Pomodoro is over." else "$left to go. $appName stays closed.",
-        onClose = onCloseApp,
-        closeProgress = rememberAutoClose(3000L, isPaused = false, onCloseApp)
-    )
-}
 
 private fun waitText(seconds: Long) = if (seconds >= 60) "${seconds / 60} min ${seconds % 60} s" else "$seconds s"

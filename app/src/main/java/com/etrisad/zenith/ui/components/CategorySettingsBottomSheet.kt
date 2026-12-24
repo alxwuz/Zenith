@@ -70,7 +70,7 @@ fun CategorySettingsBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val containerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
+        targetValue = MaterialTheme.colorScheme.sheetCard,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "categorySheetContainerColor"
     )

@@ -23,3 +23,13 @@ fun nextBlock(schedules: List<ScheduleEntity>, preferences: UserPreferences, day
 }
 
 private const val BEDTIME = -77L
+
+private val DAYS = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+
+/** "Homework at 16:00". [today] is a day of [java.util.Calendar]. */
+fun NextBlock.line(today: Int): String = when {
+    isNow -> "$name until $time"
+    daysAhead == 0 -> "$name at $time"
+    daysAhead == 1 -> "$name tomorrow"
+    else -> "$name on ${DAYS[(today - 1 + daysAhead) % 7]}"
+}

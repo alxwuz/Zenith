@@ -78,7 +78,6 @@ class BlockingRulesTest {
         state.isPomodoroActive = false
         state.isPomodoroRelaxedMode = false
         state.isPomodoroPaused = false
-        state.isPomodoroStrictLockMode = false
         state.pomodoroAllowedPackages = emptySet()
         state.pomodoroBlockAllowedApps = true
         state.bedtimeWhitelistedPackages = emptySet()
@@ -172,6 +171,20 @@ class BlockingRulesTest {
         assertFalse(blocked())
         usedToday = 60 * 60_000L
         assertTrue(blocked())
+    }
+
+    /** Strict Phone Lock covered the home screen too, and nobody could get out. A Pomodoro closes apps, never the phone. */
+    @Test
+    fun aPomodoroNeverLocksThePhone() {
+        state.isPomodoroActive = true
+        state.pomodoroSessionEndTimestamp = System.currentTimeMillis() + 60 * 60_000L
+        state.launcherPackages = setOf("com.phone.home")
+        assertTrue(blocked())
+        listOf("com.phone.home", app.packageName, "com.android.settings", "com.android.systemui", "com.android.dialer").forEach {
+            assertFalse(it, blocked(it))
+        }
+        state.launcherPackages = emptySet()
+        state.pomodoroSessionEndTimestamp = 0L
     }
 
     /** Apps that came with the phone stay open at night, and the browser was one of them. */

@@ -387,17 +387,11 @@ class OverlayActionHandler(
         if (SharedMonitoringState.isPrivatePackage(packageName)) return true
 
         if (SharedMonitoringState.isPomodoroInCharge) {
-            val strictLockActive = SharedMonitoringState.isPomodoroStrictLockMode &&
-                !SharedMonitoringState.isPomodoroBreakActive
             if (packageName in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES) return true
             if (isKeyboardApp(packageName)) return true
             if (packageName.contains("dialer", ignoreCase = true) ||
                 packageName.contains("telecom", ignoreCase = true) ||
                 packageName.contains("incallui", ignoreCase = true)) return true
-            if (strictLockActive) {
-                if (packageName == contextPkg && SharedMonitoringState.strictLockAllowZenith) return true
-                return packageName in SharedMonitoringState.pomodoroAllowedPackages
-            }
             if (packageName == contextPkg) return true
             if (SharedMonitoringState.isBlockingExempt(packageName)) return true
             if (SharedMonitoringState.isHomeScreen(packageName)) return true
@@ -509,26 +503,9 @@ class OverlayActionHandler(
     fun checkSchedules(packageName: String): Boolean {
         if (shouldBypassBlocking(packageName)) return false
         // Or the block screen would come back over the home screen.
-        if (JustClosed.isClosing(packageName) && !SharedMonitoringState.isPomodoroStrictLockMode) return false
+        if (JustClosed.isClosing(packageName)) return false
 
         if (SharedMonitoringState.isPomodoroInCharge) {
-            val strictLockActive = SharedMonitoringState.isPomodoroStrictLockMode &&
-                !SharedMonitoringState.isPomodoroBreakActive
-            if (strictLockActive && packageName !in SharedMonitoringState.pomodoroAllowedPackages) {
-                val endTs = SharedMonitoringState.pomodoroSessionEndTimestamp
-                if (endTs > System.currentTimeMillis()) {
-                    scope.launch(Dispatchers.Main) {
-                        overlayManager.showStrictPhoneLockOverlay(
-                            packageName = packageName,
-                            sessionEndTimestamp = endTs,
-                            allowedPackages = SharedMonitoringState.pomodoroAllowedPackages,
-                            onLaunchAllowedApp = {},
-                            onTimerFinished = {}
-                        )
-                    }
-                    return true
-                }
-            }
             if (packageName !in SharedMonitoringState.pomodoroAllowedPackages) {
                 showPomodoroScreen(packageName, isBlocked = true)
                 return true

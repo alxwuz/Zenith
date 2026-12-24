@@ -451,9 +451,6 @@ class ZenithService : AccessibilityService() {
     private suspend fun handlePackageChange(currentApp: String) {
         syncBedtime()
         OverlayLogBuffer.d("Zenith_HPC", "handlePackageChange: $currentApp (lfga=$lastForegroundApp, isShowing=${InterceptOverlayManager.isShowing})")
-        if (currentApp != packageName && !InterceptOverlayManager.isSystemUiPackage(currentApp) && !isKeyboardApp(currentApp)) {
-            SharedMonitoringState.strictLockAllowZenith = false
-        }
         val isNoise = InterceptOverlayManager.isSystemUiPackage(currentApp) ||
             isKeyboardApp(currentApp) || currentApp == packageName
         if (!isNoise) {
@@ -519,7 +516,7 @@ class ZenithService : AccessibilityService() {
             currentShieldCache = null
             val bypassedPkg = currentApp
             if (isLauncher) {
-                if (InterceptOverlayManager.isShowing && !InterceptOverlayManager.isStrictLockOverlayShowing) {
+                if (InterceptOverlayManager.isShowing) {
                     overlayManager.scheduleHideForLauncher(
                         delayMs = 250L,
                         shouldStillHide = { isStillOnLauncher(bypassedPkg) },
@@ -1061,23 +1058,10 @@ class ZenithService : AccessibilityService() {
         SharedMonitoringState.isPomodoroActive = isActive
         SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused && !prefs.pomodoroRelaxedMode
         SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
-        SharedMonitoringState.isPomodoroStrictLockMode = isActive && prefs.pomodoroStrictLockMode && !prefs.pomodoroRelaxedMode
         SharedMonitoringState.pomodoroSessionEndTimestamp = if (isActive) prefs.pomodoroSessionEndTimestamp else 0L
         SharedMonitoringState.isPomodoroBreakActive = isBreak
         SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
         SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
-        if (InterceptOverlayManager.isStrictLockOverlayShowing &&
-            (!isActive || isBreak || isPaused || !SharedMonitoringState.isPomodoroStrictLockMode)) {
-            overlayManager.hideOverlay(animated = false, recordCooldown = false)
-        } else if (SharedMonitoringState.isPomodoroStrictLockMode && !isBreak && !isPaused &&
-            !InterceptOverlayManager.isStrictLockOverlayShowing) {
-            val fg = lastForegroundApp ?: packageName
-            if (fg !in SharedMonitoringState.pomodoroAllowedPackages) {
-                serviceScope.launch {
-                    checkSchedules(fg)
-                }
-            }
-        }
     }
 
     private fun createBedtimeNotificationChannel() {
@@ -1132,8 +1116,7 @@ class ZenithService : AccessibilityService() {
         if (SharedMonitoringState.accessibilityLimitedMode) return false
         if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK &&
             event.action == android.view.KeyEvent.ACTION_DOWN &&
-            InterceptOverlayManager.isShowing &&
-            !InterceptOverlayManager.isStrictLockOverlayShowing
+            InterceptOverlayManager.isShowing
         ) {
             val pkg = InterceptOverlayManager.currentPackage
             JustClosed.onClosed(pkg)

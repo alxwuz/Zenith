@@ -71,8 +71,6 @@ object SharedMonitoringState {
     @Volatile var isPomodoroActive = false
     @Volatile var isPomodoroBlockingActive = false
     @Volatile var isPomodoroRelaxedMode = false
-    @Volatile var isPomodoroStrictLockMode = false
-    @Volatile var strictLockAllowZenith = false
     @Volatile var pomodoroSessionEndTimestamp: Long = 0L
     @Volatile var isPomodoroBreakActive = false
     @Volatile var isPomodoroPaused = false

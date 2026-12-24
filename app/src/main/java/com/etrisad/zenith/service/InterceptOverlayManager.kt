@@ -69,8 +69,6 @@ class InterceptOverlayManager(
         @Volatile
         var isScheduleOverlayShowing: Boolean = false
         @Volatile
-        var isStrictLockOverlayShowing: Boolean = false
-        @Volatile
         private var launcherHideJob: kotlinx.coroutines.Job? = null
 
         val SYSTEM_UI_PACKAGES = setOf(
@@ -268,100 +266,6 @@ class InterceptOverlayManager(
                             },
                         )
                     }
-                }
-            }
-        }
-        setupAndAddView(composeView, lOwner)
-    }
-
-    fun showStrictPhoneLockOverlay(
-        packageName: String,
-        sessionEndTimestamp: Long,
-        allowedPackages: Set<String>,
-        onLaunchAllowedApp: (String) -> Unit,
-        onTimerFinished: () -> Unit
-    ) {
-        synchronized(this) {
-            if (isShowing && isStrictLockOverlayShowing) return
-
-            if (Looper.myLooper() != Looper.getMainLooper()) {
-                mainHandler.post {
-                    showStrictPhoneLockOverlay(packageName, sessionEndTimestamp, allowedPackages, onLaunchAllowedApp, onTimerFinished)
-                }
-                return
-            }
-
-            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
-
-            isShowing = true
-            isScheduleOverlayShowing = true
-            isStrictLockOverlayShowing = true
-            currentPackage = packageName
-        }
-
-        recreateOverlay = {
-            showStrictPhoneLockOverlay(packageName, sessionEndTimestamp, allowedPackages, onLaunchAllowedApp, onTimerFinished)
-        }
-
-        val vStore = ViewModelStore()
-        viewModelStore = vStore
-
-        val lOwner = MyLifecycleOwner()
-        lOwner.performRestore(null)
-        lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-        lifecycleOwner = lOwner
-
-        val composeView = ComposeView(context).apply {
-            setViewTreeLifecycleOwner(lOwner)
-            setViewTreeViewModelStoreOwner(object : ViewModelStoreOwner {
-                override val viewModelStore: ViewModelStore = vStore
-            })
-            setViewTreeSavedStateRegistryOwner(lOwner)
-
-            setContent {
-                val userPrefs = SharedMonitoringState.currentPreferences
-                val darkTheme = when (userPrefs?.themeConfig) {
-                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
-                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
-                    else -> androidx.compose.foundation.isSystemInDarkTheme()
-                }
-                ZenithTheme(
-                    darkTheme = darkTheme,
-                    dynamicColor = userPrefs?.dynamicColor ?: false,
-                ) {
-                    com.etrisad.zenith.ui.components.overlay.StrictPhoneLockOverlayContent(
-                        sessionEndTimestamp = sessionEndTimestamp,
-                        allowedPackages = allowedPackages,
-                        onLaunchAllowedApp = { pkg ->
-                            SharedMonitoringState.strictLockAllowZenith = false
-                            hideOverlay(animated = false, recordCooldown = false)
-                            try {
-                                val launchIntent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
-                                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                                if (launchIntent != null) {
-                                    context.startActivity(launchIntent)
-                                }
-                            } catch (_: Exception) {}
-                            onLaunchAllowedApp(pkg)
-                        },
-                        onBackToZenith = {
-                            SharedMonitoringState.strictLockAllowZenith = true
-                            hideOverlay(animated = false, recordCooldown = false)
-                            try {
-                                val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-                                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                                }
-                                if (launchIntent != null) {
-                                    context.startActivity(launchIntent)
-                                }
-                            } catch (_: Exception) {}
-                        },
-                        onTimerFinished = {
-                            hideOverlay(animated = false, recordCooldown = false)
-                            onTimerFinished()
-                        }
-                    )
                 }
             }
         }
@@ -676,12 +580,12 @@ class InterceptOverlayManager(
         shouldStillHide: suspend () -> Boolean,
         onStillBlocked: ((String) -> Unit)? = null
     ) {
-        if (!isShowing || isStrictLockOverlayShowing) return
+        if (!isShowing) return
         val expectedPackage = currentPackage ?: return
         cancelPendingLauncherHide()
         launcherHideJob = managerScope.launch {
             kotlinx.coroutines.delay(delayMs)
-            if (!isShowing || isStrictLockOverlayShowing) return@launch
+            if (!isShowing) return@launch
             if (currentPackage != expectedPackage) return@launch
             val confirmedLauncher = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 try {
@@ -690,7 +594,7 @@ class InterceptOverlayManager(
                     true
                 }
             }
-            if (!isShowing || isStrictLockOverlayShowing || currentPackage != expectedPackage) {
+            if (!isShowing || currentPackage != expectedPackage) {
                 return@launch
             }
             if (confirmedLauncher) {
@@ -712,18 +616,6 @@ class InterceptOverlayManager(
             return
         }
 
-        if (isStrictLockOverlayShowing) {
-            val isAllowed = newPackage in SharedMonitoringState.pomodoroAllowedPackages ||
-                (newPackage == context.packageName && SharedMonitoringState.strictLockAllowZenith) ||
-                SharedMonitoringState.isPrivatePackage(newPackage) ||
-                newPackage.contains("dialer", ignoreCase = true) ||
-                newPackage.contains("telecom", ignoreCase = true) ||
-                newPackage.contains("incallui", ignoreCase = true)
-            if (isAllowed) {
-                hideOverlay(animated = false, recordCooldown = false)
-            }
-            return
-        }
         
         val target = currentPackage ?: return
 
@@ -776,7 +668,6 @@ class InterceptOverlayManager(
             val hiddenPkg = currentPackage
             isShowing = false
             isScheduleOverlayShowing = false
-            isStrictLockOverlayShowing = false
             isNightScreen = false
             if (recordCooldown) JustClosed.onClosed(hiddenPkg)
             currentPackage = null

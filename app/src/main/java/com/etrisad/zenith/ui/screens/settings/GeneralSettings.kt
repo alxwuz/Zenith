@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.sheetCard
 import com.etrisad.zenith.ui.components.frostCard
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.AnimatedContent
@@ -399,7 +400,7 @@ fun EmergencyRechargeBottomSheet(
     var minutes by remember { mutableIntStateOf(initialMinutes) }
 
     val containerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
+        targetValue = MaterialTheme.colorScheme.sheetCard,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "containerColor"
     )
@@ -569,7 +570,7 @@ fun DayStartTimeBottomSheet(
     val currentLocale = androidx.compose.ui.text.intl.Locale.current.platformLocale
 
     val containerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
+        targetValue = MaterialTheme.colorScheme.sheetCard,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "containerColor"
     )

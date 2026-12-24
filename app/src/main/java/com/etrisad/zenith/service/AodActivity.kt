@@ -335,6 +335,13 @@ private fun AodContent(
     // Nobody uses the phone while this shows, so the numbers change only with the hour.
     LaunchedEffect(minute / 60) { usage = usageToday(context, preferences) }
 
+    val schedules by remember { (context.applicationContext as ZenithApplication).shieldRepository.allSchedules }.collectAsState(initial = emptyList())
+    val next = remember(schedules, preferences, minute) {
+        val clock = java.util.Calendar.getInstance()
+        val today = clock.get(java.util.Calendar.DAY_OF_WEEK)
+        nextBlock(schedules, preferences, today, clock.get(java.util.Calendar.HOUR_OF_DAY) * 60 + clock.get(java.util.Calendar.MINUTE))?.takeIf { it.daysAhead == 0 }?.line(today)
+    }
+
     // Below 0 is the phone's own brightness, until the user swipes.
     var brightness by remember { mutableFloatStateOf(preferences.aodBrightness) }
     var isSwiping by remember { mutableStateOf(false) }
@@ -365,6 +372,7 @@ private fun AodContent(
         AodFace(
             AodState(
                 now = now, dayStartHour = preferences.dayStartHour, hours = usage?.second ?: List(24) { 0L }, totalToday = usage?.first,
+                target = preferences.screenTimeTargetMinutes * 60_000L, next = next,
                 batteryPercent = battery.first, isCharging = battery.second, pomodoro = pomodoro
             ),
             Modifier.offset { IntOffset(0, drift.roundToPx()) }

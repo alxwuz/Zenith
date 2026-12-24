@@ -142,6 +142,7 @@ class UserPreferencesRepository(private val context: Context) {
         val CHECK_UPDATE_ON_START = booleanPreferencesKey("check_update_on_start")
         val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
         val ACCESSIBILITY_WAS_ON = booleanPreferencesKey("accessibility_was_on")
+        val POMODORO_OPTIONAL_ASKED = booleanPreferencesKey("pomodoro_optional_asked")
         val BANKING_WARNING_DISMISSED = booleanPreferencesKey("banking_warning_dismissed")
         val INTERCEPT_WARNING_DISMISSED = booleanPreferencesKey("intercept_warning_dismissed")
         val WEEKLY_INSIGHT_ENABLED = booleanPreferencesKey("weekly_insight_enabled")
@@ -183,7 +184,6 @@ class UserPreferencesRepository(private val context: Context) {
         val POMODORO_SESSIONS_BEFORE_LONG_BREAK = intPreferencesKey("pomodoro_sessions_before_long_break")
         val POMODORO_PRESETS = stringPreferencesKey("pomodoro_presets")
         val POMODORO_RELAXED_MODE = booleanPreferencesKey("pomodoro_relaxed_mode")
-        val POMODORO_STRICT_LOCK_MODE = booleanPreferencesKey("pomodoro_strict_lock_mode")
 
     }
 
@@ -266,6 +266,7 @@ class UserPreferencesRepository(private val context: Context) {
             checkUpdateOnStart = settings[PreferencesKeys.CHECK_UPDATE_ON_START] ?: false,
             lastSeenVersionCode = settings[PreferencesKeys.LAST_SEEN_VERSION_CODE] ?: 0,
             accessibilityWasOn = settings[PreferencesKeys.ACCESSIBILITY_WAS_ON] ?: false,
+            pomodoroOptionalAsked = settings[PreferencesKeys.POMODORO_OPTIONAL_ASKED] ?: false,
             bankingWarningDismissed = settings[PreferencesKeys.BANKING_WARNING_DISMISSED] ?: false,
             interceptWarningDismissed = settings[PreferencesKeys.INTERCEPT_WARNING_DISMISSED] ?: false,
             weeklyInsightEnabled = settings[PreferencesKeys.WEEKLY_INSIGHT_ENABLED] ?: true,
@@ -297,7 +298,6 @@ class UserPreferencesRepository(private val context: Context) {
             pomodoroCurrentSessionNumber = runtime[RuntimeKeys.POMODORO_CURRENT_SESSION_NUMBER] ?: 1,
             pomodoroPresets = settings[PreferencesKeys.POMODORO_PRESETS] ?: "{}",
             pomodoroRelaxedMode = settings[PreferencesKeys.POMODORO_RELAXED_MODE] ?: false,
-            pomodoroStrictLockMode = settings[PreferencesKeys.POMODORO_STRICT_LOCK_MODE] ?: false,
             pomodoroSessionEndTimestamp = runtime[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] ?: 0L,
             pomodoroPausedAt = runtime[RuntimeKeys.POMODORO_PAUSED_AT] ?: 0L,
             pomodoroBreakEndTimestamp = runtime[RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP] ?: 0L,
@@ -695,6 +695,10 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.ACCESSIBILITY_WAS_ON] = wasOn }
     }
 
+    suspend fun setPomodoroOptionalAsked() {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_OPTIONAL_ASKED] = true }
+    }
+
     suspend fun setBankingWarningDismissed(dismissed: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.BANKING_WARNING_DISMISSED] = dismissed }
     }
@@ -910,10 +914,6 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_RELAXED_MODE] = enabled }
     }
 
-    suspend fun setPomodoroStrictLockMode(enabled: Boolean) {
-        context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_STRICT_LOCK_MODE] = enabled }
-    }
-
 
 }
 
@@ -1075,13 +1075,14 @@ data class UserPreferences(
     val pomodoroCurrentSessionNumber: Int = 1,
     val pomodoroPresets: String = "{}",
     val pomodoroRelaxedMode: Boolean = false,
-    val pomodoroStrictLockMode: Boolean = false,
     val pomodoroSessionEndTimestamp: Long = 0L,
     /** When the running Pomodoro was paused, or 0. */
     val pomodoroPausedAt: Long = 0L,
     val pomodoroBreakEndTimestamp: Long = 0L,
     val pomodoroNextBreakAllowedTimestamp: Long = 0L,
     val bankingWarningDismissed: Boolean = false,
+    /** The permissions a Pomodoro can do without were shown once. */
+    val pomodoroOptionalAsked: Boolean = false,
     /** Accessibility was switched on once. When it is off now, the phone or a person turned it off. */
     val accessibilityWasOn: Boolean = false,
     val interceptWarningDismissed: Boolean = false,

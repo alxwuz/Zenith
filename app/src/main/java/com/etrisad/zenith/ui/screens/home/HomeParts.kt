@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.drawscope.clipRect
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
+import com.etrisad.zenith.service.line
 import com.etrisad.zenith.service.nextBlock
 import com.etrisad.zenith.ui.components.LimitGauge
 import com.etrisad.zenith.ui.components.focus.LimitStatus
@@ -90,13 +91,7 @@ internal fun NextRow(schedules: List<ScheduleEntity>, preferences: UserPreferenc
         Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { if (block?.isBedtime == true) onBedtime() else onSchedules() }.padding(horizontal = 10.dp, vertical = 4.dp)) {
             Text(if (block?.isNow == true) "Now" else "Next", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             Text(
-                when {
-                    block == null -> "Nothing planned"
-                    block.isNow -> "${block.name} until ${block.time}"
-                    block.daysAhead == 0 -> "${block.name} at ${block.time}"
-                    block.daysAhead == 1 -> "${block.name} tomorrow"
-                    else -> "${block.name} on ${DAYS[(today - 1 + block.daysAhead) % 7]}"
-                },
+                block?.line(today) ?: "Nothing planned",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
         }
@@ -117,7 +112,6 @@ internal fun NextRow(schedules: List<ScheduleEntity>, preferences: UserPreferenc
     }
 }
 
-private val DAYS = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 
 /** The limits as glasses of water, the most urgent first. More than four slide in from the side. */
 @Composable

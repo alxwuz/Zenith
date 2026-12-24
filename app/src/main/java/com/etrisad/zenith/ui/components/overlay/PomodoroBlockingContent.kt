@@ -1,5 +1,17 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
+import com.etrisad.zenith.ui.components.AppIcon
+import com.etrisad.zenith.ui.theme.sun
+import com.etrisad.zenith.util.readableTime
+import com.etrisad.zenith.service.SharedMonitoringState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Color
@@ -125,12 +137,49 @@ private fun BreakStartedContent(onComplete: () -> Unit) {
     }
 }
 
-/** The small sheet for the wait and the short "break started" note. */
+/** Focus time, and this app is closed: a small sheet over the app, not a whole screen. */
 @Composable
-private fun BreakSheet(visible: Boolean, content: @Composable ColumnScope.() -> Unit) {
+fun PomodoroBlockedContent(packageName: String, appName: String, onCloseApp: () -> Unit) {
+    var isVisible by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { isVisible = true }
+    fun close() {
+        if (!isVisible) return
+        isVisible = false
+        scope.launch {
+            delay(220)
+            onCloseApp()
+        }
+    }
+    val end = remember { SharedMonitoringState.pomodoroSessionEndTimestamp }
+    val left = readableTime((end - System.currentTimeMillis()).coerceAtLeast(0L), roundUp = true)
+    val colors = MaterialTheme.colorScheme
+    BreakSheet(isVisible, onOutside = ::close) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            // The app on the sun, like on its own page.
+            Box(Modifier.size(84.dp).background(colors.sun, CircleShape), contentAlignment = Alignment.Center) { AppIcon(packageName, Modifier.size(50.dp)) }
+            Column(Modifier.weight(1f)) {
+                Text("It's focus time", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.onSurface)
+                Text(
+                    if (SharedMonitoringState.isPomodoroBreakActive) "$appName stays closed until the Pomodoro is over." else "$left to go. $appName stays closed.",
+                    style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant
+                )
+            }
+        }
+        Box(
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 16.dp).heightIn(min = 56.dp).clip(CircleShape)
+                .background(colors.primary).clickable(role = Role.Button, onClick = ::close),
+            contentAlignment = Alignment.Center
+        ) { Text("Close", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onPrimary) }
+    }
+}
+
+/** The small sheet over an app. */
+@Composable
+private fun BreakSheet(visible: Boolean, onOutside: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     val dim by animateFloatAsState(if (visible) 0.6f else 0f, tween(250), label = "dim")
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = dim }.background(Color.Black).pointerInput(Unit) { detectTapGestures { } })
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = dim }.background(Color.Black).pointerInput(Unit) { detectTapGestures { onOutside() } })
         AnimatedVisibility(visible, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             Surface(
                 modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),

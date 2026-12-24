@@ -116,7 +116,6 @@ object PomodoroRunner {
             isPomodoroActive = false
             isPomodoroBlockingActive = false
             isPomodoroRelaxedMode = false
-            isPomodoroStrictLockMode = false
             pomodoroSessionEndTimestamp = 0L
             isPomodoroBreakActive = false
             isPomodoroPaused = false

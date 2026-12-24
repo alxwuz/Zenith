@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
@@ -57,7 +58,7 @@ import kotlin.math.sqrt
 private const val HOUR_MS = 3_600_000f
 
 /** The sun at the sea. [foot] is the point of the horizon under it; [up] is 1 when it just stands on the water, 0 half under, -1 gone. */
-fun DrawScope.drawSunset(foot: Offset, radius: Float, up: Float, colors: SeaColors, isMoon: Boolean = colors.isNight, alpha: Float = 1f) {
+fun DrawScope.drawSunset(foot: Offset, radius: Float, up: Float, colors: SeaColors, isMoon: Boolean = colors.isNight, alpha: Float = 1f, isOpenSea: Boolean = false) {
     if (up <= -1f) return
     val body = if (isMoon) colors.moon else colors.sun
     val center = Offset(foot.x, foot.y - up * radius)
@@ -65,10 +66,10 @@ fun DrawScope.drawSunset(foot: Offset, radius: Float, up: Float, colors: SeaColo
         drawCircle(body, radius, center, alpha = alpha)
         if (isMoon) CRATERS.forEach { (x, y, size) -> drawCircle(colors.crater, radius * size, center + Offset(radius * x, radius * y), alpha = alpha) }
     }
-    // Its light on the water, as wide as what is left of it.
+    // Its light on the water, as wide as what is left of it. Only a little where cards lie on the water, or it runs through their words.
     val seen = if (up >= 0f) 1f else sqrt(1f - up * up)
     val unit = radius / 104f
-    LIGHT.forEach { (down, wide, high) ->
+    LIGHT.take(if (isOpenSea) LIGHT.size else 2).forEach { (down, wide, high) ->
         val size = Size(radius * wide * seen, high * unit)
         drawRoundRect(body, Offset(foot.x - size.width / 2, foot.y + down * unit), size, CornerRadius(size.height / 2), alpha = alpha)
     }
@@ -119,6 +120,12 @@ fun DaySun(hours: List<Long>, now: Float, height: Float, horizon: Float, strengt
         drawSunset(foot, wide * SUN_RADIUS, upNow(), sea, alpha = shown)
         val from = wide * 0.395f
         val thick = wide * 0.02f
+        // The day as one thin line, darker where it is over.
+        val past = 180f * now.coerceIn(0f, 1f)
+        val box = Size(from * 2, from * 2)
+        val corner = foot - Offset(from, from)
+        drawArc(colors.primary, 180f, past, false, corner, box, alpha = shown * 0.55f, style = Stroke(1.5.dp.toPx()))
+        drawArc(colors.primary, 180f + past, 180f - past, false, corner, box, alpha = shown * 0.22f, style = Stroke(1.5.dp.toPx()))
         hours.forEachIndexed { index, used ->
             val middle = (index + 0.5f) / hours.size
             val angle = Math.PI * (1 - middle)
@@ -127,8 +134,6 @@ fun DaySun(hours: List<Long>, now: Float, height: Float, horizon: Float, strengt
             if (used >= 60_000L && isPast) {
                 val length = wide * 0.07f * (used / HOUR_MS).coerceIn(0.1f, 1f) * rise.value
                 drawLine(colors.primary, at(from), at(from + length), thick, StrokeCap.Round, alpha = shown)
-            } else {
-                drawCircle(colors.primary, thick * 0.3f, at(from), alpha = shown * if (isPast) 0.75f else 0.35f)
             }
         }
     }
@@ -148,7 +153,9 @@ data class SunsetState(
     val passed: Float = 0f,
     /** The moon comes up instead of the sun going down. */
     val isMoon: Boolean = false,
-    val isFaded: Boolean = false
+    val isFaded: Boolean = false,
+    /** No cards on the water. */
+    val isOpenSea: Boolean = false
 )
 
 /** Room for the words, more with large letters and less on a phone that lies on its side. */
@@ -184,7 +191,7 @@ private fun SunsetSun(state: SunsetState, shown: () -> Float) {
     val wide = with(LocalDensity.current) { sunWidth().toPx() }
     Canvas(Modifier.fillMaxSize()) {
         val up = if (state.isMoon) 2f * passed - 1f else 1f - 2f * passed
-        drawSunset(Offset(size.width / 2, horizon), wide * 0.265f, up, sea, isMoon = state.isMoon || sea.isNight, alpha = strength * shown())
+        drawSunset(Offset(size.width / 2, horizon), wide * 0.265f, up, sea, isMoon = state.isMoon || sea.isNight, alpha = strength * shown(), isOpenSea = state.isOpenSea)
     }
 }
 

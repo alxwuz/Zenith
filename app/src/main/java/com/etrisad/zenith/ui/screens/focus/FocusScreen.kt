@@ -4,7 +4,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import com.etrisad.zenith.ui.components.PAGE_TOP
 import com.etrisad.zenith.ui.components.focus.isShortScreen
 import com.etrisad.zenith.ui.components.focus.limitStatus
-import com.etrisad.zenith.ui.screens.home.GaugeCell
+import com.etrisad.zenith.ui.components.focus.LimitRow
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
@@ -392,30 +391,21 @@ fun FocusScreenContent(
                 onShieldSortTypeChange(if (byTime) ShieldSortType.ALPHABETICAL else ShieldSortType.REMAINING_TIME)
             }
             if (uiState.activeShields.isEmpty()) Hint("Give an app a daily limit. Tap Add to pick one.")
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 12.dp)) {
-                val columns = (maxWidth / 84.dp).toInt().coerceAtLeast(3)
-                val day = remember(now) { java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) }
-                Column {
-                    uiState.activeShields.chunked(columns).forEachIndexed { row, shields ->
-                        Row(Modifier.fillMaxWidth().padding(top = if (row > 0) 8.dp else 0.dp)) {
-                            shields.forEachIndexed { index, shield ->
-                                key(shield.packageName) {
-                                    val isSelected = selecting && shield.packageName in uiState.selectedShields
-                                    GaugeCell(
-                                        shield, limitStatus(shield, now, day), 60.dp, 136.dp, row * columns + index,
-                                        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).semantics { if (selecting) selected = isSelected }
-                                            .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent)
-                                            .combinedClickable(
-                                                role = androidx.compose.ui.semantics.Role.Button,
-                                                onClick = { onAppClick(AppClickTarget(shield.packageName, shield.appName, null)) },
-                                                onLongClick = { onAppLongClick(shield.packageName) }
-                                            ),
-                                        isTall = true
-                                    )
-                                }
-                            }
-                            if (shields.size < columns && row > 0) Spacer(Modifier.weight((columns - shields.size).toFloat()))
-                        }
+            val day = remember(now) { java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) }
+            Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp)) {
+                uiState.activeShields.forEach { shield ->
+                    key(shield.packageName) {
+                        val isSelected = selecting && shield.packageName in uiState.selectedShields
+                        LimitRow(
+                            shield, limitStatus(shield, now, day),
+                            Modifier.clip(RoundedCornerShape(18.dp)).semantics { if (selecting) selected = isSelected }
+                                .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent)
+                                .combinedClickable(
+                                    role = androidx.compose.ui.semantics.Role.Button,
+                                    onClick = { onAppClick(AppClickTarget(shield.packageName, shield.appName, null)) },
+                                    onLongClick = { onAppLongClick(shield.packageName) }
+                                )
+                        )
                     }
                 }
             }

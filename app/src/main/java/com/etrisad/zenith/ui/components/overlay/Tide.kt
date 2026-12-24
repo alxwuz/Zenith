@@ -6,7 +6,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -27,7 +26,7 @@ enum class TideScene {
     /** The app may still be opened: the sun is as high as there is time left. */
     OPEN,
 
-    /** The time is used up: the sun has set and a gull sleeps on the app. */
+    /** The time is used up: the sun has set, everything is greyer. */
     SUNK,
 
     /** Closed until a certain time: the boat sails to the lighthouse and is as far as the time is. */
@@ -84,18 +83,30 @@ data class TideLight(
 ) {
     val onSky: Color = readable(listOf(top, middle))
     val onSea: Color = readable(listOf(near, lerp(far, near, 0.5f), glass(near).compositeOver(near)))
-    val button: Color = if (onSea == INK) Color(0xFF14525C) else lerp(Color(0xFFFBE3D5), Color(0xFFA9DDD6), ((dark - 0.35f) / 0.65f).coerceIn(0f, 1f))
+    val button: Color = if (onSea == INK) Color(0xFF2E4A62) else lerp(Color(0xFFE6E4E6), Color(0xFFA9C4D9), ((dark - 0.35f) / 0.65f).coerceIn(0f, 1f))
     val onButton: Color = readable(listOf(button))
 
     /** See-through, so the bar takes the colour of the water. */
     val glass: Color get() = glass(near)
-    val hull: Color get() = if (isMoon) Color(0xFFA9DDD6) else Color(0xFF14525C)
-    val stripe: Color get() = if (isMoon) Color(0xFF12444F) else Color.White
+    val hull: Color get() = if (isMoon) Color(0xFFA9C4D9) else Color(0xFF2E4A62)
+    val stripe: Color get() = if (isMoon) Color(0xFF23384A) else Color.White
+    /** Only for a limit that is reached. */
+    val alert: Color = listOf(0xFF8A2419, 0xFFF7A79E, 0xFF651810, 0xFFFFC9C2, 0xFF4A0F09, 0xFFFFDDD8).map(::Color).let { reds ->
+        // The softest one that is easy to read on this water.
+        fun reads(red: Color) = listOf(near, lerp(far, near, 0.5f)).minOf { contrast(red, it) }
+        reds.firstOrNull { reads(it) >= 4.5f } ?: reds.maxBy(::reads)
+    }
     val isLampOn: Boolean get() = dark > 0.25f
     val isMoon: Boolean get() = dark > 0.6f
 }
 
-private val INK = Color(0xFF0B2A33)
+/** Greyer and heavier: a used-up limit is no holiday. */
+fun TideLight.sober(): TideLight {
+    fun grey(color: Color) = lerp(lerp(color, lerp(Color.Black, Color.White, kotlin.math.cbrt(color.luminance())), 0.45f), Color.Black, 0.07f)
+    return copy(top = grey(top), middle = grey(middle), horizon = grey(horizon), far = grey(far), near = grey(near), sun = lerp(sun, grey(horizon), 0.45f), foam = grey(foam))
+}
+
+private val INK = Color(0xFF13222E)
 private val PAPER = Color(0xFFFFFFFF)
 
 private fun glass(ground: Color) = if (ground.luminance() > 0.25f) Color.White.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.12f)
@@ -111,14 +122,14 @@ private fun readable(grounds: List<Color>): Color = listOf(INK, PAPER).maxBy { i
 private fun light(top: Long, middle: Long, horizon: Long, far: Long, near: Long, sun: Long, land: Long, foam: Long, dark: Float) =
     TideLight(Color(top), Color(middle), Color(horizon), Color(far), Color(near), Color(sun), Color(land), Color(foam), dark)
 
-private val NIGHT = light(0xFF111734, 0xFF1B2650, 0xFF2F4575, 0xFF1D4764, 0xFF0D333E, 0xFFF2D37C, 0xFF0A1129, 0xFFA9DDD6, 1f)
-private val DAWN = light(0xFF3B4078, 0xFF6B4F80, 0xFFF0A48C, 0xFF8A6E86, 0xFF24525F, 0xFFF9B04A, 0xFF39406A, 0xFFFFE0D0, 0.35f)
-private val MORNING = light(0xFFC3DAE6, 0xFFE7E1E0, 0xFFFBD5BD, 0xFFDCC6BE, 0xFF8CC2C0, 0xFFF9B53C, 0xFF6F9AA0, 0xFFFFFFFF, 0f)
-private val MIDDAY = light(0xFF8FCBE8, 0xFFBFE3EF, 0xFFE6F4F2, 0xFF62B3BD, 0xFF90C9C9, 0xFFF7B500, 0xFF3F8286, 0xFFFFFFFF, 0f)
-private val AFTERNOON = light(0xFFA3CBE2, 0xFFDBE3DE, 0xFFFBE3BC, 0xFF6FB0B5, 0xFF8EC4C2, 0xFFF5AB14, 0xFF4A7F7F, 0xFFFFF8E8, 0f)
-private val GOLDEN = light(0xFFB9BFDD, 0xFFF0CDBB, 0xFFFBC48C, 0xFFC79E92, 0xFF83B3B6, 0xFFF8A51E, 0xFF55707F, 0xFFFFF0DC, 0f)
-private val EVENING = light(0xFF2E2C59, 0xFF5C3F6E, 0xFFE8805F, 0xFF7A5A70, 0xFF153F50, 0xFFFF9A2E, 0xFF2A2547, 0xFFFFC79A, 0.3f)
-private val TWILIGHT = light(0xFF1D2047, 0xFF38305F, 0xFF7C5577, 0xFF41476A, 0xFF11394A, 0xFFF6BE5C, 0xFF181A3A, 0xFFD9CBC2, 0.7f)
+private val NIGHT = light(0xFF141E2A, 0xFF1B2A39, 0xFF2C4154, 0xFF263E52, 0xFF17252F, 0xFFD6C189, 0xFF0F1822, 0xFF7F9BB0, 1f)
+private val DAWN = light(0xFF384667, 0xFF585A78, 0xFFC6B4B8, 0xFF76768C, 0xFF344E61, 0xFFDDBA8F, 0xFF354460, 0xFFE9E6EB, 0.35f)
+private val MORNING = light(0xFFC9D8E6, 0xFFDDE3ED, 0xFFE0DCE0, 0xFFC9CBD4, 0xFFA2BBC6, 0xFFDEBE8C, 0xFF7E95A4, 0xFFFFFFFF, 0f)
+private val MIDDAY = light(0xFFC3D3DF, 0xFFD6E1E9, 0xFFE9EFF3, 0xFF9FB6C6, 0xFFB9CAD6, 0xFFE2BD66, 0xFF6F8A9C, 0xFFF1F5F8, 0f)
+private val AFTERNOON = light(0xFFB4C7D8, 0xFFD8E2EB, 0xFFE5E7E7, 0xFF8EA8B5, 0xFFA6BCC7, 0xFFD9B57F, 0xFF617886, 0xFFF3F9FF, 0f)
+private val GOLDEN = light(0xFFB6C1D7, 0xFFD8D4D8, 0xFFD9CEC5, 0xFFACA6AE, 0xFF93AEBB, 0xFFDAB17F, 0xFF5A6E81, 0xFFF0F3F5, 0f)
+private val EVENING = light(0xFF263150, 0xFF494A68, 0xFFB59999, 0xFF646378, 0xFF233C51, 0xFFDEA981, 0xFF202944, 0xFFDDD1CC, 0.3f)
+private val TWILIGHT = light(0xFF18253D, 0xFF2E3852, 0xFF616278, 0xFF3D4A61, 0xFF213649, 0xFFDEC59A, 0xFF111E34, 0xFFC9CED7, 0.7f)
 
 /** By the minute of the day. Between two of them the colours change slowly. */
 private val DAY = listOf(
@@ -161,9 +172,6 @@ private val ROOF by lazy { path("M-15 -159Q0 -184 15 -159Z") }
 private val BEAM by lazy { path("M-4 -150L-330 -196V-96Z") }
 private val FLAG by lazy { path("M2 -106L26 -99L2 -92Z") }
 private val HULL by lazy { path("M-58 -12H62L44 16Q41 20 36 20H-38Q-43 20 -46 16Z") }
-private val SLEEPER by lazy { path("M-17 -3Q-14 -16 0 -15Q5 -27 14 -24Q21 -22 20 -14L27 -11L19 -9Q17 0 4 0H-8Z") }
-private val WING by lazy { path("M-12 -10Q-2 -14 8 -7Q-2 -3 -12 -10Z") }
-private val EYE by lazy { path("M11 -18q3 2 5 0") }
 private val ANCHOR by lazy { path("M0 8V28M-7 13H7M-14 20Q-12 29 0 29Q12 29 14 20") }
 
 /** Draws in dp round the point ([x], [y]). */
@@ -220,6 +228,8 @@ fun DrawScope.drawTideSky(light: TideLight, minute: Int, place: TidePlace, free:
         val isAtTheLighthouse = place.hasSail && up < 260 * place.scale && kotlin.math.abs(star.x * place.width - place.lighthouseX) < 50 * place.scale
         if ((y > free || isBesideTheWords) && !isBehindTheApp && !isAtTheLighthouse) drawCircle(Color(0xFFE8EFFF), star.size * u, Offset(star.x * size.width, y), alpha = star.alpha * stars)
     }
+    // Nothing nice to look at when a limit is used up.
+    if (place.scene == TideScene.SUNK) return
     presence(minute, 345, 640).takeIf { it > 0f }?.let {
         streak(206f, 50f, 210f, 12f, Color.White, 0.75f * it)
         streak(-40f, 40f, 170f, 11f, Color.White, 0.7f * it)
@@ -234,8 +244,8 @@ fun DrawScope.drawTideSky(light: TideLight, minute: Int, place: TidePlace, free:
         if (fits(right.second)) at(x(right.first), horizon - right.second * u, 0.72f) { drawPath(CLOUD, light.foam, 0.85f * it) }
     }
     presence(minute, 1040, 1270).takeIf { it > 0f }?.let {
-        val rose = lerp(light.horizon, Color(0xFFC96A78), 0.6f)
-        val gold = lerp(light.horizon, Color(0xFFFFD0A0), 0.6f)
+        val rose = lerp(light.horizon, Color(0xFFA88E9C), 0.55f)
+        val gold = lerp(light.horizon, Color(0xFFF1DFC8), 0.5f)
         streak(-50f, 82f, 270f, 16f, rose, 0.6f * it)
         streak(60f, 62f, 240f, 10f, gold, 0.6f * it)
         streak(206f, 112f, 250f, 14f, rose, 0.7f * it)
@@ -265,23 +275,23 @@ private const val SUN = 66f
 private const val SUN_X = 0.71f
 private val MOON = listOf(Triple(-0.42f, -0.45f, 0.14f), Triple(0.38f, -0.56f, 0.09f), Triple(0.46f, -0.08f, 0.13f))
 
-/** The sun, or the moon at night. [seen] dp of it are over the horizon. The dots are a full one: the time of a whole day. */
+/** The sun, or the moon at night. [seen] dp of it are over the horizon. The thin line is a full one: the time of a whole day. */
 private fun DrawScope.drawSun(light: TideLight, r: Float, seen: Float, hasRing: Boolean) = at(size.width * SUN_X, size.height) {
     clipRect(-r * 3, -r * 4, r * 3, 8f) {
-        if (hasRing) drawCircle(light.onSky, r, Offset(0f, -r), alpha = 0.55f, style = Stroke(2.6f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, 9.1f))))
+        if (hasRing) drawCircle(light.onSky, r, Offset(0f, -r), alpha = 0.3f, style = Stroke(1.6f))
         val center = Offset(0f, r - seen)
         drawCircle(light.sun, r, center)
-        if (light.isMoon) MOON.forEach { (x, y, size) -> drawCircle(Color(0xFFDFBD62), r * size, center + Offset(x * r, y * r)) }
+        if (light.isMoon) MOON.forEach { (x, y, size) -> drawCircle(Color(0xFFBFB283), r * size, center + Offset(x * r, y * r)) }
     }
 }
 
 private fun DrawScope.drawLighthouse(light: TideLight, place: TidePlace) = at(place.lighthouseX * 1.dp.toPx(), size.height, place.scale * 1.36f) {
-    val dark = lerp(Color(0xFF14404B), Color(0xFF0A1A2E), light.dark)
-    val red = lerp(Color(0xFFD9604F), Color(0xFFA84C50), light.dark)
+    val dark = lerp(Color(0xFF2E4A62), Color(0xFF0F1822), light.dark)
+    val stripe = lerp(Color(0xFF7D93A6), Color(0xFF52697C), light.dark)
     if (light.isLampOn) drawPath(BEAM, Brush.horizontalGradient(0f to Color.White.copy(alpha = 0f), 1f to Color.White.copy(alpha = 0.3f), startX = -330f, endX = -4f))
-    drawPath(ROCK, lerp(Color(0xFF2F5B66), Color(0xFF0A2A35), light.dark))
-    drawPath(TOWER, lerp(Color.White, Color(0xFFCFE3E2), light.dark))
-    drawPath(STRIPES, red)
+    drawPath(ROCK, lerp(Color(0xFF566F80), Color(0xFF14222E), light.dark))
+    drawPath(TOWER, lerp(Color.White, Color(0xFFC9D5DE), light.dark))
+    drawPath(STRIPES, stripe)
     bar(dark, -17f, -142f, 34f, 7f, corner = 2f)
     bar(if (light.isLampOn) Color(0xFFFFF6DC) else dark, -10f, -160f, 20f, 18f, corner = 1f)
     drawPath(ROOF, dark)
@@ -337,25 +347,20 @@ fun DrawScope.drawTideSea(light: TideLight, place: TidePlace, height: Float, dri
     }
 }
 
-/** What carries the app, and what stands on it: a flag, a lantern or a sleeping gull. The app itself is a real icon and lies between this and the sky. */
+/** What carries the app, and what stands on it: a flag or a lantern. The app itself is a real icon and lies between this and the sky. */
 private fun DrawScope.drawHull(light: TideLight, place: TidePlace, boatX: Float, drift: Float) {
     val u = 1.dp.toPx()
     at(boatX * u, bob(drift) * u, place.boatScale) {
         if (!place.hasSail) {
             bar(light.hull, -56f, -10f, 112f, 24f, corner = 12f)
             bar(light.stripe, -42f, -4f, 84f, 4f)
-            if (place.scene == TideScene.SUNK) withTransform({ translate(12f, -91.5f) }) {
-                drawPath(SLEEPER, if (light.isMoon) Color(0xFFEEF5F3) else Color.White)
-                drawPath(WING, Color(0xFF8FA9AE))
-                drawPath(EYE, Color(0xFF14404B), style = Stroke(1.5f, cap = StrokeCap.Round))
-            }
             return@at
         }
         bar(light.hull, -2f, -106f, 4f, 23f, corner = 2f)
         if (place.scene == TideScene.ANCHORED) {
             drawCircle(Color(0xFFFFF6DC), 15f, Offset(0f, -112f), alpha = 0.2f)
             drawCircle(Color(0xFFFFF6DC), 7f, Offset(0f, -112f))
-        } else drawPath(FLAG, Color(0xFFE4685D))
+        } else drawPath(FLAG, light.hull)
         drawPath(HULL, light.hull)
         bar(light.stripe, -46f, -4f, 94f, 5f)
     }

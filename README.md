@@ -60,7 +60,7 @@
 - **Widgets**: Total screen time, time left until your daily target, and phone-free time on your home screen.
 - **Weekly Insight**: A weekly notification that compares your focus trends.
 - **Backup & Restore**: Securely save your settings and schedules with automated periodic backups or manual exports.
-- **Its own look**: A sun that sinks into the sea as you use your phone, limits as glasses of water, frosted glass, light and dark, and your phone's own font.
+- **Its own look**: A sun that sinks into the sea as you use your phone, a bar for the time every app has left, frosted glass, light and dark, and your phone's own font.
 
 ## Privacy
 

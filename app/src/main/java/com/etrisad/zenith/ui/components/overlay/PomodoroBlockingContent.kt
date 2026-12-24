@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.ui.components.focus.TimeLeftBar
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.heightIn
@@ -177,6 +178,7 @@ fun PomodoroBlockedContent(packageName: String, appName: String, onCloseApp: () 
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(reason.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = light.onSea, textAlign = TextAlign.Center)
+            if (!SharedMonitoringState.isPomodoroBreakActive) TimeLeftBar(1f - reason.passed, Modifier.padding(top = 12.dp, bottom = 10.dp), height = 12.dp, color = light.onSea, track = light.onSea.copy(alpha = 0.18f))
             // An allowed app that had its early break a moment ago.
             val nextBreak = SharedMonitoringState.pomodoroNextBreakAllowedTimestamp - now
             Text(

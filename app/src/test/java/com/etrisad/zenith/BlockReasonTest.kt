@@ -1,5 +1,7 @@
 package com.etrisad.zenith
 
+import com.etrisad.zenith.ui.components.overlay.bedtimeReason
+import com.etrisad.zenith.ui.components.overlay.TimeBar
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
@@ -63,6 +65,31 @@ class BlockReasonTest {
     }
 
     @Test
+    fun theBarEmptiesAndItsNumbersAddUp() {
+        assertEquals(TimeBar(0.5f, "15 min used", "30 min a day"), limitReason(limit, 15 * minute, now).bar)
+        // 14 min and 20 s: "16 min left" above it, so 14 used.
+        val odd = limitReason(limit, 14 * minute + 20_000L, now)
+        assertEquals("16 min left today", odd.title)
+        assertEquals("14 min used", odd.bar?.start)
+        val usedUp = limitReason(limit, 32 * minute, now)
+        assertEquals(TimeBar(0f, "32 min used today", "0 min left"), usedUp.bar)
+        assertEquals("Daily limit reached", usedUp.alert)
+        assertEquals("Weekly limit reached", limitReason(limit.copy(limitPeriod = LimitPeriod.WEEKLY), 30 * minute, now).alert)
+        val pause = limitReason(limit.copy(currentPeriodUses = 5), 0L, now)
+        assertEquals(0.2f, pause.bar!!.left, 0.001f)
+        assertNull("red is only for a limit that is reached", pause.alert)
+        assertNull(limitReason(limit, 15 * minute, now).alert)
+    }
+
+    @Test
+    fun theBarOfBedtimeGoesOverMidnight() {
+        assertEquals(TimeBar(0.75f, "6 h to go", "23:00 to 07:00"), bedtimeReason("23:00", "07:00", 60).bar)
+        assertEquals(1f, bedtimeReason("23:00", "07:00", 23 * 60).bar!!.left, 0.001f)
+        assertEquals("nothing is left at the end", 0f, bedtimeReason("23:00", "07:00", 7 * 60).bar!!.left, 0.001f)
+        assertEquals("16:00 to midnight", bedtimeReason("16:00", "00:00", 17 * 60).bar?.end)
+    }
+
+    @Test
     fun theChoicesNeverGiveMoreThanIsLeft() {
         assertEquals(listOf(2, 5, 15), minuteChoices(null))
         assertEquals(listOf(2, 5, 15), minuteChoices(45))
@@ -77,7 +104,7 @@ class BlockReasonTest {
     fun limitsShowTheirState() {
         fun status(shield: ShieldEntity) = limitStatus(shield.copy(currentPeriodUses = 0), now, 2)
         assertEquals("24 min", status(limit.copy(remainingTimeMillis = 24 * minute)).value)
-        assertEquals("Used up", status(limit.copy(remainingTimeMillis = 0L)).value)
+        assertEquals("Limit reached", status(limit.copy(remainingTimeMillis = 0L)).value)
         assertEquals("Paused", status(limit.copy(isPaused = true)).value)
         assertEquals("Off", status(limit.copy(activeDays = setOf(3))).value)
         assertEquals("Break for 12 min", limitStatus(limit.copy(currentPeriodUses = 5, remainingTimeMillis = 20 * minute), now, 2).spoken())
@@ -87,10 +114,17 @@ class BlockReasonTest {
     }
 
     @Test
+    fun aClosedAppNeverHasAFullBar() {
+        val onlyOpens = limit.copy(timeLimitMinutes = 0, currentPeriodUses = 5)
+        assertEquals("Break", limitStatus(onlyOpens, now, 2).value)
+        assertEquals(1f, limitStatus(onlyOpens, now, 2).used, 0.001f)
+    }
+
+    @Test
     fun aLimitShowsTheTimeOfTodayNotAnOldOne() {
         val stale = limit.copy(remainingTimeMillis = 0L, currentPeriodUses = 0)
         assertEquals("20 min", limitStatus(stale.withUsed(10 * minute), now, 2).value)
-        assertEquals("Used up", limitStatus(stale.withUsed(31 * minute), now, 2).value)
+        assertEquals("Limit reached", limitStatus(stale.withUsed(31 * minute), now, 2).value)
         val weekly = limit.copy(limitPeriod = LimitPeriod.WEEKLY, remainingTimeMillis = 5 * minute)
         assertEquals("18 min", limitStatus(weekly.withUsed(12 * minute), now, 2).value)
     }

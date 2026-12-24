@@ -1,19 +1,13 @@
 package com.etrisad.zenith.ui.screens.home
 
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.graphics.drawscope.clipRect
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.service.line
 import com.etrisad.zenith.service.nextBlock
-import com.etrisad.zenith.ui.components.LimitGauge
-import com.etrisad.zenith.ui.components.focus.LimitStatus
-import com.etrisad.zenith.ui.components.focus.spoken
+import com.etrisad.zenith.ui.components.focus.LimitRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.animation.core.Animatable
@@ -21,23 +15,21 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,38 +106,24 @@ internal fun NextRow(schedules: List<ScheduleEntity>, preferences: UserPreferenc
 }
 
 
-/** The limits as glasses of water, the most urgent first. More than four slide in from the side. */
+/** The limits with the least time left. More than five are on the Focus page. */
 @Composable
-internal fun LimitGauges(limits: List<ShieldEntity>, now: Long, onClick: (ShieldEntity) -> Unit) {
+internal fun HomeLimits(limits: List<ShieldEntity>, now: Long, onAll: () -> Unit, onClick: (ShieldEntity) -> Unit) {
     val day = remember(now) { Calendar.getInstance().get(Calendar.DAY_OF_WEEK) }
-    // Wider with large letters, so a name is not broken or cut.
-    val cell = 88.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 8.dp, end = 8.dp, bottom = 16.dp)) {
-        limits.forEachIndexed { index, shield -> GaugeCell(shield, limitStatus(shield, now, day), 54.dp, 98.dp, index, Modifier.width(cell).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { onClick(shield) }) }
-    }
-}
-
-/** A gauge with its words. With [isTall] it also says what the limit is. */
-@Composable
-internal fun GaugeCell(shield: ShieldEntity, status: LimitStatus, width: Dp, height: Dp, index: Int, modifier: Modifier, isTall: Boolean = false) {
-    val colors = MaterialTheme.colorScheme
-    val growth = rememberGrowth(index)
-    Column(
-        modifier.semantics(mergeDescendants = true) {}.padding(vertical = 6.dp).clearAndSetSemantics { contentDescription = "${shield.appName}, ${status.spoken()}" },
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        LimitGauge(status, shield.packageName, width, height, growth = { growth.value })
-        Spacer(Modifier.height(8.dp))
-        Text(status.value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (status.isLow) colors.error else colors.onSurface, maxLines = 2, textAlign = TextAlign.Center)
-        if (isTall) Text(status.note, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-        Text(
-            shield.appName, style = MaterialTheme.typography.bodySmall, fontWeight = if (isTall) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            color = if (isTall) colors.onSurface else colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp)
+    Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp)) {
+        limits.take(LIMITS_SHOWN).forEach { shield ->
+            key(shield.packageName) { LimitRow(shield, limitStatus(shield, now, day), Modifier.clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { onClick(shield) }) }
+        }
+        if (limits.size > LIMITS_SHOWN) Text(
+            "All ${limits.size} limits", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.align(Alignment.CenterHorizontally).clip(CircleShape).clickable(role = Role.Button, onClick = onAll).padding(horizontal = 18.dp, vertical = 14.dp)
         )
     }
 }
 
-/** The last seven days. The dotted line is the daily target; what went over it today is red. A tap opens that day. */
+private const val LIMITS_SHOWN = 5
+
+/** The last seven days. The dotted line is the daily target. A tap opens that day. */
 @Composable
 internal fun WeekBars(history: List<DailyUsage>, targetMillis: Long, onDay: (Long) -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -187,10 +165,6 @@ internal fun WeekBars(history: List<DailyUsage>, targetMillis: Long, onDay: (Lon
                     val round = androidx.compose.ui.geometry.CornerRadius(minOf(8.dp.toPx(), height / 2))
                     val color = if (used < 60_000L) colors.surfaceVariant else if (date == today) colors.primary else colors.primary.copy(alpha = 0.55f)
                     drawRoundRect(color, Offset(0f, size.height - height), Size(size.width, height), round)
-                    if (date == today && targetMillis in 1 until used) {
-                        val over = height * (used - targetMillis) / used
-                        clipRect(bottom = size.height - height + over) { drawRoundRect(colors.error, Offset(0f, size.height - height), Size(size.width, height), round) }
-                    }
                 }
                 Box(Modifier.height(label), contentAlignment = Alignment.BottomCenter) {
                     Text(

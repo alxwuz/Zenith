@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.ui.components.focus.TimeLeftBar
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ColorFilter
 import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.compose.animation.animateContentSize
@@ -65,7 +69,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -126,7 +129,7 @@ fun BlockScreen(
 ) {
     val still = LocalReduceMotion.current
     val minute = rememberTideMinute()
-    val light = remember(minute) { tideLight(minute) }
+    val light = remember(minute, reason.scene) { tideLight(minute).let { if (reason.scene == TideScene.SUNK) it.sober() else it } }
     val left = reason.timeLeft.coerceIn(0f, 1f)
     val shown = remember { Animatable(if (still) 1f else 0f) }
     val tide = remember { Animatable(if (still) 1f else 0f) }
@@ -163,7 +166,8 @@ fun BlockScreen(
                 // The words can be moved, the way out always stays in sight.
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                     Title(reason.title, light.onSea, 28.sp)
-                    Words(appName, reason, light.onSea, body = 18.sp)
+                    reason.bar?.let { TimeLeft(it, light.onSea, Modifier.padding(top = 10.dp, bottom = 8.dp)) }
+                    Words(appName, reason, light, body = 18.sp)
                 }
                 Spacer(Modifier.height(16.dp))
                 Buttons()
@@ -184,7 +188,12 @@ fun BlockScreen(
                 Box(
                     Modifier.onSizeChanged { titleHeight = it.height.toFloat() }.verticalScroll(rememberScrollState()).statusBarsPadding()
                         .padding(start = 24.dp, end = 24.dp, top = if (isTight) 16.dp else 48.dp, bottom = 12.dp)
-                ) { Title(reason.title, light.onSky, if (isTight) 30.sp else 40.sp) }
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Title(reason.title, light.onSky, if (isTight) 30.sp else 40.sp)
+                        reason.bar?.let { TimeLeft(it, light.onSky, Modifier.padding(top = if (isTight) 8.dp else 18.dp), isTight) }
+                    }
+                }
             }
             // The water gets the room it needs for the words and buttons, the sky gets the rest: the way out is never squeezed.
             Column(
@@ -195,7 +204,7 @@ fun BlockScreen(
                 Column(
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = if (isTight) 50.dp else 62.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
-                ) { Words(appName, reason, light.onSea, body = if (isTight) 20.sp else 24.sp) }
+                ) { Words(appName, reason, light, body = if (isTight) 20.sp else 24.sp) }
                 Box(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp)) { Buttons() }
             }
         }
@@ -226,7 +235,7 @@ fun TideAir(
         }
     )
     BoatIcon(
-        packageName,
+        packageName, isGrey = reason.scene == TideScene.SUNK,
         Modifier.align(Alignment.BottomStart).offset(y = -place.iconLift.dp).size(place.icon.dp).graphicsLayer {
             translationX = (place.boatX(sail()) - place.icon / 2).dp.toPx()
             translationY = bob(drift()).dp.toPx()
@@ -236,7 +245,7 @@ fun TideAir(
 
 /** The app must stand on its boat from the very first picture on, so its icon is not loaded in the background like everywhere else. */
 @Composable
-private fun BoatIcon(packageName: String, modifier: Modifier) {
+private fun BoatIcon(packageName: String, isGrey: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val icon = remember(packageName) {
         try {
@@ -245,10 +254,11 @@ private fun BoatIcon(packageName: String, modifier: Modifier) {
             null
         }
     }
-    if (icon != null) Image(icon, contentDescription = null, modifier) else AppIcon(packageName, modifier)
+    if (icon != null) Image(icon, contentDescription = null, modifier, colorFilter = if (isGrey) GREY else null) else AppIcon(packageName, modifier)
 }
 
 private const val ICON_PIXELS = 384
+private val GREY = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.15f) })
 
 @Composable
 private fun Title(text: String, ink: Color, size: TextUnit) = Text(
@@ -256,25 +266,27 @@ private fun Title(text: String, ink: Color, size: TextUnit) = Text(
     textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis
 )
 
-/** Whose turn it is and when it opens again. */
+/** How much is left, as a bar with its numbers. */
 @Composable
-private fun Words(appName: String, reason: BlockReason, ink: Color, body: TextUnit) {
-    Text(appName, Modifier.padding(top = 2.dp), color = ink, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    Text(reason.body, Modifier.padding(top = 4.dp), color = ink, fontSize = body, lineHeight = body * 1.2f, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-    if (!reason.isBlocked) reason.opens?.let { (used, most) -> Opens(used, most, ink) }
+private fun TimeLeft(bar: TimeBar, ink: Color, modifier: Modifier, isTight: Boolean = false) = Column(modifier.widthIn(max = 420.dp).semantics(mergeDescendants = true) {}) {
+    TimeLeftBar(bar.left, height = 14.dp, color = ink, track = ink.copy(alpha = 0.18f))
+    // On a small screen with large letters these two stay on one line, or they would cover the app.
+    val size = 15.sp / if (isTight) LocalConfiguration.current.fontScale.coerceAtLeast(1f) else 1f
+    val lines = if (isTight) 1 else 2
+    Row(Modifier.fillMaxWidth().padding(top = if (isTight) 5.dp else 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(bar.start, Modifier.weight(1f), color = ink, fontSize = size, lineHeight = size * 1.27f, maxLines = lines, fontWeight = FontWeight.Medium)
+        if (bar.end.isNotEmpty()) Text(bar.end, color = ink, fontSize = size, lineHeight = size * 1.27f, maxLines = lines, fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
+    }
 }
 
-/** One dot for every time the app may be opened; the full ones are used. */
+/** Whose turn it is and when it opens again. */
 @Composable
-private fun Opens(used: Int, most: Int, ink: Color) {
-    if (most !in 2..99) return
-    Row(
-        Modifier.padding(top = 10.dp).clearAndSetSemantics { contentDescription = "Opened $used of $most times" },
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (most <= 8) repeat(most) { Box(Modifier.size(9.dp).clip(CircleShape).then(if (it < used) Modifier.background(ink) else Modifier.border(1.5.dp, ink, CircleShape))) }
-        Text("opened $used of $most", color = ink, fontSize = 14.sp, modifier = Modifier.padding(start = 2.dp))
-    }
+private fun Words(appName: String, reason: BlockReason, light: TideLight, body: TextUnit) {
+    val ink = light.onSea
+    Text(appName, Modifier.padding(top = 2.dp), color = ink, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(reason.alert ?: reason.body, Modifier.padding(top = 4.dp), color = if (reason.alert != null) light.alert else ink, fontSize = body, lineHeight = body * 1.2f, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    val note = if (reason.alert != null) reason.body else reason.opens?.takeIf { !reason.isBlocked && it.second in 2..99 && reason.bar?.end != "" }?.let { (used, most) -> openedLine(used, most) }
+    if (note != null) Text(note, Modifier.padding(top = 6.dp), color = ink, fontSize = 16.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
 }
 
 @Composable

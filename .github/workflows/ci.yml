@@ -64,7 +64,7 @@ jobs:
       - name: Fail if the tests failed
         run: test ! -f android-failed
 
-  # Merges a passing PR from this repository, then starts the release (a merge made with the
+  # Merges a passing PR from this repository, then starts the release if the app changed (a merge made with the
   # workflow token doesn't trigger other workflows by itself). PRs from forks are never merged.
   automerge:
     needs: [test, android]
@@ -77,7 +77,16 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      # Pictures, texts and tests alone make no new version: that would be the same app again.
+      - name: Did the app change?
+        id: app
+        run: |
+          FILES=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --jq '.[].filename')
+          CHANGED=$(echo "$FILES" | grep -vE '^app/src/(test|androidTest)/' | grep -E '^(app/|gradle|build\.gradle|settings\.gradle|release-notes/|\.github/workflows/release\.yml$)' || true)
+          echo "${CHANGED:-Nothing in the app changed: no release.}"
+          echo "changed=$([ -n "$CHANGED" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Merge
         run: gh pr merge ${{ github.event.pull_request.number }} --merge --repo "$GITHUB_REPOSITORY"
       - name: Start release
+        if: steps.app.outputs.changed == 'true'
         run: gh workflow run release.yml --ref master --repo "$GITHUB_REPOSITORY"

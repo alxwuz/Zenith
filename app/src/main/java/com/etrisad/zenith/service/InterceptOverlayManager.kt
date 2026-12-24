@@ -578,28 +578,32 @@ class InterceptOverlayManager(
     fun scheduleHideForLauncher(
         delayMs: Long = 250L,
         shouldStillHide: suspend () -> Boolean,
-        onStillBlocked: ((String) -> Unit)? = null
+        onStillBlocked: ((String) -> Unit)? = null,
+        onHidden: () -> Unit = {}
     ) {
         if (!isShowing) return
         val expectedPackage = currentPackage ?: return
         cancelPendingLauncherHide()
         launcherHideJob = managerScope.launch {
-            kotlinx.coroutines.delay(delayMs)
-            if (!isShowing) return@launch
-            if (currentPackage != expectedPackage) return@launch
-            val confirmedLauncher = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                try {
-                    shouldStillHide()
-                } catch (_: Exception) {
-                    true
+            // The closed app can look visible for a moment longer, so ask more than once: nobody may be stuck with this screen at home.
+            var confirmedLauncher = false
+            for (wait in longArrayOf(delayMs, 400L, 700L)) {
+                kotlinx.coroutines.delay(wait)
+                if (!isShowing || currentPackage != expectedPackage) return@launch
+                confirmedLauncher = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    try {
+                        shouldStillHide()
+                    } catch (_: Exception) {
+                        true
+                    }
                 }
-            }
-            if (!isShowing || currentPackage != expectedPackage) {
-                return@launch
+                if (!isShowing || currentPackage != expectedPackage) return@launch
+                if (confirmedLauncher) break
             }
             if (confirmedLauncher) {
                 OverlayLogBuffer.d("OverlayMgr", "scheduleHideForLauncher confirmed: $expectedPackage")
                 hideOverlay(recordCooldown = false)
+                onHidden()
             } else {
                 OverlayLogBuffer.d("OverlayMgr", "scheduleHideForLauncher cancelled: still on $expectedPackage")
                 onStillBlocked?.invoke(expectedPackage)

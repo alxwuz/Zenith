@@ -39,6 +39,38 @@ class ForegroundAppTrackerTest {
         assertEquals(LAUNCHER, home)
     }
 
+    /** The app under the curtain stops seconds later. Until then the block screen stayed over the home screen. */
+    @Test
+    fun `going home from the curtain leaves the app behind`() {
+        val tracker = tracker()
+        val curtain = MediaCurtain::class.java.name
+        MediaCurtain.coveredPackage = CALC
+        val covered = tracker.processEventsAll(
+            listOf(
+                EventRecord(CALC, CALC_MAIN, EVENT_ACTIVITY_RESUMED, 1_000L),
+                EventRecord(CALC, CALC_MAIN, EVENT_ACTIVITY_PAUSED, 1_400L),
+                EventRecord("com.etrisad.zenith", curtain, EVENT_ACTIVITY_RESUMED, 1_450L)
+            ), now = 4_000L
+        )
+        assertEquals(listOf(CALC), covered)
+        val home = tracker.processEventsAll(listOf(EventRecord(LAUNCHER, LAUNCHER_MAIN, EVENT_ACTIVITY_RESUMED, 5_000L)), now = 5_250L)
+        assertEquals(listOf(LAUNCHER), home)
+    }
+
+    @Test
+    fun `an app that floats over the curtain is not forgotten`() {
+        val tracker = tracker()
+        MediaCurtain.coveredPackage = CALC
+        val home = tracker.processEventsAll(
+            listOf(
+                EventRecord(CALC, CALC_MAIN, EVENT_ACTIVITY_RESUMED, 1_000L),
+                EventRecord("com.etrisad.zenith", MediaCurtain::class.java.name, EVENT_ACTIVITY_RESUMED, 1_450L),
+                EventRecord(LAUNCHER, LAUNCHER_MAIN, EVENT_ACTIVITY_RESUMED, 5_000L)
+            ), now = 6_000L
+        )
+        assertEquals(setOf(LAUNCHER, CALC), home.toSet())
+    }
+
     @Test
     fun `cancelled recents swipe where blocked app stayed resumed recovers blocked app`() {
         val tracker = tracker()

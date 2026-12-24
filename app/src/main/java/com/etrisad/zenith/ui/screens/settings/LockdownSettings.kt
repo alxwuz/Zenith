@@ -40,6 +40,10 @@ import java.time.LocalTime
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
 
+/** "at 18:00", or "tomorrow at 07:00" when that time is over today. */
+internal fun lockdownEnd(end: String, now: java.time.LocalTime): String =
+    if (try { java.time.LocalTime.parse(end) > now } catch (_: Exception) { true }) "at $end" else "tomorrow at $end"
+
 /** True when [new] closes Lockdown right now although [old] does not. */
 internal fun startsLockdownNow(old: UserPreferences, new: UserPreferences) = new.isInLockdown() && !old.isInLockdown()
 
@@ -68,7 +72,7 @@ private fun StartLockdownSheet(end: String, onStart: () -> Unit, onDismiss: () -
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "Lockdown starts now and ends at $end. You can't change anything until then.",
+                "Lockdown starts now and ends $end. Your limits, schedules and settings stay as they are until then.",
                 style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.padding(bottom = 24.dp)
             )
@@ -108,7 +112,7 @@ fun LockdownSettings(
     // A change that would start Lockdown right now, waiting for a yes.
     var asked by remember { mutableStateOf<Pair<String, suspend () -> Unit>?>(null) }
     fun change(new: UserPreferences, apply: suspend () -> Unit) {
-        if (startsLockdownNow(preferences, new)) asked = new.lockdownEndTime to apply
+        if (startsLockdownNow(preferences, new)) asked = lockdownEnd(new.lockdownEndTime, java.time.LocalTime.now()) to apply
         else coroutineScope.launch { apply() }
     }
 

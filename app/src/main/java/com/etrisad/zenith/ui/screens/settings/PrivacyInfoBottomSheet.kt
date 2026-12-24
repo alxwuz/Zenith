@@ -79,7 +79,7 @@ fun PrivacyInfoBottomSheet(
             PrivacySection(
                 title = "Local Storage & Cloud Backup",
                 icon = ZenithIcons.Storage,
-                summary = "Usage history and notification logs stay on this device. Android cloud backup is blocked; local backups you create include the full database.",
+                summary = "Usage history and notifications stay on this device. Android's own backup only gets your settings. Backups you make yourself hold everything.",
                 details = listOf(
                     "Local database: your usage history and notification logs live only in Zenith's local database on this device.",
                     "Android Cloud Backup: the system backup rules allow only two local preference files, so zenith_database is never included in Android Auto Backup or device-to-device transfers.",

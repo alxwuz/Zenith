@@ -987,10 +987,28 @@ class ZenithService : AccessibilityService() {
         return foregroundTracker.query(usageStatsManager)
     }
 
+    /** With the curtain up the video has stopped already. */
+    private fun mayFloatOn(): Boolean = !MediaCurtain.isUp && !isSplitScreen() && getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true
+
+    /** The home button tells a video that the user leaves, and it goes on in a small floating window. Opening the home screen this way doesn't. */
+    private fun leaveQuietly(closedPackage: String?) {
+        try {
+            startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION))
+        } catch (_: Exception) {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+            return
+        }
+        // Some phones refuse it without a word, and the app must not stay open.
+        serviceScope.launch {
+            delay(600L)
+            if (closedPackage != null && !InterceptOverlayManager.isShowing && queryCurrentForegroundApp() == closedPackage) performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+    }
+
     private fun goToHomeScreen() {
         val currentPkg = lastForegroundApp
         val closedTarget = JustClosed.current() ?: currentPkg
-        performGlobalAction(GLOBAL_ACTION_HOME)
+        if (mayFloatOn()) leaveQuietly(closedTarget) else performGlobalAction(GLOBAL_ACTION_HOME)
         if (closedTarget != null && !isHomeLauncherPackage(closedTarget) && closedTarget != packageName) {
             schedulePostCloseMultiWindowRecheck(closedTarget)
         }

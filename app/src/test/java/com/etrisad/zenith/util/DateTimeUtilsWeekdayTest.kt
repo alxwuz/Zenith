@@ -84,4 +84,12 @@ class DateTimeUtilsWeekdayTest {
             java.util.TimeZone.setDefault(before)
         }
     }
+
+    /** With a day that starts at noon, Stats called the running day "Yesterday". */
+    @Test
+    fun theRunningDayFollowsTheDayStart() {
+        val nine = LocalDate.of(2026, 4, 10).atTime(9, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        assertEquals(LocalDate.of(2026, 4, 9), DateTimeUtils.runningDay(nine, 12, 0))
+        assertEquals(LocalDate.of(2026, 4, 10), DateTimeUtils.runningDay(nine, 4, 0))
+    }
 }

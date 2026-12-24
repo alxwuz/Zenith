@@ -61,7 +61,6 @@ import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.util.readableTime
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Calendar
@@ -151,7 +150,7 @@ internal fun GaugeCell(shield: ShieldEntity, status: LimitStatus, width: Dp, hei
 internal fun WeekBars(history: List<DailyUsage>, targetMillis: Long, onDay: (Long) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
+    val today = com.etrisad.zenith.util.DateTimeUtils.runningDay()
     val byDay = remember(history) { history.associateBy { Instant.ofEpochMilli(it.date).atZone(zone).toLocalDate() } }
     val days = (6L downTo 0L).map { today.minusDays(it) }
     val most = maxOf(days.maxOf { byDay[it]?.totalTime ?: 0L }, targetMillis, 3_600_000L)

@@ -17,9 +17,12 @@ object WeakerRules {
             refreshMinutes < old.refreshPeriodMinutes ||
             !days.containsAll(old.activeDays)
 
-    /** The most minutes that are not weaker than [old]: a week may have what one day had, and seven days together what the week had. */
+    /**
+     * The most minutes that are not weaker than [old]. A week may have what one day had. The other way round nothing is safe:
+     * with the week used up, every new day would open the app again.
+     */
     private fun mostMinutes(old: ShieldEntity, period: LimitPeriod): Int =
-        if (old.limitPeriod == LimitPeriod.WEEKLY && period == LimitPeriod.DAILY) old.timeLimitMinutes / 7 else old.timeLimitMinutes
+        if (old.limitPeriod == LimitPeriod.WEEKLY && period == LimitPeriod.DAILY) 0 else old.timeLimitMinutes
 
     /** The daily target is only a rule while it closes apps. */
     fun weakensTarget(old: UserPreferences, minutes: Int, blocks: Boolean): Boolean =

@@ -237,13 +237,23 @@ fun ScheduleRow(
     }
 }
 
-/** The hours below the schedule bars. */
+/** The hours below the schedule bars, each under its place on the bar. */
 @Composable
 fun DayAxis(modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        listOf("0:00", "6:00", "12:00", "18:00", "24:00").forEachIndexed { index, label ->
-            if (index > 0) Spacer(Modifier.weight(1f))
-            Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    androidx.compose.ui.layout.Layout(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        content = {
+            listOf("0:00", "6:00", "12:00", "18:00", "24:00").forEach {
+                Text(it, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    ) { labels, constraints ->
+        val placed = labels.map { it.measure(androidx.compose.ui.unit.Constraints()) }
+        layout(constraints.maxWidth, placed.maxOf { it.height }) {
+            placed.forEachIndexed { index, label ->
+                val middle = constraints.maxWidth * index / (placed.size - 1)
+                label.placeRelative((middle - label.width / 2).coerceIn(0, (constraints.maxWidth - label.width).coerceAtLeast(0)), 0)
+            }
         }
     }
 }

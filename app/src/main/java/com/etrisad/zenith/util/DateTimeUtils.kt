@@ -1,5 +1,6 @@
 package com.etrisad.zenith.util
 
+import com.etrisad.zenith.service.SharedMonitoringState
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -79,6 +80,10 @@ object DateTimeUtils {
             }
         }
     }
+
+    /** The date the running day belongs to: with a day that starts at 4:00, it is still yesterday at 3:00. */
+    fun runningDay(now: Long = System.currentTimeMillis(), dayStartHour: Int = SharedMonitoringState.cachedDayStartHour, dayStartMinute: Int = SharedMonitoringState.cachedDayStartMinute): java.time.LocalDate =
+        java.time.Instant.ofEpochMilli(getDayStartTime(now, dayStartHour, dayStartMinute)).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
 
     fun getDayStartDateString(
         now: Long = System.currentTimeMillis(),

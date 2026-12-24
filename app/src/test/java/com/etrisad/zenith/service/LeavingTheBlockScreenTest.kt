@@ -89,4 +89,18 @@ class LeavingTheBlockScreenTest {
         opens("com.video")
         assertFalse("but another page of the app changes nothing", waitFor(2) { !InterceptOverlayManager.isShowing })
     }
+
+    /** The home button made YouTube go on in a small floating window. */
+    @Test
+    fun aPlayingVideoIsClosedWithoutTheHomeButton() {
+        val home = ZenithService::class.java.getDeclaredMethod("goToHomeScreen").apply { isAccessible = true }
+        val audio = shadowOf(app.getSystemService(android.media.AudioManager::class.java))
+        audio.setIsMusicActive(true)
+        home.invoke(service)
+        assertTrue(shadowOf(app).nextStartedActivity.run { hasCategory(Intent.CATEGORY_HOME) && flags and Intent.FLAG_ACTIVITY_NO_USER_ACTION != 0 })
+        assertTrue(shadowOf(service).globalActionsPerformed.isEmpty())
+        audio.setIsMusicActive(false)
+        home.invoke(service)
+        assertEquals(listOf(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME), shadowOf(service).globalActionsPerformed)
+    }
 }

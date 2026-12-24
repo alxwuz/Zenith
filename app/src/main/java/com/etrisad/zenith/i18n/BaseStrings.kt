@@ -130,7 +130,7 @@ object BaseStrings {
         StringKey.Home.minutes to "Minutes",
         StringKey.Home.settings to "Settings",
         StringKey.Home.blockOnLimit to "Block apps when limit is reached",
-        StringKey.Home.blockOnLimitDesc to "Blocks all apps (except hidden & private) once today's target is exceeded",
+        StringKey.Home.blockOnLimitDesc to "Closes your apps when the target is reached. Apps that skip limits, private and hidden apps stay open.",
         StringKey.Home.remove to "Remove",
         StringKey.Home.saveTarget to "Save Target",
         StringKey.Home.yesterday to "Yesterday",

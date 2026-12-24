@@ -42,6 +42,7 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.etrisad.zenith.ui.components.frostCard
 import com.etrisad.zenith.ui.components.PartTitle
+import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.readableTime
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.model.AppCategory
@@ -840,7 +841,7 @@ fun UsageStatsScreen(
             Column(modifier = Modifier.animateItem()) {
                 val day = Instant.ofEpochMilli(uiState.selectedDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
                 val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-                val name = dayName(day, LocalDate.now(), locale)
+                val name = dayName(day, DateTimeUtils.runningDay(), locale)
                 AppDiversityInsightItem(
                     totalAppsCount = regularApps.size,
                     on = when (name) { "Today" -> "today"; "Yesterday" -> "yesterday"; else -> "on $name" },
@@ -981,7 +982,7 @@ private fun dayName(day: LocalDate, today: LocalDate, locale: java.util.Locale):
 private fun DayTotal(state: com.etrisad.zenith.ui.viewmodel.HomeUiState) {
     val zone = ZoneId.systemDefault()
     val day = Instant.ofEpochMilli(state.selectedDateMillis).atZone(zone).toLocalDate()
-    val today = LocalDate.now(zone)
+    val today = DateTimeUtils.runningDay()
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val name = dayName(day, today, locale)
     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {

@@ -146,7 +146,7 @@ fun AppExclusionsBottomSheet(
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     Text(
-                        text = "Private ignores the app completely. Hidden only removes it from stats.",
+                        text = "Private ignores the app completely. Hidden keeps it out of your stats and your daily target, but its limits still count.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 12.dp)

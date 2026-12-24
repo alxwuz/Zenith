@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
 import kotlin.math.PI
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -189,13 +188,14 @@ private fun wisp(width: Float, height: Float) = Path().apply {
 
 private class Star(val x: Float, val y: Float, val size: Float, val alpha: Float)
 
-private val STARS = Random(11).run { List(46) { Star(nextFloat(), nextFloat(), 0.8f + nextFloat() * 0.9f, 0.4f + nextFloat() * 0.5f) } }
+private val STARS = Random(11).run { List(24) { Star(nextFloat(), nextFloat(), 0.8f + nextFloat() * 0.9f, 0.4f + nextFloat() * 0.5f) } }
 
 /**
  * The sky, with the horizon at the lower edge. [hasSun] leaves room for the sun beside the boat.
  * Nothing of the hour is drawn above [free], where the words stand.
  */
-fun DrawScope.drawTideSky(light: TideLight, minute: Int, hasSun: Boolean, free: Float) {
+fun DrawScope.drawTideSky(light: TideLight, minute: Int, place: TidePlace, free: Float) {
+    val hasSun = place.scene == TideScene.OPEN
     val u = 1.dp.toPx()
     val horizon = size.height
     drawRect(Brush.verticalGradient(0f to light.top, 0.6f to light.middle, 1f to light.horizon, endY = horizon))
@@ -214,7 +214,11 @@ fun DrawScope.drawTideSky(light: TideLight, minute: Int, hasSun: Boolean, free: 
     if (stars > 0f) STARS.forEach { star ->
         val y = 14 * u + star.y * (horizon - 40 * u)
         val isBesideTheWords = star.x < 0.09f || star.x > 0.91f
-        if (y > free || isBesideTheWords) drawCircle(Color(0xFFE8EFFF), star.size * u, Offset(star.x * size.width, y), alpha = star.alpha * stars)
+        // Only in the open sky: around the app and the lighthouse they looked like dirt.
+        val up = (horizon - y) / u
+        val isBehindTheApp = up < (place.icon + place.iconLift + 50) && kotlin.math.abs(star.x * place.width - place.boatX(0f)) < place.icon / 2 + 24
+        val isAtTheLighthouse = place.hasSail && up < 260 * place.scale && kotlin.math.abs(star.x * place.width - place.lighthouseX) < 50 * place.scale
+        if ((y > free || isBesideTheWords) && !isBehindTheApp && !isAtTheLighthouse) drawCircle(Color(0xFFE8EFFF), star.size * u, Offset(star.x * size.width, y), alpha = star.alpha * stars)
     }
     presence(minute, 345, 640).takeIf { it > 0f }?.let {
         streak(206f, 50f, 210f, 12f, Color.White, 0.75f * it)
@@ -305,7 +309,7 @@ private fun wave(width: Float, y: Float, high: Float, length: Float, from: Float
  * The water with its curved edge and foam. The horizon is the upper edge, the waves reach a little over it.
  * The boat is drawn first, so the water carries it; [drift] from 0 to 1 moves everything by one wave.
  */
-fun DrawScope.drawTideSea(light: TideLight, place: TidePlace, passed: Float, height: Float, drift: Float, sail: Float = 0f) {
+fun DrawScope.drawTideSea(light: TideLight, place: TidePlace, height: Float, drift: Float, sail: Float = 0f) {
     val boatX = place.boatX(sail)
     val u = 1.dp.toPx()
     // The back wave goes on behind the troughs of the front one.
@@ -321,7 +325,8 @@ fun DrawScope.drawTideSea(light: TideLight, place: TidePlace, passed: Float, hei
     when (place.scene) {
         TideScene.OPEN -> drawGlitter(light, 64f + 60f * height.coerceIn(0f, 1f), 4)
         TideScene.SUNK -> drawGlitter(light, 104f, 2)
-        else -> drawRoute(light, place, boatX, passed + (1 - passed) * sail)
+        // The boat itself shows how far it is. A line of dots under it only looked like more dots.
+        else -> Unit
     }
     if (place.scene == TideScene.ANCHORED) at(boatX * u - 50 * place.boatScale * u, 8 * u, place.scale) {
         drawLine(light.onSea, Offset(0f, 2f), Offset(0f, 14f), 2f, StrokeCap.Round, alpha = 0.7f)
@@ -361,20 +366,5 @@ private fun DrawScope.drawGlitter(light: TideLight, wide: Float, count: Int) = a
     repeat(count) { index ->
         val width = wide * (1 - index * 0.24f)
         bar(light.sun, -width / 2 + if (index % 2 == 0) -3f else 5f, 15f + index * 11f, width, 5f, 1f - index * 0.12f)
-    }
-}
-
-/** The way to the lighthouse: strokes for what is [done] and dots for the rest, like the hours on Home. */
-private fun DrawScope.drawRoute(light: TideLight, place: TidePlace, boatX: Float, done: Float) {
-    val u = 1.dp.toPx()
-    val start = place.width * 0.07f
-    val count = ((place.lighthouseX - 48 * place.scale - start) / 17f).toInt()
-    repeat(count) { index ->
-        val x = start + index * 17f
-        // The anchor hangs here.
-        if (place.scene == TideScene.ANCHORED && kotlin.math.abs(x - (boatX - 50 * place.boatScale)) < 20) return@repeat
-        val at = Offset(x * u, 30 * u)
-        if (index < (count * done).roundToInt()) drawRoundRect(light.onSea, at - Offset(6 * u, 2.5f * u), Size(12 * u, 5 * u), CornerRadius(2.5f * u))
-        else drawCircle(light.onSea, 2.7f * u, at, alpha = 0.55f)
     }
 }

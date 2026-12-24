@@ -154,7 +154,7 @@ fun BlockScreen(
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 var place by remember { mutableStateOf<TidePlace?>(null) }
                 TideAir(packageName, reason, light, minute, { sun.value }, drift, sail, free = 0f, Modifier.fillMaxWidth().weight(1.9f)) { place = it }
-                Box(Modifier.fillMaxWidth().weight(1f).drawBehind { place?.let { drawTideSea(light, it, reason.passed, sun.value, drift(), sail()) } })
+                Box(Modifier.fillMaxWidth().weight(1f).drawBehind { place?.let { drawTideSea(light, it, sun.value, drift(), sail()) } })
             }
             Column(
                 Modifier.weight(1.3f).fillMaxHeight().background(light.near).navigationBarsPadding().displayCutoutPadding().padding(horizontal = 24.dp, vertical = 16.dp),
@@ -189,7 +189,7 @@ fun BlockScreen(
             // The water gets the room it needs for the words and buttons, the sky gets the rest: the way out is never squeezed.
             Column(
                 Modifier.fillMaxWidth().heightIn(min = full * 0.44f, max = full * 0.88f)
-                    .drawBehind { place?.let { drawTideSea(light, it, reason.passed, sun.value, drift(), sail()) } },
+                    .drawBehind { place?.let { drawTideSea(light, it, sun.value, drift(), sail()) } },
                 verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Column(
@@ -221,7 +221,7 @@ fun TideAir(
     SideEffect { onPlace(place) }
     Box(
         Modifier.fillMaxSize().clipToBounds().drawBehind {
-            drawTideSky(light, minute, hasSun = place.scene == TideScene.OPEN, free)
+            drawTideSky(light, minute, place, free)
             drawTideBack(light, place, sun(), drift())
         }
     )

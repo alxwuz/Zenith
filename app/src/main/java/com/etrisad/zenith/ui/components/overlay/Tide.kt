@@ -18,39 +18,80 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.random.Random
 
-/** What stands at the sea tells why an app is closed. */
+/** What the boat with the app does tells why the app is closed. */
 enum class TideScene {
-    /** The app may still be opened: it is seen over the water, and the sun is as high as there is time left. */
+    /** The app may still be opened: what is behind is seen over the water, and the sun is as high as there is time left. */
     OPEN,
 
-    /** The time is used up: the sun lies under water. */
+    /** The time is used up: the sun has set and a gull sleeps on the app. */
     SUNK,
 
-    /** Closed until a certain time. */
-    LIGHTHOUSE,
+    /** Closed until a certain time: the boat sails to the lighthouse and is as far as the time is. */
+    SAILING,
 
-    /** Bedtime. */
-    BOAT
+    /** Bedtime: the boat lies at anchor with its lantern on. */
+    ANCHORED
 }
+
+/** Where the boat floats, in dp. [scale] makes everything smaller when there is little [room] above the water, the boat a little less in the small sheet. */
+class TidePlace(val scene: TideScene, passed: Float, val width: Float, room: Float, isSheet: Boolean = false) {
+    private val needed = when (scene) {
+        TideScene.OPEN -> 150f
+        TideScene.SUNK -> 160f
+        else -> 262f
+    }
+    val scale: Float = minOf(room / needed, width / 340f).coerceIn(0.4f, 1.15f)
+    val hasSail: Boolean = scene == TideScene.SAILING || scene == TideScene.ANCHORED
+    val boatScale: Float = scale * when {
+        scene == TideScene.OPEN -> 1f
+        isSheet -> 1.7f
+        else -> 1.2f
+    }
+    val lighthouseX: Float = width * 0.85f
+
+    /** From the left edge to the rock of the lighthouse, but never into it. */
+    private val restX: Float = when (scene) {
+        TideScene.OPEN -> width * 0.25f
+        TideScene.SUNK -> width * 0.29f
+        else -> {
+            val first = width * 0.05f + 58 * boatScale
+            first + (lighthouseX - 56 * scale - 62 * boatScale - first).coerceAtLeast(0f) * passed.coerceIn(0f, 1f)
+        }
+    }
+    /** While minutes load the boat sails over the whole screen. [sail] is how far they are, 0 to 1. */
+    fun boatX(sail: Float): Float = restX + (width - 62 * boatScale - 10 - restX).coerceAtLeast(0f) * sail * sail * (3 - 2 * sail)
+
+    val icon: Float = (if (hasSail) 72f else 84f) * boatScale
+
+    /** The lower edge of the app over the horizon. */
+    val iconLift: Float = (if (hasSail) 12f else 8f) * boatScale
+}
+
+/** The boat goes up and down a little while the waves go by. */
+fun bob(drift: Float): Float = 3f * sin(drift * 4 * PI).toFloat()
 
 /** The light of one time of the day. The height of the sun never says how late it is, only these colours do. */
 data class TideLight(
     val top: Color, val middle: Color, val horizon: Color,
     val far: Color, val near: Color,
-    val sun: Color, val land: Color, val foam: Color, val sand: Color,
+    val sun: Color, val land: Color, val foam: Color,
     /** 0 by day, 1 at night. */
     val dark: Float
 ) {
     val onSky: Color = readable(listOf(top, middle))
-    val onSea: Color = readable(listOf(near, glass(near).compositeOver(near)))
-    val onSand: Color = readable(listOf(sand))
+    val onSea: Color = readable(listOf(near, lerp(far, near, 0.5f), glass(near).compositeOver(near)))
     val button: Color = if (onSea == INK) Color(0xFF14525C) else lerp(Color(0xFFFBE3D5), Color(0xFFA9DDD6), ((dark - 0.35f) / 0.65f).coerceIn(0f, 1f))
     val onButton: Color = readable(listOf(button))
 
     /** See-through, so the bar takes the colour of the water. */
     val glass: Color get() = glass(near)
+    val hull: Color get() = if (isMoon) Color(0xFFA9DDD6) else Color(0xFF14525C)
+    val stripe: Color get() = if (isMoon) Color(0xFF12444F) else Color.White
+    val isLampOn: Boolean get() = dark > 0.25f
     val isMoon: Boolean get() = dark > 0.6f
 }
 
@@ -67,17 +108,17 @@ internal fun contrast(a: Color, b: Color): Float {
 /** Dark or white, whatever is easier to read on all of [grounds]. */
 private fun readable(grounds: List<Color>): Color = listOf(INK, PAPER).maxBy { ink -> grounds.minOf { contrast(ink, it) } }
 
-private fun light(top: Long, middle: Long, horizon: Long, far: Long, near: Long, sun: Long, land: Long, foam: Long, sand: Long, dark: Float) =
-    TideLight(Color(top), Color(middle), Color(horizon), Color(far), Color(near), Color(sun), Color(land), Color(foam), Color(sand), dark)
+private fun light(top: Long, middle: Long, horizon: Long, far: Long, near: Long, sun: Long, land: Long, foam: Long, dark: Float) =
+    TideLight(Color(top), Color(middle), Color(horizon), Color(far), Color(near), Color(sun), Color(land), Color(foam), dark)
 
-private val NIGHT = light(0xFF111734, 0xFF1B2650, 0xFF2F4575, 0xFF1D4764, 0xFF0D333E, 0xFFF2D37C, 0xFF0A1129, 0xFFA9DDD6, 0xFF27304A, 1f)
-private val DAWN = light(0xFF3B4078, 0xFF6B4F80, 0xFFF0A48C, 0xFF8A6E86, 0xFF24525F, 0xFFF9B04A, 0xFF39406A, 0xFFFFE0D0, 0xFF6B5A6E, 0.35f)
-private val MORNING = light(0xFFC3DAE6, 0xFFE7E1E0, 0xFFFBD5BD, 0xFFDCC6BE, 0xFF8CC2C0, 0xFFF9B53C, 0xFF6F9AA0, 0xFFFFFFFF, 0xFFF3E2C6, 0f)
-private val MIDDAY = light(0xFF8FCBE8, 0xFFBFE3EF, 0xFFE6F4F2, 0xFF62B3BD, 0xFF90C9C9, 0xFFF7B500, 0xFF3F8286, 0xFFFFFFFF, 0xFFF3E2C6, 0f)
-private val AFTERNOON = light(0xFFA3CBE2, 0xFFDBE3DE, 0xFFFBE3BC, 0xFF6FB0B5, 0xFF8EC4C2, 0xFFF5AB14, 0xFF4A7F7F, 0xFFFFF8E8, 0xFFF3E2C6, 0f)
-private val GOLDEN = light(0xFFB9BFDD, 0xFFF0CDBB, 0xFFFBC48C, 0xFFC79E92, 0xFF83B3B6, 0xFFF8A51E, 0xFF55707F, 0xFFFFF0DC, 0xFFF0D7B8, 0f)
-private val EVENING = light(0xFF2E2C59, 0xFF5C3F6E, 0xFFE8805F, 0xFF7A5A70, 0xFF153F50, 0xFFFF9A2E, 0xFF2A2547, 0xFFFFC79A, 0xFF5A4660, 0.3f)
-private val TWILIGHT = light(0xFF1D2047, 0xFF38305F, 0xFF7C5577, 0xFF41476A, 0xFF11394A, 0xFFF6BE5C, 0xFF181A3A, 0xFFD9CBC2, 0xFF3C3957, 0.7f)
+private val NIGHT = light(0xFF111734, 0xFF1B2650, 0xFF2F4575, 0xFF1D4764, 0xFF0D333E, 0xFFF2D37C, 0xFF0A1129, 0xFFA9DDD6, 1f)
+private val DAWN = light(0xFF3B4078, 0xFF6B4F80, 0xFFF0A48C, 0xFF8A6E86, 0xFF24525F, 0xFFF9B04A, 0xFF39406A, 0xFFFFE0D0, 0.35f)
+private val MORNING = light(0xFFC3DAE6, 0xFFE7E1E0, 0xFFFBD5BD, 0xFFDCC6BE, 0xFF8CC2C0, 0xFFF9B53C, 0xFF6F9AA0, 0xFFFFFFFF, 0f)
+private val MIDDAY = light(0xFF8FCBE8, 0xFFBFE3EF, 0xFFE6F4F2, 0xFF62B3BD, 0xFF90C9C9, 0xFFF7B500, 0xFF3F8286, 0xFFFFFFFF, 0f)
+private val AFTERNOON = light(0xFFA3CBE2, 0xFFDBE3DE, 0xFFFBE3BC, 0xFF6FB0B5, 0xFF8EC4C2, 0xFFF5AB14, 0xFF4A7F7F, 0xFFFFF8E8, 0f)
+private val GOLDEN = light(0xFFB9BFDD, 0xFFF0CDBB, 0xFFFBC48C, 0xFFC79E92, 0xFF83B3B6, 0xFFF8A51E, 0xFF55707F, 0xFFFFF0DC, 0f)
+private val EVENING = light(0xFF2E2C59, 0xFF5C3F6E, 0xFFE8805F, 0xFF7A5A70, 0xFF153F50, 0xFFFF9A2E, 0xFF2A2547, 0xFFFFC79A, 0.3f)
+private val TWILIGHT = light(0xFF1D2047, 0xFF38305F, 0xFF7C5577, 0xFF41476A, 0xFF11394A, 0xFFF6BE5C, 0xFF181A3A, 0xFFD9CBC2, 0.7f)
 
 /** By the minute of the day. Between two of them the colours change slowly. */
 private val DAY = listOf(
@@ -96,7 +137,7 @@ fun tideLight(minuteOfDay: Int): TideLight {
     val t = if ((a.dark == 0f) != (b.dark == 0f)) if (even < 0.5f) even * 0.2f else 1f - (1f - even) * 0.2f else even
     return TideLight(
         lerp(a.top, b.top, t), lerp(a.middle, b.middle, t), lerp(a.horizon, b.horizon, t), lerp(a.far, b.far, t), lerp(a.near, b.near, t),
-        lerp(a.sun, b.sun, t), lerp(a.land, b.land, t), lerp(a.foam, b.foam, t), lerp(a.sand, b.sand, t), a.dark + (b.dark - a.dark) * t
+        lerp(a.sun, b.sun, t), lerp(a.land, b.land, t), lerp(a.foam, b.foam, t), a.dark + (b.dark - a.dark) * t
     )
 }
 
@@ -111,16 +152,19 @@ private fun presence(minute: Int, from: Int, to: Int): Float {
 }
 
 private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
-private val HEADLAND by lazy { path("M0 0V-17C22 -27 40 -30 58 -22C76 -13 92 -9 128 0Z") }
 private val CLOUD by lazy { path("M0 24a12 12 0 0 1 14 -12a20 20 0 0 1 37 -4a15 15 0 0 1 23 9a9 9 0 0 1 4 16H6A10 10 0 0 1 0 24z") }
 private val GULL by lazy { path("M-9 0q5 -6 9 0q4 -6 9 0") }
-private val ROCK by lazy { path("M-62 10C-44 -18 -22 -24 0 -22C30 -26 48 -10 66 10Z") }
-private val TOWER by lazy { path("M-21 -20L-13 -128H13L21 -20Z") }
-private val STRIPES by lazy { path("M-19 -46L-17.2 -70H17.2L19 -46ZM-15.6 -92L-13.9 -115H13.9L15.6 -92Z") }
-private val ROOF by lazy { path("M-15 -153L0 -170L15 -153Z") }
-private val STAYS by lazy { path("M-4 -132L-66 -20M-4 -132L72 -24") }
-private val SAIL by lazy { path("M-5 -44C14 -50 38 -48 56 -40C40 -34 12 -33 -5 -35Z") }
-private val HULL by lazy { path("M-78 -20H82C70 6 48 14 0 14C-46 14 -66 4 -78 -20Z") }
+private val ROCK by lazy { path("M-40 14Q-34 -16 -6 -14Q28 -24 40 14Z") }
+private val TOWER by lazy { path("M-18 -12L-12 -136H12L18 -12Z") }
+private val STRIPES by lazy { path("M-16.3 -48H16.3L15 -76H-15ZM-13.8 -100H13.8L12.6 -124H-12.6Z") }
+private val ROOF by lazy { path("M-15 -159Q0 -184 15 -159Z") }
+private val BEAM by lazy { path("M-4 -150L-330 -196V-96Z") }
+private val FLAG by lazy { path("M2 -106L26 -99L2 -92Z") }
+private val HULL by lazy { path("M-58 -12H62L44 16Q41 20 36 20H-38Q-43 20 -46 16Z") }
+private val SLEEPER by lazy { path("M-17 -3Q-14 -16 0 -15Q5 -27 14 -24Q21 -22 20 -14L27 -11L19 -9Q17 0 4 0H-8Z") }
+private val WING by lazy { path("M-12 -10Q-2 -14 8 -7Q-2 -3 -12 -10Z") }
+private val EYE by lazy { path("M11 -18q3 2 5 0") }
+private val ANCHOR by lazy { path("M0 8V28M-7 13H7M-14 20Q-12 29 0 29Q12 29 14 20") }
 
 /** Draws in dp round the point ([x], [y]). */
 private inline fun DrawScope.at(x: Float, y: Float, scale: Float = 1f, turn: Float = 0f, crossinline draw: DrawScope.() -> Unit) {
@@ -183,13 +227,15 @@ fun DrawScope.drawTideSky(light: TideLight, minute: Int, isAppSeen: Boolean, fre
     presence(minute, 345, 640).takeIf { it > 0f }?.let {
         streak(206f, 50f, 210f, 12f, Color.White, 0.75f * it)
         streak(-40f, 40f, 170f, 11f, Color.White, 0.7f * it)
-        gull(68f, 132f, 1f, it)
-        gull(96f, 148f, 0.75f, it)
-        gull(108f, 120f, 0.6f, it)
+        gull(168f, 150f, 1f, it)
+        gull(198f, 166f, 0.75f, it)
+        gull(206f, 140f, 0.6f, it)
     }
     presence(minute, 600, 1075).takeIf { it > 0f }?.let {
-        if (fits(168f)) at(x(18f), horizon - 166 * u, 1.15f) { drawPath(CLOUD, light.foam, 0.92f * it) }
-        if (fits(124f)) at(x(300f), horizon - 122 * u, 0.8f) { drawPath(CLOUD, light.foam, 0.85f * it) }
+        // Between the boat, the sun and the lighthouse.
+        val (left, right) = if (isAppSeen) (16f to 176f) to (166f to 142f) else (26f to 226f) to (196f to 262f)
+        if (fits(left.second)) at(x(left.first), horizon - left.second * u, 1.1f) { drawPath(CLOUD, light.foam, 0.92f * it) }
+        if (fits(right.second)) at(x(right.first), horizon - right.second * u, 0.72f) { drawPath(CLOUD, light.foam, 0.85f * it) }
     }
     presence(minute, 1040, 1270).takeIf { it > 0f }?.let {
         val rose = lerp(light.horizon, Color(0xFFC96A78), 0.6f)
@@ -197,141 +243,146 @@ fun DrawScope.drawTideSky(light: TideLight, minute: Int, isAppSeen: Boolean, fre
         streak(-50f, 82f, 270f, 16f, rose, 0.6f * it)
         streak(60f, 62f, 240f, 10f, gold, 0.6f * it)
         streak(206f, 112f, 250f, 14f, rose, 0.7f * it)
-        gull(300f, 156f, 0.9f, it)
-        gull(328f, 170f, 0.65f, it)
+        gull(204f, 186f, 1f, it)
+        gull(234f, 202f, 0.72f, it)
+        gull(240f, 172f, 0.6f, it)
     }
-    at(0f, horizon) { drawPath(HEADLAND, light.land) }
 }
 
-/** The sun, or the moon at night, stands over the horizon at the lower edge. [height] is what is left: 1 all of it, 0 nothing. The dots are a full one. */
-fun DrawScope.drawTideSun(light: TideLight, height: Float) = at(size.width / 2, size.height) {
-    val r = SUN
-    val left = height.coerceIn(0f, 1f)
-    clipRect(-r * 3, -r * 4, r * 3, 0f) {
-        drawCircle(light.onSky, r, Offset(0f, -r), alpha = 0.55f, style = Stroke(2.6f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, 9.1f))))
-        val center = Offset(0f, r - 2 * r * left)
+/** What stands behind the boat: a second wave, and the sun or the lighthouse. The horizon is the lower edge. */
+fun DrawScope.drawTideBack(light: TideLight, place: TidePlace, height: Float, drift: Float) {
+    val u = 1.dp.toPx()
+    val horizon = size.height
+    if (place.scene == TideScene.OPEN) drawSun(light, SUN * place.scale, 2 * SUN * place.scale * height.coerceIn(0f, 1f), hasRing = true)
+    if (place.scene == TideScene.SUNK) {
+        // The last of it is just going under.
+        drawRect(Brush.verticalGradient(0f to light.sun.copy(alpha = 0f), 1f to light.sun.copy(alpha = if (light.isMoon) 0.14f else 0.32f), startY = horizon - 130 * u, endY = horizon), Offset(0f, horizon - 130 * u), Size(size.width, 130 * u))
+        drawSun(light, 108f, 15f, hasRing = false)
+    }
+    drawPath(wave(size.width, horizon - 5 * u, 8 * u, 130 * u, (40 - 130 * drift) * u, horizon + 24 * u), backWave(light))
+    if (place.hasSail) drawLighthouse(light, place)
+}
+
+private fun backWave(light: TideLight) = lerp(light.horizon, light.far, 0.62f)
+
+private const val SUN = 66f
+private const val SUN_X = 0.71f
+private val MOON = listOf(Triple(-0.42f, -0.45f, 0.14f), Triple(0.38f, -0.56f, 0.09f), Triple(0.46f, -0.08f, 0.13f))
+
+/** The sun, or the moon at night. [seen] dp of it are over the horizon. The dots are a full one: the time of a whole day. */
+private fun DrawScope.drawSun(light: TideLight, r: Float, seen: Float, hasRing: Boolean) = at(size.width * SUN_X, size.height) {
+    clipRect(-r * 3, -r * 4, r * 3, 8f) {
+        if (hasRing) drawCircle(light.onSky, r, Offset(0f, -r), alpha = 0.55f, style = Stroke(2.6f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, 9.1f))))
+        val center = Offset(0f, r - seen)
         drawCircle(light.sun, r, center)
         if (light.isMoon) MOON.forEach { (x, y, size) -> drawCircle(Color(0xFFDFBD62), r * size, center + Offset(x * r, y * r)) }
     }
 }
 
-/** What stands or lies at the horizon, at the upper edge. [room] is free above it and [depth] below. [turn] rocks the boat. */
-fun DrawScope.drawTideScene(scene: TideScene, light: TideLight, room: Float, depth: Float, turn: Float = 0f) {
+private fun DrawScope.drawLighthouse(light: TideLight, place: TidePlace) = at(place.lighthouseX * 1.dp.toPx(), size.height, place.scale * 1.36f) {
+    val dark = lerp(Color(0xFF14404B), Color(0xFF0A1A2E), light.dark)
+    val red = lerp(Color(0xFFD9604F), Color(0xFFA84C50), light.dark)
+    if (light.isLampOn) drawPath(BEAM, Brush.horizontalGradient(0f to Color.White.copy(alpha = 0f), 1f to Color.White.copy(alpha = 0.3f), startX = -330f, endX = -4f))
+    drawPath(ROCK, lerp(Color(0xFF2F5B66), Color(0xFF0A2A35), light.dark))
+    drawPath(TOWER, lerp(Color.White, Color(0xFFCFE3E2), light.dark))
+    drawPath(STRIPES, red)
+    bar(dark, -17f, -142f, 34f, 7f, corner = 2f)
+    bar(if (light.isLampOn) Color(0xFFFFF6DC) else dark, -10f, -160f, 20f, 18f, corner = 1f)
+    drawPath(ROOF, dark)
+}
+
+/** A line of waves, closed at [bottom] when that is given. */
+private fun wave(width: Float, y: Float, high: Float, length: Float, from: Float, bottom: Float?) = Path().apply {
+    var x = from
+    while (x > 0f) x -= length
+    val start = x
+    moveTo(x, y)
+    while (x < width + length) {
+        quadraticTo(x + length * 0.25f, y - high, x + length * 0.5f, y)
+        quadraticTo(x + length * 0.75f, y + high, x + length, y)
+        x += length
+    }
+    if (bottom != null) {
+        lineTo(x, bottom)
+        lineTo(start, bottom)
+        close()
+    }
+}
+
+/**
+ * The water with its curved edge and foam. The horizon is the upper edge, the waves reach a little over it.
+ * The boat is drawn first, so the water carries it; [drift] from 0 to 1 moves everything by one wave.
+ */
+fun DrawScope.drawTideSea(light: TideLight, place: TidePlace, passed: Float, height: Float, drift: Float, sail: Float = 0f) {
+    val boatX = place.boatX(sail)
     val u = 1.dp.toPx()
-    when (scene) {
-        TideScene.OPEN -> Unit
-        TideScene.SUNK -> at(size.width / 2, 0f) {
-            val r = (depth / u).coerceIn(44f, 96f)
-            fun water(down: Float) = lerp(light.far, light.near, (down / 130f).coerceIn(0f, 1f))
-            clipRect(-r, 8f, r, 8f + r) {
-                drawCircle(light.sun, r, Offset(0f, 8f), alpha = 0.6f)
-                if (light.isMoon) listOf(Triple(-34f, 40f, 12f), Triple(32f, 52f, 9f)).forEach { (x, down, size) -> drawCircle(light.near, size, Offset(x, down), alpha = 0.3f) }
-                // The swell goes over it.
-                listOf(Triple(-34f, 26f, 140f), Triple(52f, 42f, 126f), Triple(-36f, 60f, 128f), Triple(20f, 78f, 150f)).forEachIndexed { index, (x, down, width) ->
-                    drawOval(water(down), Offset(x - width / 2, down - 2.4f - index * 0.6f), Size(width, 4.8f + index * 1.2f))
-                }
-            }
-        }
-        TideScene.LIGHTHOUSE -> {
-            val scale = (room / (178 * u)).coerceAtMost(1.5f)
-            if (scale < 0.35f) return
-            val white = lerp(Color(0xFFFDFAF4), Color(0xFF9AA4C4), light.dark)
-            val red = lerp(Color(0xFFC2503C), Color(0xFF7C3A48), light.dark)
-            val dark = lerp(Color(0xFF14333C), Color(0xFF0A1129), light.dark)
-            at(size.width * 0.69f, 0f, scale) {
-                drawPath(ROCK, lerp(Color(0xFF2F565A), Color(0xFF14243A), light.dark))
-                drawPath(TOWER, white)
-                drawPath(STRIPES, red)
-                bar(dark, -18f, -134f, 36f, 7f, corner = 2f)
-                bar(dark, -11f, -154f, 22f, 21f, corner = 2f)
-                bar(Color(0xFFFFF3CF), -6f, -150f, 12f, 15f, corner = 1f)
-                drawPath(ROOF, dark)
-                bar(dark, -4f, -35f, 8f, 15f, corner = 4f)
-                listOf(0f to 58f, 12f to 40f, 25f to 48f, 40f to 22f).forEachIndexed { index, (down, width) ->
-                    bar(if (index < 3) white else red, -width / 2 + if (index % 2 == 0) -3f else 5f, 17f + down, width, 4f, 0.8f - index * 0.12f)
-                }
-            }
-        }
-        TideScene.BOAT -> {
-            val scale = (room / (158 * u)).coerceAtMost(1.6f)
-            if (scale < 0.35f) return
-            val rope = Color(0xFFCFD8EE).let { if (light.dark < 0.2f) lerp(it, light.land, 0.5f) else it }
-            val hull = Color(0xFF060B1C)
-            val lamp = Color(0xFFFFE2A1)
-            at(size.width / 2, 0f, scale) {
-                listOf(20f to 62f, 33f to 40f, 48f to 52f, 66f to 24f).forEachIndexed { index, (down, width) -> bar(lamp, -20 - width / 2 + if (index % 2 == 0) -4f else 9f, down, width, 3.5f, 0.75f - index * 0.13f) }
-                bar(lamp, 4f, 24f, 26f, 3f, 0.4f)
-                bar(lamp, 4f, 40f, 16f, 3f, 0.4f)
-            }
-            at(size.width / 2, 0f, scale, turn) {
-                drawLine(rope, Offset(-4f, -12f), Offset(-4f, -132f), 3f, StrokeCap.Round)
-                drawPath(STAYS, rope, 0.5f, Stroke(1f))
-                drawPath(SAIL, rope)
-                drawCircle(lamp, 5f, Offset(-4f, -137f))
-                drawPath(HULL, hull)
-                bar(hull, -34f, -34f, 54f, 16f, corner = 6f)
-                bar(lamp, -24f, -30f, 9f, 8f, corner = 2f)
-                bar(lamp, -6f, -30f, 9f, 8f, corner = 2f)
-                drawLine(rope, Offset(-77f, -20f), Offset(81f, -20f), 2f, StrokeCap.Round, alpha = 0.8f)
-            }
+    // The back wave goes on behind the troughs of the front one.
+    drawRect(backWave(light), size = Size(size.width, 14 * u))
+    drawHull(light, place, boatX, drift)
+    val sea = Brush.verticalGradient(0f to light.far, 1f to light.near, endY = 130 * u)
+    drawPath(wave(size.width, 2 * u, 9 * u, 110 * u, 110 * drift * u, size.height + 1), sea)
+    // Calmer water further down, like on Home.
+    val deep = lerp(light.near, if (light.dark > 0f) Color.Black else light.hull, 0.1f)
+    drawPath(wave(size.width, size.height * 0.46f, 14 * u, 230 * u, (60 - 230 * drift) * u, size.height + 1), deep)
+    drawPath(wave(size.width, size.height * 0.78f, 12 * u, 190 * u, (110 + 190 * drift) * u, size.height + 1), light.near)
+    drawPath(wave(size.width, 2 * u, 9 * u, 110 * u, 110 * drift * u, null), light.foam, if (light.dark > 0f) 0.75f else 1f, Stroke(3 * u, cap = StrokeCap.Round))
+    when (place.scene) {
+        TideScene.OPEN -> drawGlitter(light, 64f + 60f * height.coerceIn(0f, 1f), 4)
+        TideScene.SUNK -> drawGlitter(light, 104f, 2)
+        else -> drawRoute(light, place, boatX, passed > 0f || sail > 0f)
+    }
+    if (place.scene == TideScene.ANCHORED) at(boatX * u - 50 * place.boatScale * u, 8 * u, place.scale) {
+        drawLine(light.onSea, Offset(0f, 2f), Offset(0f, 14f), 2f, StrokeCap.Round, alpha = 0.7f)
+        withTransform({ translate(0f, 14f) }) {
+            drawCircle(light.onSea, 4f, Offset(0f, 4f), alpha = 0.8f, style = Stroke(2.4f))
+            drawPath(ANCHOR, light.onSea, 0.8f, Stroke(2.4f, cap = StrokeCap.Round))
         }
     }
 }
 
-/** The water below the horizon, which is at the upper edge. */
-fun DrawScope.drawTideSea(light: TideLight) {
+/** What carries the app, and what stands on it: a flag, a lantern or a sleeping gull. The app itself is a real icon and lies between this and the sky. */
+private fun DrawScope.drawHull(light: TideLight, place: TidePlace, boatX: Float, drift: Float) {
     val u = 1.dp.toPx()
-    drawRect(Brush.verticalGradient(0f to light.far, 1f to light.near, endY = 130 * u))
-    drawRect(light.foam, size = Size(size.width, 1.5f * u), alpha = if (light.dark > 0f) 0.35f else 0.8f)
-    // Swell, longer and calmer the nearer it is.
-    val strength = if (light.dark > 0f) 1f else 1.6f
-    SWELL.forEachIndexed { row, (down, length, alpha) ->
-        val random = Random(row * 31 + 5)
-        var x = (-30 + random.nextFloat() * length) * u
-        while (x < size.width) {
-            val wide = length * (0.8f + random.nextFloat() * 0.8f)
-            val thick = 1f + row * 0.55f
-            val y = (down + (random.nextFloat() - 0.5f) * down * 0.14f) * u
-            if (y < size.height) at(x, y) {
-                drawPath(Path().apply { quadraticTo(wide / 2, -thick * 1.8f, wide, 0f); quadraticTo(wide / 2, -thick * 0.2f, 0f, 0f); close() }, light.foam, alpha * strength)
+    at(boatX * u, bob(drift) * u, place.boatScale) {
+        if (!place.hasSail) {
+            bar(light.hull, -56f, -10f, 112f, 24f, corner = 12f)
+            bar(light.stripe, -42f, -4f, 84f, 4f)
+            if (place.scene == TideScene.SUNK) withTransform({ translate(12f, -91.5f) }) {
+                drawPath(SLEEPER, if (light.isMoon) Color(0xFFEEF5F3) else Color.White)
+                drawPath(WING, Color(0xFF8FA9AE))
+                drawPath(EYE, Color(0xFF14404B), style = Stroke(1.5f, cap = StrokeCap.Round))
             }
-            x += length * (1.9f + random.nextFloat() * 1.8f) * u
+            return@at
         }
+        bar(light.hull, -2f, -106f, 4f, 23f, corner = 2f)
+        if (place.scene == TideScene.ANCHORED) {
+            drawCircle(Color(0xFFFFF6DC), 15f, Offset(0f, -112f), alpha = 0.2f)
+            drawCircle(Color(0xFFFFF6DC), 7f, Offset(0f, -112f))
+        } else drawPath(FLAG, Color(0xFFE4685D))
+        drawPath(HULL, light.hull)
+        bar(light.stripe, -46f, -4f, 94f, 5f)
     }
 }
 
 /** The light of what is left on the water: longer when there is more. */
-fun DrawScope.drawTideGlitter(light: TideLight, height: Float) = at(size.width / 2, 0f) {
-    val wide = 84f + 52f * height.coerceIn(0f, 1f)
-    val aside = listOf(0f, -7f, 6f, -3f, 8f)
-    repeat(5) { index ->
-        val width = wide * (1 - index / 6.5f)
-        bar(light.sun, -width / 2 + aside[index], 6f + index * 9.5f, width, 3.2f + index * 0.4f, 1f - index * 0.08f)
+private fun DrawScope.drawGlitter(light: TideLight, wide: Float, count: Int) = at(size.width * SUN_X, 0f) {
+    repeat(count) { index ->
+        val width = wide * (1 - index * 0.24f)
+        bar(light.sun, -width / 2 + if (index % 2 == 0) -3f else 5f, 15f + index * 11f, width, 5f, 1f - index * 0.12f)
     }
 }
 
-/** Low tide for the small sheet of a Pomodoro: a strip of water, and the sand. */
-fun DrawScope.drawLowTide(light: TideLight) {
+/** The way to the lighthouse: strokes behind the boat and dots before it, like the hours on Home. */
+private fun DrawScope.drawRoute(light: TideLight, place: TidePlace, boatX: Float, hasBegun: Boolean) {
     val u = 1.dp.toPx()
-    val w = size.width
-    drawRect(light.far)
-    listOf(0.10f to 15f, 0.38f to 7f, 0.55f to 13f, 0.76f to 6f, 0.89f to 16f).forEach { (x, down) -> drawLine(light.foam, Offset(w * x, down * u), Offset(w * x + 28 * u, down * u), 2 * u, StrokeCap.Round, alpha = 0.7f) }
-    fun edge(close: Boolean) = Path().apply {
-        moveTo(0f, 22 * u)
-        cubicTo(w * 0.175f, 14 * u, w * 0.325f, 34 * u, w * 0.535f, 26 * u)
-        cubicTo(w * 0.7f, 20 * u, w * 0.85f, 18 * u, w, 28 * u)
-        if (close) {
-            lineTo(w, size.height + 1)
-            lineTo(0f, size.height + 1)
-            close()
-        }
+    val start = place.width * 0.07f
+    val count = ((place.lighthouseX - 48 * place.scale - start) / 17f).toInt()
+    repeat(count) { index ->
+        val x = start + index * 17f
+        // The anchor hangs here.
+        if (place.scene == TideScene.ANCHORED && kotlin.math.abs(x - (boatX - 50 * place.boatScale)) < 20) return@repeat
+        val at = Offset(x * u, 30 * u)
+        if (hasBegun && x < boatX) drawRoundRect(light.onSea, at - Offset(6 * u, 2.5f * u), Size(12 * u, 5 * u), CornerRadius(2.5f * u))
+        else drawCircle(light.onSea, 2.7f * u, at, alpha = 0.55f)
     }
-    drawPath(edge(true), light.sand)
-    drawPath(edge(false), light.foam, 0.9f, Stroke(3 * u, cap = StrokeCap.Round))
 }
-
-fun DrawScope.drawHeadland(light: TideLight, scale: Float) = at(0f, size.height, scale) { drawPath(HEADLAND, light.land) }
-
-private const val SUN = 66f
-private val MOON = listOf(Triple(-0.42f, -0.45f, 0.14f), Triple(0.38f, -0.56f, 0.09f), Triple(0.46f, -0.08f, 0.13f))
-private val SWELL = listOf(Triple(21f, 22f, 0.36f), Triple(42f, 34f, 0.3f), Triple(74f, 48f, 0.24f), Triple(124f, 66f, 0.18f), Triple(196f, 88f, 0.13f), Triple(284f, 110f, 0.1f))

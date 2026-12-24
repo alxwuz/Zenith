@@ -3,14 +3,10 @@ package com.etrisad.zenith.ui.components.overlay
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
-import com.etrisad.zenith.ui.components.AppIcon
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.service.SharedMonitoringState
@@ -169,38 +165,33 @@ fun PomodoroBlockedContent(packageName: String, appName: String, onCloseApp: () 
     val left = readableTime((end - now).coerceAtLeast(0L), roundUp = true)
     val minute = rememberTideMinute()
     val light = remember(minute) { tideLight(minute) }
-    BreakSheet(isVisible, onOutside = ::close, color = light.sand, topSpace = 0.dp) {
-        // Low tide: the water is far out, so the app is seen over it.
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 112.dp)
-                .drawBehind {
-                    drawRect(Brush.verticalGradient(0f to light.top, 0.85f to light.middle, 1f to light.horizon))
-                    drawHeadland(light, 0.9f)
-                }
-                .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 24.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
+    // The boat sails from the start of this focus to its end.
+    val length = (SharedMonitoringState.currentPreferences?.pomodoroSessionDurationMinutes ?: 25).coerceAtLeast(1) * 60_000L
+    val reason = BlockReason("Focus: $left to go", "", TideScene.SAILING, passed = 1f - ((end - now).toFloat() / length).coerceIn(0f, 1f))
+    val drift = rememberDrift()
+    var place by remember { mutableStateOf<TidePlace?>(null) }
+    BreakSheet(isVisible, onOutside = ::close, color = light.near, topSpace = 0.dp) {
+        TideAir(packageName, reason, light, minute, { 0f }, drift, { 0f }, free = 0f, Modifier.fillMaxWidth().height(116.dp), isSheet = true) { place = it }
+        Column(
+            Modifier.fillMaxWidth().drawBehind { place?.let { drawTideSea(light, it, reason.passed, 0f, drift()) } }.padding(start = 24.dp, end = 24.dp, top = 42.dp, bottom = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            AppIcon(packageName, Modifier.size(60.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Focus: $left to go", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = light.onSky)
-                // An allowed app that had its early break a moment ago.
-                val nextBreak = SharedMonitoringState.pomodoroNextBreakAllowedTimestamp - now
-                Text(
-                    when {
-                        SharedMonitoringState.isPomodoroBreakActive -> "Only your allowed apps are open in this break."
-                        nextBreak > 0L && packageName in SharedMonitoringState.pomodoroAllowedPackages -> "You can take another break in ${readableTime(nextBreak, roundUp = true)}."
-                        else -> "$appName stays closed."
-                    },
-                    style = MaterialTheme.typography.bodyLarge, color = light.onSky
-                )
-            }
+            Text(reason.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = light.onSea, textAlign = TextAlign.Center)
+            // An allowed app that had its early break a moment ago.
+            val nextBreak = SharedMonitoringState.pomodoroNextBreakAllowedTimestamp - now
+            Text(
+                when {
+                    SharedMonitoringState.isPomodoroBreakActive -> "Only your allowed apps are open in this break"
+                    nextBreak > 0L && packageName in SharedMonitoringState.pomodoroAllowedPackages -> "You can take another break in ${readableTime(nextBreak, roundUp = true)}"
+                    else -> "$appName stays closed"
+                },
+                style = MaterialTheme.typography.bodyLarge, color = light.onSea, textAlign = TextAlign.Center
+            )
+            Box(
+                Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 60.dp).clip(CircleShape).background(light.button).clickable(role = Role.Button, onClick = ::close),
+                contentAlignment = Alignment.Center
+            ) { Text("Close", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = light.onButton) }
         }
-        Box(Modifier.fillMaxWidth().height(48.dp).drawBehind { drawLowTide(light) })
-        Box(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 20.dp).heightIn(min = 62.dp).clip(CircleShape)
-                .background(light.button).clickable(role = Role.Button, onClick = ::close),
-            contentAlignment = Alignment.Center
-        ) { Text("Close", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = light.onButton) }
     }
 }
 

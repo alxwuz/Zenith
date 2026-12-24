@@ -2,6 +2,8 @@ package com.etrisad.zenith.ui.components.overlay
 
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,10 +47,10 @@ private fun rememberLiveUsage(shield: ShieldEntity, start: Long): Long {
 
 /** The rare way out: a quiet line that turns into minutes, and those need a moment. */
 @Composable
-private fun EmergencyMinutes(light: TideLight, count: Int, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
+private fun EmergencyMinutes(light: TideLight, count: Int, loading: Animatable<Float, AnimationVector1D>, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
     when {
         count <= 0 -> Unit
-        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, onPick)
+        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, loading, onPick)
         else -> QuietButton("Emergency, $count left", light, onOpen)
     }
 }
@@ -75,13 +77,14 @@ fun InterceptOverlayContent(
     val reason = limitReason(shield, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute)
     // Starts again when the time runs out while the question stands here.
     var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
+    val loading = remember(reason.isBlocked) { Animatable(0f) }
 
     BlockScreen(
         packageName, appName, reason, onCloseApp,
-        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else 8000L, isPaused = isInEmergency, onCloseApp)
+        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else 8000L, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
     ) { light ->
         if (reason.isBlocked) {
-            EmergencyMinutes(light, shield.emergencyUseCount, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
+            EmergencyMinutes(light, shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
         } else {
             val minutesLeft = if (shield.timeLimitMinutes > 0) ((shield.timeLimitMinutes * 60_000L - usage) / 60_000L).toInt() else null
             MinuteBar("Open it for", remember(minutesLeft) { minuteChoices(minutesLeft) }, light) { onAllowUse(it, false) }
@@ -100,18 +103,20 @@ fun ScheduleOverlayContent(
     onCloseApp: () -> Unit
 ) {
     var isInEmergency by remember { mutableStateOf(false) }
+    val loading = remember { Animatable(0f) }
     val reason = scheduleReason(
-        schedule, preferences?.screenTimeTargetMinutes ?: 0, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute
+        schedule, preferences?.screenTimeTargetMinutes ?: 0, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute,
+        rememberTideMinute()
     )
-    BlockScreen(packageName, appName, reason, onCloseApp, closeProgress = rememberAutoClose(3000L, isPaused = isInEmergency, onCloseApp)) { light ->
-        EmergencyMinutes(light, schedule.emergencyUseCount, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
+    BlockScreen(packageName, appName, reason, onCloseApp, closeProgress = rememberAutoClose(3000L, isPaused = isInEmergency, onCloseApp), loading = { loading.value }) { light ->
+        EmergencyMinutes(light, schedule.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
     }
 }
 
 @Composable
 fun BedtimeOverlayContent(packageName: String, appName: String, userPreferences: UserPreferences, onCloseApp: () -> Unit) {
     BlockScreen(
-        packageName, appName, bedtimeReason(userPreferences.bedtimeEndTime), onCloseApp,
+        packageName, appName, bedtimeReason(userPreferences.bedtimeStartTime, userPreferences.bedtimeEndTime, rememberTideMinute()), onCloseApp,
         closeProgress = rememberAutoClose(3000L, isPaused = false, onCloseApp)
     )
 }
@@ -126,6 +131,8 @@ fun WindDownOverlayContent(
     onCloseApp: () -> Unit
 ) {
     var waitSeconds by remember { mutableLongStateOf(if (sessionUsed) 0L else WIND_DOWN_WAIT_SECONDS) }
+    val loading = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { if (!sessionUsed) loading.fillIn(WIND_DOWN_WAIT_SECONDS * 1000) }
     LaunchedEffect(Unit) {
         while (waitSeconds > 0) {
             delay(1000)
@@ -134,7 +141,7 @@ fun WindDownOverlayContent(
     }
     BlockScreen(
         packageName, appName, windDownReason(userPreferences.bedtimeStartTime, sessionUsed), onCloseApp,
-        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else 8000L, isPaused = waitSeconds > 0, onCloseApp)
+        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else 8000L, isPaused = waitSeconds > 0, onCloseApp), loading = { loading.value }
     ) { light ->
         when {
             sessionUsed -> Unit

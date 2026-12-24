@@ -100,6 +100,8 @@ class BlockReasonTest {
         assertEquals("Tomorrow at 21:30" to false, scheduleStatus(night.copy(activeDays = setOf(4)), 3, 12 * 60))
         assertEquals("Sunday at 21:30" to false, scheduleStatus(night, 4, 12 * 60))
         assertEquals("Opens again at 06:30", scheduleReason(night, 0).body)
+        assertEquals("the boat is half way", 0.5f, scheduleReason(night, 0, minute = 2 * 60).passed, 0.001f)
+        assertEquals(1f, scheduleReason(night, 0, minute = 12 * 60).passed, 0.001f)
     }
 
     @Test

@@ -7,8 +7,19 @@ import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.util.readableMinutes
 import com.etrisad.zenith.util.readableTime
 
+/** The part of the time from [start] to [end] that is over at [minute], also over midnight. */
+internal fun passedPart(start: String, end: String, minute: Int): Float {
+    fun minutes(time: String) = time.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+    val length = (minutes(end) - minutes(start) + 1440) % 1440
+    return if (length == 0) (minute - minutes(start) + 1440) % 1440 / 1440f else ((minute - minutes(start) + 1440) % 1440 / length.toFloat()).coerceIn(0f, 1f)
+}
+
 /** What a block screen says and shows. [timeLeft] is how high its sun stands, [opens] how often the app was opened of how many times. */
-data class BlockReason(val title: String, val body: String, val scene: TideScene, val timeLeft: Float = 0f, val opens: Pair<Int, Int>? = null) {
+data class BlockReason(
+    val title: String, val body: String, val scene: TideScene, val timeLeft: Float = 0f, val opens: Pair<Int, Int>? = null,
+    /** How much of the closed time is over, 0 to 1: the way of the boat. */
+    val passed: Float = 0f
+) {
     val isBlocked: Boolean get() = scene != TideScene.OPEN
 }
 
@@ -41,7 +52,8 @@ fun limitReason(
         return BlockReason(
             title = "Take a break",
             body = "Opens again in ${readableTime(wait, roundUp = true)}",
-            scene = TideScene.LIGHTHOUSE,
+            scene = TideScene.SAILING,
+            passed = if (shield.refreshPeriodMinutes > 0) 1f - (wait / (shield.refreshPeriodMinutes * 60_000f)).coerceIn(0f, 1f) else 0f,
             opens = uses to shield.maxUsesPerPeriod
         )
     }
@@ -55,23 +67,24 @@ fun limitReason(
     return BlockReason("${readableTime(left, roundUp = true)} left ${if (weekly) "this week" else "today"}", question, TideScene.OPEN, left.toFloat() / limit, opens)
 }
 
-fun scheduleReason(schedule: ScheduleEntity, targetMinutes: Int, dayStartHour: Int = 0, dayStartMinute: Int = 0): BlockReason = when {
+fun scheduleReason(schedule: ScheduleEntity, targetMinutes: Int, dayStartHour: Int = 0, dayStartMinute: Int = 0, minute: Int = minuteOfDay()): BlockReason = when {
     schedule.id == DAILY_TARGET_ID -> BlockReason(
         "Done for today", "You reached ${readableMinutes(targetMinutes)}. Apps open again at ${clock(dayStartHour, dayStartMinute)}", TideScene.SUNK
     )
-    schedule.mode == ScheduleMode.ALLOW -> BlockReason(schedule.name, "Only the apps you picked are open until ${clock(schedule.endTime)}", TideScene.LIGHTHOUSE)
-    else -> BlockReason(schedule.name, "Opens again at ${clock(schedule.endTime)}", TideScene.LIGHTHOUSE)
+    schedule.mode == ScheduleMode.ALLOW -> BlockReason(schedule.name, "Only the apps you picked are open until ${clock(schedule.endTime)}", TideScene.SAILING, passed = passedPart(schedule.startTime, schedule.endTime, minute))
+    else -> BlockReason(schedule.name, "Opens again at ${clock(schedule.endTime)}", TideScene.SAILING, passed = passedPart(schedule.startTime, schedule.endTime, minute))
 }
 
 /** The id of the made-up schedule that stands for the reached daily target. */
 const val DAILY_TARGET_ID = -999L
 
-fun bedtimeReason(endTime: String) = BlockReason("Bedtime", "Opens again at ${clock(endTime)}", TideScene.BOAT)
+fun bedtimeReason(startTime: String, endTime: String, minute: Int = minuteOfDay()) =
+    BlockReason("Bedtime", "Opens again at ${clock(endTime)}", TideScene.ANCHORED, passed = passedPart(startTime, endTime, minute))
 
 fun windDownReason(startTime: String, wasUsed: Boolean) = BlockReason(
     title = "Bedtime at ${clock(startTime)}",
     body = if (wasUsed) "You already opened it once" else "You can open it one more time",
-    scene = if (wasUsed) TideScene.BOAT else TideScene.OPEN,
+    scene = if (wasUsed) TideScene.ANCHORED else TideScene.OPEN,
     timeLeft = 0.3f
 )
 

@@ -6,6 +6,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -39,7 +41,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -55,6 +59,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -62,7 +67,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,7 +81,7 @@ const val EMERGENCY_WAIT_MILLIS = 5000L
 private const val SETTLE_MILLIS = 500L
 
 /** Runs from 0 to 1 in real time. A normal animation is skipped when the phone's animations are off, and the wait with it. */
-private suspend fun Animatable<Float, AnimationVector1D>.fillIn(millis: Long) {
+internal suspend fun Animatable<Float, AnimationVector1D>.fillIn(millis: Long) {
     if (millis <= 0L) return Unit.also { snapTo(1f) }
     val start = SystemClock.elapsedRealtime()
     while (value < 1f) {
@@ -103,6 +107,7 @@ fun rememberTideMinute(): Int {
 
 /**
  * The one look of every block: the sea rises over the app. While it may still be opened the app is seen over the water, otherwise the sky covers it.
+ * [loading] is how far a wait for minutes is: the app sails over the screen with it.
  * What stands at the horizon is the reason, the height of the sun is the time that is left, and the colours are the time of the day.
  */
 @Composable
@@ -112,6 +117,7 @@ fun BlockScreen(
     reason: BlockReason,
     onClose: () -> Unit,
     closeProgress: () -> Float = { 0f },
+    loading: () -> Float = { 0f },
     actions: @Composable ColumnScope.(TideLight) -> Unit = {}
 ) {
     val still = LocalReduceMotion.current
@@ -121,32 +127,18 @@ fun BlockScreen(
     val shown = remember { Animatable(if (still) 1f else 0f) }
     val tide = remember { Animatable(if (still) 1f else 0f) }
     val sun = remember { Animatable(if (still) left else (left + 0.35f).coerceAtMost(1f)) }
-    val rock = remember { Animatable(0f) }
+    val sail = { if (still) 0f else loading() }
+    val waves = rememberDrift()
+    // The sea moves on under a boat that sails.
+    val drift = { waves() + sail() }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(80)) }
     LaunchedEffect(Unit) { tide.animateTo(1f, tween(if (still) 0 else 420, easing = FastOutSlowInEasing)) }
     LaunchedEffect(left) { if (still) sun.snapTo(left) else sun.animateTo(left, tween(900, easing = FastOutSlowInEasing)) }
-    LaunchedEffect(reason.scene) {
-        if (!still && reason.scene == TideScene.BOAT) listOf(1.5f, -1.5f, 1f, 0f).forEach { rock.animateTo(it, tween(1_600)) }
-    }
 
     val isWide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Taps must never reach the blocked app behind.
     val screen = Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.pointerInput(Unit) { detectTapGestures { } }
     val isOpen = reason.scene == TideScene.OPEN
-
-    @Composable
-    fun Sky(free: Float, modifier: Modifier) = Box(
-        modifier.clipToBounds().drawBehind {
-            drawTideSky(light, minute, isOpen, free)
-            if (isOpen) drawTideSun(light, sun.value)
-        }
-    )
-
-    /** The water, with what stands at its edge. It gets the room it needs for the buttons, the sky gets the rest: the way out is never squeezed. */
-    fun Modifier.sea(buttons: Dp, room: () -> Float) = drawBehind {
-        drawTideSea(light)
-        if (isOpen) drawTideGlitter(light, sun.value) else drawTideScene(reason.scene, light, room(), depth = size.height - buttons.toPx(), rock.value)
-    }
 
     @Composable
     fun Buttons() = Column(Modifier.fillMaxWidth().widthIn(max = 520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -157,9 +149,9 @@ fun BlockScreen(
     if (isWide) {
         Row(screen) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                var skyHeight by remember { mutableFloatStateOf(0f) }
-                Sky(0f, Modifier.fillMaxWidth().weight(1.6f).onSizeChanged { skyHeight = it.height.toFloat() })
-                Box(Modifier.fillMaxWidth().weight(1f).sea(buttons = 20.dp) { skyHeight * 0.9f })
+                var place by remember { mutableStateOf<TidePlace?>(null) }
+                TideAir(packageName, reason, light, minute, { sun.value }, drift, sail, free = 0f, Modifier.fillMaxWidth().weight(1.9f)) { place = it }
+                Box(Modifier.fillMaxWidth().weight(1f).drawBehind { place?.let { drawTideSea(light, it, reason.passed, sun.value, drift(), sail()) } })
             }
             Column(
                 Modifier.weight(1.3f).fillMaxHeight().background(light.near).navigationBarsPadding().displayCutoutPadding().padding(horizontal = 24.dp, vertical = 16.dp),
@@ -167,9 +159,10 @@ fun BlockScreen(
             ) {
                 // The words can be moved, the way out always stays in sight.
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Words(packageName, appName, reason, light.onSea, icon = 40.dp, title = 26.sp)
+                    Title(reason.title, light.onSea, 28.sp)
+                    Words(appName, reason, light.onSea, body = 18.sp)
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
                 Buttons()
             }
         }
@@ -179,48 +172,84 @@ fun BlockScreen(
     BoxWithConstraints(screen) {
         val full = maxHeight
         val isTight = full / LocalConfiguration.current.fontScale < 600.dp
-        var skyHeight by remember { mutableFloatStateOf(0f) }
-        var wordsHeight by remember { mutableFloatStateOf(0f) }
+        var place by remember { mutableStateOf<TidePlace?>(null) }
+        var titleHeight by remember { mutableFloatStateOf(0f) }
         Column(Modifier.fillMaxSize().graphicsLayer { if (isOpen) translationY = (1f - tide.value) * size.height * 0.3f }) {
-            Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { skyHeight = it.height.toFloat() }, contentAlignment = Alignment.TopCenter) {
-                Sky(if (isOpen) 0f else wordsHeight, Modifier.fillMaxSize())
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                TideAir(packageName, reason, light, minute, { sun.value }, drift, sail, free = if (isOpen) 0f else titleHeight, Modifier.fillMaxSize()) { place = it }
                 if (!isOpen) {
-                    Column(
-                        Modifier.onSizeChanged { wordsHeight = it.height.toFloat() }.verticalScroll(rememberScrollState()).statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) { Words(packageName, appName, reason, light.onSky, icon = if (isTight) 48.dp else 72.dp, title = if (isTight) 28.sp else 38.sp) }
+                    Box(
+                        Modifier.onSizeChanged { titleHeight = it.height.toFloat() }.verticalScroll(rememberScrollState()).statusBarsPadding()
+                            .padding(start = 24.dp, end = 24.dp, top = if (isTight) 16.dp else 48.dp, bottom = 12.dp)
+                    ) { Title(reason.title, light.onSky, if (isTight) 30.sp else 40.sp) }
                 }
             }
+            // The water gets the room it needs for the words and buttons, the sky gets the rest: the way out is never squeezed.
             Column(
-                Modifier.fillMaxWidth().heightIn(min = full * (if (isOpen) 0.5f else 0.36f), max = if (isOpen) full * 0.85f else full).sea(buttons = 190.dp) { skyHeight - wordsHeight },
+                Modifier.fillMaxWidth().heightIn(min = full * (if (isOpen) 0.5f else 0.44f), max = full * 0.88f)
+                    .drawBehind { place?.let { drawTideSea(light, it, reason.passed, sun.value, drift(), sail()) } },
                 verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (isOpen) {
-                    Column(
-                        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = if (isTight) 48.dp else 62.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) { Words(packageName, appName, reason, light.onSea, icon = if (isTight) 36.dp else 56.dp, title = if (isTight) 24.sp else 32.sp) }
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = if (isTight) 50.dp else 62.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (isOpen) {
+                        Text(appName, color = light.onSea, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Title(reason.title, light.onSea, if (isTight) 26.sp else 32.sp)
+                        Text(reason.body, Modifier.padding(top = 4.dp), color = light.onSea, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+                        reason.opens?.let { (used, most) -> Opens(used, most, light.onSea) }
+                    } else Words(appName, reason, light.onSea, body = if (isTight) 20.sp else 24.sp)
                 }
-                else Spacer(Modifier.height(if (isTight) 12.dp else 40.dp))
                 Box(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp)) { Buttons() }
             }
         }
     }
 }
 
+/** The waves go by once, slowly, and then the picture stands still. */
 @Composable
-private fun ColumnScope.Words(packageName: String, appName: String, reason: BlockReason, ink: Color, icon: Dp, title: TextUnit) {
-    AppIcon(packageName, Modifier.size(icon))
-    Text(
-        appName, Modifier.padding(top = 8.dp), color = ink, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium,
-        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis
+fun rememberDrift(): () -> Float {
+    val still = LocalReduceMotion.current
+    val drift = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { if (!still) drift.animateTo(1f, tween(10_000, easing = LinearOutSlowInEasing)) }
+    return { drift.value }
+}
+
+/** Everything over the water: the sky, the sun or the lighthouse, and the app itself. [free] is where the title ends. */
+@Composable
+fun TideAir(
+    packageName: String, reason: BlockReason, light: TideLight, minute: Int, sun: () -> Float, drift: () -> Float, sail: () -> Float, free: Float, modifier: Modifier, isSheet: Boolean = false, onPlace: (TidePlace) -> Unit
+) = BoxWithConstraints(modifier) {
+    val room = with(LocalDensity.current) { maxHeight - free.toDp() }
+    val place = remember(reason.scene, reason.passed, maxWidth, room) { TidePlace(reason.scene, reason.passed, maxWidth.value, room.value, isSheet) }
+    SideEffect { onPlace(place) }
+    Box(
+        Modifier.fillMaxSize().clipToBounds().drawBehind {
+            drawTideSky(light, minute, isAppSeen = place.scene == TideScene.OPEN, free)
+            drawTideBack(light, place, sun(), drift())
+        }
     )
-    Text(
-        reason.title, Modifier.padding(top = 6.dp), color = ink, fontSize = title, lineHeight = title * 1.12f, letterSpacing = title * -0.02f, fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis
+    AppIcon(
+        packageName,
+        Modifier.align(Alignment.BottomStart).offset(y = -place.iconLift.dp).size(place.icon.dp).graphicsLayer {
+            translationX = (place.boatX(sail()) - place.icon / 2).dp.toPx()
+            translationY = bob(drift()).dp.toPx()
+        }
     )
-    Text(reason.body, Modifier.padding(top = 6.dp), color = ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-    reason.opens?.takeIf { !reason.isBlocked }?.let { (used, most) -> Opens(used, most, ink) }
+}
+
+@Composable
+private fun Title(text: String, ink: Color, size: TextUnit) = Text(
+    text, color = ink, fontSize = size, lineHeight = size * 1.12f, letterSpacing = size * -0.02f, fontWeight = FontWeight.Bold,
+    textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis
+)
+
+/** Whose turn it is and when it opens again. */
+@Composable
+private fun Words(appName: String, reason: BlockReason, ink: Color, body: TextUnit) {
+    Text(appName, Modifier.padding(top = 2.dp), color = ink, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(reason.body, Modifier.padding(top = 4.dp), color = ink, fontSize = body, lineHeight = body * 1.2f, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
 }
 
 /** One dot for every time the app may be opened; the full ones are used. */
@@ -269,8 +298,7 @@ fun TideNote(text: String, light: TideLight) {
 
 /** Minutes to open the app for, all in one bar of glass. With [waitMillis] it fills up first and can be tapped once it is full. */
 @Composable
-fun MinuteBar(label: String, minutes: List<Int>, light: TideLight, waitMillis: Long = 0L, onPick: (Int) -> Unit) {
-    val ready = remember(waitMillis) { Animatable(0f) }
+fun MinuteBar(label: String, minutes: List<Int>, light: TideLight, waitMillis: Long = 0L, ready: Animatable<Float, AnimationVector1D> = remember { Animatable(0f) }, onPick: (Int) -> Unit) {
     LaunchedEffect(waitMillis) { ready.fillIn(waitMillis.coerceAtLeast(SETTLE_MILLIS)) }
     val isReady = ready.value >= 1f
     val isLarge = LocalConfiguration.current.fontScale > 1.25f

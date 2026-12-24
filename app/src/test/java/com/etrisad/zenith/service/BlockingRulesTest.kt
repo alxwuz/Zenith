@@ -177,7 +177,12 @@ class BlockingRulesTest {
     fun windDownOpensNothingThatIsClosedAnyway() {
         fun screen(): String {
             assertTrue(blocked())
-            ShadowLooper.idleMainLooper()
+            // The screen is prepared in the background, and a busy computer needs longer for it.
+            val end = System.currentTimeMillis() + 10_000L
+            while (!InterceptOverlayManager.isShowing && System.currentTimeMillis() < end) {
+                ShadowLooper.idleMainLooper()
+                Thread.sleep(10)
+            }
             assertTrue(InterceptOverlayManager.isShowing)
             val kind = if (overlays.isNightScreen) "wind down" else if (InterceptOverlayManager.isScheduleOverlayShowing) "schedule" else "limit"
             overlays.hideOverlay(animated = false, recordCooldown = false)

@@ -176,6 +176,9 @@ class BlockingRulesTest {
     @Test
     fun windDownOpensNothingThatIsClosedAnyway() {
         fun screen(): String {
+            // Set every time: the app reads its saved settings in the background, and on a slow computer they arrive in the middle of this test.
+            state.currentPreferences = UserPreferences(bedtimeWindDownEnabled = true)
+            state.isWindDownActive = true
             assertTrue(blocked())
             // The screen is prepared in the background, and a busy computer needs longer for it.
             val end = System.currentTimeMillis() + 10_000L
@@ -190,8 +193,6 @@ class BlockingRulesTest {
             return kind
         }
         AppStateHolder.isScreenOn.value = true
-        state.currentPreferences = UserPreferences(bedtimeWindDownEnabled = true)
-        state.isWindDownActive = true
         assertEquals("wind down", screen())
         val limit = ShieldEntity(packageName = pkg, appName = "Chat", timeLimitMinutes = 30, maxUsesPerPeriod = 2, refreshPeriodMinutes = 60, lastPeriodResetTimestamp = System.currentTimeMillis())
         state.allShieldsCache = mapOf(pkg to limit)

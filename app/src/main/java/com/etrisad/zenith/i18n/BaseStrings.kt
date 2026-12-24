@@ -89,7 +89,7 @@ object BaseStrings {
         StringKey.Features.pauseMediaDesc to "Turn the sound off and pause the app behind a block screen",
         StringKey.Features.appCategories to "App Categories",
         StringKey.Features.appCategoriesEmpty to "Built-in suggestions for common apps — or create your own categories",
-        StringKey.Features.appCategoriesCount to "%1\$d manual overrides · suggestions applied automatically",
+        StringKey.Features.appCategoriesCount to "%1\$d chosen by you, the rest sorted for you",
 
         StringKey.Privacy.title to "Privacy & Data",
         StringKey.Privacy.guarantees to "Privacy & Data Guarantees",

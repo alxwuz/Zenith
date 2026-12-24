@@ -102,7 +102,7 @@
     <string name="i18n_features_pause_media_desc">Turn the sound off and pause the app behind a block screen</string>
     <string name="i18n_features_app_categories">App Categories</string>
     <string name="i18n_features_app_categories_empty">Built-in suggestions for common apps — or create your own categories</string>
-    <string name="i18n_features_app_categories_count">%1$d manual overrides · suggestions applied automatically</string>
+    <string name="i18n_features_app_categories_count">%1$d chosen by you, the rest sorted for you</string>
     <string name="i18n_privacy_title">Privacy &amp; Data</string>
     <string name="i18n_privacy_guarantees">Privacy &amp; Data Guarantees</string>
     <string name="i18n_privacy_guarantees_desc">How Zenith handles access, storage, and backups</string>

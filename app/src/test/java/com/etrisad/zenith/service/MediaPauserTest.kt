@@ -66,7 +66,9 @@ class MediaPauserTest {
         shadowOf(audio).setIsMusicActive(true)
         MediaPauser.start(context, owner, "com.video")
         pass(1)
-        assertEquals(MediaCurtain::class.java.name, shadowOf(context as Application).nextStartedActivity.component?.className)
+        val curtain = shadowOf(context as Application).nextStartedActivity
+        assertEquals(MediaCurtain::class.java.name, curtain.component?.className)
+        assertTrue("or YouTube goes on in a floating window", curtain.flags and android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION != 0)
         assertEquals("com.video", MediaCurtain.coveredPackage)
     }
 

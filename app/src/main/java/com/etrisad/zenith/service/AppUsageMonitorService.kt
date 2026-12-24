@@ -1337,7 +1337,8 @@ class AppUsageMonitorService : Service() {
         if (SharedMonitoringState.lastKnownPackageUsage.size > 20) SharedMonitoringState.lastKnownPackageUsage.clear()
         val intent = Intent(Intent.ACTION_MAIN)
         intent.addCategory(Intent.CATEGORY_HOME)
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        // Closed by Zenith, not left: so no video goes on in a floating window.
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION
         startActivity(intent)
         if (!ZenithService.isServiceRunning &&
             closedTarget != null &&

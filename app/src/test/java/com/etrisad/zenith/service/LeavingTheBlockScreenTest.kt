@@ -49,6 +49,9 @@ class LeavingTheBlockScreenTest {
         val page = ComponentName(name, "$name.Main")
         addActivityIfNotPresent(page)
         addIntentFilterForActivity(page, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(category); addCategory(Intent.CATEGORY_DEFAULT) })
+        // Zenith keeps its list of apps and home screens; the one of an earlier test doesn't know these.
+        com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(app, forceRefresh = true)
+        Unit
     }
 
     private fun opens(name: String) = service.onAccessibilityEvent(
@@ -164,6 +167,8 @@ class LeavingTheBlockScreenTest {
     @Test
     fun aSwipeBackIntoTheAppIsBlockedAgain() {
         ShadowSettings.setCanDrawOverlays(true)
+        // The list an earlier test left behind.
+        com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(app, forceRefresh = true)
         install("com.phone.home", Intent.CATEGORY_HOME)
         install("com.video", Intent.CATEGORY_LAUNCHER)
         runBlocking { app.shieldRepository.insertShield(limit) }
@@ -174,6 +179,8 @@ class LeavingTheBlockScreenTest {
         opens("com.video")
         assertTrue(waitFor(5) { InterceptOverlayManager.isShowing })
         assertFalse(waitFor(1) { !InterceptOverlayManager.isShowing })
+        // Zenith reads its list of home screens again in the background, at any moment.
+        ZenithService::class.java.getDeclaredMethod("refreshLauncherCache").apply { isAccessible = true }.invoke(service)
         happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
         assertTrue(waitFor(3) { !InterceptOverlayManager.isShowing })
         happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_PAUSED)

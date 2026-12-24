@@ -1,5 +1,18 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.ui.theme.LocalReduceMotion
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,13 +21,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +44,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ZenithApplication
@@ -50,7 +59,7 @@ import com.etrisad.zenith.util.readableTime
 import java.util.Calendar
 
 /** What a limit shows: a big value, a small note, and how much is used (0 to 1). */
-data class LimitStatus(val value: String, val note: String, val used: Float, val isLow: Boolean = false, val isQuiet: Boolean = false)
+data class LimitStatus(val value: String, val note: String, val used: Float, val isReached: Boolean = false, val isQuiet: Boolean = false)
 
 /** The saved rest is as old as the last look at the app. [used] counts for this limit: today, or the whole week. */
 fun ShieldEntity.withUsed(used: Long): ShieldEntity = copy(remainingTimeMillis = (timeLimitMinutes * 60_000L - used).coerceAtLeast(0L))
@@ -84,62 +93,57 @@ fun limitStatus(shield: ShieldEntity, now: Long, dayOfWeek: Int): LimitStatus {
     }
     if (dayOfWeek !in shield.activeDays) return LimitStatus("Off", "not today", used, isQuiet = true)
     val weekly = shield.limitPeriod == LimitPeriod.WEEKLY
-    if (limit > 0 && left <= 0L) return LimitStatus("Used up", if (weekly) "this week" else "for today", 1f, isLow = true)
+    if (limit > 0 && left <= 0L) return LimitStatus("Limit reached", if (weekly) "this week" else "today", 1f, isReached = true)
     val uses = effectivePeriodUses(shield.currentPeriodUses, shield.lastPeriodResetTimestamp, shield.refreshPeriodMinutes, now)
     if (shield.maxUsesPerPeriod in 1..uses) {
         val wait = shield.lastPeriodResetTimestamp + shield.refreshPeriodMinutes * 60_000L - now
-        return LimitStatus("Break", "for ${readableTime(wait.coerceAtLeast(0L), roundUp = true)}", used, isLow = true)
+        return LimitStatus("Break", "for ${readableTime(wait.coerceAtLeast(0L), roundUp = true)}", if (limit > 0) used else 1f)
     }
     if (limit <= 0) return LimitStatus("${shield.maxUsesPerPeriod - uses}", "of ${shield.maxUsesPerPeriod} ${if (shield.maxUsesPerPeriod == 1) "open" else "opens"} left", uses.toFloat() / shield.maxUsesPerPeriod.coerceAtLeast(1))
     return LimitStatus(
-        readableTime(left, roundUp = true), "of ${readableMinutes(shield.timeLimitMinutes)}${if (weekly) " a week" else ""}",
-        used, isLow = used >= 0.8f
+        readableTime(left, roundUp = true), "of ${readableMinutes(shield.timeLimitMinutes)}${if (weekly) " a week" else ""}", used
     )
 }
 
+/** Time left as a bar that empties. The same everywhere: full is all of it, empty is nothing left. */
 @Composable
-fun LimitRow(
-    shield: ShieldEntity,
-    now: Long,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    isSelected: Boolean? = null
-) {
-    val colors = MaterialTheme.colorScheme
-    val status = limitStatus(shield, now, remember(now) { Calendar.getInstance().get(Calendar.DAY_OF_WEEK) })
-    val tone = when {
-        status.isQuiet -> colors.outline
-        status.isLow -> colors.error
-        else -> colors.primary
+fun TimeLeftBar(left: Float, modifier: Modifier = Modifier, height: Dp = 10.dp, color: Color = MaterialTheme.colorScheme.primary, track: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f)) {
+    val still = LocalReduceMotion.current
+    val shown = remember { Animatable(if (still) left else 0f) }
+    LaunchedEffect(left) { if (still) shown.snapTo(left) else shown.animateTo(left, spring(dampingRatio = 0.9f, stiffness = 120f)) }
+    Canvas(modifier.fillMaxWidth().height(height)) {
+        val round = CornerRadius(size.height / 2)
+        drawRoundRect(track, cornerRadius = round)
+        val width = size.width * shown.value.coerceIn(0f, 1f)
+        // Never thinner than it is high: even a last minute is a clear dot.
+        if (left > 0f) drawRoundRect(color, size = Size(width.coerceAtLeast(minOf(size.height, size.width)), size.height), cornerRadius = round)
     }
+}
+
+/** An app with a limit: its icon, its name, and how much time is left, in words and as a bar. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LimitRow(shield: ShieldEntity, status: LimitStatus, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Row(
-        modifier
-            .fillMaxWidth()
-            .background(if (isSelected == true) colors.primaryContainer else Color.Transparent)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "${shield.appName}, ${status.spoken()}" }.padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        if (isSelected != null) {
-            Checkbox(checked = isSelected, onCheckedChange = { onClick() }, modifier = Modifier.padding(end = 4.dp))
-        }
-        AppIcon(shield.packageName, Modifier.size(44.dp), alpha = if (status.isQuiet) 0.5f else 1f)
-        Spacer(Modifier.width(14.dp))
+        AppIcon(shield.packageName, Modifier.size(38.dp), alpha = if (status.isQuiet) 0.5f else 1f)
         Column(Modifier.weight(1f)) {
-            Text(shield.appName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(8.dp))
-            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(colors.surfaceVariant)) {
-                Box(Modifier.fillMaxWidth(status.used.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(tone))
+            // With large letters the time goes under the name.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(shield.appName, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = if (status.isReached) colors.error else colors.onSurface)) { append(status.value) }
+                        if (!status.isReached) append(status.spoken().removePrefix(status.value)) else if (status.note != "today") append(" ${status.note}")
+                    },
+                    style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant
+                )
             }
-        }
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.widthIn(min = 92.dp), horizontalAlignment = Alignment.End) {
-            Text(
-                status.value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, maxLines = 1,
-                color = if (status.isLow) colors.error else if (status.isQuiet) colors.onSurfaceVariant else colors.onSurface
-            )
-            Text(status.note, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, textAlign = TextAlign.End)
+            Spacer(Modifier.height(6.dp))
+            TimeLeftBar(1f - status.used, color = if (status.isQuiet) colors.outline.copy(alpha = 0.5f) else colors.primary)
         }
     }
 }

@@ -92,7 +92,7 @@ fun InterceptOverlayContent(
 
     BlockScreen(
         packageName, appName, reason, onCloseApp,
-        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else 8000L, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
+        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else QUESTION_MS, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
     ) { light ->
         if (reason.isBlocked) {
             EmergencyMinutes(light, shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
@@ -153,7 +153,7 @@ fun WindDownOverlayContent(
     }
     BlockScreen(
         packageName, appName, windDownReason(userPreferences.bedtimeStartTime, sessionUsed), onCloseApp,
-        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else 8000L, isPaused = waitSeconds > 0, onCloseApp), loading = { loading.value }
+        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else QUESTION_MS, isPaused = waitSeconds > 0, onCloseApp), loading = { loading.value }
     ) { light ->
         when {
             sessionUsed -> Unit
@@ -165,3 +165,6 @@ fun WindDownOverlayContent(
 
 private const val WIND_DOWN_WAIT_SECONDS = 30L
 private val WIND_DOWN_MINUTES = listOf(2, 5, 10)
+
+/** Time to choose before "Close" starts to fill. A screen that only says no needs less. */
+private const val QUESTION_MS = 15_000L

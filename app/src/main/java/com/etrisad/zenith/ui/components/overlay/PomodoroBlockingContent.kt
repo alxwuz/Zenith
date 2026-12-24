@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.overlay
 
+import com.etrisad.zenith.ui.components.focus.TimeLeftBar
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.heightIn
@@ -173,10 +174,11 @@ fun PomodoroBlockedContent(packageName: String, appName: String, onCloseApp: () 
     BreakSheet(isVisible, onOutside = ::close, color = light.near, topSpace = 0.dp) {
         TideAir(packageName, reason, light, minute, { 0f }, drift, { 0f }, free = 0f, Modifier.fillMaxWidth().height(116.dp), isSheet = true) { place = it }
         Column(
-            Modifier.fillMaxWidth().drawBehind { place?.let { drawTideSea(light, it, reason.passed, 0f, drift()) } }.padding(start = 24.dp, end = 24.dp, top = 42.dp, bottom = 20.dp),
+            Modifier.fillMaxWidth().drawBehind { place?.let { drawTideSea(light, it, 0f, drift()) } }.padding(start = 24.dp, end = 24.dp, top = 42.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(reason.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = light.onSea, textAlign = TextAlign.Center)
+            if (!SharedMonitoringState.isPomodoroBreakActive) TimeLeftBar(1f - reason.passed, Modifier.padding(top = 12.dp, bottom = 10.dp), height = 12.dp, color = light.onSea, track = light.onSea.copy(alpha = 0.18f))
             // An allowed app that had its early break a moment ago.
             val nextBreak = SharedMonitoringState.pomodoroNextBreakAllowedTimestamp - now
             Text(

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.home
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import com.etrisad.zenith.ui.components.focus.TimeLeftBar
 import com.etrisad.zenith.service.WeakerRules
 import com.etrisad.zenith.ui.components.rememberWeakerGate
 import androidx.compose.ui.text.style.TextAlign
@@ -96,7 +98,7 @@ fun HomeScreen(
 
     val schedules by viewModel.schedules.collectAsState(emptyList())
     // From the status bar down: the number, the target, the rays, the water.
-    val noteHeight = 46.dp + 70.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
+    val noteHeight = 62.dp + 70.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
     val horizon = 8.dp + NumberHeight + noteHeight + sunWidth() * RAYS_HEIGHT
     Sea(horizon) {
     PullToRefreshBox(isRefreshing = state.isLoading && state.totalScreenTime > 0L, onRefresh = viewModel::onRefresh, modifier = Modifier.fillMaxSize()) {
@@ -141,7 +143,7 @@ fun HomeScreen(
             Group(over = sky) {
                 NextRow(schedules, preferences, now, onOpenFocus, onOpenBedtime, onOpenPomodoro)
                 if (state.activeShields.isEmpty()) NoLimits(onAddLimit) else {
-                    LimitGauges(remember(state.activeShields) { runningOutFirst(state.activeShields) }, now) { shield ->
+                    HomeLimits(remember(state.activeShields) { runningOutFirst(state.activeShields) }, now, onAll = onOpenFocus) { shield ->
                         onAppClick(AppClickTarget(shield.packageName, shield.appName, null))
                     }
                 }
@@ -183,6 +185,7 @@ private val NumberHeight = 76.dp
 private fun DayNote(state: HomeUiState, preferences: UserPreferences, onSetTarget: () -> Unit) {
     val target = preferences.screenTimeTargetMinutes
     val left = target * 60_000L - state.totalScreenTime
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
     TextButton(onSetTarget) {
         Text(
             when {
@@ -193,6 +196,8 @@ private fun DayNote(state: HomeUiState, preferences: UserPreferences, onSetTarge
             style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
             color = if (target > 0 && left <= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
         )
+    }
+    if (target > 0) TimeLeftBar((left / (target * 60_000f)).coerceIn(0f, 1f), Modifier.width(208.dp), height = 8.dp)
     }
 }
 

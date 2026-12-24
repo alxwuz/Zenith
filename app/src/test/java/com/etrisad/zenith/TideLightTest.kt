@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import com.etrisad.zenith.ui.components.overlay.contrast
+import com.etrisad.zenith.ui.components.overlay.sober
 import com.etrisad.zenith.ui.components.overlay.tideLight
 import com.etrisad.zenith.ui.components.overlay.TidePlace
 import com.etrisad.zenith.ui.components.overlay.TideScene
@@ -17,13 +18,16 @@ class TideLightTest {
     fun everyMinuteCanBeRead() {
         val hard = (0 until 1440).flatMap { minute ->
             val light = tideLight(minute)
+            val sober = light.sober()
             fun check(name: String, ink: Color, ground: Color, least: Float = 4.5f) = "%02d:%02d %s %.1f".format(minute / 60, minute % 60, name, contrast(ink, ground)).takeIf { contrast(ink, ground) < least }
             listOfNotNull(
                 check("sky top", light.onSky, light.top), check("sky", light.onSky, light.middle), check("sea", light.onSea, light.near),
                 check("glass", light.onSea, light.glass.compositeOver(light.near)), check("button text", light.onButton, light.button),
                 check("button", light.button, light.near, 3f),
                 // The first words stand where the water is still half as light as at the horizon.
-                check("shallow", light.onSea, lerp(light.far, light.near, 0.5f))
+                check("shallow", light.onSea, lerp(light.far, light.near, 0.5f)),
+                check("used up, sky", sober.onSky, sober.middle), check("used up, sea", sober.onSea, sober.near),
+                check("used up, red", sober.alert, sober.near), check("used up, red, shallow", sober.alert, lerp(sober.far, sober.near, 0.5f))
             )
         }
         assertEquals("", hard.joinToString("\n"))

@@ -52,6 +52,7 @@ import com.etrisad.zenith.ui.components.pageGround
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.focus.limitStatus
 import com.etrisad.zenith.ui.components.focus.rememberUsedOfLimit
+import com.etrisad.zenith.ui.components.focus.TimeLeftBar
 import com.etrisad.zenith.ui.components.focus.usesLeftLine
 import com.etrisad.zenith.ui.components.focus.withUsed
 import com.etrisad.zenith.util.dayProgress
@@ -1120,19 +1121,17 @@ private fun LimitPart(shield: ShieldEntity?, now: Long, onAdd: () -> Unit) {
             return@Column
         }
         val status = limitStatus(shield, now, Calendar.getInstance().get(Calendar.DAY_OF_WEEK))
-        val tone = if (status.isQuiet) colors.outline else if (status.isLow) colors.error else colors.primary
+        val tone = if (status.isQuiet) colors.outline.copy(alpha = 0.5f) else colors.primary
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 status.value + (if (shield.timeLimitMinutes > 0 && !status.isQuiet && status.used < 1f && status.value.first().isDigit()) " left" else ""),
                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium,
-                color = if (status.isLow) colors.error else colors.onSurface, modifier = Modifier.weight(1f)
+                color = if (status.isReached) colors.error else colors.onSurface, modifier = Modifier.weight(1f)
             )
             Text(status.note, color = colors.onSurfaceVariant)
         }
         Spacer(Modifier.height(12.dp))
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(colors.surfaceVariant)) {
-            Box(Modifier.fillMaxWidth(status.used.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(tone))
-        }
+        TimeLeftBar(1f - status.used, color = tone)
         // Used up, the opens that are left are no use.
         if (!status.isQuiet && status.used < 1f) Text(usesLeftLine(shield, now), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
     }

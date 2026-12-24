@@ -1005,7 +1005,7 @@ private fun pomodoroSunset(state: PomodoroUiState): SunsetState {
             else -> "Focus"
         },
         value = String.format(java.util.Locale.US, "%02d:%02d", seconds / 60, seconds % 60),
-        note = if (state.isPaused) "Session ${state.currentSessionNumber} of ${state.sessionCount}" else "Until $until",
+        note = if (state.isPaused) "Session ${state.currentSessionNumber} of ${state.sessionCount}" else "Until $until", isOpenSea = true,
         passed = 1f - (left.toFloat() / total.coerceAtLeast(1L)).coerceIn(0f, 1f),
         isMoon = isBreak,
         isFaded = state.isPaused

@@ -70,17 +70,17 @@ data class AodState(
     val pomodoro: AodPomodoro? = null
 )
 
-private val Bright = Color(0xFFEAF2F0)
-private val Clear = Color(0xFFD5E4E2)
-private val Quiet = Color(0xFF86AEAC)
-private val Faint = Color(0xFF5F8A8B)
-private val Waterline = Color(0xFF2F7074)
-private val Coming = Color(0xFF24575B)
-private val Sun = Color(0xFFF2AE22)
-private val SunDeep = Color(0xFF815C12)
-private val Moon = Color(0xFFE6D9A8)
-private val MoonDeep = Color(0xFF6E6748)
-private val Crater = Color(0xFFC9BB86)
+private val Bright = Color(0xFFEDF2F6)
+private val Clear = Color(0xFFD3DEE7)
+private val Quiet = Color(0xFF8FA9BC)
+private val Faint = Color(0xFF64809A)
+private val Waterline = Color(0xFF3F6079)
+private val Coming = Color(0xFF30495D)
+private val Sun = Color(0xFFE2BD66)
+private val SunDeep = Color(0xFF7A6636)
+private val Moon = Color(0xFFDBCF9F)
+private val MoonDeep = Color(0xFF6C6650)
+private val Crater = Color(0xFFBFB283)
 private const val HOUR = 3_600_000f
 
 /** One stroke of light on the water. [width] is a part of the widest one. */

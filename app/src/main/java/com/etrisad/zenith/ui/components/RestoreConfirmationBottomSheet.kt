@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.ui.theme.chartQuiet
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -673,7 +674,7 @@ fun ZenithDashboard(
             val strokeWidth = 22.dp
 
             val shieldColor = MaterialTheme.colorScheme.primary
-            val otherColor = MaterialTheme.colorScheme.secondary
+            val otherColor = MaterialTheme.colorScheme.chartQuiet
 
             androidx.compose.foundation.Canvas(
                 modifier = Modifier
@@ -730,7 +731,7 @@ fun ZenithDashboard(
         ) {
             CategorySmallPreview(icon = ZenithIcons.Shield, label = "Shield", value = formatDuration(shieldUsage), color = MaterialTheme.colorScheme.primary)
 Spacer(modifier = Modifier.height(8.dp))
-            CategorySmallPreview(icon = ZenithIcons.Android, label = "Other", value = formatDuration(otherUsage), color = MaterialTheme.colorScheme.secondary)
+            CategorySmallPreview(icon = ZenithIcons.Android, label = "Other", value = formatDuration(otherUsage), color = MaterialTheme.colorScheme.chartQuiet)
         }
     }
 }

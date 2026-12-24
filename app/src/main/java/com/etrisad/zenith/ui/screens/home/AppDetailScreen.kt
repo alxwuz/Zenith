@@ -51,7 +51,9 @@ import coil.compose.SubcomposeAsyncImage
 import com.etrisad.zenith.ui.components.pageGround
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.focus.limitStatus
-import com.etrisad.zenith.ui.components.focus.withUsedToday
+import com.etrisad.zenith.ui.components.focus.rememberUsedOfLimit
+import com.etrisad.zenith.ui.components.focus.usesLeftLine
+import com.etrisad.zenith.ui.components.focus.withUsed
 import com.etrisad.zenith.util.dayProgress
 import androidx.compose.ui.semantics.semantics
 import com.etrisad.zenith.data.local.entity.FocusType
@@ -106,10 +108,11 @@ fun AppDetailScreen(
         detailHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
         Toast.makeText(detailContext, "Locked during lockdown hours", Toast.LENGTH_SHORT).show()
     }
-    val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
+    // Also at every change of the limit: a pause of one hour that just began must not say 1 h 1 min.
+    val nowMillis by produceState(initialValue = System.currentTimeMillis(), uiState.shieldEntity) {
         while (true) {
-            delay(60000)
             value = System.currentTimeMillis()
+            delay(60000)
         }
     }
 
@@ -117,7 +120,9 @@ fun AppDetailScreen(
         viewModel.loadAppDetail(packageName)
     }
 
-    val shield = uiState.shieldEntity.takeIf { uiState.packageName == packageName }
+    val savedShield = uiState.shieldEntity.takeIf { uiState.packageName == packageName }
+    val usedOfLimit = rememberUsedOfLimit(savedShield, uiState.todayUsage)
+    val shield = remember(savedShield, usedOfLimit) { savedShield?.withUsed(usedOfLimit) }
     val isFocusActive = remember(shield) { shield != null }
     val isEffectivelyPaused = remember(shield, nowMillis) {
         shield?.let {
@@ -240,7 +245,7 @@ fun AppDetailScreen(
             DaySun(
                 hours = List(24) { if (isPackageMatch) uiState.hourlyUsage.getOrElse((dayStart + it) % 24) { 0L } else 0L },
                 now = dayProgress(nowMillis, dayStart),
-                height = appSunHeight(if (isPackageMatch) uiState.todayUsage else 0L, targetMillis),
+                height = appSunHeight(if (isPackageMatch) usedOfLimit else 0L, targetMillis),
                 horizon = with(LocalDensity.current) { (horizon + WindowInsets.statusBars.asPaddingValues().calculateTopPadding()).toPx() },
                 strength = rememberStepBack(listState)
             ) { size ->
@@ -320,7 +325,7 @@ fun AppDetailScreen(
 
                     item {
                         StaggeredItem(index = 1, staggerStage = staggerStage) {
-                            LimitPart(shield?.withUsedToday(uiState.todayUsage), nowMillis, onAdd = { if (!isInLockdown) viewModel.openSettingsSheet() else blockedByLockdown() })
+                            LimitPart(shield, nowMillis, onAdd = { if (!isInLockdown) viewModel.openSettingsSheet() else blockedByLockdown() })
                         }
                     }
 
@@ -329,7 +334,7 @@ fun AppDetailScreen(
                             Facts(
                                 "Yesterday" to readableTime(uiState.yesterdayUsage),
                                 "Average a day" to readableTime(uiState.averageUsage),
-                                "Opened today" to (if (uiState.totalSessions == 1) "Once" else "${uiState.totalSessions} times"),
+                                (if (shield == null) "Opened today" else "Tried to open today") to (if (uiState.totalSessions == 1) "Once" else "${uiState.totalSessions} times"),
                                 "Busiest hour" to (if (uiState.peakHour < 0 || uiState.averageUsage + uiState.todayUsage < 60_000L) "None yet" else "${uiState.peakHour}:00 to ${(uiState.peakHour + 1) % 24}:00")
                             )
                         }
@@ -339,7 +344,8 @@ fun AppDetailScreen(
                         StaggeredItem(index = 4, staggerStage = staggerStage) {
                             UsageHistoryCard(
                                 history = uiState.usageHistory,
-                                targetMillis = targetMillis,
+                                // A weekly limit is no line for single days.
+                                targetMillis = if (shield?.limitPeriod == com.etrisad.zenith.data.local.entity.LimitPeriod.WEEKLY) 0L else targetMillis,
                                 focusType = uiState.type,
                                 formatDuration = formatDuration,
                                 onDaySelected = { },
@@ -373,7 +379,7 @@ fun AppDetailScreen(
 
                     item {
                         StaggeredItem(index = 5, staggerStage = staggerStage) {
-                            PerAppLongTermSection(packageName = packageName, viewModel = viewModel)
+                            PerAppLongTermSection(packageName = packageName, usedToday = uiState.todayUsage, viewModel = viewModel)
                         }
                     }
 
@@ -687,6 +693,7 @@ fun PauseShieldCard(
     shape: Shape
 ) {
     Card(
+        onClick = onPauseClick,
         modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
@@ -715,19 +722,17 @@ fun PauseShieldCard(
                         color = MaterialTheme.colorScheme.secondary
                     )
                     Text(
-                        "Temporarily disable limits",
+                        "For an hour, a day or longer",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            IconButton(onClick = onPauseClick) {
-                ZenithIcon(
-                    ZenithIcons.ChevronRight,
-                    contentDescription = "Pause",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            ZenithIcon(
+                ZenithIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -999,6 +1004,7 @@ fun DeleteShieldCard(
     shape: Shape
 ) {
     Card(
+        onClick = onDelete,
         modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
@@ -1027,19 +1033,17 @@ fun DeleteShieldCard(
                         color = MaterialTheme.colorScheme.error
                     )
                     Text(
-                        "Stop tracking limits for this app",
+                        "Deletes the limit. The app opens freely.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            IconButton(onClick = onDelete) {
-                ZenithIcon(
-                    ZenithIcons.ChevronRight,
-                    contentDescription = "Delete",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            ZenithIcon(
+                ZenithIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -1047,6 +1051,7 @@ fun DeleteShieldCard(
 @Composable
 fun PerAppLongTermSection(
     packageName: String,
+    usedToday: Long,
     viewModel: com.etrisad.zenith.ui.viewmodel.HomeViewModel
 ) {
     val selectedRange by viewModel.perAppStatsRange.collectAsState()
@@ -1054,17 +1059,22 @@ fun PerAppLongTermSection(
     val perAppHistoryFlow = remember(packageName, selectedRange, offset) {
         viewModel.getPerAppDailyHistory(packageName, selectedRange, offset)
     }
-    val dailyHistory by perAppHistoryFlow.collectAsState(initial = emptyList())
+    val savedHistory by perAppHistoryFlow.collectAsState(initial = emptyList())
     val perAppTotalFlow = remember(packageName, selectedRange, offset) {
         viewModel.getPerAppTotalForPeriod(packageName, selectedRange, offset)
     }
-    val totalForPeriod by perAppTotalFlow.collectAsState(initial = 0L)
+    val savedTotal by perAppTotalFlow.collectAsState(initial = 0L)
     val prevPerAppFlow = remember(packageName, selectedRange, offset) {
         viewModel.getPerAppTotalForPeriod(packageName, selectedRange, offset + 1)
     }
     val prevPerApp by prevPerAppFlow.collectAsState(initial = 0L)
     val periodLabel = remember(selectedRange, offset) { viewModel.getPeriodRangeLabel(selectedRange, offset) }
     val periodDays = remember(selectedRange, offset) { viewModel.getPeriodDayMillis(selectedRange, offset) }
+    val dailyHistory = remember(savedHistory, usedToday, periodDays) {
+        val today = com.etrisad.zenith.util.DateTimeUtils.runningDay().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        com.etrisad.zenith.ui.viewmodel.withToday(savedHistory, com.etrisad.zenith.ui.viewmodel.DailyUsage(date = today, totalTime = usedToday), periodDays)
+    }
+    val totalForPeriod = savedTotal + dailyHistory.sumOf { it.totalTime } - savedHistory.sumOf { it.totalTime }
     val earliestTick by viewModel.earliestDataDate.collectAsState()
     val dataNote = remember(earliestTick, periodDays) { viewModel.dataStartNoteFor(periodDays) }
 
@@ -1123,6 +1133,8 @@ private fun LimitPart(shield: ShieldEntity?, now: Long, onAdd: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(colors.surfaceVariant)) {
             Box(Modifier.fillMaxWidth(status.used.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(tone))
         }
+        // Used up, the opens that are left are no use.
+        if (!status.isQuiet && status.used < 1f) Text(usesLeftLine(shield, now), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
     }
 }
 

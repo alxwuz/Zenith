@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.focus.isShortScreen
+import com.etrisad.zenith.ui.components.focus.hasLargeLetters
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -66,6 +68,8 @@ fun WhitelistBottomSheet(
 
             val mappedApps = installedApps
                 .filter { allowedPackages == null || it.packageName in allowedPackages }
+                // Zenith itself is never closed, whatever is picked here.
+                .filter { it.packageName != context.packageName }
                 .map { app ->
                     val pkg = app.packageName
                     val isCoreComponent = isCoreSystemPackage(pkg)
@@ -125,10 +129,13 @@ fun WhitelistBottomSheet(
             Column(
                 modifier = Modifier.fillMaxWidth()
             ) {
+                // With large letters it would fill the whole sheet, so there it scrolls away with the list.
+                val isTight = hasLargeLetters || isShortScreen
+                val header = @Composable {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = if (isTight) 0.dp else 16.dp)
                         .padding(top = 24.dp)
                 ) {
                     Text(
@@ -169,6 +176,8 @@ fun WhitelistBottomSheet(
                         content = {}
                     )
                 }
+                }
+                if (!isTight || isLoading) header()
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -191,6 +200,7 @@ fun WhitelistBottomSheet(
                         ),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        if (isTight) item(key = "header") { header() }
                         if (searchQuery.isNotEmpty()) {
                             itemsIndexed(
                                 filteredApps,

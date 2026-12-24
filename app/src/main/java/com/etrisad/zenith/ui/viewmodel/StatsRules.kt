@@ -47,3 +47,11 @@ internal fun weekTrend(today: Long, average: Long): String {
         else -> "The same"
     }
 }
+
+/** The database is behind the running day by some minutes, and on the first day it is empty. [live] is what the rest of the page shows for today. */
+internal fun withToday(history: List<DailyUsage>, live: DailyUsage?, period: List<Long>, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): List<DailyUsage> {
+    fun day(millis: Long) = java.time.Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
+    if (live == null || live.totalTime <= 0L || period.none { day(it) == day(live.date) }) return history
+    val (today, others) = history.partition { day(it.date) == day(live.date) }
+    return others + (today.maxByOrNull { it.totalTime }?.takeIf { it.totalTime >= live.totalTime } ?: live.copy(hasDatabaseRecord = true))
+}

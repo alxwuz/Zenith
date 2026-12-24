@@ -70,6 +70,8 @@ class InterceptOverlayManager(
         var isScheduleOverlayShowing: Boolean = false
         @Volatile
         private var launcherHideJob: kotlinx.coroutines.Job? = null
+        private const val LAUNCHER_CHECKS = 15
+        private const val LAUNCHER_CHECK_MS = 80L
 
         val SYSTEM_UI_PACKAGES = setOf(
             "com.android.systemui",
@@ -343,6 +345,7 @@ class InterceptOverlayManager(
         packageName: String,
         appName: String,
         sessionUsed: Boolean,
+        minutesLeft: Int?,
         onAllowUse: (Int) -> Unit,
         onCloseApp: () -> Unit
     ) {
@@ -351,7 +354,7 @@ class InterceptOverlayManager(
 
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
-                    showWindDownOverlay(packageName, appName, sessionUsed, onAllowUse, onCloseApp)
+                    showWindDownOverlay(packageName, appName, sessionUsed, minutesLeft, onAllowUse, onCloseApp)
                 }
                 return
             }
@@ -364,7 +367,7 @@ class InterceptOverlayManager(
         }
 
         recreateOverlay = {
-            showWindDownOverlay(packageName, appName, sessionUsed, onAllowUse, onCloseApp)
+            showWindDownOverlay(packageName, appName, sessionUsed, minutesLeft, onAllowUse, onCloseApp)
         }
 
         val vStore = ViewModelStore()
@@ -393,6 +396,7 @@ class InterceptOverlayManager(
                             packageName = packageName,
                             appName = appName,
                             sessionUsed = sessionUsed,
+                            minutesLeft = minutesLeft,
                             userPreferences = userPrefs ?: com.etrisad.zenith.data.preferences.UserPreferences(),
                             onAllowUse = allow@{ minutes ->
                                 if (isAnswered(packageName)) return@allow
@@ -493,6 +497,7 @@ class InterceptOverlayManager(
                 overlayWindowParams = params
                 activeInstance = this@InterceptOverlayManager
             }
+            currentPackage?.let(ZenithService::watchForHome)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 composeView.post {
@@ -576,18 +581,22 @@ class InterceptOverlayManager(
      * cancelled bottom-edge swipe-up-and-down gesture cannot dismiss the block screen.
      */
     fun scheduleHideForLauncher(
-        delayMs: Long = 250L,
+        delayMs: Long = 100L,
         shouldStillHide: suspend () -> Boolean,
         onStillBlocked: ((String) -> Unit)? = null,
+        /** The closing app is left alone for a moment. Only for who looks soon whether it really went away. */
+        recordCooldown: Boolean = false,
         onHidden: () -> Unit = {}
     ) {
         if (!isShowing) return
         val expectedPackage = currentPackage ?: return
-        cancelPendingLauncherHide()
+        // The home screen is often reported twice; the second time must not start the waiting again.
+        if (launcherHideJob?.isActive == true) return
         launcherHideJob = managerScope.launch {
             // The closed app can look visible for a moment longer, so ask more than once: nobody may be stuck with this screen at home.
             var confirmedLauncher = false
-            for (wait in longArrayOf(delayMs, 400L, 700L)) {
+            // Often, because every wait can be felt after a swipe.
+            for (wait in listOf(delayMs) + List(LAUNCHER_CHECKS) { LAUNCHER_CHECK_MS }) {
                 kotlinx.coroutines.delay(wait)
                 if (!isShowing || currentPackage != expectedPackage) return@launch
                 confirmedLauncher = kotlinx.coroutines.withContext(Dispatchers.IO) {
@@ -602,7 +611,7 @@ class InterceptOverlayManager(
             }
             if (confirmedLauncher) {
                 OverlayLogBuffer.d("OverlayMgr", "scheduleHideForLauncher confirmed: $expectedPackage")
-                hideOverlay(recordCooldown = false)
+                hideOverlay(recordCooldown = recordCooldown)
                 onHidden()
             } else {
                 OverlayLogBuffer.d("OverlayMgr", "scheduleHideForLauncher cancelled: still on $expectedPackage")
@@ -650,7 +659,8 @@ class InterceptOverlayManager(
     fun letAppBack() = MediaPauser.letAppBack(context)
 
     /** Bedtime or wind down is on this screen. Only the manager that shows a screen can take it away. */
-    @Volatile private var isNightScreen = false
+    @Volatile internal var isNightScreen = false
+        private set
 
     /** The night began or ended: this screen is out of date. */
     fun hideNightScreen() {

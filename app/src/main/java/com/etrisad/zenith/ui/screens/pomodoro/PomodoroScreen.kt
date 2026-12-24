@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -88,7 +89,8 @@ fun PomodoroScreen(
     val strings = LocalAppStrings.current
     val coroutineScope = rememberCoroutineScope()
 
-    var showAppPicker by remember { mutableStateOf(false) }
+    // What is open and half filled in stays when the phone turns.
+    var showAppPicker by rememberSaveable { mutableStateOf(false) }
     // Asked for on its side or upright, the question stays when the phone turns.
     var showDisableSheet by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(isAskedToEnd) {
@@ -98,9 +100,9 @@ fun PomodoroScreen(
         }
     }
     var showPermissionSheet by remember { mutableStateOf(false) }
-    var showPresetSaveSheet by remember { mutableStateOf(false) }
+    var showPresetSaveSheet by rememberSaveable { mutableStateOf(false) }
     var showPresetApplySheet by remember { mutableStateOf(false) }
-    var presetNameInput by remember { mutableStateOf("") }
+    var presetNameInput by rememberSaveable { mutableStateOf("") }
     var pendingDeletePreset by remember { mutableStateOf<String?>(null) }
 
     val pomoContext = LocalContext.current
@@ -162,6 +164,8 @@ fun PomodoroScreen(
                 }
             }
 
+            // Without the permission a Pomodoro asks for it when it starts. This is for one that runs already.
+            if (uiState.isSessionActive && !uiState.relaxedMode) item(key = "cannot_block") { com.etrisad.zenith.ui.screens.home.CannotBlockCard() }
 
             if (!uiState.isSessionActive) {
                 item(key = "settings") {
@@ -287,7 +291,7 @@ fun PomodoroScreen(
                         ZenithButton(
                             onClick = { showDisableSheet = true },
                             modifier = place,
-                            text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.endPomodoroSession) else strings.t(StringKey.Pomodoro.endSession),
+                            text = strings.t(StringKey.Pomodoro.endPomodoroSession),
                             icon = ZenithIcons.Stop,
                             type = quiet,
                             size = ZenithButtonSize.Large,
@@ -313,7 +317,7 @@ fun PomodoroScreen(
         }
 
         var searchQuery by remember { mutableStateOf("") }
-        var tempSelection by remember { mutableStateOf(uiState.allowedPackages) }
+        var tempSelection by rememberSaveable(stateSaver = listSaver<Set<String>, String>({ it.toList() }, { it.toSet() })) { mutableStateOf(uiState.allowedPackages) }
 
         val pickerUiState = remember(installedApps, searchQuery, tempSelection) {
             FocusUiState(
@@ -342,7 +346,8 @@ fun PomodoroScreen(
             },
             onSearchQueryChange = { searchQuery = it },
             title = strings.t(StringKey.Pomodoro.selectAllowedApps),
-            maxSelection = uiState.maxSelection
+            maxSelection = uiState.maxSelection,
+            allowEmptySelection = true
         )
     }
 
@@ -360,7 +365,7 @@ fun PomodoroScreen(
     if (showDisableSheet && uiState.isSessionActive) {
         WaitSheet(
             seconds = WaitSeconds.END_FOCUS,
-            line = if (uiState.isBreakActive) "End the Pomodoro early?" else "End this focus early?",
+            line = if (uiState.sessionCount > 1) "End the whole Pomodoro early?" else "End this focus early?",
             keep = if (uiState.isBreakActive) "Keep going" else "Keep focusing",
             anyway = "End anyway",
             onDismiss = { showDisableSheet = false },
@@ -422,6 +427,11 @@ fun PomodoroScreen(
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     )
                 )
+                val isTaken = remember(uiState.presetsJson, presetNameInput) { presetNameInput.trim() in viewModel.getPresets() }
+                if (isTaken) Text(
+                    "You have a preset with this name. Saving replaces it.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 10.dp)
+                )
                 Spacer(modifier = Modifier.height(24.dp))
                 ZenithButton(
                     onClick = {
@@ -433,7 +443,7 @@ fun PomodoroScreen(
                             }
                         }
                     },
-                    text = strings.t(StringKey.Pomodoro.savePreset),
+                    text = if (isTaken) "Replace it" else strings.t(StringKey.Pomodoro.savePreset),
                     icon = ZenithIcons.Save,
                     fillMaxWidth = true,
                     enabled = presetNameInput.isNotBlank()
@@ -562,6 +572,7 @@ fun TimeSettingsCard(
                 modifier = Modifier.weight(1f),
                 title = strings.t(StringKey.Pomodoro.focus),
                 value = focusText,
+                saved = sessionDuration,
                 onValueChange = { focusText = it; it.toIntOrNull()?.let(onSessionDurationChange) },
                 shape = RoundedCornerShape(20.dp),
                 containerColor = timeAdjustmentColor
@@ -570,6 +581,7 @@ fun TimeSettingsCard(
                 modifier = Modifier.weight(1f),
                 title = strings.t(StringKey.Pomodoro.breakLabel),
                 value = breakText,
+                saved = breakDuration,
                 onValueChange = { breakText = it; it.toIntOrNull()?.let(onBreakDurationChange) },
                 shape = RoundedCornerShape(20.dp),
                 containerColor = timeAdjustmentColor
@@ -578,6 +590,7 @@ fun TimeSettingsCard(
                 modifier = Modifier.weight(1f),
                 title = strings.t(StringKey.Pomodoro.longBreak),
                 value = longBreakText,
+                saved = longBreakDuration,
                 onValueChange = { longBreakText = it; it.toIntOrNull()?.let(onLongBreakDurationChange) },
                 shape = RoundedCornerShape(20.dp),
                 containerColor = timeAdjustmentColor
@@ -614,6 +627,7 @@ private fun TimeAdjustmentCard(
     modifier: Modifier = Modifier,
     title: String,
     value: String,
+    saved: Int,
     onValueChange: (String) -> Unit,
     shape: androidx.compose.ui.graphics.Shape,
     containerColor: androidx.compose.ui.graphics.Color
@@ -645,7 +659,14 @@ private fun TimeAdjustmentCard(
                 ),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                // An empty box still has a time: the last one, shown faintly.
+                decorationBox = { field ->
+                    Box(contentAlignment = Alignment.Center) {
+                        if (value.isEmpty()) Text(saved.toString(), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f))
+                        field()
+                    }
+                }
             )
         }
     }
@@ -804,7 +825,7 @@ fun AppSelectionCard(
                         )
                     }
                     val maxOptions = remember { listOf(3, 5, 7, 10, 15) }
-                    val maxDropdownOptions = remember(strings) { maxOptions.map { strings.t(StringKey.Pomodoro.appsCount, it) to it } }
+                    val maxDropdownOptions = remember(strings) { maxOptions.map { "Max $it" to it } }
                     ZenithDropdown(
                         options = maxDropdownOptions,
                         selectedOption = maxSelection,
@@ -854,7 +875,7 @@ fun AppSelectionCard(
                         )
                     }
                     val maxOptions = remember { listOf(3, 5, 7, 10, 15) }
-                    val maxDropdownOptions = remember(strings) { maxOptions.map { strings.t(StringKey.Pomodoro.appsCount, it) to it } }
+                    val maxDropdownOptions = remember(strings) { maxOptions.map { "Max $it" to it } }
                     ZenithDropdown(
                         options = maxDropdownOptions,
                         selectedOption = maxSelection,
@@ -974,10 +995,11 @@ private fun pomodoroSunset(state: PomodoroUiState): SunsetState {
         else -> state.sessionDurationMinutes
     }
     val seconds = (left.coerceAtLeast(0L) + 999L) / 1_000L
-    val until = android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(java.util.Date(System.currentTimeMillis() + left))
+    // Written like every other time in Zenith.
+    val until = java.time.Instant.ofEpochMilli(System.currentTimeMillis() + left).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
     return SunsetState(
         label = when {
-            state.isPaused -> "Paused"
+            state.isPaused -> if (isBreak) "Break paused" else "Focus paused"
             isLongBreak -> "Long break"
             isBreak -> "Break"
             else -> "Focus"

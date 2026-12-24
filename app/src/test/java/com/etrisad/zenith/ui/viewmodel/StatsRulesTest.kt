@@ -58,4 +58,16 @@ class StatsRulesTest {
         assertEquals("The same", weekTrend(100, 100))
         assertEquals("No 7-day average", weekTrend(5, 0))
     }
+
+    /** On the first day the heatmap said 0 while the rest of the page already had some minutes. */
+    @Test fun theHeatmapKnowsToday() {
+        val day = 24 * 3_600_000L
+        val utc = java.time.ZoneId.of("UTC")
+        val live = DailyUsage(date = 10 * day, totalTime = 180_000L, isLive = true)
+        val yesterday = DailyUsage(date = 9 * day, totalTime = 60_000L)
+        fun totals(history: List<DailyUsage>, period: List<Long> = listOf(9 * day, 10 * day)) = withToday(history, live, period, utc).map { it.totalTime }
+        assertEquals(listOf(180_000L), totals(emptyList()))
+        assertEquals("the database is behind", listOf(60_000L, 180_000L), totals(listOf(yesterday, live.copy(totalTime = 90_000L))))
+        assertEquals("another month", listOf(60_000L), totals(listOf(yesterday), listOf(9 * day)))
+    }
 }

@@ -99,13 +99,16 @@ object MediaPauser {
     }
 
     private fun silence(context: Context, audio: AudioManager, packageName: String, round: Int) {
-        playingSessions(context)?.forEach { player ->
+        val players = playingSessions(context).orEmpty()
+        players.forEach { player ->
             if (player.packageName != packageName && isMusicApp(context, player.packageName)) interrupted[player.packageName] = player
             player.transportControls.pause()
         }
         val isSounding = audio.isMusicActive
+        // A video that still loads makes no sound yet, but would go on in a floating window after "Close".
+        val isPlaying = isSounding || players.any { it.packageName == packageName }
         // In split screen the curtain would close both apps.
-        if (isSounding && !MediaCurtain.isUp && !ZenithService.isSplitScreen()) MediaCurtain.show(context, packageName)
+        if (isPlaying && !MediaCurtain.isUp && !ZenithService.isSplitScreen()) MediaCurtain.show(context, packageName)
         if (!audio.isStreamMute(AudioManager.STREAM_MUSIC)) {
             audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
             // Newer phones can ignore this without a word, so look if it worked.

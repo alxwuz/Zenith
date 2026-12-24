@@ -42,7 +42,7 @@ sealed class Screen(
 
     object AppDetail : Screen(
         "app_detail/{packageName}?origin={origin}&appName={appName}",
-        "App Detail",
+        "App details",
         ZenithIcons.Home
     ) {
         fun createRoute(

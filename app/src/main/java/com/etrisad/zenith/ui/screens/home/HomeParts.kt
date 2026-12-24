@@ -13,6 +13,7 @@ import com.etrisad.zenith.service.line
 import com.etrisad.zenith.service.nextBlock
 import com.etrisad.zenith.ui.components.LimitGauge
 import com.etrisad.zenith.ui.components.focus.LimitStatus
+import com.etrisad.zenith.ui.components.focus.spoken
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.animation.core.Animatable
@@ -60,7 +61,6 @@ import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.util.readableTime
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Calendar
@@ -131,7 +131,7 @@ internal fun GaugeCell(shield: ShieldEntity, status: LimitStatus, width: Dp, hei
     val colors = MaterialTheme.colorScheme
     val growth = rememberGrowth(index)
     Column(
-        modifier.semantics(mergeDescendants = true) {}.padding(vertical = 6.dp).clearAndSetSemantics { contentDescription = "${shield.appName}, ${status.value}${if (status.isQuiet || status.isLow && status.used >= 1f) "" else " left"} ${status.note}" },
+        modifier.semantics(mergeDescendants = true) {}.padding(vertical = 6.dp).clearAndSetSemantics { contentDescription = "${shield.appName}, ${status.spoken()}" },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         LimitGauge(status, shield.packageName, width, height, growth = { growth.value })
@@ -150,7 +150,7 @@ internal fun GaugeCell(shield: ShieldEntity, status: LimitStatus, width: Dp, hei
 internal fun WeekBars(history: List<DailyUsage>, targetMillis: Long, onDay: (Long) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
+    val today = com.etrisad.zenith.util.DateTimeUtils.runningDay()
     val byDay = remember(history) { history.associateBy { Instant.ofEpochMilli(it.date).atZone(zone).toLocalDate() } }
     val days = (6L downTo 0L).map { today.minusDays(it) }
     val most = maxOf(days.maxOf { byDay[it]?.totalTime ?: 0L }, targetMillis, 3_600_000L)

@@ -135,8 +135,11 @@ fun AppCategoriesScreen(
         allItems.map { AppInfo(it.packageName, it.appName) }
     }
 
-    fun assignedPackages(category: AppCategory): Set<String> =
-        preferences.appCategories.filterValues { it == category.id }.keys
+    // The same as in the list below and in Stats: a suggested category counts.
+    val appsOfCategory = remember(allItems, categoryCatalog) {
+        allItems.groupBy({ categoryCatalog.resolve(it.packageName, it.appName).id }, { it.packageName }).mapValues { it.value.toSet() }
+    }
+    fun assignedPackages(category: AppCategory): Set<String> = appsOfCategory[category.id].orEmpty()
 
     fun advanceWizard() {
         if (wizardIndex + 1 >= wizardQueue.size) {
@@ -243,7 +246,7 @@ fun AppCategoriesScreen(
                         Column(modifier = Modifier.padding(top = 8.dp)) {
                             ZenithButton(
                                 onClick = { startCategoryWizard() },
-                                text = "Start Setup Wizard",
+                                text = "Sort my apps",
                                 icon = ZenithIcons.AutoAwesome,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Medium,
@@ -271,7 +274,7 @@ fun AppCategoriesScreen(
                     items = defaultCategories,
                     key = { _, category -> category.id }
                 ) { index, category ->
-                    val appCount = allItems.count { preferences.appCategories[it.packageName] == category.id }
+                    val appCount = assignedPackages(category).size
                     Box(modifier = Modifier.animateItem()) {
                         CategoryListRow(
                             category = category,
@@ -295,7 +298,7 @@ fun AppCategoriesScreen(
                         items = preferences.customCategories,
                         key = { _, category -> category.id }
                     ) { index, category ->
-                        val appCount = allItems.count { preferences.appCategories[it.packageName] == category.id }
+                        val appCount = assignedPackages(category).size
                         Box(modifier = Modifier.animateItem()) {
                             CategoryListRow(
                                 category = category,
@@ -430,12 +433,8 @@ fun AppCategoriesScreen(
                 if (sheetCategory != null) {
                     val previous = assignedPackages(sheetCategory)
                     coroutineScope.launch {
-                        (selected - previous).forEach { packageName ->
-                            preferencesRepository.setAppCategory(packageName, sheetCategory)
-                        }
-                        (previous - selected).forEach { packageName ->
-                            preferencesRepository.setAppCategory(packageName, AppCategory.UNCATEGORIZED)
-                        }
+                        preferencesRepository.setAppCategories(selected - previous, sheetCategory)
+                        preferencesRepository.setAppCategories(previous - selected, AppCategory.UNCATEGORIZED)
                     }
                 } else {
                     pendingNewApps = selected
@@ -460,16 +459,11 @@ fun AppCategoriesScreen(
                         }
                     }
                 } else {
+                    val newApps = pendingNewApps + listOfNotNull(pendingAssignment?.packageName)
+                    pendingAssignment = null
+                    pendingNewApps = emptySet()
                     coroutineScope.launch {
-                        val newCategory = preferencesRepository.addCustomCategory(name, description, iconKey, colorArgb)
-                        pendingAssignment?.let {
-                            preferencesRepository.setAppCategory(it.packageName, newCategory)
-                        }
-                        pendingNewApps.forEach { packageName ->
-                            preferencesRepository.setAppCategory(packageName, newCategory)
-                        }
-                        pendingAssignment = null
-                        pendingNewApps = emptySet()
+                        preferencesRepository.setAppCategories(newApps, preferencesRepository.addCustomCategory(name, description, iconKey, colorArgb))
                     }
                 }
             },

@@ -167,7 +167,7 @@ fun PomodoroBlockedContent(packageName: String, appName: String, onCloseApp: () 
     val light = remember(minute) { tideLight(minute) }
     // The boat sails from the start of this focus to its end.
     val length = (SharedMonitoringState.currentPreferences?.pomodoroSessionDurationMinutes ?: 25).coerceAtLeast(1) * 60_000L
-    val reason = BlockReason("Focus: $left to go", "", TideScene.SAILING, passed = 1f - ((end - now).toFloat() / length).coerceIn(0f, 1f))
+    val reason = BlockReason(if (SharedMonitoringState.isPomodoroBreakActive) "You're on a break" else "Focus: $left to go", "", TideScene.SAILING, passed = 1f - ((end - now).toFloat() / length).coerceIn(0f, 1f))
     val drift = rememberDrift()
     var place by remember { mutableStateOf<TidePlace?>(null) }
     BreakSheet(isVisible, onOutside = ::close, color = light.near, topSpace = 0.dp) {
@@ -181,7 +181,7 @@ fun PomodoroBlockedContent(packageName: String, appName: String, onCloseApp: () 
             val nextBreak = SharedMonitoringState.pomodoroNextBreakAllowedTimestamp - now
             Text(
                 when {
-                    SharedMonitoringState.isPomodoroBreakActive -> "Only your allowed apps are open in this break"
+                    SharedMonitoringState.isPomodoroBreakActive -> "Only your allowed apps are open now"
                     nextBreak > 0L && packageName in SharedMonitoringState.pomodoroAllowedPackages -> "You can take another break in ${readableTime(nextBreak, roundUp = true)}"
                     else -> "$appName stays closed"
                 },

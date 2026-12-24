@@ -64,6 +64,9 @@ class FocusViewModel(
 
     private val context: Context = context.applicationContext
 
+    /** "Add a limit" on Home: the Focus page opens with the list of apps. */
+    var isLimitWanted = false
+
     private val _uiState = MutableStateFlow(FocusUiState())
     val uiState: StateFlow<FocusUiState> = _uiState.asStateFlow()
 
@@ -101,7 +104,7 @@ class FocusViewModel(
                 .flowOn(Dispatchers.Default)
                 .collect { prefs ->
                     dismissedUninstalledApps = prefs.dismissedUninstalledApps
-                    val pickerFilter = prefs.blockingMode to prefs.whitelistedPackages
+                    val pickerFilter = prefs.blockingMode to prefs.whitelistedPackages + prefs.privatePackages
                     if (lastPickerFilter != pickerFilter) {
                         lastPickerFilter = pickerFilter
                         loadInstalledApps()
@@ -195,7 +198,8 @@ class FocusViewModel(
 
                     val exemptFromPicking = try {
                         val prefs = preferencesRepository.userPreferencesFlow.first()
-                        if (prefs.blockingMode == BlockingMode.BLACKLIST) emptySet() else prefs.whitelistedPackages
+                        // Zenith never closes a private app, so a limit for it would be a promise it breaks.
+                        prefs.privatePackages + if (prefs.blockingMode == BlockingMode.BLACKLIST) emptySet() else prefs.whitelistedPackages
                     } catch (e: Exception) {
                         emptySet()
                     }
@@ -267,8 +271,8 @@ class FocusViewModel(
     }
 
     private fun updateUninstalledShields() {
-        if (_allInstalledApps.value.isEmpty()) return
-        val installedPkgs = _allInstalledApps.value.map { it.packageName }.toSet()
+        // Not the list of the picker: that one leaves out apps that skip limits, and they are still there.
+        val installedPkgs = _installedPackages.value.ifEmpty { return }
         val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
         val uninstalled = allShields
             .map { it.packageName }

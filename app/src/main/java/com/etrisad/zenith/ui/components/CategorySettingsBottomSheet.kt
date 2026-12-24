@@ -651,22 +651,24 @@ fun CategorySettingsBottomSheet(
                 ZenithGroupedButton {
                     val customCategory = existingCategory?.isCustom == true
                     if (onDelete != null && existingCategory != null) {
+                        // The first tap only asks.
+                        var isSure by remember { mutableStateOf(!customCategory) }
                         ZenithButtonWeighted(
                             onClick = {
-                                scope.launch {
+                                if (!isSure) isSure = true else scope.launch {
                                     sheetState.hide()
                                     onDelete()
                                 }
                             },
-                            text = if (customCategory) "Delete" else "Reset",
+                            text = if (!customCategory) "Reset" else if (isSure) "Tap to delete" else "Delete",
                             type = ZenithButtonType.Tonal,
                             containerColor = if (customCategory) {
-                                MaterialTheme.colorScheme.errorContainer
+                                if (isSure) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.errorContainer
                             } else {
                                 MaterialTheme.colorScheme.secondaryContainer
                             },
                             contentColor = if (customCategory) {
-                                MaterialTheme.colorScheme.onErrorContainer
+                                if (isSure) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onErrorContainer
                             } else {
                                 MaterialTheme.colorScheme.onSecondaryContainer
                             },

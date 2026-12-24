@@ -58,7 +58,7 @@ class EndFocusFromNotificationTest {
             ShadowLooper.idleMainLooper()
             compose.mainClock.advanceTimeBy(100)
         }
-        compose.onNodeWithText("End this focus early?").assertExists()
+        compose.onNodeWithText("End the whole Pomodoro early?").assertExists()
         assertEquals("asks once", 1, asked)
     }
 }

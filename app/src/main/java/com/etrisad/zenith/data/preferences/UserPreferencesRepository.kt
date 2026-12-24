@@ -398,24 +398,19 @@ class UserPreferencesRepository(private val context: Context) {
         return true
     }
 
-    suspend fun setAppCategories(categories: Map<String, String>) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.APP_CATEGORIES] = categories
-                .filterValues { it != AppCategory.UNCATEGORIZED.id }
-                .entries
-                .sortedBy { it.key }
-                .joinToString(";") { "${it.key}=${it.value}" }
-        }
+    /** "Uncategorized" is a choice too: without it a suggested category would come back. */
+    suspend fun setAppCategories(packageNames: Collection<String>, category: AppCategory) {
+        editAppCategories { it + packageNames.associateWith { category.id } }
     }
 
-    suspend fun setAppCategory(packageName: String, category: AppCategory) {
-        val current = userPreferencesFlow.first().appCategories
-        val updated = if (category == AppCategory.UNCATEGORIZED) {
-            current - packageName
-        } else {
-            current + (packageName to category.id)
+    suspend fun setAppCategory(packageName: String, category: AppCategory) = setAppCategories(listOf(packageName), category)
+
+    /** Read and written in one go. Reading the flow first gave an old list, and apps chosen together got lost. */
+    private suspend fun editAppCategories(change: (Map<String, String>) -> Map<String, String>) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.APP_CATEGORIES] = change(parseAppCategories(preferences[PreferencesKeys.APP_CATEGORIES]))
+                .entries.sortedBy { it.key }.joinToString(";") { "${it.key}=${it.value}" }
         }
-        setAppCategories(updated)
     }
 
     suspend fun addCustomCategory(label: String, description: String = "Your custom category", iconKey: String, colorArgb: Int): AppCategory {
@@ -479,11 +474,7 @@ class UserPreferencesRepository(private val context: Context) {
             val updated = current.filterNot { it.id == categoryId }
             preferences[PreferencesKeys.CUSTOM_CATEGORIES] = encodeCustomCategories(updated)
         }
-        val assignments = userPreferencesFlow.first().appCategories
-        val cleaned = assignments.filterValues { it != categoryId }
-        if (cleaned.size != assignments.size) {
-            setAppCategories(cleaned)
-        }
+        editAppCategories { apps -> apps.filterValues { it != categoryId } }
     }
 
     suspend fun setAccessibilityLimitedMode(enabled: Boolean) {
@@ -925,8 +916,7 @@ private fun parseAppCategories(raw: String?): Map<String, String> {
             if (separator <= 0 || separator == entry.lastIndex) return@mapNotNull null
             val packageName = entry.substring(0, separator)
             val categoryId = entry.substring(separator + 1)
-            if (categoryId.isBlank() || categoryId == AppCategory.UNCATEGORIZED.id) null
-            else packageName to categoryId
+            if (categoryId.isBlank()) null else packageName to categoryId
         }
         .toMap()
 }

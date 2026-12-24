@@ -11,12 +11,18 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 object WeakerRules {
     fun weakens(old: ShieldEntity, minutes: Int, opens: Int, emergencies: Int, refreshMinutes: Int, period: LimitPeriod, days: Set<Int>): Boolean =
         // No minutes at all means that only the opens count.
-        (old.timeLimitMinutes > 0 && (minutes <= 0 || minutes > old.timeLimitMinutes)) ||
+        (old.timeLimitMinutes > 0 && (minutes <= 0 || minutes > mostMinutes(old, period))) ||
             opens > old.maxUsesPerPeriod ||
             emergencies > old.maxEmergencyUses ||
             refreshMinutes < old.refreshPeriodMinutes ||
-            period != old.limitPeriod ||
             !days.containsAll(old.activeDays)
+
+    /**
+     * The most minutes that are not weaker than [old]. A week may have what one day had. The other way round nothing is safe:
+     * with the week used up, every new day would open the app again.
+     */
+    private fun mostMinutes(old: ShieldEntity, period: LimitPeriod): Int =
+        if (old.limitPeriod == LimitPeriod.WEEKLY && period == LimitPeriod.DAILY) 0 else old.timeLimitMinutes
 
     /** The daily target is only a rule while it closes apps. */
     fun weakensTarget(old: UserPreferences, minutes: Int, blocks: Boolean): Boolean =
@@ -45,11 +51,16 @@ object WeakerRules {
             (preferences.blockingMode == BlockingMode.BLACKLIST && preferences.blacklistedPackages.isNotEmpty())
 
     fun weakens(old: ScheduleEntity, new: ScheduleEntity): Boolean =
-        old.mode != new.mode ||
+        (old.mode == ScheduleMode.ALLOW && new.mode == ScheduleMode.BLOCK) ||
             new.maxEmergencyUses > old.maxEmergencyUses ||
             (old.interceptNotifications && !new.interceptNotifications) ||
             // The apps of an "allow" schedule are the ones that stay open.
-            (if (old.mode == ScheduleMode.BLOCK) !new.packageNames.containsAll(old.packageNames) else !old.packageNames.containsAll(new.packageNames)) ||
+            when {
+                old.mode == ScheduleMode.ALLOW -> !old.packageNames.containsAll(new.packageNames)
+                // From "close these" to "close all but these": only weaker for an app that was closed.
+                new.mode == ScheduleMode.ALLOW -> old.packageNames.any { it in new.packageNames }
+                else -> !new.packageNames.containsAll(old.packageNames)
+            } ||
             leavesTimeOut(ParsedSchedule.from(old), ParsedSchedule.from(new))
 
     fun weakensBedtime(old: UserPreferences, new: UserPreferences): Boolean =

@@ -84,9 +84,117 @@ class LeavingTheBlockScreenTest {
         opens("com.phone.home")
         assertTrue("and goes", waitFor(3) { !InterceptOverlayManager.isShowing })
 
+        happens("com.video", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
         opens("com.video")
         assertTrue("and is there again with the app", waitFor(5) { InterceptOverlayManager.isShowing })
         opens("com.video")
         assertFalse("but another page of the app changes nothing", waitFor(2) { !InterceptOverlayManager.isShowing })
+    }
+
+    /** The home button made YouTube go on in a small floating window. */
+    @Test
+    fun aPlayingVideoIsClosedWithoutTheHomeButton() {
+        val home = ZenithService::class.java.getDeclaredMethod("goToHomeScreen").apply { isAccessible = true }
+        val audio = shadowOf(app.getSystemService(android.media.AudioManager::class.java))
+        audio.setIsMusicActive(true)
+        home.invoke(service)
+        assertTrue(shadowOf(app).nextStartedActivity.run { hasCategory(Intent.CATEGORY_HOME) && flags and Intent.FLAG_ACTIVITY_NO_USER_ACTION != 0 })
+        assertTrue(shadowOf(service).globalActionsPerformed.isEmpty())
+        audio.setIsMusicActive(false)
+        home.invoke(service)
+        assertEquals(listOf(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME), shadowOf(service).globalActionsPerformed)
+    }
+
+    /** "Bedtime is in 7 minutes" stayed when bedtime had begun or was moved. */
+    @Test
+    fun theWindDownNoteGoesWithTheWindDown() {
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        val update = ZenithService::class.java.getDeclaredMethod("updateBedtimeStatus", com.etrisad.zenith.data.preferences.UserPreferences::class.java).apply { isAccessible = true }
+        fun at(minutes: Int) = ((java.time.LocalTime.now().toSecondOfDay() / 60 + minutes + 1440) % 1440).let { String.format(java.util.Locale.US, "%02d:%02d", it / 60, it % 60) }
+        fun notes() = shadowOf(manager).allNotifications.count { it.extras.getString("android.title") == "Time for Wind Down" }
+        val night = com.etrisad.zenith.data.preferences.UserPreferences(
+            bedtimeEnabled = true, bedtimeNotificationEnabled = true, bedtimeStartTime = at(10), bedtimeEndTime = at(300), bedtimeDays = (1..7).toSet()
+        )
+        update.invoke(service, night)
+        assertEquals(1, notes())
+        update.invoke(service, night.copy(bedtimeStartTime = at(-10)))
+        assertEquals(0, notes())
+        update.invoke(service, com.etrisad.zenith.data.preferences.UserPreferences())
+    }
+
+    private fun happens(name: String, type: Int) = shadowOf(app.getSystemService(android.app.usage.UsageStatsManager::class.java)).addEvent(
+        org.robolectric.shadows.ShadowUsageStatsManager.EventBuilder.buildEvent().setPackage(name).setClass("$name.Main").setTimeStamp(System.currentTimeMillis()).setEventType(type).build()
+    )
+
+    /** It took a second: the closing app still counted as visible, and only the accessibility event told about the home screen. */
+    @Test
+    fun aSwipeHomeIsQuick() {
+        ShadowSettings.setCanDrawOverlays(true)
+        install("com.phone.home", Intent.CATEGORY_HOME)
+        install("com.video", Intent.CATEGORY_LAUNCHER)
+        runBlocking { app.shieldRepository.insertShield(limit) }
+        ZenithService::class.java.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service)
+        assertTrue(waitFor(5) { "com.video" in SharedMonitoringState.allShieldsCache })
+        SharedMonitoringState.launcherPackages = setOf("com.phone.home")
+
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        opens("com.video")
+        assertTrue(waitFor(5) { InterceptOverlayManager.isShowing })
+        assertFalse("the home screen the app was opened from doesn't count", waitFor(1) { !InterceptOverlayManager.isShowing })
+        happens("com.video", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        assertFalse(waitFor(1) { !InterceptOverlayManager.isShowing })
+
+        // Paused, but not stopped yet, and no accessibility event.
+        happens("com.video", ForegroundAppTracker.EVENT_ACTIVITY_PAUSED)
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        val start = System.currentTimeMillis()
+        assertTrue(waitFor(3) { !InterceptOverlayManager.isShowing })
+        val took = System.currentTimeMillis() - start
+        assertTrue("took $took ms", took < 700)
+
+        // Now Android tells about the home screen, and the closing app still has a window for a moment.
+        shadowOf(service).setWindows(listOf(window("com.video")))
+        opens("com.phone.home")
+        assertFalse("it must not come back over the home screen", waitFor(1) { InterceptOverlayManager.isShowing })
+        shadowOf(service).setWindows(emptyList())
+        assertFalse(waitFor(2) { InterceptOverlayManager.isShowing })
+    }
+
+    /** Swiped up, held, and back into the app: it must not be open then. */
+    @Test
+    fun aSwipeBackIntoTheAppIsBlockedAgain() {
+        ShadowSettings.setCanDrawOverlays(true)
+        install("com.phone.home", Intent.CATEGORY_HOME)
+        install("com.video", Intent.CATEGORY_LAUNCHER)
+        runBlocking { app.shieldRepository.insertShield(limit) }
+        ZenithService::class.java.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service)
+        assertTrue(waitFor(5) { "com.video" in SharedMonitoringState.allShieldsCache })
+        SharedMonitoringState.launcherPackages = setOf("com.phone.home")
+        happens("com.video", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        opens("com.video")
+        assertTrue(waitFor(5) { InterceptOverlayManager.isShowing })
+        assertFalse(waitFor(1) { !InterceptOverlayManager.isShowing })
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        assertTrue(waitFor(3) { !InterceptOverlayManager.isShowing })
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_PAUSED)
+        val start = System.currentTimeMillis()
+        assertTrue(waitFor(3) { InterceptOverlayManager.isShowing })
+        val took = System.currentTimeMillis() - start
+        assertTrue("took $took ms", took < 900)
+
+        // The same, held for three seconds.
+        assertFalse(waitFor(1) { !InterceptOverlayManager.isShowing })
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        assertTrue(waitFor(3) { !InterceptOverlayManager.isShowing })
+        assertFalse(waitFor(3) { InterceptOverlayManager.isShowing })
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_PAUSED)
+        assertTrue("also after a long hold", waitFor(2) { InterceptOverlayManager.isShowing })
+    }
+
+    @Suppress("DEPRECATION")
+    private fun window(name: String) = android.view.accessibility.AccessibilityWindowInfo.obtain().also {
+        shadowOf(it).setType(android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION)
+        shadowOf(it).setBoundsInScreen(android.graphics.Rect(0, 0, 400, 800))
+        shadowOf(it).setRoot(android.view.accessibility.AccessibilityNodeInfo.obtain().apply { packageName = name })
     }
 }

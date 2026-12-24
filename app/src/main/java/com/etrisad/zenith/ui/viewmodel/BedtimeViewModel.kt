@@ -200,7 +200,8 @@ class BedtimeViewModel(
                     bedtimeUsageTotalMillis = totalUsage,
                     bedtimeDurationTotalMillis = totalDurationMillis,
                     bedtimeDateRange = dateRange,
-                    hasNightData = date1Data.isNotEmpty(),
+                    // Judged in the morning: "very low usage" says nothing about a night that has just begun.
+                    hasNightData = endMillis <= now && (date1Data.isNotEmpty() || totalUsage > 0L),
                     bedtimeUsagePercentage = usagePercentage
                 )
             }
@@ -241,9 +242,8 @@ class BedtimeViewModel(
                 val (start, end) = bedtimeOfNight(startDateStr, log, prefs.bedtimeStartTime, prefs.bedtimeEndTime)
                 val day = Calendar.getInstance().apply { this.timeInMillis = timeInMillis }
                 val began = bedtimeNight(day, start, end).first <= now
-                val hasData = began && !allHourlyData[startDateStr].isNullOrEmpty()
                 var sessionTotal = 0L
-                if (hasData) {
+                if (began) {
                     val startH = start.substringBefore(':').toIntOrNull() ?: 22
                     val endH = end.substringBefore(':').toIntOrNull() ?: 7
                     val stopH = if ((end.substringAfter(':').toIntOrNull() ?: 0) > 0) (endH + 1) % 24 else endH
@@ -255,6 +255,7 @@ class BedtimeViewModel(
                         hour = (hour + 1) % 24
                     }
                 }
+                val hasData = began && (!allHourlyData[startDateStr].isNullOrEmpty() || sessionTotal > 0L)
                 DailyUsage(
                     date = timeInMillis,
                     totalTime = sessionTotal,
@@ -282,8 +283,13 @@ class BedtimeViewModel(
     fun setBedtimeEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setBedtimeEnabled(enabled)
+            if (!enabled) cancelWindDownNote()
         }
     }
+
+    /** "Bedtime is in 18 minutes" is no longer true. */
+    private fun cancelWindDownNote() =
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(com.etrisad.zenith.service.ZenithService.WIND_DOWN_NOTIFICATION_ID)
 
     private suspend fun keepOldTimes() {
         val prefs = userPreferencesRepository.userPreferencesFlow.first()
@@ -295,6 +301,7 @@ class BedtimeViewModel(
         viewModelScope.launch {
             keepOldTimes()
             userPreferencesRepository.setBedtimeStartTime(time)
+            cancelWindDownNote()
         }
     }
 

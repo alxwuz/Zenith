@@ -520,6 +520,7 @@ fun UsageGraph(
                                 if (showGoalMarkers && isGoalAchieved && !isInside) {
                                     Box(
                                         modifier = Modifier
+                                            .widthIn(max = 44.dp)
                                             .fillMaxWidth(0.62f)
                                             .aspectRatio(1f)
                                             .clip(sunnyShape)
@@ -538,6 +539,8 @@ fun UsageGraph(
 
                                 Box(
                                     modifier = Modifier
+                                        // Sideways and on tablets bars, not blobs.
+                                        .widthIn(max = 44.dp)
                                         .fillMaxWidth(0.9f)
                                         .fillMaxHeight(animatedHeight)
                                         .clip(CircleShape)

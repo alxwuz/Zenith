@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.etrisad.zenith.ui.components.PAGE_TOP
+import com.etrisad.zenith.ui.components.focus.isShortScreen
 import com.etrisad.zenith.ui.components.focus.limitStatus
 import com.etrisad.zenith.ui.screens.home.GaugeCell
 import androidx.compose.animation.*
@@ -71,7 +72,15 @@ fun FocusScreen(
     var lockdownShakeTrigger by remember { mutableIntStateOf(0) }
 
     val isAppPickerOpen = remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (viewModel.isLimitWanted) {
+            viewModel.isLimitWanted = false
+            viewModel.selectAppForFocus(null)
+            isAppPickerOpen.value = true
+        }
+    }
     var isFabMenuExpanded by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = uiState.isSelectionMode) { viewModel.toggleSelectionMode() }
 
     var pendingDeleteShield by remember { mutableStateOf<ShieldEntity?>(null) }
     var pendingDeleteSchedule by remember { mutableStateOf<ScheduleEntity?>(null) }
@@ -208,7 +217,8 @@ fun FocusScreen(
                 expanded = isFabMenuExpanded,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = 110.dp),
+                    // Beside the side menu nothing is below it.
+                    .padding(bottom = if (hasSideMenu) 20.dp else 110.dp),
                 button = {
                     ExtendedFloatingActionButton(
                         onClick = { isFabMenuExpanded = !isFabMenuExpanded },
@@ -361,18 +371,22 @@ fun FocusScreenContent(
     onToggleSchedule: (Long) -> Unit,
     onDismissUninstalled: (String) -> Unit
 ) {
-    val now by produceState(System.currentTimeMillis()) {
+    // Also at every change: a pause of one hour that just began must not say 1 h 1 min.
+    val now by produceState(System.currentTimeMillis(), uiState.activeShields) {
         while (true) {
-            delay(30_000)
             value = System.currentTimeMillis()
+            delay(30_000)
         }
     }
     val selecting = uiState.isSelectionMode
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            // Sideways there is no room above the Add button, so the cards end before it.
+            .padding(end = if (hasSideMenu && isShortScreen) 116.dp else 0.dp)
             .padding(top = innerPadding.calculateTopPadding() + PAGE_TOP, bottom = innerPadding.calculateBottomPadding() + 190.dp)
     ) {
         val byTime = uiState.shieldSortType == ShieldSortType.REMAINING_TIME
+        com.etrisad.zenith.ui.screens.home.CannotBlockCard(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
         Group {
             PartTitle("Time left", if (uiState.activeShields.size < 2) null else if (byTime) "Least first" else "A to Z", start = 16.dp) {
                 onShieldSortTypeChange(if (byTime) ShieldSortType.ALPHABETICAL else ShieldSortType.REMAINING_TIME)
@@ -452,3 +466,6 @@ fun FloatingActionButtonMenuScope.ExpressiveFabMenuItem(
         text = text
     )
 }
+
+private val hasSideMenu: Boolean
+    @Composable @androidx.compose.runtime.ReadOnlyComposable get() = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600

@@ -36,9 +36,19 @@ object BedtimeClock {
 
     /** For the notification at the start of wind down, which can also come late: after a change, or when the phone slept. */
     fun windDownLine(preferences: UserPreferences?, minuteOfDay: Int = Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }): String {
-        val start = minutes(preferences?.bedtimeStartTime.orEmpty(), 22 * 60)
-        val left = (start - minuteOfDay + DAY) % DAY
+        val left = minutesUntilBedtime(preferences, minuteOfDay)
         return if (left == 1) "Bedtime is in 1 minute." else "Bedtime is in $left minutes. Get ready for bed."
+    }
+
+    /** The notification goes by itself when bedtime starts. */
+    fun minutesUntilBedtime(preferences: UserPreferences?, minuteOfDay: Int = Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }): Int =
+        (minutes(preferences?.bedtimeStartTime.orEmpty(), 22 * 60) - minuteOfDay + DAY) % DAY
+
+    /** A new day opens a used-up app again, but not into the night: then it is the end of bedtime. Null when the new day starts outside of it. */
+    fun nightOverNewDay(preferences: UserPreferences?, packageName: String, dayOfWeek: Int, minuteOfDay: Int, dayStart: Int): String? {
+        if (preferences == null || packageName in preferences.bedtimeWhitelistedPackages) return null
+        val newDay = if (minuteOfDay < dayStart) dayOfWeek else dayOfWeek % 7 + 1
+        return preferences.bedtimeEndTime.takeIf { status(preferences, newDay, dayStart).isBedtime }
     }
 
     private fun before(day: Int) = if (day == 1) 7 else day - 1

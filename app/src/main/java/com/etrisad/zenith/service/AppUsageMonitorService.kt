@@ -388,6 +388,7 @@ class AppUsageMonitorService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
         }
+        watchOverlayPermission(isOn = true)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(screenStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
@@ -630,7 +631,6 @@ class AppUsageMonitorService : Service() {
                 } else {
                     if (InterceptOverlayManager.isShowing) {
                         overlayManager.scheduleHideForLauncher(
-                            delayMs = 250L,
                             shouldStillHide = {
                                 if (!isScreenOn || ZenithService.isServiceRunning) return@scheduleHideForLauncher false
                                 val fresh = getForegroundApp(forceFresh = true)
@@ -1012,8 +1012,9 @@ class AppUsageMonitorService : Service() {
         if (!force && currentTime - lastNotificationRefreshTime < NOTIFICATION_UPDATE_INTERVAL) return
 
         val newText = createNotificationStatusText()
-        if (force && newText == lastNotificationText) return
-        lastNotificationText = newText
+        val shown = "${canBlock()} $newText"
+        if (force && shown == lastNotificationText) return
+        lastNotificationText = shown
 
         lastNotificationRefreshTime = currentTime
         notificationManager.notify(NOTIFICATION_ID, createNotification(newText))
@@ -1103,6 +1104,7 @@ class AppUsageMonitorService : Service() {
         val notification = NotificationCompat.Builder(this, BEDTIME_CHANNEL_ID)
             .setContentTitle("Time for Wind Down")
             .setContentText(BedtimeClock.windDownLine(SharedMonitoringState.currentPreferences))
+            .setTimeoutAfter(BedtimeClock.minutesUntilBedtime(SharedMonitoringState.currentPreferences) * 60_000L)
             .setSmallIcon(R.drawable.ic_fire_department_outlined)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
@@ -1335,7 +1337,8 @@ class AppUsageMonitorService : Service() {
         if (SharedMonitoringState.lastKnownPackageUsage.size > 20) SharedMonitoringState.lastKnownPackageUsage.clear()
         val intent = Intent(Intent.ACTION_MAIN)
         intent.addCategory(Intent.CATEGORY_HOME)
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        // Closed by Zenith, not left: so no video goes on in a floating window.
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION
         startActivity(intent)
         if (!ZenithService.isServiceRunning &&
             closedTarget != null &&
@@ -1382,6 +1385,8 @@ class AppUsageMonitorService : Service() {
                 sendWindDownNotification()
             }
         }
+        // Bedtime has come or was moved: "in 7 minutes" is no longer true.
+        if (!windDownActive && wasWindDownActive) notificationManager.cancel(WIND_DOWN_NOTIFICATION_ID)
 
         SharedMonitoringState.isBedtimeActive = active
         SharedMonitoringState.isWindDownActive = windDownActive
@@ -1484,6 +1489,7 @@ class AppUsageMonitorService : Service() {
         if (SharedMonitoringState.isClosedByPomodoro(pkg)) return true
 
         if (prefs != null && prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&
+            pkg !in SharedMonitoringState.excludedFromTrackingPackages &&
             getTotalGlobalUsageToday() >= prefs.screenTimeTargetMinutes * 60_000L
         ) {
             return true
@@ -1571,14 +1577,18 @@ class AppUsageMonitorService : Service() {
     private fun createNotification(statusText: String? = null): Notification {
         val channelId = "zenith_monitor_channel"
         return NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Zenith is active")
-            .setContentText(statusText ?: createNotificationStatusText())
+            .setContentTitle(if (canBlock()) "Zenith is active" else "Zenith can't block right now")
+            .setContentText(if (canBlock()) statusText ?: createNotificationStatusText() else "A permission is missing. Tap to fix it.")
+            .setContentIntent(packageManager.getLaunchIntentForPackage(packageName)?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE) })
             .setSmallIcon(R.drawable.ic_zenith)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOngoing(true)
             .build()
     }
+
+    /** Without the block screen over other apps no rule does anything. */
+    private fun canBlock(): Boolean = android.provider.Settings.canDrawOverlays(this)
 
     private fun startForegroundSafely(): Boolean = try {
         val notification = createNotification("Protecting your focus...")
@@ -1617,7 +1627,20 @@ class AppUsageMonitorService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** The status notification says when Zenith can't block, so it must hear at once when the permission goes or comes back. */
+    private val onOverlayPermission = android.app.AppOpsManager.OnOpChangedListener { _, name ->
+        if (name == null || name == packageName) serviceScope.launch { refreshForegroundNotification(force = true) }
+    }
+
+    private fun watchOverlayPermission(isOn: Boolean) = try {
+        val ops = getSystemService(android.app.AppOpsManager::class.java)
+        if (isOn) ops.startWatchingMode(android.app.AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, packageName, onOverlayPermission) else ops.stopWatchingMode(onOverlayPermission)
+    } catch (_: Exception) {
+        // Then the next refresh tells it.
+    }
+
     override fun onDestroy() {
+        watchOverlayPermission(isOn = false)
         super.onDestroy()
         serviceInstanceRunning = false
         monitoringLoopActive = false

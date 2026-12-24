@@ -73,6 +73,7 @@ fun HomeScreen(
     innerPadding: PaddingValues,
     onAppClick: (AppClickTarget) -> Unit,
     onOpenFocus: () -> Unit,
+    onAddLimit: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenPomodoro: () -> Unit,
     onOpenBedtime: () -> Unit,
@@ -139,7 +140,7 @@ fun HomeScreen(
             }
             Group(over = sky) {
                 NextRow(schedules, preferences, now, onOpenFocus, onOpenBedtime, onOpenPomodoro)
-                if (state.activeShields.isEmpty()) NoLimits(onOpenFocus) else {
+                if (state.activeShields.isEmpty()) NoLimits(onAddLimit) else {
                     LimitGauges(remember(state.activeShields) { runningOutFirst(state.activeShields) }, now) { shield ->
                         onAppClick(AppClickTarget(shield.packageName, shield.appName, null))
                     }

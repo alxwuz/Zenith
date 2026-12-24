@@ -38,7 +38,8 @@ class WeakerRulesTest {
         assertTrue(weakens { copy(packageNames = listOf("game")) })
         assertTrue(weakens { copy(maxEmergencyUses = 9) })
         assertTrue("lets notifications through", weakens(nights.copy(interceptNotifications = true)) { copy(interceptNotifications = false) })
-        assertTrue(weakens { copy(mode = ScheduleMode.ALLOW) })
+        assertTrue("the closed apps would be the open ones", weakens { copy(mode = ScheduleMode.ALLOW) })
+        assertFalse("everything but maps closes more", weakens { copy(mode = ScheduleMode.ALLOW, packageNames = listOf("maps")) })
     }
 
     @Test
@@ -46,6 +47,7 @@ class WeakerRulesTest {
         val onlyChat = nights.copy(mode = ScheduleMode.ALLOW, packageNames = listOf("chat"))
         assertTrue(weakens(onlyChat) { copy(packageNames = listOf("chat", "game")) })
         assertFalse(weakens(onlyChat) { copy(packageNames = emptyList()) })
+        assertTrue(weakens(onlyChat) { copy(mode = ScheduleMode.BLOCK, packageNames = listOf("game")) })
     }
 
     @Test
@@ -75,7 +77,11 @@ class WeakerRulesTest {
         assertTrue(weaker(opens = 6))
         assertTrue(weaker(emergencies = 4))
         assertTrue(weaker(refresh = 30))
-        assertTrue(weaker(period = LimitPeriod.WEEKLY))
+        assertFalse("30 minutes a week are stricter than 30 a day", weaker(period = LimitPeriod.WEEKLY))
+        assertTrue(weaker(minutes = 31, period = LimitPeriod.WEEKLY))
+        val weekly = limit.copy(limitPeriod = LimitPeriod.WEEKLY, timeLimitMinutes = 70)
+        fun daily(minutes: Int) = WeakerRules.weakens(weekly, minutes, 5, 3, 60, LimitPeriod.DAILY, limit.activeDays)
+        assertTrue("a used-up week would open again every day", daily(10))
         assertTrue("today taken out", weaker(minutes = 5, days = setOf(1, 2, 4)))
     }
 

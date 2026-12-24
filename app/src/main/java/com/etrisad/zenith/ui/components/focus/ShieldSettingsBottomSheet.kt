@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -77,10 +78,13 @@ fun ShieldSettingsBottomSheet(
     var selectedPeriod by remember { mutableStateOf(existingShield?.limitPeriod ?: LimitPeriod.DAILY) }
     var activeDays by remember { mutableStateOf(existingShield?.activeDays ?: setOf(1, 2, 3, 4, 5, 6, 7)) }
 
-    val isPreventEdit = remember(existingShield, usageToday) {
+    val used = rememberUsedOfLimit(existingShield, usageToday)
+    val isPreventEdit = remember(existingShield, used) {
         if (existingShield != null) {
             val limitMillis = existingShield.timeLimitMinutes * 60 * 1000L
-            limitMillis > 0 && usageToday >= (limitMillis * 0.5)
+            // A daily limit that is off today is not half used, whatever the app was used for.
+            val isOffToday = existingShield.limitPeriod == LimitPeriod.DAILY && java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) !in existingShield.activeDays
+            limitMillis > 0 && !isOffToday && used >= (limitMillis * 0.5)
         } else false
     }
 
@@ -130,10 +134,11 @@ fun ShieldSettingsBottomSheet(
                 modifier = Modifier.fillMaxSize()
             ) {
                 Box(modifier = Modifier.weight(1f)) {
+                    val scroll = rememberScrollState()
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(scroll)
                             .padding(horizontal = 16.dp)
                     ) {
                         val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -396,12 +401,12 @@ fun ShieldSettingsBottomSheet(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Times of Uses",
+                                text = "Opens",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Daily opening limit",
+                                text = "How often you may open it before a break",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -444,12 +449,12 @@ fun ShieldSettingsBottomSheet(
                             Spacer(modifier = Modifier.width(16.dp))
                             Column {
                                 Text(
-                                    text = "Refresh Period",
+                                    text = "Opens come back",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Usage reset interval",
+                                    text = "How long until you can open it again",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -507,7 +512,7 @@ fun ShieldSettingsBottomSheet(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Emergency access uses",
+                                text = "Extra opens for when you really need it",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -534,9 +539,11 @@ fun ShieldSettingsBottomSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(120.dp))
+                // As high as what lies over the end of the list.
+                Spacer(modifier = Modifier.height(if (isPreventEdit) 200.dp else 120.dp))
                     }
-                    if (!isShortScreen) Box(
+                    // Only over text that scrolls away: at the top it made the app icon pale.
+                    if (!isShortScreen && scroll.canScrollBackward) Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(24.dp)
@@ -560,7 +567,7 @@ fun ShieldSettingsBottomSheet(
             val isChanged = existingShield == null || currentLimit != existingShield.timeLimitMinutes || currentMaxUses != existingShield.maxUsesPerPeriod ||
                 currentMaxEmergency != existingShield.maxEmergencyUses || refreshPeriodMinutes != existingShield.refreshPeriodMinutes ||
                 selectedPeriod != existingShield.limitPeriod || activeDays != existingShield.activeDays
-            val problem = limitProblem(currentLimit, currentMaxUses, existingShield?.timeLimitMinutes, existingShield?.maxUsesPerPeriod, isChanged)
+            val problem = limitProblem(currentLimit, currentMaxUses, existingShield?.timeLimitMinutes, existingShield?.maxUsesPerPeriod, isChanged, selectedPeriod == LimitPeriod.DAILY)
             // The card above the button already says why a weaker change is refused.
             val canSave = problem == null && !(isPreventEdit && isWeaker)
             Column(
@@ -581,7 +588,7 @@ fun ShieldSettingsBottomSheet(
                     Card(
                         onClick = { isLockDetailExpanded = !isLockDetailExpanded },
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f).compositeOver(MaterialTheme.colorScheme.surface)
                         ),
                         modifier = Modifier
                             .fillMaxWidth()

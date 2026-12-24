@@ -1,5 +1,7 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.ui.components.overlay.limitMinutesLeft
+import com.etrisad.zenith.ui.components.overlay.limitReason
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
@@ -351,11 +353,21 @@ class OverlayActionHandler(
         }
         scope.launch(Dispatchers.Main) {
             val appName = getAppName(packageName)
+            // Nor what its own limit closes, and not for longer than the limit has left.
+            val shield = SharedMonitoringState.allShieldsCache[packageName]?.takeIf(::appliesNow)
+                ?: if (SharedMonitoringState.isBlacklisted(packageName)) getBlockListShield(packageName, appName) else null
+            val today = getTotalUsageToday(packageName)
+            val used = if (shield == null) today else shieldRepository.usageForLimit(shield, today)
+            if (shield != null && limitReason(shield, used, System.currentTimeMillis()).isBlocked) {
+                showShieldOverlay(packageName, shield, shield.packageName !in SharedMonitoringState.allShieldsCache, today, getTotalGlobalUsageToday()) {}
+                return@launch
+            }
 
             overlayManager.showWindDownOverlay(
                 packageName = packageName,
                 appName = appName,
                 sessionUsed = sessionUsed,
+                minutesLeft = shield?.let { limitMinutesLeft(it, used) },
                 onAllowUse = { minutes ->
                     grantUse(packageName, minutes)
                     SharedMonitoringState.windDownUsedPackages[packageName] = true
@@ -397,15 +409,9 @@ class OverlayActionHandler(
             if (SharedMonitoringState.isHomeScreen(packageName)) return true
             if (packageName in SharedMonitoringState.restrictedPackages) return false
             if (SharedMonitoringState.isBlacklistMode) return false
-            if (packageName in SharedMonitoringState.pomodoroAllowedPackages) {
-                if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) return false
-                return true
-            }
-            if (SharedMonitoringState.isPomodoroBreakActive) return false
-            val isSystem = isSystemTool(packageName)
-            return if (isSystem) {
-                packageName !in SharedMonitoringState.restrictedPackages
-            } else false
+            if (packageName !in SharedMonitoringState.pomodoroAllowedPackages) return !SharedMonitoringState.isPomodoroBreakActive && isSystemTool(packageName)
+            if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) return false
+            // Allowed in the focus: then it is an app like at any other time, with the same rules.
         }
 
         if (packageName == contextPkg) return true
@@ -465,7 +471,8 @@ class OverlayActionHandler(
                     val breakDuration = prefs.pomodoroBreakDurationMinutes.coerceAtLeast(1)
                     val breakEnd = System.currentTimeMillis() + (breakDuration * 60 * 1000L)
                     scope.launch {
-                        preferencesRepository.setPomodoroBreakEndTimestamp(breakEnd)
+                        // The focus stands still meanwhile, or the break would eat it up and run into the next one.
+                        preferencesRepository.setPomodoroProgress(prefs.pomodoroCurrentSessionNumber, breakEnd, prefs.pomodoroSessionEndTimestamp + breakDuration * 60 * 1000L)
                         val cooldownUntil = breakEnd + (SharedMonitoringState.POMODORO_BREAK_COOLDOWN_MINUTES * 60 * 1000L)
                         preferencesRepository.setPomodoroNextBreakAllowedTimestamp(cooldownUntil)
                         SharedMonitoringState.isPomodoroBreakActive = true
@@ -511,13 +518,21 @@ class OverlayActionHandler(
                 showPomodoroScreen(packageName, isBlocked = true)
                 return true
             }
-            if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) {
+            // Allowed in the focus, but not at bedtime: or a Pomodoro would open every app at night.
+            if (closeByRules(packageName)) return true
+            // Minutes just given on another block screen must not be asked about again: an emergency would be spent for nothing.
+            val hasMinutes = System.currentTimeMillis() < (allowedApps[packageName] ?: 0L)
+            if (!hasMinutes && !SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) {
                 showPomodoroScreen(packageName)
                 return true
             }
             return false
         }
+        return closeByRules(packageName)
+    }
 
+    /** The daily target, Bedtime, wind down and schedules. */
+    private fun closeByRules(packageName: String): Boolean {
         val prefs = SharedMonitoringState.currentPreferences ?: return false
 
         if (prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&
@@ -556,14 +571,6 @@ class OverlayActionHandler(
         val exactAllowedUntil = allowedApps[packageName] ?: 0L
         if (nowForAllow < exactAllowedUntil) return false
 
-        if (SharedMonitoringState.isWindDownActive && prefs.bedtimeWindDownEnabled) {
-            if (packageName !in SharedMonitoringState.bedtimeWhitelistedPackages) {
-                val sessionUsed = SharedMonitoringState.windDownUsedPackages[packageName] ?: false
-                showWindDownOverlay(packageName, sessionUsed)
-                return true
-            }
-        }
-
         val schedules = SharedMonitoringState.parsedSchedulesCache
         if (schedules.isNotEmpty()) {
             val now = System.currentTimeMillis()
@@ -576,11 +583,19 @@ class OverlayActionHandler(
                 reusableCalendar.get(Calendar.HOUR_OF_DAY) * 60 + reusableCalendar.get(Calendar.MINUTE)
             }
 
-            for (ps in schedules) {
-                if (!ps.covers(packageName, currentDayOfWeek, currentTotalMinutes)) continue
+            // The one that ends last first: "ends at 18:00" and its emergencies are wrong while another one goes on until 20:00.
+            for (ps in schedules.filter { it.covers(packageName, currentDayOfWeek, currentTotalMinutes) }.sortedByDescending { it.minutesLeft(currentTotalMinutes) }) {
                 // Deleted or switched off a moment ago: the next schedule still counts.
                 val schedule = SharedMonitoringState.activeSchedules.find { it.id == ps.id } ?: continue
                 showScheduleOverlay(packageName, schedule, getTotalGlobalUsageToday())
+                return true
+            }
+        }
+        // Last: "one more time" must not open what a schedule closes.
+        if (SharedMonitoringState.isWindDownActive && prefs.bedtimeWindDownEnabled) {
+            if (packageName !in SharedMonitoringState.bedtimeWhitelistedPackages) {
+                val sessionUsed = SharedMonitoringState.windDownUsedPackages[packageName] ?: false
+                showWindDownOverlay(packageName, sessionUsed)
                 return true
             }
         }

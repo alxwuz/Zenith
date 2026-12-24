@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.focus.isShortScreen
+import com.etrisad.zenith.ui.components.focus.hasLargeLetters
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -133,10 +135,13 @@ fun AppExclusionsBottomSheet(
             Column(
                 modifier = Modifier.fillMaxWidth()
             ) {
+                // With large letters it would fill the whole sheet, so there it scrolls away with the list.
+                val isTight = hasLargeLetters || isShortScreen
+                val header = @Composable {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = if (isTight) 0.dp else 16.dp)
                         .padding(top = 24.dp)
                 ) {
                     Text(
@@ -146,7 +151,7 @@ fun AppExclusionsBottomSheet(
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     Text(
-                        text = "Private ignores the app completely. Hidden only removes it from stats.",
+                        text = "Private ignores the app completely. Hidden keeps it out of your stats and your daily target, but its limits still count.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 12.dp)
@@ -237,6 +242,8 @@ fun AppExclusionsBottomSheet(
                         content = {}
                     )
                 }
+                }
+                if (!isTight || isLoading) header()
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -259,6 +266,7 @@ fun AppExclusionsBottomSheet(
                         ),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        if (isTight) item(key = "header") { header() }
                         if (searchQuery.isNotEmpty()) {
                             itemsIndexed(
                                 filteredApps,

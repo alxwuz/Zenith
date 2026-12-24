@@ -42,6 +42,8 @@ class SheetRulesTest {
     fun aLimitSaysWhyItCantBeSaved() {
         assertEquals("Set more than 0 minutes", limitProblem(0, 5, null, null, true))
         assertEquals("At least 1 opening", limitProblem(30, 0, null, null, true))
+        assertEquals("A day has 24 hours", limitProblem(99 * 60, 5, null, null, true))
+        assertNull(limitProblem(30 * 60, 5, null, null, true, isDaily = false))
         assertEquals("At least 1 opening", limitProblem(30, 0, 30, 5, true))
         assertEquals("Nothing changed yet", limitProblem(30, 5, 30, 5, false))
         // A limit on openings only, saved earlier, can still be edited.

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.ui.components.focus.hasLargeLetters
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import android.content.Intent
 import android.net.Uri
@@ -87,7 +88,7 @@ fun PermissionBottomSheet(
     var showInterceptWarning by remember { mutableStateOf(false) }
     var showPrivacyInfoSheet by remember { mutableStateOf(false) }
 
-    val optionalAllGranted = hasAccessibility && hasNotificationListener
+    val optionalAllGranted = hasAccessibility && hasNotificationListener && hasNotificationPolicy
     val stabilityAllGranted = !isBatteryOptimized && canExactAlarm
 
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -126,12 +127,11 @@ fun PermissionBottomSheet(
         }
     }
 
-    val allGranted = hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy
+    val allGranted = hasUsageStats && hasOverlay && hasNotifications
     val missingRequiredCount = listOf(
         hasUsageStats,
         hasOverlay,
-        hasNotifications,
-        hasNotificationPolicy
+        hasNotifications
     ).count { !it }
 
     DisposableEffect(lifecycleOwner) {
@@ -183,12 +183,12 @@ fun PermissionBottomSheet(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Permissions Required",
+                text = "What Zenith needs",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Zenith needs these permissions to function properly and help you stay focused.",
+                text = "With these three it can see which app is open and close it in time.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -233,7 +233,7 @@ fun PermissionBottomSheet(
 
             PermissionItemRow(
                 title = "Usage Stats",
-                description = "To track app usage time",
+                description = "To see which app is open, and for how long",
                 isGranted = hasUsageStats,
                 onClick = {
                     val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
@@ -242,22 +242,6 @@ fun PermissionBottomSheet(
                     context.startActivity(intent)
                 },
                 icon = ZenithIcons.BarChart,
-                position = GroupPosition.Middle
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            PermissionItemRow(
-                title = "Notification Policy",
-                description = "Required for Bedtime DND",
-                isGranted = hasNotificationPolicy,
-                onClick = {
-                    val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    context.startActivity(intent)
-                },
-                icon = ZenithIcons.DoNotDisturbOn,
                 position = GroupPosition.Middle
             )
 
@@ -281,7 +265,7 @@ fun PermissionBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             CollapsibleSection(
-                title = "Optional Service",
+                title = "Works better with",
                 icon = ZenithIcons.AccessibilityNew,
                 expanded = optionalExpanded,
                 onToggle = { optionalExpanded = !optionalExpanded },
@@ -290,7 +274,7 @@ fun PermissionBottomSheet(
                 Column {
                     PermissionItemRow(
                         title = "Accessibility Service",
-                        description = "To detect app launches instantly",
+                        description = "Notices an app at once",
                         isGranted = hasAccessibility,
                         onClick = {
                             if (!preferences.bankingWarningDismissed) {
@@ -307,7 +291,7 @@ fun PermissionBottomSheet(
                     Spacer(modifier = Modifier.height(4.dp))
                     PermissionItemRow(
                         title = "Intercept Service",
-                        description = "Optional: pause notifications during focus or schedules",
+                        description = "Holds back notifications during a Pomodoro or a schedule",
                         isGranted = hasNotificationListener,
                         onClick = {
                             if (!preferences.interceptWarningDismissed) {
@@ -324,7 +308,16 @@ fun PermissionBottomSheet(
                         position = GroupPosition.Middle,
                         isInsideCollapse = true
                     )
-Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
+                    PermissionItemRow(
+                        title = "Do Not Disturb",
+                        description = "So Bedtime can switch it on",
+                        isGranted = hasNotificationPolicy,
+                        onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                        icon = ZenithIcons.DoNotDisturbOn,
+                        position = GroupPosition.Bottom,
+                        isInsideCollapse = true
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -339,7 +332,7 @@ Spacer(modifier = Modifier.height(4.dp))
                 Column {
                     PermissionItemRow(
                         title = "Battery Optimization",
-                        description = "Prevent system from killing Zenith",
+                        description = "So Android doesn't stop Zenith",
                         isGranted = !isBatteryOptimized,
                         icon = ZenithIcons.BatteryStd,
                         onClick = {
@@ -362,7 +355,7 @@ Spacer(modifier = Modifier.height(4.dp))
                     Spacer(modifier = Modifier.height(4.dp))
                     PermissionItemRow(
                         title = "Exact Alarms",
-                        description = "Required for precise reset tasks",
+                        description = "So a new day starts on the minute",
                         isGranted = canExactAlarm,
                         icon = ZenithIcons.Alarm,
                         onClick = {
@@ -416,7 +409,7 @@ Spacer(modifier = Modifier.height(4.dp))
                 ) {
                     if (!allGranted) {
                         Text(
-                            text = "$missingRequiredCount required permission${if (missingRequiredCount == 1) "" else "s"} still missing.",
+                            text = "$missingRequiredCount ${if (missingRequiredCount == 1) "is" else "are"} still missing.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -437,7 +430,7 @@ Spacer(modifier = Modifier.height(4.dp))
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        text = if (allGranted) "Everything is Ready!" else "Close for now",
+                        text = if (allGranted) "All set" else "Close for now",
                         type = if (allGranted) ZenithButtonType.Filled else ZenithButtonType.Outlined,
                         fillMaxWidth = true
                     )
@@ -604,6 +597,48 @@ private fun PermissionItemRow(
         GroupPosition.Single -> RoundedCornerShape(24.dp)
     }
 
+    val state = @Composable {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (isGranted) {
+                    ZenithIcon(
+                        ZenithIcons.CheckCircle,
+                        "Granted",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                } else {
+                    if (onInfoClick != null) {
+                        IconButton(
+                            onClick = onInfoClick,
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            ZenithIcon(
+                                ZenithIcons.Info,
+                                contentDescription = "Info",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = CircleShape
+                    ) {
+                        Text(
+                            text = "Grant",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+            }
+    }
+
     Surface(
         onClick = onClick,
         modifier = Modifier
@@ -658,49 +693,16 @@ private fun PermissionItemRow(
                     color = if (isGranted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
+                // Large letters need the whole width, or words break in the middle.
+                if (hasLargeLetters) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    state()
+                }
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Row(
-                modifier = Modifier.align(Alignment.CenterVertically),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (isGranted) {
-                    ZenithIcon(
-                        ZenithIcons.CheckCircle,
-                        "Granted",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                } else {
-                    if (onInfoClick != null) {
-                        IconButton(
-                            onClick = onInfoClick,
-                            modifier = Modifier.size(24.dp)
-                        ) {
-                            ZenithIcon(
-                                ZenithIcons.Info,
-                                contentDescription = "Info",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = CircleShape
-                    ) {
-                        Text(
-                            text = "Grant",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                }
+            if (!hasLargeLetters) {
+                Spacer(modifier = Modifier.width(16.dp))
+                state()
             }
         }
     }

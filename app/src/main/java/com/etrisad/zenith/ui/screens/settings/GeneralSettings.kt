@@ -474,7 +474,7 @@ fun EmergencyRechargeBottomSheet(
                             horizontalArrangement = Arrangement.Center
                         ) {
                             IconButton(
-                                onClick = { if (minutes >= 5) minutes -= 5 },
+                                onClick = { if (minutes > 5) minutes -= 5 },
                                 modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
                             ) {
                                 Text("-", style = MaterialTheme.typography.headlineMedium)
@@ -489,7 +489,8 @@ fun EmergencyRechargeBottomSheet(
                                     fontSize = 36.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
-                                modifier = Modifier.padding(horizontal = 24.dp)
+                                // As wide as the longest time, so + stays under the finger.
+                                modifier = Modifier.width(184.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, softWrap = false
                             )
                             IconButton(
                                 onClick = { if (minutes < 1440) minutes += 5 },

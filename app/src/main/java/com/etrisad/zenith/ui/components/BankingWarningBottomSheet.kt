@@ -109,7 +109,7 @@ fun BankingWarningBottomSheet(
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("never leaves it") }
                     append(". The accessibility service is ")
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("only used to detect which app is currently open") }
-                    append(" nothing else.")
+                    append(", and nothing else.")
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
@@ -162,7 +162,7 @@ fun BankingWarningBottomSheet(
                         Text(
                             text = buildAnnotatedString {
                                 append("After enabling Zenith, ")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("disable it before opening any mobile banking app") }
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("turn it off if your banking app doesn't open") }
                                 append(".")
                             },
                             style = MaterialTheme.typography.bodyMedium,
@@ -207,7 +207,7 @@ fun BankingWarningBottomSheet(
                             text = buildAnnotatedString {
                                 append("You can safely ")
                                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("re-enable Zenith afterwards") }
-                                append(" no data was collected or shared during the time it was off.")
+                                append(". No data was collected or shared during the time it was off.")
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer

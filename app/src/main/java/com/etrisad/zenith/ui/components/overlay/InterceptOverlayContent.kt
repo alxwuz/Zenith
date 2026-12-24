@@ -17,6 +17,7 @@ import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.service.BedtimeClock
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,13 @@ private fun rememberLiveUsage(shield: ShieldEntity, start: Long): Long {
         }
     }
     return usage
+}
+
+private fun nightEnd(preferences: UserPreferences?, packageName: String): String? = java.util.Calendar.getInstance().run {
+    BedtimeClock.nightOverNewDay(
+        preferences, packageName, get(java.util.Calendar.DAY_OF_WEEK), get(java.util.Calendar.HOUR_OF_DAY) * 60 + get(java.util.Calendar.MINUTE),
+        SharedMonitoringState.cachedDayStartHour * 60 + SharedMonitoringState.cachedDayStartMinute
+    )
 }
 
 /** The rare way out: a quiet line that turns into minutes, and those need a moment. */
@@ -74,7 +82,10 @@ fun InterceptOverlayContent(
         }
     }
     val usage = rememberLiveUsage(shield, totalUsageToday)
-    val reason = limitReason(shield, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute)
+    val reason = limitReason(
+        shield, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute,
+        nightEnd = nightEnd(preferences, packageName)
+    )
     // Starts again when the time runs out while the question stands here.
     var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
     val loading = remember(reason.isBlocked) { Animatable(0f) }
@@ -86,7 +97,7 @@ fun InterceptOverlayContent(
         if (reason.isBlocked) {
             EmergencyMinutes(light, shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
         } else {
-            val minutesLeft = if (shield.timeLimitMinutes > 0) ((shield.timeLimitMinutes * 60_000L - usage) / 60_000L).toInt() else null
+            val minutesLeft = limitMinutesLeft(shield, usage)
             MinuteBar("Open it for", remember(minutesLeft) { minuteChoices(minutesLeft) }, light) { onAllowUse(it, false) }
         }
     }
@@ -106,7 +117,7 @@ fun ScheduleOverlayContent(
     val loading = remember { Animatable(0f) }
     val reason = scheduleReason(
         schedule, preferences?.screenTimeTargetMinutes ?: 0, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute,
-        rememberTideMinute()
+        rememberTideMinute(), nightEnd = nightEnd(preferences, packageName)
     )
     BlockScreen(packageName, appName, reason, onCloseApp, closeProgress = rememberAutoClose(3000L, isPaused = isInEmergency, onCloseApp), loading = { loading.value }) { light ->
         EmergencyMinutes(light, schedule.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
@@ -126,6 +137,7 @@ fun WindDownOverlayContent(
     packageName: String,
     appName: String,
     sessionUsed: Boolean,
+    minutesLeft: Int?,
     userPreferences: UserPreferences,
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit
@@ -146,7 +158,7 @@ fun WindDownOverlayContent(
         when {
             sessionUsed -> Unit
             waitSeconds > 0 -> TideNote("You can open it in $waitSeconds s", light)
-            else -> MinuteBar("Open it for", WIND_DOWN_MINUTES, light, onPick = onAllowUse)
+            else -> MinuteBar("Open it for", minuteChoices(minutesLeft, WIND_DOWN_MINUTES), light, onPick = onAllowUse)
         }
     }
 }

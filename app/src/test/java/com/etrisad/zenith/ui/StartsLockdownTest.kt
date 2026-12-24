@@ -2,6 +2,7 @@ package com.etrisad.zenith.ui
 
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.screens.settings.startsLockdownNow
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,5 +21,12 @@ class StartsLockdownTest {
         assertTrue(startsLockdownNow(on.copy(lockdownStartTime = time(1)), on))
         assertFalse(startsLockdownNow(off, off.copy(lockdownStartTime = time(1), lockdownDays = (1..7).toSet())))
         assertFalse(startsLockdownNow(on, on))
+    }
+
+    @Test
+    fun saysWhenItEndsTomorrow() {
+        val evening = java.time.LocalTime.of(19, 0)
+        assertEquals("at 22:00", com.etrisad.zenith.ui.screens.settings.lockdownEnd("22:00", evening))
+        assertEquals("tomorrow at 07:00", com.etrisad.zenith.ui.screens.settings.lockdownEnd("07:00", evening))
     }
 }

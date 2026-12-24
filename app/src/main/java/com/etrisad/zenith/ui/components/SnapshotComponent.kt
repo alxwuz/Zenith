@@ -247,7 +247,7 @@ fun SnapshotInsightCard(
         } else {
             Triple(
                 ZenithIcons.Camera,
-                "Not enough data yet for a snapshot insight. Keep using Zenith!",
+                "Not enough data yet.",
                 MaterialTheme.colorScheme.outline
             )
         }
@@ -455,7 +455,7 @@ fun SnapshotCard(
                         )
                     } else if (isPendingTodaySelected) {
                         Text(
-                            text = "Pending (9 PM)",
+                            text = "At 21:00",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)

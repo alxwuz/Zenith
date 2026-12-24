@@ -122,7 +122,7 @@ fun ScreenTimeTargetBottomSheet(
                             BasicTextField(
                                 value = hourText,
                                 onValueChange = { newValue ->
-                                    if (newValue.all { it.isDigit() } && newValue.length <= 2) {
+                                    if (newValue.all { it.isDigit() } && newValue.length <= 2 && (newValue.toIntOrNull() ?: 0) < 24) {
                                         hourText = newValue
                                     }
                                 },

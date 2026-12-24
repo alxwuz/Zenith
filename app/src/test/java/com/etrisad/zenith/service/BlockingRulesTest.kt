@@ -49,9 +49,10 @@ class BlockingRulesTest {
     private val almostOver = mutableListOf<String>()
     private var usedToday = 0L
 
+    private val overlays = InterceptOverlayManager(app, app.userPreferencesRepository)
     private val handler = OverlayActionHandler(
         shieldRepository = app.shieldRepository,
-        overlayManager = InterceptOverlayManager(app, app.userPreferencesRepository),
+        overlayManager = overlays,
         packageManager = app.packageManager,
         inputMethodManager = app.getSystemService(InputMethodManager::class.java),
         contextPkg = app.packageName,
@@ -67,6 +68,10 @@ class BlockingRulesTest {
     @Before
     @After
     fun reset() {
+        // A block screen of the test before must be gone.
+        ShadowLooper.idleMainLooper()
+        InterceptOverlayManager.activeInstance?.hideOverlay(animated = false, recordCooldown = false)
+        ShadowLooper.idleMainLooper()
         rechecked.clear()
         JustClosed.forget()
         usedToday = 0L
@@ -143,6 +148,19 @@ class BlockingRulesTest {
     }
 
     @Test
+    fun ofTwoSchedulesTheLongerOneIsShown() {
+        fun clock(minutes: Int) = ((java.time.LocalTime.now().toSecondOfDay() / 60 + minutes + 1440) % 1440).let { String.format(java.util.Locale.US, "%02d:%02d", it / 60, it % 60) }
+        fun until(id: Long, minutes: Int) = allDay(ScheduleMode.BLOCK, pkg).copy(id = id, name = "Schedule $id", startTime = clock(-10), endTime = clock(minutes))
+        fun ids() = state.parsedSchedulesCache.sortedByDescending { it.minutesLeft(java.time.LocalTime.now().toSecondOfDay() / 60) }.map { it.id }
+        schedules(until(1, 20), until(2, 90), until(3, 40))
+        assertTrue(blocked())
+        assertEquals(listOf(2L, 3L, 1L), ids())
+        // The longest one was switched off a moment ago.
+        state.activeSchedules = state.activeSchedules.filter { it.id != 2L }
+        assertTrue(blocked())
+    }
+
+    @Test
     fun bedtimeAndWindDownBlock() {
         state.isBedtimeActive = true
         assertTrue(blocked())
@@ -154,6 +172,38 @@ class BlockingRulesTest {
         assertTrue(blocked())
     }
 
+    /** "You can open it one more time" also stood over apps that were used up or closed by a schedule. */
+    @Test
+    fun windDownOpensNothingThatIsClosedAnyway() {
+        fun screen(): String {
+            assertTrue(blocked())
+            // The screen is prepared in the background, and a busy computer needs longer for it.
+            val end = System.currentTimeMillis() + 10_000L
+            while (!InterceptOverlayManager.isShowing && System.currentTimeMillis() < end) {
+                ShadowLooper.idleMainLooper()
+                Thread.sleep(10)
+            }
+            assertTrue(InterceptOverlayManager.isShowing)
+            val kind = if (overlays.isNightScreen) "wind down" else if (InterceptOverlayManager.isScheduleOverlayShowing) "schedule" else "limit"
+            overlays.hideOverlay(animated = false, recordCooldown = false)
+            ShadowLooper.idleMainLooper()
+            return kind
+        }
+        AppStateHolder.isScreenOn.value = true
+        state.currentPreferences = UserPreferences(bedtimeWindDownEnabled = true)
+        state.isWindDownActive = true
+        assertEquals("wind down", screen())
+        val limit = ShieldEntity(packageName = pkg, appName = "Chat", timeLimitMinutes = 30, maxUsesPerPeriod = 2, refreshPeriodMinutes = 60, lastPeriodResetTimestamp = System.currentTimeMillis())
+        state.allShieldsCache = mapOf(pkg to limit)
+        assertEquals("wind down", screen())
+        state.allShieldsCache = mapOf(pkg to limit.copy(currentPeriodUses = 2))
+        assertEquals("limit", screen())
+        state.allShieldsCache = mapOf(pkg to limit.copy(currentPeriodUses = 2, isPaused = true))
+        assertEquals("wind down", screen())
+        schedules(allDay(ScheduleMode.BLOCK, pkg))
+        assertEquals("schedule", screen())
+    }
+
     @Test
     fun pomodoroBlocks() {
         state.isPomodoroActive = true
@@ -161,6 +211,16 @@ class BlockingRulesTest {
         state.pomodoroAllowedPackages = setOf(pkg)
         state.pomodoroBlockAllowedApps = false
         assertFalse(blocked())
+        state.isBedtimeActive = true
+        assertTrue("an app allowed in the focus is still closed at night", blocked())
+        state.isBedtimeActive = false
+        schedules(allDay(ScheduleMode.BLOCK, pkg))
+        assertTrue(blocked())
+        state.pomodoroBlockAllowedApps = true
+        handler.grantUse(pkg, 2)
+        assertFalse("an emergency of the schedule is not asked about again", blocked())
+        state.isBedtimeActive = true
+        assertTrue(blocked())
         reset()
         state.isPomodoroActive = true
         state.isPomodoroRelaxedMode = true

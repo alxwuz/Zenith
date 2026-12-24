@@ -55,8 +55,9 @@ class MediaCurtain : ComponentActivity() {
             if (isUp) return
             try {
                 // The accessibility service may always open a page; other ways can be refused in the background.
+                // "No user action": or YouTube thinks the user leaves and goes on in a small floating window.
                 (ZenithService.running ?: context).startActivity(
-                    Intent(context, MediaCurtain::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                    Intent(context, MediaCurtain::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
                 )
                 OverlayLogBuffer.d("Media", "curtain over $packageName")
             } catch (e: Exception) {

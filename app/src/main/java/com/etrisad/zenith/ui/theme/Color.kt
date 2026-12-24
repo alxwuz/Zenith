@@ -95,3 +95,6 @@ val ColorScheme.seaColors: SeaColors
 
 /** Only for the sun itself and its path, never for buttons, bars or progress. Always yellow, also with wallpaper colours. */
 val ColorScheme.sun: Color get() = if (onSurface.luminance() < 0.5f) Color(0xFFE2BD66) else Color(0xFFD6C189)
+
+/** The second colour in a chart: far enough from [ColorScheme.primary] to tell them apart. */
+val ColorScheme.chartQuiet: Color get() = lerp(primary, surface, 0.55f)

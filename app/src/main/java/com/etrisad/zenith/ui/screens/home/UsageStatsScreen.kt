@@ -2,6 +2,7 @@ package com.etrisad.zenith.ui.screens.home
 
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.border
+import com.etrisad.zenith.ui.theme.chartQuiet
 import com.etrisad.zenith.ui.viewmodel.weekTrend
 import com.etrisad.zenith.ui.viewmodel.withToday
 import androidx.compose.ui.platform.LocalDensity
@@ -1541,7 +1542,7 @@ fun ZenithDashboard(
             )
 
             val shieldColor = MaterialTheme.colorScheme.primary
-            val otherColor = MaterialTheme.colorScheme.secondary
+            val otherColor = MaterialTheme.colorScheme.chartQuiet
 
             androidx.compose.foundation.Canvas(
                 modifier = Modifier
@@ -1621,8 +1622,8 @@ fun ZenithDashboard(
                 label = "Other Apps",
                 value = formatDuration(otherUsage),
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                iconSectionColor = MaterialTheme.colorScheme.secondary,
-                iconColor = MaterialTheme.colorScheme.onSecondary,
+                iconSectionColor = MaterialTheme.colorScheme.chartQuiet,
+                iconColor = MaterialTheme.colorScheme.onSurface,
                 textColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier
                     .weight(1f)

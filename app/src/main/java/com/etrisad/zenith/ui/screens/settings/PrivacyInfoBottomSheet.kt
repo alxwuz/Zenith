@@ -98,7 +98,7 @@ fun PrivacyInfoBottomSheet(
                     "Private: fully ignored; stored data is purged.",
                     "Hidden: still monitored, but excluded from usage totals and history.",
                     "Apps that skip limits: still counted, but never closed.",
-                    "Blocking Mode changes that list: with Whitelist you pick apps that are never closed, with Blacklist you pick apps that can be closed.",
+                    "Blocking Mode changes that list: with \"All apps\" you pick the ones that are never closed, with \"Only picked apps\" you pick the ones that can be closed.",
                     "In short: Private & Hidden Apps control privacy and stats; Blocking Mode and its list control blocking."
                 )
             )

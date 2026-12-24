@@ -29,6 +29,8 @@ data class BlockReason(
     val isBlocked: Boolean get() = scene != TideScene.OPEN
 }
 
+private fun perPeriod(shield: ShieldEntity) = "${readableMinutes(shield.timeLimitMinutes)} a ${if (shield.limitPeriod == LimitPeriod.WEEKLY) "week" else "day"}"
+
 internal fun openedLine(used: Int, most: Int) = "Opened $used of $most ${if (most == 1) "time" else "times"}"
 
 private fun clock(hour: Int, minute: Int): String =
@@ -54,7 +56,7 @@ fun limitReason(
             title = "Done for ${if (weekly) "this week" else "today"}",
             body = "Opens again " + (if (weekly) "on Monday" else "at ${nightEnd?.let(::clock) ?: clock(dayStartHour, dayStartMinute)}"),
             scene = TideScene.SUNK,
-            bar = TimeBar(0f, "${readableTime(usageMillis)} used ${if (weekly) "this week" else "today"}", "0 min left"),
+            bar = TimeBar(0f, "${readableTime(usageMillis)} used ${if (weekly) "this week" else "today"}", perPeriod(shield)),
             alert = "${if (weekly) "Weekly" else "Daily"} limit reached"
         )
     }
@@ -82,7 +84,7 @@ fun limitReason(
     val left = limit - usageMillis
     return BlockReason("${readableTime(left, roundUp = true)} left ${if (weekly) "this week" else "today"}", question, TideScene.OPEN, left.toFloat() / limit, opens,
         // What is left is rounded up, so what is used is the rest of it.
-        bar = TimeBar(left.toFloat() / limit, "${readableTime(limit - (left + 59_999L) / 60_000L * 60_000L)} used", "${readableMinutes(shield.timeLimitMinutes)} a ${if (weekly) "week" else "day"}"))
+        bar = TimeBar(left.toFloat() / limit, "${readableTime(limit - (left + 59_999L) / 60_000L * 60_000L)} used", perPeriod(shield)))
 }
 
 /** How long it still goes on, of the whole time from [start] to [end]. */
@@ -97,7 +99,7 @@ private fun untilBar(start: String, end: String, minute: Int): TimeBar {
 fun scheduleReason(schedule: ScheduleEntity, targetMinutes: Int, dayStartHour: Int = 0, dayStartMinute: Int = 0, minute: Int = minuteOfDay(), nightEnd: String? = null): BlockReason = when {
     schedule.id == DAILY_TARGET_ID -> BlockReason(
         "Done for today", "Apps open again at ${nightEnd?.let(::clock) ?: clock(dayStartHour, dayStartMinute)}", TideScene.SUNK,
-        bar = TimeBar(0f, "${readableMinutes(targetMinutes)} a day", "0 min left"), alert = "Daily target reached"
+        bar = TimeBar(0f, "0 min left", "${readableMinutes(targetMinutes)} a day"), alert = "Daily target reached"
     )
     schedule.mode == ScheduleMode.ALLOW -> BlockReason(schedule.name, "Only the apps you picked are open until ${clock(schedule.endTime)}", TideScene.SAILING, passed = passedPart(schedule.startTime, schedule.endTime, minute), bar = untilBar(schedule.startTime, schedule.endTime, minute))
     // Not "opens again": the app can have its own limit that is used up.

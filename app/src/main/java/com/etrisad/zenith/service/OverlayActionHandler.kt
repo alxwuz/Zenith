@@ -520,7 +520,9 @@ class OverlayActionHandler(
             }
             // Allowed in the focus, but not at bedtime: or a Pomodoro would open every app at night.
             if (closeByRules(packageName)) return true
-            if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) {
+            // Minutes just given on another block screen must not be asked about again: an emergency would be spent for nothing.
+            val hasMinutes = System.currentTimeMillis() < (allowedApps[packageName] ?: 0L)
+            if (!hasMinutes && !SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) {
                 showPomodoroScreen(packageName)
                 return true
             }

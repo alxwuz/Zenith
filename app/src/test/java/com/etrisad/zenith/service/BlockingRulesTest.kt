@@ -211,6 +211,11 @@ class BlockingRulesTest {
         state.isBedtimeActive = false
         schedules(allDay(ScheduleMode.BLOCK, pkg))
         assertTrue(blocked())
+        state.pomodoroBlockAllowedApps = true
+        handler.grantUse(pkg, 2)
+        assertFalse("an emergency of the schedule is not asked about again", blocked())
+        state.isBedtimeActive = true
+        assertTrue(blocked())
         reset()
         state.isPomodoroActive = true
         state.isPomodoroRelaxedMode = true

@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.etrisad.zenith.ui.components.PAGE_TOP
+import com.etrisad.zenith.ui.components.focus.isShortScreen
 import com.etrisad.zenith.ui.components.focus.limitStatus
 import com.etrisad.zenith.ui.screens.home.GaugeCell
 import androidx.compose.animation.*
@@ -215,7 +216,8 @@ fun FocusScreen(
                 expanded = isFabMenuExpanded,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = 110.dp),
+                    // Beside the side menu nothing is below it.
+                    .padding(bottom = if (hasSideMenu) 20.dp else 110.dp),
                 button = {
                     ExtendedFloatingActionButton(
                         onClick = { isFabMenuExpanded = !isFabMenuExpanded },
@@ -378,6 +380,8 @@ fun FocusScreenContent(
     val selecting = uiState.isSelectionMode
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            // Sideways there is no room above the Add button, so the cards end before it.
+            .padding(end = if (hasSideMenu && isShortScreen) 116.dp else 0.dp)
             .padding(top = innerPadding.calculateTopPadding() + PAGE_TOP, bottom = innerPadding.calculateBottomPadding() + 190.dp)
     ) {
         val byTime = uiState.shieldSortType == ShieldSortType.REMAINING_TIME
@@ -461,3 +465,6 @@ fun FloatingActionButtonMenuScope.ExpressiveFabMenuItem(
         text = text
     )
 }
+
+private val hasSideMenu: Boolean
+    @Composable @androidx.compose.runtime.ReadOnlyComposable get() = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600

@@ -189,10 +189,11 @@ fun ScheduleSettingsBottomSheet(
                 }
 
                 Box(modifier = Modifier.weight(1f)) {
+                    val scroll = rememberScrollState()
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(scroll)
                             .padding(horizontal = 16.dp)
                     ) {
                         val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -436,7 +437,8 @@ fun ScheduleSettingsBottomSheet(
 
                         Spacer(modifier = Modifier.height(120.dp))
                     }
-                    if (!isShortScreen) Box(
+                    // Only over text that scrolls away: at the top it made the app icon pale.
+                    if (!isShortScreen && scroll.canScrollBackward) Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(24.dp)

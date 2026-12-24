@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -131,10 +132,11 @@ fun ShieldSettingsBottomSheet(
                 modifier = Modifier.fillMaxSize()
             ) {
                 Box(modifier = Modifier.weight(1f)) {
+                    val scroll = rememberScrollState()
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(scroll)
                             .padding(horizontal = 16.dp)
                     ) {
                         val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -537,7 +539,8 @@ fun ShieldSettingsBottomSheet(
 
                 Spacer(modifier = Modifier.height(120.dp))
                     }
-                    if (!isShortScreen) Box(
+                    // Only over text that scrolls away: at the top it made the app icon pale.
+                    if (!isShortScreen && scroll.canScrollBackward) Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(24.dp)
@@ -582,7 +585,7 @@ fun ShieldSettingsBottomSheet(
                     Card(
                         onClick = { isLockDetailExpanded = !isLockDetailExpanded },
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f).compositeOver(MaterialTheme.colorScheme.surface)
                         ),
                         modifier = Modifier
                             .fillMaxWidth()

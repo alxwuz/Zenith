@@ -296,7 +296,9 @@ fun LongTermSection(
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(12.dp)
                     ) {
-                        Row(modifier = Modifier.fillMaxWidth()) {
+                        // A month is narrow, so it stands in the middle. A year scrolls.
+                        val isYear = selectedRange == StatsRange.YEARLY
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         Column(verticalArrangement = Arrangement.spacedBy(calGap)) {
                             Spacer(modifier = Modifier.height(monthRow))
                             CalWeekdayLetters.forEach { letter ->
@@ -316,9 +318,9 @@ fun LongTermSection(
                             }
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Box(modifier = Modifier.weight(1f)) {
+                        Box(modifier = Modifier.weight(1f, fill = isYear)) {
                             Box(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(calScroll)
+                                modifier = (if (isYear) Modifier.fillMaxWidth() else Modifier).horizontalScroll(calScroll)
                                     .alpha(if (calReady) 1f else 0f)
                             ) {
                             Column(verticalArrangement = Arrangement.spacedBy(calGap)) {

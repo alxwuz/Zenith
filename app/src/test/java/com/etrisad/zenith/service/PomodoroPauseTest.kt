@@ -54,4 +54,18 @@ class PomodoroPauseTest {
         PomodoroRunner.restorePause(settings.userPreferencesFlow.first { !it.pomodoroEnabled && it.pomodoroPausedAt == 0L })
         assertFalse("a stopped one is not paused", state.isPomodoroPaused)
     }
+
+    /** The focus stands still in a break taken early. Skipping the rest of that break must not take or give focus time. */
+    @Test
+    fun skippingAnEarlyBreakKeepsTheFocus() = runBlocking {
+        val now = System.currentTimeMillis()
+        settings.setPomodoroEnabled(true)
+        // 10 minutes of focus left, and 4 of the break.
+        settings.setPomodoroProgress(session = 1, breakEnd = now + 4 * 60_000L, sessionEnd = now + 14 * 60_000L)
+        settings.userPreferencesFlow.first { it.pomodoroBreakEndTimestamp == now + 4 * 60_000L }
+        PomodoroRunner.skipBreak(app)
+        val after = settings.userPreferencesFlow.first { it.pomodoroBreakEndTimestamp == 0L }
+        assertEquals(10.0, (after.pomodoroSessionEndTimestamp - System.currentTimeMillis()) / 60_000.0, 0.1)
+        PomodoroRunner.stop(app)
+    }
 }

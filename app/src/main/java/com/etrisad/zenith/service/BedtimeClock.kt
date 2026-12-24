@@ -36,10 +36,13 @@ object BedtimeClock {
 
     /** For the notification at the start of wind down, which can also come late: after a change, or when the phone slept. */
     fun windDownLine(preferences: UserPreferences?, minuteOfDay: Int = Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }): String {
-        val start = minutes(preferences?.bedtimeStartTime.orEmpty(), 22 * 60)
-        val left = (start - minuteOfDay + DAY) % DAY
+        val left = minutesUntilBedtime(preferences, minuteOfDay)
         return if (left == 1) "Bedtime is in 1 minute." else "Bedtime is in $left minutes. Get ready for bed."
     }
+
+    /** The notification goes by itself when bedtime starts. */
+    fun minutesUntilBedtime(preferences: UserPreferences?, minuteOfDay: Int = Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }): Int =
+        (minutes(preferences?.bedtimeStartTime.orEmpty(), 22 * 60) - minuteOfDay + DAY) % DAY
 
     private fun before(day: Int) = if (day == 1) 7 else day - 1
 

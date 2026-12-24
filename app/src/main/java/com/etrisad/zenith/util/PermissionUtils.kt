@@ -12,6 +12,10 @@ import android.app.AlarmManager
 import android.content.pm.PackageManager
 import android.os.PowerManager
 
+/** Without these three Zenith can't do its job. Everything else only makes it better. */
+fun hasNeededPermissions(context: Context): Boolean =
+    hasUsageStatsPermission(context) && android.provider.Settings.canDrawOverlays(context) && hasNotificationPermission(context)
+
 fun hasNotificationPolicyAccess(context: Context): Boolean {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
     return nm.isNotificationPolicyAccessGranted

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.etrisad.zenith.ui.components.frostCard
 import com.etrisad.zenith.util.hasUsageStatsPermission
 import com.etrisad.zenith.util.isAccessibilityServiceEnabled
 
@@ -57,6 +60,19 @@ internal fun openAccessibilitySettings(context: Context) {
     try {
         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: Exception) {}
+}
+
+/** Opens the list of permissions, from any page. */
+val LocalOpenPermissions = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** On every page with rules: they do nothing while a permission is missing, so nobody should believe they do. */
+@Composable
+fun CannotBlockCard(modifier: Modifier = Modifier) {
+    if (rememberShieldTrouble(accessibilityWasOn = false) != ShieldTrouble.CANNOT_BLOCK) return
+    val shape = RoundedCornerShape(24.dp)
+    Box(modifier.fillMaxWidth().clip(shape).frostCard(shape).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        BrokenShield(ShieldTrouble.CANNOT_BLOCK, onFix = LocalOpenPermissions.current, onLeave = {})
+    }
 }
 
 /** Says that blocking is broken, with one button that repairs it. [onLeave] is there when Zenith still works without. */

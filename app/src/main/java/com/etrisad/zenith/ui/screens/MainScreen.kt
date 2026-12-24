@@ -274,23 +274,12 @@ fun MainScreen(
     }
 
     fun updatePermissionsBadge() {
-        val hasUsage = com.etrisad.zenith.util.hasUsageStatsPermission(context)
-        val hasOvl = android.provider.Settings.canDrawOverlays(context)
-        val hasNotif = com.etrisad.zenith.util.hasNotificationPermission(context)
-        val hasNotifPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
-        val allMain = hasUsage && hasOvl && hasNotif && hasNotifPolicy
-        permissionsMissing = !allMain
+        permissionsMissing = !com.etrisad.zenith.util.hasNeededPermissions(context)
     }
 
     val currentCheckPermissions by rememberUpdatedState {
-        val hasUsageStats = com.etrisad.zenith.util.hasUsageStatsPermission(context)
-        val hasOverlay = android.provider.Settings.canDrawOverlays(context)
-        val hasNotifications = com.etrisad.zenith.util.hasNotificationPermission(context)
-        val hasNotificationPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
-
-        permissionsMissing = !(hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy)
-
-        val mainGranted = hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy
+        val mainGranted = com.etrisad.zenith.util.hasNeededPermissions(context)
+        permissionsMissing = !mainGranted
 
         if (!mainGranted) {
             showPermissionSheet = true
@@ -379,6 +368,7 @@ fun MainScreen(
 
     CompositionLocalProvider(
         LocalSharedTransitionsEnabled provides sharedTransitionsEnabled,
+        com.etrisad.zenith.ui.screens.home.LocalOpenPermissions provides { showPermissionSheet = true },
     ) {
     var screenSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val colors = MaterialTheme.colorScheme
@@ -685,7 +675,7 @@ fun MainScreen(
             if (showBatchPauseSheet) {
                 WaitSheet(
                     seconds = WaitSeconds.PAUSE,
-                    line = "Pause what you picked?",
+                    line = if (focusUiState.selectedSchedules.isEmpty()) "Pause what you picked?" else "Pause the limits you picked? Schedules have no pause.",
                     keep = "Keep them on",
                     anyway = "Pause anyway",
                     icon = ZenithIcons.Pause,
@@ -861,6 +851,13 @@ fun MainScreen(
                     )
                     composable(Screen.Home.route) {
                         val homeScope = rememberCoroutineScope()
+                        val openFocus = {
+                            navController.navigate(Screen.Focus.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         HomeScreen(
                             viewModel = homeViewModel,
@@ -869,12 +866,10 @@ fun MainScreen(
                             onAppClick = { target ->
                                 navController.navigate(Screen.AppDetail.createRoute(packageName = target.packageName, sharedOrigin = target.sharedOrigin, appName = target.appName))
                             },
-                            onOpenFocus = {
-                                navController.navigate(Screen.Focus.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
+                            onOpenFocus = openFocus,
+                            onAddLimit = {
+                                focusViewModel.isLimitWanted = true
+                                openFocus()
                             },
                             onOpenStats = { navController.navigate(Screen.UsageStats.createRoute()) },
                             onOpenPomodoro = { navController.navigate(Screen.Pomodoro.createRoute()) },

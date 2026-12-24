@@ -77,10 +77,11 @@ fun ShieldSettingsBottomSheet(
     var selectedPeriod by remember { mutableStateOf(existingShield?.limitPeriod ?: LimitPeriod.DAILY) }
     var activeDays by remember { mutableStateOf(existingShield?.activeDays ?: setOf(1, 2, 3, 4, 5, 6, 7)) }
 
-    val isPreventEdit = remember(existingShield, usageToday) {
+    val used = rememberUsedOfLimit(existingShield, usageToday)
+    val isPreventEdit = remember(existingShield, used) {
         if (existingShield != null) {
             val limitMillis = existingShield.timeLimitMinutes * 60 * 1000L
-            limitMillis > 0 && usageToday >= (limitMillis * 0.5)
+            limitMillis > 0 && used >= (limitMillis * 0.5)
         } else false
     }
 
@@ -396,12 +397,12 @@ fun ShieldSettingsBottomSheet(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Times of Uses",
+                                text = "Opens",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Daily opening limit",
+                                text = "How often you may open it before a break",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

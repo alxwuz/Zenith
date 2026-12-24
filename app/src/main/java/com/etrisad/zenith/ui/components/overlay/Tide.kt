@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
 import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -320,7 +321,7 @@ fun DrawScope.drawTideSea(light: TideLight, place: TidePlace, passed: Float, hei
     when (place.scene) {
         TideScene.OPEN -> drawGlitter(light, 64f + 60f * height.coerceIn(0f, 1f), 4)
         TideScene.SUNK -> drawGlitter(light, 104f, 2)
-        else -> drawRoute(light, place, boatX, passed > 0f || sail > 0f)
+        else -> drawRoute(light, place, boatX, passed + (1 - passed) * sail)
     }
     if (place.scene == TideScene.ANCHORED) at(boatX * u - 50 * place.boatScale * u, 8 * u, place.scale) {
         drawLine(light.onSea, Offset(0f, 2f), Offset(0f, 14f), 2f, StrokeCap.Round, alpha = 0.7f)
@@ -363,8 +364,8 @@ private fun DrawScope.drawGlitter(light: TideLight, wide: Float, count: Int) = a
     }
 }
 
-/** The way to the lighthouse: strokes behind the boat and dots before it, like the hours on Home. */
-private fun DrawScope.drawRoute(light: TideLight, place: TidePlace, boatX: Float, hasBegun: Boolean) {
+/** The way to the lighthouse: strokes for what is [done] and dots for the rest, like the hours on Home. */
+private fun DrawScope.drawRoute(light: TideLight, place: TidePlace, boatX: Float, done: Float) {
     val u = 1.dp.toPx()
     val start = place.width * 0.07f
     val count = ((place.lighthouseX - 48 * place.scale - start) / 17f).toInt()
@@ -373,7 +374,7 @@ private fun DrawScope.drawRoute(light: TideLight, place: TidePlace, boatX: Float
         // The anchor hangs here.
         if (place.scene == TideScene.ANCHORED && kotlin.math.abs(x - (boatX - 50 * place.boatScale)) < 20) return@repeat
         val at = Offset(x * u, 30 * u)
-        if (hasBegun && x < boatX) drawRoundRect(light.onSea, at - Offset(6 * u, 2.5f * u), Size(12 * u, 5 * u), CornerRadius(2.5f * u))
+        if (index < (count * done).roundToInt()) drawRoundRect(light.onSea, at - Offset(6 * u, 2.5f * u), Size(12 * u, 5 * u), CornerRadius(2.5f * u))
         else drawCircle(light.onSea, 2.7f * u, at, alpha = 0.55f)
     }
 }

@@ -126,6 +126,7 @@ fun WindDownOverlayContent(
     packageName: String,
     appName: String,
     sessionUsed: Boolean,
+    minutesLeft: Int?,
     userPreferences: UserPreferences,
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit
@@ -146,7 +147,7 @@ fun WindDownOverlayContent(
         when {
             sessionUsed -> Unit
             waitSeconds > 0 -> TideNote("You can open it in $waitSeconds s", light)
-            else -> MinuteBar("Open it for", WIND_DOWN_MINUTES, light, onPick = onAllowUse)
+            else -> MinuteBar("Open it for", minuteChoices(minutesLeft, WIND_DOWN_MINUTES), light, onPick = onAllowUse)
         }
     }
 }

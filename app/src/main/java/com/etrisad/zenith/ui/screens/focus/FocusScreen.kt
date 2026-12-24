@@ -71,6 +71,13 @@ fun FocusScreen(
     var lockdownShakeTrigger by remember { mutableIntStateOf(0) }
 
     val isAppPickerOpen = remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (viewModel.isLimitWanted) {
+            viewModel.isLimitWanted = false
+            viewModel.selectAppForFocus(null)
+            isAppPickerOpen.value = true
+        }
+    }
     var isFabMenuExpanded by remember { mutableStateOf(false) }
 
     var pendingDeleteShield by remember { mutableStateOf<ShieldEntity?>(null) }
@@ -361,10 +368,11 @@ fun FocusScreenContent(
     onToggleSchedule: (Long) -> Unit,
     onDismissUninstalled: (String) -> Unit
 ) {
-    val now by produceState(System.currentTimeMillis()) {
+    // Also at every change: a pause of one hour that just began must not say 1 h 1 min.
+    val now by produceState(System.currentTimeMillis(), uiState.activeShields) {
         while (true) {
-            delay(30_000)
             value = System.currentTimeMillis()
+            delay(30_000)
         }
     }
     val selecting = uiState.isSelectionMode
@@ -373,6 +381,7 @@ fun FocusScreenContent(
             .padding(top = innerPadding.calculateTopPadding() + PAGE_TOP, bottom = innerPadding.calculateBottomPadding() + 190.dp)
     ) {
         val byTime = uiState.shieldSortType == ShieldSortType.REMAINING_TIME
+        com.etrisad.zenith.ui.screens.home.CannotBlockCard(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
         Group {
             PartTitle("Time left", if (uiState.activeShields.size < 2) null else if (byTime) "Least first" else "A to Z", start = 16.dp) {
                 onShieldSortTypeChange(if (byTime) ShieldSortType.ALPHABETICAL else ShieldSortType.REMAINING_TIME)

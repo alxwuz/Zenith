@@ -64,6 +64,9 @@ class FocusViewModel(
 
     private val context: Context = context.applicationContext
 
+    /** "Add a limit" on Home: the Focus page opens with the list of apps. */
+    var isLimitWanted = false
+
     private val _uiState = MutableStateFlow(FocusUiState())
     val uiState: StateFlow<FocusUiState> = _uiState.asStateFlow()
 

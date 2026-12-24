@@ -6,7 +6,9 @@ import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.focus.limitStatus
 import com.etrisad.zenith.ui.components.focus.scheduleStatus
-import com.etrisad.zenith.ui.components.focus.withUsedToday
+import com.etrisad.zenith.ui.components.focus.spoken
+import com.etrisad.zenith.ui.components.focus.usesLeftLine
+import com.etrisad.zenith.ui.components.focus.withUsed
 import com.etrisad.zenith.ui.viewmodel.runningOutFirst
 import com.etrisad.zenith.ui.components.overlay.limitReason
 import com.etrisad.zenith.ui.components.overlay.minuteChoices
@@ -65,6 +67,8 @@ class BlockReasonTest {
         assertEquals(listOf(2, 5, 15), minuteChoices(45))
         assertEquals(listOf(2, 5, 6), minuteChoices(6))
         assertEquals(listOf(1), minuteChoices(0))
+        assertEquals(listOf(2, 3), minuteChoices(3, listOf(2, 5, 10)))
+        assertEquals(listOf(2, 5, 10), minuteChoices(null, listOf(2, 5, 10)))
     }
 
     @Test
@@ -74,16 +78,19 @@ class BlockReasonTest {
         assertEquals("Used up", status(limit.copy(remainingTimeMillis = 0L)).value)
         assertEquals("Paused", status(limit.copy(isPaused = true)).value)
         assertEquals("Off", status(limit.copy(activeDays = setOf(3))).value)
+        assertEquals("Break for 12 min", limitStatus(limit.copy(currentPeriodUses = 5, remainingTimeMillis = 20 * minute), now, 2).spoken())
+        assertEquals("24 min left of 30 min", status(limit.copy(remainingTimeMillis = 24 * minute)).spoken())
+        assertEquals("3 of 5 opens left, 1 emergency", usesLeftLine(limit.copy(emergencyUseCount = 1), now))
         assertEquals("Break", limitStatus(limit.copy(currentPeriodUses = 5, remainingTimeMillis = 20 * minute), now, 2).value)
     }
 
     @Test
     fun aLimitShowsTheTimeOfTodayNotAnOldOne() {
         val stale = limit.copy(remainingTimeMillis = 0L, currentPeriodUses = 0)
-        assertEquals("20 min", limitStatus(stale.withUsedToday(10 * minute), now, 2).value)
-        assertEquals("Used up", limitStatus(stale.withUsedToday(31 * minute), now, 2).value)
+        assertEquals("20 min", limitStatus(stale.withUsed(10 * minute), now, 2).value)
+        assertEquals("Used up", limitStatus(stale.withUsed(31 * minute), now, 2).value)
         val weekly = limit.copy(limitPeriod = LimitPeriod.WEEKLY, remainingTimeMillis = 5 * minute)
-        assertEquals(5 * minute, weekly.withUsedToday(0L).remainingTimeMillis)
+        assertEquals("18 min", limitStatus(weekly.withUsed(12 * minute), now, 2).value)
     }
 
     @Test
@@ -99,7 +106,7 @@ class BlockReasonTest {
         assertEquals("Starts at 21:30" to false, scheduleStatus(night, 2, 12 * 60))
         assertEquals("Tomorrow at 21:30" to false, scheduleStatus(night.copy(activeDays = setOf(4)), 3, 12 * 60))
         assertEquals("Sunday at 21:30" to false, scheduleStatus(night, 4, 12 * 60))
-        assertEquals("Opens again at 06:30", scheduleReason(night, 0).body)
+        assertEquals("Ends at 06:30", scheduleReason(night, 0).body)
         assertEquals("the boat is half way", 0.5f, scheduleReason(night, 0, minute = 2 * 60).passed, 0.001f)
         assertEquals(1f, scheduleReason(night, 0, minute = 12 * 60).passed, 0.001f)
     }

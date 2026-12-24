@@ -1012,8 +1012,9 @@ class AppUsageMonitorService : Service() {
         if (!force && currentTime - lastNotificationRefreshTime < NOTIFICATION_UPDATE_INTERVAL) return
 
         val newText = createNotificationStatusText()
-        if (force && newText == lastNotificationText) return
-        lastNotificationText = newText
+        val shown = "${canBlock()} $newText"
+        if (force && shown == lastNotificationText) return
+        lastNotificationText = shown
 
         lastNotificationRefreshTime = currentTime
         notificationManager.notify(NOTIFICATION_ID, createNotification(newText))
@@ -1103,6 +1104,7 @@ class AppUsageMonitorService : Service() {
         val notification = NotificationCompat.Builder(this, BEDTIME_CHANNEL_ID)
             .setContentTitle("Time for Wind Down")
             .setContentText(BedtimeClock.windDownLine(SharedMonitoringState.currentPreferences))
+            .setTimeoutAfter(BedtimeClock.minutesUntilBedtime(SharedMonitoringState.currentPreferences) * 60_000L)
             .setSmallIcon(R.drawable.ic_fire_department_outlined)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
@@ -1571,14 +1573,18 @@ class AppUsageMonitorService : Service() {
     private fun createNotification(statusText: String? = null): Notification {
         val channelId = "zenith_monitor_channel"
         return NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Zenith is active")
-            .setContentText(statusText ?: createNotificationStatusText())
+            .setContentTitle(if (canBlock()) "Zenith is active" else "Zenith can't block right now")
+            .setContentText(if (canBlock()) statusText ?: createNotificationStatusText() else "A permission is missing. Tap to fix it.")
+            .setContentIntent(packageManager.getLaunchIntentForPackage(packageName)?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE) })
             .setSmallIcon(R.drawable.ic_zenith)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOngoing(true)
             .build()
     }
+
+    /** Without the block screen over other apps no rule does anything. */
+    private fun canBlock(): Boolean = android.provider.Settings.canDrawOverlays(this)
 
     private fun startForegroundSafely(): Boolean = try {
         val notification = createNotification("Protecting your focus...")

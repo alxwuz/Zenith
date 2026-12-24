@@ -55,4 +55,11 @@ class NextBlockTest {
         assertEquals(red, soft[0])
         assertTrue(soft[10] != red && soft[10] != blue)
     }
+
+    @Test
+    fun aLongNameLeavesRoomForTheTime() {
+        val block = NextBlock("No games and videos while I learn for school", "17:00", isNow = true, daysAhead = 0, isBedtime = false)
+        assertEquals("No games and videos… until 17:00", block.line(1))
+        assertEquals("Homework until 17:00", block.copy(name = "Homework").line(1))
+    }
 }

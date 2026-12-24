@@ -75,7 +75,12 @@ class WeakerRulesTest {
         assertTrue(weaker(opens = 6))
         assertTrue(weaker(emergencies = 4))
         assertTrue(weaker(refresh = 30))
-        assertTrue(weaker(period = LimitPeriod.WEEKLY))
+        assertFalse("30 minutes a week are stricter than 30 a day", weaker(period = LimitPeriod.WEEKLY))
+        assertTrue(weaker(minutes = 31, period = LimitPeriod.WEEKLY))
+        val weekly = limit.copy(limitPeriod = LimitPeriod.WEEKLY, timeLimitMinutes = 70)
+        fun daily(minutes: Int) = WeakerRules.weakens(weekly, minutes, 5, 3, 60, LimitPeriod.DAILY, limit.activeDays)
+        assertFalse(daily(10))
+        assertTrue(daily(11))
         assertTrue("today taken out", weaker(minutes = 5, days = setOf(1, 2, 4)))
     }
 

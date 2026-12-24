@@ -26,10 +26,13 @@ private const val BEDTIME = -77L
 
 private val DAYS = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 
-/** "Homework at 16:00". [today] is a day of [java.util.Calendar]. */
-fun NextBlock.line(today: Int): String = when {
-    isNow -> "$name until $time"
-    daysAhead == 0 -> "$name at $time"
-    daysAhead == 1 -> "$name tomorrow"
-    else -> "$name on ${DAYS[(today - 1 + daysAhead) % 7]}"
+/** "Homework at 16:00". [today] is a day of [java.util.Calendar]. A long name gives way: the time is what counts. */
+fun NextBlock.line(today: Int): String {
+    val short = if (name.length > 22) name.take(20).trimEnd() + "…" else name
+    return when {
+        isNow -> "$short until $time"
+        daysAhead == 0 -> "$short at $time"
+        daysAhead == 1 -> "$short tomorrow"
+        else -> "$short on ${DAYS[(today - 1 + daysAhead) % 7]}"
+    }
 }

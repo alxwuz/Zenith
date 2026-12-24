@@ -51,7 +51,9 @@ import coil.compose.SubcomposeAsyncImage
 import com.etrisad.zenith.ui.components.pageGround
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.focus.limitStatus
-import com.etrisad.zenith.ui.components.focus.withUsedToday
+import com.etrisad.zenith.ui.components.focus.rememberUsedOfLimit
+import com.etrisad.zenith.ui.components.focus.usesLeftLine
+import com.etrisad.zenith.ui.components.focus.withUsed
 import com.etrisad.zenith.util.dayProgress
 import androidx.compose.ui.semantics.semantics
 import com.etrisad.zenith.data.local.entity.FocusType
@@ -117,7 +119,9 @@ fun AppDetailScreen(
         viewModel.loadAppDetail(packageName)
     }
 
-    val shield = uiState.shieldEntity.takeIf { uiState.packageName == packageName }
+    val savedShield = uiState.shieldEntity.takeIf { uiState.packageName == packageName }
+    val usedOfLimit = rememberUsedOfLimit(savedShield, uiState.todayUsage)
+    val shield = remember(savedShield, usedOfLimit) { savedShield?.withUsed(usedOfLimit) }
     val isFocusActive = remember(shield) { shield != null }
     val isEffectivelyPaused = remember(shield, nowMillis) {
         shield?.let {
@@ -240,7 +244,7 @@ fun AppDetailScreen(
             DaySun(
                 hours = List(24) { if (isPackageMatch) uiState.hourlyUsage.getOrElse((dayStart + it) % 24) { 0L } else 0L },
                 now = dayProgress(nowMillis, dayStart),
-                height = appSunHeight(if (isPackageMatch) uiState.todayUsage else 0L, targetMillis),
+                height = appSunHeight(if (isPackageMatch) usedOfLimit else 0L, targetMillis),
                 horizon = with(LocalDensity.current) { (horizon + WindowInsets.statusBars.asPaddingValues().calculateTopPadding()).toPx() },
                 strength = rememberStepBack(listState)
             ) { size ->
@@ -320,7 +324,7 @@ fun AppDetailScreen(
 
                     item {
                         StaggeredItem(index = 1, staggerStage = staggerStage) {
-                            LimitPart(shield?.withUsedToday(uiState.todayUsage), nowMillis, onAdd = { if (!isInLockdown) viewModel.openSettingsSheet() else blockedByLockdown() })
+                            LimitPart(shield, nowMillis, onAdd = { if (!isInLockdown) viewModel.openSettingsSheet() else blockedByLockdown() })
                         }
                     }
 
@@ -329,7 +333,7 @@ fun AppDetailScreen(
                             Facts(
                                 "Yesterday" to readableTime(uiState.yesterdayUsage),
                                 "Average a day" to readableTime(uiState.averageUsage),
-                                "Opened today" to (if (uiState.totalSessions == 1) "Once" else "${uiState.totalSessions} times"),
+                                (if (shield == null) "Opened today" else "Tried to open today") to (if (uiState.totalSessions == 1) "Once" else "${uiState.totalSessions} times"),
                                 "Busiest hour" to (if (uiState.peakHour < 0 || uiState.averageUsage + uiState.todayUsage < 60_000L) "None yet" else "${uiState.peakHour}:00 to ${(uiState.peakHour + 1) % 24}:00")
                             )
                         }
@@ -339,7 +343,8 @@ fun AppDetailScreen(
                         StaggeredItem(index = 4, staggerStage = staggerStage) {
                             UsageHistoryCard(
                                 history = uiState.usageHistory,
-                                targetMillis = targetMillis,
+                                // A weekly limit is no line for single days.
+                                targetMillis = if (shield?.limitPeriod == com.etrisad.zenith.data.local.entity.LimitPeriod.WEEKLY) 0L else targetMillis,
                                 focusType = uiState.type,
                                 formatDuration = formatDuration,
                                 onDaySelected = { },
@@ -1123,6 +1128,7 @@ private fun LimitPart(shield: ShieldEntity?, now: Long, onAdd: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(colors.surfaceVariant)) {
             Box(Modifier.fillMaxWidth(status.used.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(tone))
         }
+        if (!status.isQuiet) Text(usesLeftLine(shield, now), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
     }
 }
 

@@ -86,12 +86,17 @@ fun ScheduleSettingsBottomSheet(
     val endTimeState = rememberTimePickerState(initialHour = initialEnd[0], initialMinute = initialEnd[1], is24Hour = true)
 
     val currentLocale = Locale.current.platformLocale
+    // The clock changes the time while it is open; going back must not keep that.
+    var beforePicking by remember { mutableStateOf(0 to 0) }
     val showStartTimePicker = remember { mutableStateOf(false) }
     val showEndTimePicker = remember { mutableStateOf(false) }
 
     if (showStartTimePicker.value) {
         TimePickerDialog(
-            onDismiss = { showStartTimePicker.value = false },
+            onDismiss = {
+                startTimeState.setTo(beforePicking)
+                showStartTimePicker.value = false
+            },
             onConfirm = { showStartTimePicker.value = false }
         ) {
             MaterialTheme(
@@ -106,7 +111,10 @@ fun ScheduleSettingsBottomSheet(
 
     if (showEndTimePicker.value) {
         TimePickerDialog(
-            onDismiss = { showEndTimePicker.value = false },
+            onDismiss = {
+                endTimeState.setTo(beforePicking)
+                showEndTimePicker.value = false
+            },
             onConfirm = { showEndTimePicker.value = false }
         ) {
             MaterialTheme(
@@ -228,7 +236,11 @@ fun ScheduleSettingsBottomSheet(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Surface(
-                                onClick = { showStartTimePicker.value = true },
+                                onClick = {
+                                    beforePicking = startTimeState.hour to startTimeState.minute
+                                    startTimeState.selection = TimePickerSelectionMode.Hour
+                                    showStartTimePicker.value = true
+                                },
                                 modifier = Modifier.weight(1f),
                                 shape = middleShape,
                                 color = containerColor
@@ -260,7 +272,11 @@ fun ScheduleSettingsBottomSheet(
                             }
 
                             Surface(
-                                onClick = { showEndTimePicker.value = true },
+                                onClick = {
+                                    beforePicking = endTimeState.hour to endTimeState.minute
+                                    endTimeState.selection = TimePickerSelectionMode.Hour
+                                    showEndTimePicker.value = true
+                                },
                                 modifier = Modifier.weight(1f),
                                 shape = middleShape,
                                 color = containerColor
@@ -479,4 +495,10 @@ fun ScheduleSettingsBottomSheet(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+private fun TimePickerState.setTo(time: Pair<Int, Int>) {
+    hour = time.first
+    minute = time.second
 }

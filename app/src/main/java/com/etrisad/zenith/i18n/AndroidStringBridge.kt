@@ -155,7 +155,6 @@ object AndroidStringBridge {
         StringKey.Pomodoro.pauseSession to R.string.i18n_pomodoro_pause_session,
         StringKey.Pomodoro.skipBreak to R.string.i18n_pomodoro_skip_break,
         StringKey.Pomodoro.endPomodoroSession to R.string.i18n_pomodoro_end_pomodoro_session,
-        StringKey.Pomodoro.endSession to R.string.i18n_pomodoro_end_session,
         StringKey.Pomodoro.selectAllowedApps to R.string.i18n_pomodoro_select_allowed_apps,
         StringKey.Pomodoro.saveAppSelection to R.string.i18n_pomodoro_save_app_selection,
         StringKey.Pomodoro.savePresetDesc to R.string.i18n_pomodoro_save_preset_desc,

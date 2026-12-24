@@ -263,6 +263,7 @@ fun LockdownSettings(
     if (showStartTimePicker) {
         TimePickerDialog(
             initialTime = preferences.lockdownStartTime,
+            otherTime = preferences.lockdownEndTime,
             onDismiss = { showStartTimePicker = false },
             onTimeSelected = {
                 change(preferences.copy(lockdownStartTime = it)) { preferencesRepository.setLockdownStartTime(it) }
@@ -274,6 +275,7 @@ fun LockdownSettings(
     if (showEndTimePicker) {
         TimePickerDialog(
             initialTime = preferences.lockdownEndTime,
+            otherTime = preferences.lockdownStartTime,
             onDismiss = { showEndTimePicker = false },
             onTimeSelected = {
                 change(preferences.copy(lockdownEndTime = it)) { preferencesRepository.setLockdownEndTime(it) }

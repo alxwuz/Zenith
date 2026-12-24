@@ -20,6 +20,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,12 +30,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
@@ -48,9 +52,26 @@ import java.util.Calendar
 /** What a limit shows: a big value, a small note, and how much is used (0 to 1). */
 data class LimitStatus(val value: String, val note: String, val used: Float, val isLow: Boolean = false, val isQuiet: Boolean = false)
 
-/** The stored time left can be old, or empty for a new limit; today's use is always fresh. A weekly limit needs the whole week, so it keeps the stored one. */
-fun ShieldEntity.withUsedToday(usedToday: Long): ShieldEntity =
-    if (limitPeriod == LimitPeriod.WEEKLY) this else copy(remainingTimeMillis = (timeLimitMinutes * 60_000L - usedToday).coerceAtLeast(0L))
+/** The saved rest is as old as the last look at the app. [used] counts for this limit: today, or the whole week. */
+fun ShieldEntity.withUsed(used: Long): ShieldEntity = copy(remainingTimeMillis = (timeLimitMinutes * 60_000L - used).coerceAtLeast(0L))
+
+/** "Break for 52 min", but "24 min left of 30 min". */
+fun LimitStatus.spoken(): String = value + (if (value.first().isDigit() && !note.endsWith("left")) " left" else "") + " " + note
+
+/** How often the app may still be opened, and how many emergencies are left. */
+fun usesLeftLine(shield: ShieldEntity, now: Long): String {
+    val opens = (shield.maxUsesPerPeriod - effectivePeriodUses(shield.currentPeriodUses, shield.lastPeriodResetTimestamp, shield.refreshPeriodMinutes, now)).coerceAtLeast(0)
+    val emergencies = shield.emergencyUseCount
+    return "$opens of ${shield.maxUsesPerPeriod} opens left" + if (shield.maxEmergencyUses > 0) ", $emergencies ${if (emergencies == 1) "emergency" else "emergencies"}" else ""
+}
+
+/** What counts for the limit: [usedToday], and for a weekly one the days since Monday too. */
+@Composable
+fun rememberUsedOfLimit(shield: ShieldEntity?, usedToday: Long): Long {
+    val repository = (LocalContext.current.applicationContext as ZenithApplication).shieldRepository
+    val used by produceState(usedToday, shield?.packageName, shield?.limitPeriod, usedToday) { value = if (shield == null) usedToday else repository.usageForLimit(shield, usedToday) }
+    return used
+}
 
 fun limitStatus(shield: ShieldEntity, now: Long, dayOfWeek: Int): LimitStatus {
     val limit = shield.timeLimitMinutes * 60_000L
@@ -208,7 +229,7 @@ fun ScheduleRow(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                (if (schedule.mode == ScheduleMode.ALLOW) "Only $apps stay open" else "Closes $apps") +
+                (if (schedule.mode == ScheduleMode.ALLOW) "Only $apps ${if (schedule.packageNames.size == 1) "stays" else "stay"} open" else "Closes $apps") +
                     (if (schedule.maxEmergencyUses > 0) ", ${schedule.emergencyUseCount} emergency ${if (schedule.emergencyUseCount == 1) "use" else "uses"} left" else ""),
                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant
             )

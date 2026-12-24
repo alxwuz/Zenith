@@ -155,11 +155,10 @@
     <string name="i18n_focus_add_schedule">Add Schedule</string>
     <string name="i18n_pomodoro_statistics">Statistics</string>
     <string name="i18n_pomodoro_start_focus">Start Focus</string>
-    <string name="i18n_pomodoro_resume_session">Resume Session</string>
-    <string name="i18n_pomodoro_pause_session">Pause Session</string>
+    <string name="i18n_pomodoro_resume_session">Resume</string>
+    <string name="i18n_pomodoro_pause_session">Pause</string>
     <string name="i18n_pomodoro_skip_break">Skip Break</string>
-    <string name="i18n_pomodoro_end_pomodoro_session">End Pomodoro Session</string>
-    <string name="i18n_pomodoro_end_session">End Session</string>
+    <string name="i18n_pomodoro_end_pomodoro_session">End Pomodoro</string>
     <string name="i18n_pomodoro_select_allowed_apps">Select Allowed Apps</string>
     <string name="i18n_pomodoro_save_app_selection">Save App Selection</string>
     <string name="i18n_pomodoro_save_preset_desc">Name this app selection preset to easily apply it later.</string>

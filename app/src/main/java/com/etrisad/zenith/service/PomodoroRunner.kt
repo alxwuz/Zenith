@@ -118,7 +118,7 @@ object PomodoroRunner {
             preferences.pomodoroCurrentSessionNumber, breakEnd = 0L,
             sessionEnd = if (isResting(preferences.pomodoroBreakEndTimestamp, preferences.pomodoroSessionEndTimestamp, preferences.pomodoroSessionDurationMinutes, now)) {
                 now + preferences.pomodoroSessionDurationMinutes * 60_000L
-            } else preferences.pomodoroSessionEndTimestamp
+            } else preferences.pomodoroSessionEndTimestamp - (preferences.pomodoroBreakEndTimestamp - now)
         )
     }
 

@@ -169,7 +169,6 @@ object StringKey {
         const val pauseSession = "pomodoro.pause_session"
         const val skipBreak = "pomodoro.skip_break"
         const val endPomodoroSession = "pomodoro.end_pomodoro_session"
-        const val endSession = "pomodoro.end_session"
         const val selectAllowedApps = "pomodoro.select_allowed_apps"
         const val saveAppSelection = "pomodoro.save_app_selection"
         const val savePresetDesc = "pomodoro.save_preset_desc"

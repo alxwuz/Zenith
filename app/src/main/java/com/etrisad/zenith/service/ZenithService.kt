@@ -1085,6 +1085,7 @@ class ZenithService : AccessibilityService() {
         val notification = NotificationCompat.Builder(this, BEDTIME_CHANNEL_ID)
             .setContentTitle("Time for Wind Down")
             .setContentText(BedtimeClock.windDownLine(SharedMonitoringState.currentPreferences))
+            .setTimeoutAfter(BedtimeClock.minutesUntilBedtime(SharedMonitoringState.currentPreferences) * 60_000L)
             .setSmallIcon(R.drawable.ic_fire_department_outlined)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)

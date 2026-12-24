@@ -49,9 +49,10 @@ class BlockingRulesTest {
     private val almostOver = mutableListOf<String>()
     private var usedToday = 0L
 
+    private val overlays = InterceptOverlayManager(app, app.userPreferencesRepository)
     private val handler = OverlayActionHandler(
         shieldRepository = app.shieldRepository,
-        overlayManager = InterceptOverlayManager(app, app.userPreferencesRepository),
+        overlayManager = overlays,
         packageManager = app.packageManager,
         inputMethodManager = app.getSystemService(InputMethodManager::class.java),
         contextPkg = app.packageName,
@@ -152,6 +153,33 @@ class BlockingRulesTest {
         state.currentPreferences = UserPreferences(bedtimeWindDownEnabled = true)
         state.isWindDownActive = true
         assertTrue(blocked())
+    }
+
+    /** "You can open it one more time" also stood over apps that were used up or closed by a schedule. */
+    @Test
+    fun windDownOpensNothingThatIsClosedAnyway() {
+        fun screen(): String {
+            assertTrue(blocked())
+            ShadowLooper.idleMainLooper()
+            assertTrue(InterceptOverlayManager.isShowing)
+            val kind = if (overlays.isNightScreen) "wind down" else if (InterceptOverlayManager.isScheduleOverlayShowing) "schedule" else "limit"
+            overlays.hideOverlay(animated = false, recordCooldown = false)
+            ShadowLooper.idleMainLooper()
+            return kind
+        }
+        AppStateHolder.isScreenOn.value = true
+        state.currentPreferences = UserPreferences(bedtimeWindDownEnabled = true)
+        state.isWindDownActive = true
+        assertEquals("wind down", screen())
+        val limit = ShieldEntity(packageName = pkg, appName = "Chat", timeLimitMinutes = 30, maxUsesPerPeriod = 2, refreshPeriodMinutes = 60, lastPeriodResetTimestamp = System.currentTimeMillis())
+        state.allShieldsCache = mapOf(pkg to limit)
+        assertEquals("wind down", screen())
+        state.allShieldsCache = mapOf(pkg to limit.copy(currentPeriodUses = 2))
+        assertEquals("limit", screen())
+        state.allShieldsCache = mapOf(pkg to limit.copy(currentPeriodUses = 2, isPaused = true))
+        assertEquals("wind down", screen())
+        schedules(allDay(ScheduleMode.BLOCK, pkg))
+        assertEquals("schedule", screen())
     }
 
     @Test

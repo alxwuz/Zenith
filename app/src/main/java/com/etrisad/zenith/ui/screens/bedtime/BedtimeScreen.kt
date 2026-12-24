@@ -161,6 +161,7 @@ fun BedtimeScreen(
             SunsetWords(sunset)
             Spacer(Modifier.height(20.dp))
         }
+        item(key = "cannot_block") { com.etrisad.zenith.ui.screens.home.CannotBlockCard(Modifier.padding(bottom = 8.dp)) }
 
         if (!preferences.bedtimeEnabled) {
             item(key = "bedtime_off_times") {
@@ -545,6 +546,7 @@ fun BedtimeScreen(
     if (showStartTimePicker) {
         TimePickerDialog(
             initialTime = preferences.bedtimeStartTime,
+            otherTime = preferences.bedtimeEndTime,
             onDismiss = { showStartTimePicker = false },
             onTimeSelected = { time ->
                 change(preferences.copy(bedtimeStartTime = time)) { viewModel.setBedtimeStartTime(time) }
@@ -556,6 +558,7 @@ fun BedtimeScreen(
     if (showEndTimePicker) {
         TimePickerDialog(
             initialTime = preferences.bedtimeEndTime,
+            otherTime = preferences.bedtimeStartTime,
             onDismiss = { showEndTimePicker = false },
             onTimeSelected = { time ->
                 change(preferences.copy(bedtimeEndTime = time)) { viewModel.setBedtimeEndTime(time) }
@@ -1160,6 +1163,8 @@ fun FeatureCard(
 @Composable
 fun TimePickerDialog(
     initialTime: String,
+    /** The other end: from 22:00 to 22:00 would never close anything. */
+    otherTime: String,
     onDismiss: () -> Unit,
     onTimeSelected: (String) -> Unit
 ) {
@@ -1171,13 +1176,12 @@ fun TimePickerDialog(
         is24Hour = true // the pages and block screens write 22:00
     )
 
+    val time = String.format(java.util.Locale.US, "%02d:%02d", timeState.hour, timeState.minute)
+    val isSame = time == otherTime
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = {
-                val time = String.format(java.util.Locale.US, "%02d:%02d", timeState.hour, timeState.minute)
-                onTimeSelected(time)
-            }) { Text(strings.t(StringKey.Bedtime.ok)) }
+            TextButton(onClick = { onTimeSelected(time) }, enabled = !isSame) { Text(strings.t(StringKey.Bedtime.ok)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(strings.t(StringKey.Bedtime.cancel)) }
@@ -1188,7 +1192,10 @@ fun TimePickerDialog(
                     displayLarge = MaterialTheme.typography.headlineLarge
                 )
             ) {
-                TimePicker(state = timeState)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TimePicker(state = timeState)
+                    if (isSame) Text("Start and end can't be the same time.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     )

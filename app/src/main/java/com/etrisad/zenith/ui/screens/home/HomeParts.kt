@@ -13,6 +13,7 @@ import com.etrisad.zenith.service.line
 import com.etrisad.zenith.service.nextBlock
 import com.etrisad.zenith.ui.components.LimitGauge
 import com.etrisad.zenith.ui.components.focus.LimitStatus
+import com.etrisad.zenith.ui.components.focus.spoken
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.animation.core.Animatable
@@ -131,7 +132,7 @@ internal fun GaugeCell(shield: ShieldEntity, status: LimitStatus, width: Dp, hei
     val colors = MaterialTheme.colorScheme
     val growth = rememberGrowth(index)
     Column(
-        modifier.semantics(mergeDescendants = true) {}.padding(vertical = 6.dp).clearAndSetSemantics { contentDescription = "${shield.appName}, ${status.value}${if (status.isQuiet || status.isLow && status.used >= 1f) "" else " left"} ${status.note}" },
+        modifier.semantics(mergeDescendants = true) {}.padding(vertical = 6.dp).clearAndSetSemantics { contentDescription = "${shield.appName}, ${status.spoken()}" },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         LimitGauge(status, shield.packageName, width, height, growth = { growth.value })

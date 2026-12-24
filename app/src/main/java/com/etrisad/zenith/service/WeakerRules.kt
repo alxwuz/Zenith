@@ -11,12 +11,15 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 object WeakerRules {
     fun weakens(old: ShieldEntity, minutes: Int, opens: Int, emergencies: Int, refreshMinutes: Int, period: LimitPeriod, days: Set<Int>): Boolean =
         // No minutes at all means that only the opens count.
-        (old.timeLimitMinutes > 0 && (minutes <= 0 || minutes > old.timeLimitMinutes)) ||
+        (old.timeLimitMinutes > 0 && (minutes <= 0 || minutes > mostMinutes(old, period))) ||
             opens > old.maxUsesPerPeriod ||
             emergencies > old.maxEmergencyUses ||
             refreshMinutes < old.refreshPeriodMinutes ||
-            period != old.limitPeriod ||
             !days.containsAll(old.activeDays)
+
+    /** The most minutes that are not weaker than [old]: a week may have what one day had, and seven days together what the week had. */
+    private fun mostMinutes(old: ShieldEntity, period: LimitPeriod): Int =
+        if (old.limitPeriod == LimitPeriod.WEEKLY && period == LimitPeriod.DAILY) old.timeLimitMinutes / 7 else old.timeLimitMinutes
 
     /** The daily target is only a rule while it closes apps. */
     fun weakensTarget(old: UserPreferences, minutes: Int, blocks: Boolean): Boolean =

@@ -343,6 +343,7 @@ class InterceptOverlayManager(
         packageName: String,
         appName: String,
         sessionUsed: Boolean,
+        minutesLeft: Int?,
         onAllowUse: (Int) -> Unit,
         onCloseApp: () -> Unit
     ) {
@@ -351,7 +352,7 @@ class InterceptOverlayManager(
 
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
-                    showWindDownOverlay(packageName, appName, sessionUsed, onAllowUse, onCloseApp)
+                    showWindDownOverlay(packageName, appName, sessionUsed, minutesLeft, onAllowUse, onCloseApp)
                 }
                 return
             }
@@ -364,7 +365,7 @@ class InterceptOverlayManager(
         }
 
         recreateOverlay = {
-            showWindDownOverlay(packageName, appName, sessionUsed, onAllowUse, onCloseApp)
+            showWindDownOverlay(packageName, appName, sessionUsed, minutesLeft, onAllowUse, onCloseApp)
         }
 
         val vStore = ViewModelStore()
@@ -393,6 +394,7 @@ class InterceptOverlayManager(
                             packageName = packageName,
                             appName = appName,
                             sessionUsed = sessionUsed,
+                            minutesLeft = minutesLeft,
                             userPreferences = userPrefs ?: com.etrisad.zenith.data.preferences.UserPreferences(),
                             onAllowUse = allow@{ minutes ->
                                 if (isAnswered(packageName)) return@allow
@@ -650,7 +652,8 @@ class InterceptOverlayManager(
     fun letAppBack() = MediaPauser.letAppBack(context)
 
     /** Bedtime or wind down is on this screen. Only the manager that shows a screen can take it away. */
-    @Volatile private var isNightScreen = false
+    @Volatile internal var isNightScreen = false
+        private set
 
     /** The night began or ended: this screen is out of date. */
     fun hideNightScreen() {

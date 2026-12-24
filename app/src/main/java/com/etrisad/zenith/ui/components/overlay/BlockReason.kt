@@ -72,7 +72,8 @@ fun scheduleReason(schedule: ScheduleEntity, targetMinutes: Int, dayStartHour: I
         "Done for today", "You reached ${readableMinutes(targetMinutes)}. Apps open again at ${clock(dayStartHour, dayStartMinute)}", TideScene.SUNK
     )
     schedule.mode == ScheduleMode.ALLOW -> BlockReason(schedule.name, "Only the apps you picked are open until ${clock(schedule.endTime)}", TideScene.SAILING, passed = passedPart(schedule.startTime, schedule.endTime, minute))
-    else -> BlockReason(schedule.name, "Opens again at ${clock(schedule.endTime)}", TideScene.SAILING, passed = passedPart(schedule.startTime, schedule.endTime, minute))
+    // Not "opens again": the app can have its own limit that is used up.
+    else -> BlockReason(schedule.name, "Ends at ${clock(schedule.endTime)}", TideScene.SAILING, passed = passedPart(schedule.startTime, schedule.endTime, minute))
 }
 
 /** The id of the made-up schedule that stands for the reached daily target. */
@@ -92,10 +93,13 @@ fun windDownReason(startTime: String, wasUsed: Boolean) = BlockReason(
 fun effectivePeriodUses(uses: Int, periodStart: Long, periodMinutes: Int, now: Long): Int =
     if (periodMinutes > 0 && now - periodStart > periodMinutes * 60_000L) 0 else uses
 
+/** Null without a time limit. */
+fun limitMinutesLeft(shield: ShieldEntity, usageMillis: Long): Int? =
+    if (shield.timeLimitMinutes <= 0) null else ((shield.timeLimitMinutes * 60_000L - usageMillis) / 60_000L).toInt().coerceAtLeast(1)
+
 /** Up to three choices that fit in the time that is left. */
-fun minuteChoices(minutesLeft: Int?): List<Int> {
-    val all = listOf(2, 5, 15)
+fun minuteChoices(minutesLeft: Int?, all: List<Int> = listOf(2, 5, 15)): List<Int> {
     if (minutesLeft == null) return all
     val left = minutesLeft.coerceAtLeast(1)
-    return (all.filter { it < left } + left.coerceAtMost(15)).distinct()
+    return (all.filter { it < left } + left.coerceAtMost(all.last())).distinct()
 }

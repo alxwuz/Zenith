@@ -82,7 +82,9 @@ fun ShieldSettingsBottomSheet(
     val isPreventEdit = remember(existingShield, used) {
         if (existingShield != null) {
             val limitMillis = existingShield.timeLimitMinutes * 60 * 1000L
-            limitMillis > 0 && used >= (limitMillis * 0.5)
+            // A daily limit that is off today is not half used, whatever the app was used for.
+            val isOffToday = existingShield.limitPeriod == LimitPeriod.DAILY && java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) !in existingShield.activeDays
+            limitMillis > 0 && !isOffToday && used >= (limitMillis * 0.5)
         } else false
     }
 
@@ -537,7 +539,8 @@ fun ShieldSettingsBottomSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(120.dp))
+                // As high as what lies over the end of the list.
+                Spacer(modifier = Modifier.height(if (isPreventEdit) 200.dp else 120.dp))
                     }
                     // Only over text that scrolls away: at the top it made the app icon pale.
                     if (!isShortScreen && scroll.canScrollBackward) Box(

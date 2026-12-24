@@ -112,7 +112,6 @@ fun LongTermSection(
         weeks.flatMap { w -> w.days.filterNotNull().map { it to w.days.filterNotNull() } }.toMap()
     }
     val periodStatTotals = remember(dayMap, periodDays) { periodDays.map { dayMap[it]?.totalTime ?: 0L } }
-    val weekStatTotals = remember(selectedWeek, dayMap) { selectedWeek?.map { dayMap[it]?.totalTime ?: 0L } ?: emptyList() }
     val eeFmt = remember { java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH) }
     val dayDateFmt = remember { java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH) }
 
@@ -124,12 +123,8 @@ fun LongTermSection(
         ).minOrNull()
     }
 
-    val selectedWeekValue = selectedWeek
-    val headerTotal = if (selectedWeekValue != null) {
-        formatDuration(selectedWeekValue.sumOf { dayMap[it]?.totalTime ?: 0L })
-    } else {
-        formatDuration(totalMillis)
-    }
+    // Always of the whole month or year that is written below, also while one day is picked.
+    val headerTotal = formatDuration(totalMillis)
 
     Column(modifier = Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -175,11 +170,10 @@ fun LongTermSection(
         }
         Spacer(modifier = Modifier.height(12.dp))
         run {
-            val weekMode = selectedWeek != null
-            val totals = if (weekMode) weekStatTotals else periodStatTotals
+            val totals = periodStatTotals
             val total = totals.sum()
             // Days that have not come yet, or from before there was data, are not part of it.
-            val counted = countedDays(if (weekMode) selectedWeek.orEmpty() else periodDays, firstRecorded, System.currentTimeMillis())
+            val counted = countedDays(periodDays, firstRecorded, System.currentTimeMillis())
             val avg = if (counted.isNotEmpty()) total / counted.size else 0L
             val bestIdx = totals.indices.filter { totals[it] > 0L }.let { nonZero ->
                 if (nonZero.isEmpty()) null
@@ -187,11 +181,8 @@ fun LongTermSection(
                 else nonZero.minByOrNull { totals[it] }
             }
             val bestVal = bestIdx?.let { totals[it] } ?: 0L
-            val bestMillis = bestIdx?.let {
-                if (weekMode) selectedWeek?.getOrNull(it) else periodDays.getOrNull(it)
-            }
-            val deltaPct = if (weekMode) null
-            else if (prevTotal != null && prevTotal > 0L) {
+            val bestMillis = bestIdx?.let { periodDays.getOrNull(it) }
+            val deltaPct = if (prevTotal != null && prevTotal > 0L) {
                 (totalMillis - prevTotal).toFloat() / prevTotal
             } else null
             val twoByTwo = LocalDensity.current.fontScale > 1.15f

@@ -108,10 +108,11 @@ fun AppDetailScreen(
         detailHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
         Toast.makeText(detailContext, "Locked during lockdown hours", Toast.LENGTH_SHORT).show()
     }
-    val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
+    // Also at every change of the limit: a pause of one hour that just began must not say 1 h 1 min.
+    val nowMillis by produceState(initialValue = System.currentTimeMillis(), uiState.shieldEntity) {
         while (true) {
-            delay(60000)
             value = System.currentTimeMillis()
+            delay(60000)
         }
     }
 
@@ -692,6 +693,7 @@ fun PauseShieldCard(
     shape: Shape
 ) {
     Card(
+        onClick = onPauseClick,
         modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
@@ -720,19 +722,17 @@ fun PauseShieldCard(
                         color = MaterialTheme.colorScheme.secondary
                     )
                     Text(
-                        "Temporarily disable limits",
+                        "For an hour, a day or longer",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            IconButton(onClick = onPauseClick) {
-                ZenithIcon(
-                    ZenithIcons.ChevronRight,
-                    contentDescription = "Pause",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            ZenithIcon(
+                ZenithIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -1004,6 +1004,7 @@ fun DeleteShieldCard(
     shape: Shape
 ) {
     Card(
+        onClick = onDelete,
         modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
@@ -1032,19 +1033,17 @@ fun DeleteShieldCard(
                         color = MaterialTheme.colorScheme.error
                     )
                     Text(
-                        "Stop tracking limits for this app",
+                        "Deletes the limit. The app opens freely.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            IconButton(onClick = onDelete) {
-                ZenithIcon(
-                    ZenithIcons.ChevronRight,
-                    contentDescription = "Delete",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            ZenithIcon(
+                ZenithIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

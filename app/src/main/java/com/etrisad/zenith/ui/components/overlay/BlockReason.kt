@@ -35,14 +35,16 @@ fun limitReason(
     usageMillis: Long,
     now: Long,
     dayStartHour: Int = 0,
-    dayStartMinute: Int = 0
+    dayStartMinute: Int = 0,
+    /** The end of bedtime, when the new day starts in it. */
+    nightEnd: String? = null
 ): BlockReason {
     val weekly = shield.limitPeriod == LimitPeriod.WEEKLY
     val limit = shield.timeLimitMinutes * 60_000L
     if (limit > 0 && usageMillis >= limit) {
         return BlockReason(
             title = "Done for ${if (weekly) "this week" else "today"}",
-            body = "Opens again " + (if (weekly) "on Monday" else "at ${clock(dayStartHour, dayStartMinute)}"),
+            body = "Opens again " + (if (weekly) "on Monday" else "at ${nightEnd?.let(::clock) ?: clock(dayStartHour, dayStartMinute)}"),
             scene = TideScene.SUNK
         )
     }

@@ -3,6 +3,7 @@ package com.etrisad.zenith.ui.screens.home
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.border
 import com.etrisad.zenith.ui.viewmodel.weekTrend
+import com.etrisad.zenith.ui.viewmodel.withToday
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -132,6 +133,8 @@ fun UsageStatsScreen(
     }
     
     var selectedHour by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Another day has other hours, or none at all.
+    LaunchedEffect(uiState.selectedDateMillis) { selectedHour = null }
     var highlightedCategory by remember { mutableStateOf<String?>(null) } 
     
     var isOtherAppsExpanded by rememberSaveable { mutableStateOf(false) }
@@ -901,7 +904,7 @@ fun UsageStatsScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         AnalyticsMiniCard(
-                            title = "Than your 7-day average",
+                            title = "Compared with your 7-day average",
                             value = trendStr,
                             icon = ZenithIcons.TrendingUp,
                             modifier = Modifier.weight(1f).fillMaxHeight()
@@ -1265,7 +1268,7 @@ private fun CategoryZenithDashboard(
                 ) {
                     Text(
                         text = formatDuration(visibleSlices.sumOf { it.second }),
-                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp * minOf(1f, 1.15f / LocalDensity.current.fontScale)),
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 21.sp * minOf(1f, 1.1f / LocalDensity.current.fontScale)),
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -1600,7 +1603,7 @@ fun ZenithDashboard(
                 ) { targetTimeValue ->
                     Text(
                         text = formatDuration(targetTimeValue),
-                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp * minOf(1f, 1.15f / LocalDensity.current.fontScale)),
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 21.sp * minOf(1f, 1.1f / LocalDensity.current.fontScale)),
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -2298,7 +2301,6 @@ fun LongTermStatsSection(
         viewModel.getLongTermAppUsage(selectedRange, offset)
     }
     val longTermUsage by longTermUsageFlow.collectAsState(initial = emptyList())
-    val totalPeriod = remember(longTermUsage) { longTermUsage.sumOf { it.totalTimeVisible } }
     val prevTotalFlow = remember(selectedRange, offset) {
         viewModel.getLongTermTotal(selectedRange, offset + 1)
     }
@@ -2310,7 +2312,14 @@ fun LongTermStatsSection(
     val longTermHistoryFlow = remember(selectedRange, offset) {
         viewModel.getLongTermDailyHistory(selectedRange, offset)
     }
-    val dailyHistory by longTermHistoryFlow.collectAsState(initial = emptyList())
+    val savedHistory by longTermHistoryFlow.collectAsState(initial = emptyList())
+    val state by viewModel.uiState.collectAsState()
+    val live = state.dailyUsageHistory.lastOrNull { it.isLive }
+    val dailyHistory = remember(savedHistory, live, periodDays) { withToday(savedHistory, live, periodDays) }
+    // What the saved apps don't have yet.
+    val totalPeriod = remember(longTermUsage, dailyHistory, savedHistory) {
+        longTermUsage.sumOf { it.totalTimeVisible } + dailyHistory.sumOf { it.totalTime } - savedHistory.sumOf { it.totalTime }
+    }
 
     Column {
         GroupedCard(index = 2, total = 5, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {

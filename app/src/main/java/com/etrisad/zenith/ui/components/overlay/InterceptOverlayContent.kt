@@ -17,6 +17,7 @@ import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.service.BedtimeClock
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,15 @@ fun InterceptOverlayContent(
         }
     }
     val usage = rememberLiveUsage(shield, totalUsageToday)
-    val reason = limitReason(shield, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute)
+    val reason = limitReason(
+        shield, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute,
+        nightEnd = java.util.Calendar.getInstance().run {
+            BedtimeClock.nightOverNewDay(
+                preferences, packageName, get(java.util.Calendar.DAY_OF_WEEK), get(java.util.Calendar.HOUR_OF_DAY) * 60 + get(java.util.Calendar.MINUTE),
+                SharedMonitoringState.cachedDayStartHour * 60 + SharedMonitoringState.cachedDayStartMinute
+            )
+        }
+    )
     // Starts again when the time runs out while the question stands here.
     var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
     val loading = remember(reason.isBlocked) { Animatable(0f) }

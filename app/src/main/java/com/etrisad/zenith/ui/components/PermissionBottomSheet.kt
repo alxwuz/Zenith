@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.ui.components.focus.hasLargeLetters
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import android.content.Intent
 import android.net.Uri
@@ -596,6 +597,48 @@ private fun PermissionItemRow(
         GroupPosition.Single -> RoundedCornerShape(24.dp)
     }
 
+    val state = @Composable {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (isGranted) {
+                    ZenithIcon(
+                        ZenithIcons.CheckCircle,
+                        "Granted",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                } else {
+                    if (onInfoClick != null) {
+                        IconButton(
+                            onClick = onInfoClick,
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            ZenithIcon(
+                                ZenithIcons.Info,
+                                contentDescription = "Info",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = CircleShape
+                    ) {
+                        Text(
+                            text = "Grant",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+            }
+    }
+
     Surface(
         onClick = onClick,
         modifier = Modifier
@@ -650,49 +693,16 @@ private fun PermissionItemRow(
                     color = if (isGranted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
+                // Large letters need the whole width, or words break in the middle.
+                if (hasLargeLetters) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    state()
+                }
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Row(
-                modifier = Modifier.align(Alignment.CenterVertically),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (isGranted) {
-                    ZenithIcon(
-                        ZenithIcons.CheckCircle,
-                        "Granted",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                } else {
-                    if (onInfoClick != null) {
-                        IconButton(
-                            onClick = onInfoClick,
-                            modifier = Modifier.size(24.dp)
-                        ) {
-                            ZenithIcon(
-                                ZenithIcons.Info,
-                                contentDescription = "Info",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = CircleShape
-                    ) {
-                        Text(
-                            text = "Grant",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                }
+            if (!hasLargeLetters) {
+                Spacer(modifier = Modifier.width(16.dp))
+                state()
             }
         }
     }

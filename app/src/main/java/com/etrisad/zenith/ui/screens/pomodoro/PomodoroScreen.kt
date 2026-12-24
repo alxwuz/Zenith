@@ -346,7 +346,8 @@ fun PomodoroScreen(
             },
             onSearchQueryChange = { searchQuery = it },
             title = strings.t(StringKey.Pomodoro.selectAllowedApps),
-            maxSelection = uiState.maxSelection
+            maxSelection = uiState.maxSelection,
+            allowEmptySelection = true
         )
     }
 

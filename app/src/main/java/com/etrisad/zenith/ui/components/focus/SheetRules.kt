@@ -30,9 +30,10 @@ fun freeScheduleName(taken: Collection<String>): String =
         .first { name -> taken.none { it.trim().equals(name, ignoreCase = true) } }
 
 /** Why a limit can't be saved, or null. An old limit that already has no minutes or no openings can keep it that way. */
-fun limitProblem(minutes: Int, opens: Int, oldMinutes: Int?, oldOpens: Int?, isChanged: Boolean): String? = when {
+fun limitProblem(minutes: Int, opens: Int, oldMinutes: Int?, oldOpens: Int?, isChanged: Boolean, isDaily: Boolean = true): String? = when {
     !isChanged -> "Nothing changed yet"
     minutes <= 0 && oldMinutes != 0 -> "Set more than 0 minutes"
+    isDaily && minutes > 1440 -> "A day has 24 hours"
     opens <= 0 && oldOpens != 0 -> "At least 1 opening"
     else -> null
 }

@@ -142,8 +142,9 @@ fun CategoryDetailScreen(
     val peakHour = remember(hourly) {
         hourly.indices.maxByOrNull { hourly[it] }?.takeIf { hourly[it] > 0L }
     }
+    val isToday = uiState.selectedDateMillis == 0L || java.time.Instant.ofEpochMilli(uiState.selectedDateMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == com.etrisad.zenith.util.DateTimeUtils.runningDay()
     val dayLabel = remember(uiState.selectedDateMillis) {
-        if (uiState.selectedDateMillis == 0L) {
+        if (isToday) {
             "Today"
         } else {
             java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault())
@@ -237,7 +238,7 @@ fun CategoryDetailScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Today's Usage",
+                        text = if (isToday) "Used today" else "Used that day",
                         style = MaterialTheme.typography.titleMedium,
                         color = color,
                         textAlign = TextAlign.Center,

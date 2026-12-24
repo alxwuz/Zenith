@@ -51,11 +51,16 @@ object WeakerRules {
             (preferences.blockingMode == BlockingMode.BLACKLIST && preferences.blacklistedPackages.isNotEmpty())
 
     fun weakens(old: ScheduleEntity, new: ScheduleEntity): Boolean =
-        old.mode != new.mode ||
+        (old.mode == ScheduleMode.ALLOW && new.mode == ScheduleMode.BLOCK) ||
             new.maxEmergencyUses > old.maxEmergencyUses ||
             (old.interceptNotifications && !new.interceptNotifications) ||
             // The apps of an "allow" schedule are the ones that stay open.
-            (if (old.mode == ScheduleMode.BLOCK) !new.packageNames.containsAll(old.packageNames) else !old.packageNames.containsAll(new.packageNames)) ||
+            when {
+                old.mode == ScheduleMode.ALLOW -> !old.packageNames.containsAll(new.packageNames)
+                // From "close these" to "close all but these": only weaker for an app that was closed.
+                new.mode == ScheduleMode.ALLOW -> old.packageNames.any { it in new.packageNames }
+                else -> !new.packageNames.containsAll(old.packageNames)
+            } ||
             leavesTimeOut(ParsedSchedule.from(old), ParsedSchedule.from(new))
 
     fun weakensBedtime(old: UserPreferences, new: UserPreferences): Boolean =

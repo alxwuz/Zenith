@@ -80,6 +80,7 @@ fun FocusScreen(
         }
     }
     var isFabMenuExpanded by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = uiState.isSelectionMode) { viewModel.toggleSelectionMode() }
 
     var pendingDeleteShield by remember { mutableStateOf<ShieldEntity?>(null) }
     var pendingDeleteSchedule by remember { mutableStateOf<ScheduleEntity?>(null) }

@@ -38,7 +38,8 @@ class WeakerRulesTest {
         assertTrue(weakens { copy(packageNames = listOf("game")) })
         assertTrue(weakens { copy(maxEmergencyUses = 9) })
         assertTrue("lets notifications through", weakens(nights.copy(interceptNotifications = true)) { copy(interceptNotifications = false) })
-        assertTrue(weakens { copy(mode = ScheduleMode.ALLOW) })
+        assertTrue("the closed apps would be the open ones", weakens { copy(mode = ScheduleMode.ALLOW) })
+        assertFalse("everything but maps closes more", weakens { copy(mode = ScheduleMode.ALLOW, packageNames = listOf("maps")) })
     }
 
     @Test
@@ -46,6 +47,7 @@ class WeakerRulesTest {
         val onlyChat = nights.copy(mode = ScheduleMode.ALLOW, packageNames = listOf("chat"))
         assertTrue(weakens(onlyChat) { copy(packageNames = listOf("chat", "game")) })
         assertFalse(weakens(onlyChat) { copy(packageNames = emptyList()) })
+        assertTrue(weakens(onlyChat) { copy(mode = ScheduleMode.BLOCK, packageNames = listOf("game")) })
     }
 
     @Test

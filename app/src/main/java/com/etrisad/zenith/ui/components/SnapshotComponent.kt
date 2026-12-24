@@ -455,7 +455,7 @@ fun SnapshotCard(
                         )
                     } else if (isPendingTodaySelected) {
                         Text(
-                            text = "Pending (9 PM)",
+                            text = "At 21:00",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)

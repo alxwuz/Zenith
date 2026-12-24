@@ -564,7 +564,7 @@ fun ShieldSettingsBottomSheet(
             val isChanged = existingShield == null || currentLimit != existingShield.timeLimitMinutes || currentMaxUses != existingShield.maxUsesPerPeriod ||
                 currentMaxEmergency != existingShield.maxEmergencyUses || refreshPeriodMinutes != existingShield.refreshPeriodMinutes ||
                 selectedPeriod != existingShield.limitPeriod || activeDays != existingShield.activeDays
-            val problem = limitProblem(currentLimit, currentMaxUses, existingShield?.timeLimitMinutes, existingShield?.maxUsesPerPeriod, isChanged)
+            val problem = limitProblem(currentLimit, currentMaxUses, existingShield?.timeLimitMinutes, existingShield?.maxUsesPerPeriod, isChanged, selectedPeriod == LimitPeriod.DAILY)
             // The card above the button already says why a weaker change is refused.
             val canSave = problem == null && !(isPreventEdit && isWeaker)
             Column(

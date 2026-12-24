@@ -448,7 +448,7 @@ fun MainScreen(
                     categoryDetailName = navBackStackEntry?.arguments?.getString("category")
                         ?.let { com.etrisad.zenith.data.model.CategoryCatalog(preferences).get(it).label },
                     onBack = { navController.popBackStack() },
-                    showInfoButton = pageInfo != null && !focusUiState.isSelectionMode,
+                    showInfoButton = pageInfo != null && !(currentRoute == Screen.Focus.route && focusUiState.isSelectionMode),
                     onInfoClick = { isInfoOpen = !isInfoOpen },
                     infoNextToAction = !isDeepScreen || currentRoute?.startsWith("app_detail") == true,
                     hasLeftAction = currentRoute == Screen.Focus.route && focusUiState.isSelectionMode,

@@ -388,6 +388,7 @@ class AppUsageMonitorService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
         }
+        watchOverlayPermission(isOn = true)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(screenStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
@@ -1385,6 +1386,8 @@ class AppUsageMonitorService : Service() {
                 sendWindDownNotification()
             }
         }
+        // Bedtime has come or was moved: "in 7 minutes" is no longer true.
+        if (!windDownActive && wasWindDownActive) notificationManager.cancel(WIND_DOWN_NOTIFICATION_ID)
 
         SharedMonitoringState.isBedtimeActive = active
         SharedMonitoringState.isWindDownActive = windDownActive
@@ -1624,7 +1627,20 @@ class AppUsageMonitorService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** The status notification says when Zenith can't block, so it must hear at once when the permission goes or comes back. */
+    private val onOverlayPermission = android.app.AppOpsManager.OnOpChangedListener { _, name ->
+        if (name == null || name == packageName) serviceScope.launch { refreshForegroundNotification(force = true) }
+    }
+
+    private fun watchOverlayPermission(isOn: Boolean) = try {
+        val ops = getSystemService(android.app.AppOpsManager::class.java)
+        if (isOn) ops.startWatchingMode(android.app.AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, packageName, onOverlayPermission) else ops.stopWatchingMode(onOverlayPermission)
+    } catch (_: Exception) {
+        // Then the next refresh tells it.
+    }
+
     override fun onDestroy() {
+        watchOverlayPermission(isOn = false)
         super.onDestroy()
         serviceInstanceRunning = false
         monitoringLoopActive = false

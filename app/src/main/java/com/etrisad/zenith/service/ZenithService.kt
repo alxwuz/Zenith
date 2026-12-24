@@ -1053,6 +1053,8 @@ class ZenithService : AccessibilityService() {
                 sendWindDownNotification()
             }
         }
+        // Bedtime has come or was moved: "in 7 minutes" is no longer true.
+        if (!windDownActive && wasWindDownActive) notificationManager.cancel(WIND_DOWN_NOTIFICATION_ID)
 
         SharedMonitoringState.isBedtimeActive = active
         SharedMonitoringState.isWindDownActive = windDownActive

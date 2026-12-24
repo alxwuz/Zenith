@@ -283,10 +283,13 @@ class BedtimeViewModel(
     fun setBedtimeEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setBedtimeEnabled(enabled)
-            // "Bedtime is in 18 minutes" is no longer true.
-            if (!enabled) (context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(com.etrisad.zenith.service.ZenithService.WIND_DOWN_NOTIFICATION_ID)
+            if (!enabled) cancelWindDownNote()
         }
     }
+
+    /** "Bedtime is in 18 minutes" is no longer true. */
+    private fun cancelWindDownNote() =
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(com.etrisad.zenith.service.ZenithService.WIND_DOWN_NOTIFICATION_ID)
 
     private suspend fun keepOldTimes() {
         val prefs = userPreferencesRepository.userPreferencesFlow.first()
@@ -298,6 +301,7 @@ class BedtimeViewModel(
         viewModelScope.launch {
             keepOldTimes()
             userPreferencesRepository.setBedtimeStartTime(time)
+            cancelWindDownNote()
         }
     }
 

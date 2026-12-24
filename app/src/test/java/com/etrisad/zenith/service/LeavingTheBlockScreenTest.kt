@@ -103,4 +103,21 @@ class LeavingTheBlockScreenTest {
         home.invoke(service)
         assertEquals(listOf(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME), shadowOf(service).globalActionsPerformed)
     }
+
+    /** "Bedtime is in 7 minutes" stayed when bedtime had begun or was moved. */
+    @Test
+    fun theWindDownNoteGoesWithTheWindDown() {
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        val update = ZenithService::class.java.getDeclaredMethod("updateBedtimeStatus", com.etrisad.zenith.data.preferences.UserPreferences::class.java).apply { isAccessible = true }
+        fun at(minutes: Int) = ((java.time.LocalTime.now().toSecondOfDay() / 60 + minutes + 1440) % 1440).let { String.format(java.util.Locale.US, "%02d:%02d", it / 60, it % 60) }
+        fun notes() = shadowOf(manager).allNotifications.count { it.extras.getString("android.title") == "Time for Wind Down" }
+        val night = com.etrisad.zenith.data.preferences.UserPreferences(
+            bedtimeEnabled = true, bedtimeNotificationEnabled = true, bedtimeStartTime = at(10), bedtimeEndTime = at(300), bedtimeDays = (1..7).toSet()
+        )
+        update.invoke(service, night)
+        assertEquals(1, notes())
+        update.invoke(service, night.copy(bedtimeStartTime = at(-10)))
+        assertEquals(0, notes())
+        update.invoke(service, com.etrisad.zenith.data.preferences.UserPreferences())
+    }
 }

@@ -1,6 +1,5 @@
 package com.etrisad.zenith.ui.components
 
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -11,11 +10,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,17 +27,22 @@ import androidx.graphics.shapes.toPath
 import com.etrisad.zenith.data.local.database.UsageGraphLogBuffer
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
+import com.etrisad.zenith.ui.viewmodel.axisLabel
+import com.etrisad.zenith.ui.viewmodel.chartStep
+import com.etrisad.zenith.ui.viewmodel.dropEmptyWeeks
+import com.etrisad.zenith.ui.viewmodel.hasData
 import java.text.SimpleDateFormat
 import java.util.Locale
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun UsageHistoryCard(
     history: List<DailyUsage>,
     targetMillis: Long,
-    modifier: Modifier = Modifier,
     focusType: FocusType? = null,
     selectedDateMillis: Long? = null,
     formatDuration: (Long) -> String,
@@ -53,14 +52,16 @@ fun UsageHistoryCard(
     loaderKey: Any? = null,
     axisLabelFormatter: ((Long) -> String)? = null,
     showGoalMarkers: Boolean = true,
-    shape: Shape = RoundedCornerShape(28.dp),
-    containerColor: Color = com.etrisad.zenith.ui.theme.flatTileColor,
-    title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.historyTitle)
+    shape: Shape = RoundedCornerShape(24.dp),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    title: String = "History",
+    modifier: Modifier = Modifier
 ) {
     var internalSelectedDate by rememberSaveable { mutableStateOf<Long?>(null) }
     val effectiveSelectedDate = selectedDateMillis ?: internalSelectedDate
     var olderDays by remember(loaderKey) { mutableStateOf(emptyList<DailyUsage>()) }
 
+    val dateFormat = remember { SimpleDateFormat("dd", Locale.getDefault()) }
 
     val selectedUsage = remember(history, olderDays, effectiveSelectedDate) {
         history.find { it.date == effectiveSelectedDate }
@@ -77,49 +78,50 @@ fun UsageHistoryCard(
     }
 
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(if (containerColor.alpha > 0f) Modifier.frostCard(shape) else Modifier),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = com.etrisad.zenith.ui.theme.hairlineBorder
+        colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (title.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
 
-                AnimatedContent(
-                    targetState = selectedUsage,
-                    transitionSpec = {
-                        (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                slideInVertically { it / 2 })
-                            .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                    slideOutVertically { -it / 2 })
-                    },
-                    label = "selectedusageanim",
-                    modifier = Modifier.height(24.dp)
-                ) { usage ->
-                    if (usage != null) {
-                        Text(
-                            text = formatDuration(usage.totalTime),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.wrapContentHeight()
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.fillMaxHeight())
+                    AnimatedContent(
+                        targetState = selectedUsage,
+                        transitionSpec = {
+                            (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
+                                    slideInVertically { it / 2 })
+                                .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
+                                        slideOutVertically { -it / 2 })
+                        },
+                        label = "SelectedUsageAnim",
+                        modifier = Modifier.height(24.dp)
+                    ) { usage ->
+                        if (usage != null) {
+                            Text(
+                                text = formatDuration(usage.totalTime),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.wrapContentHeight()
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.fillMaxHeight())
+                        }
                     }
                 }
+                Spacer(modifier = Modifier.height(16.dp))
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
             UsageGraph(
                 history = history,
                 targetMillis = targetMillis,
@@ -153,14 +155,14 @@ fun WeekStepperIndicator(
     modifier: Modifier = Modifier
 ) {
     val prevAlpha by animateFloatAsState(
-        targetValue = if (showPrevious) 1f else 0.35f,
+        targetValue = if (showPrevious) 1f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "weekprevalpha"
+        label = "WeekPrevAlpha"
     )
     val nextAlpha by animateFloatAsState(
-        targetValue = if (showNext) 1f else 0.35f,
+        targetValue = if (showNext) 1f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "weeknextalpha"
+        label = "WeekNextAlpha"
     )
     Surface(
         modifier = modifier,
@@ -193,9 +195,9 @@ fun WeekStepperIndicator(
                                 scaleY = scale
                             }
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.previousWeek),
+                        ZenithIcon(
+                            symbol = ZenithIcons.KeyboardArrowLeft,
+                            contentDescription = "Previous week",
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -203,8 +205,8 @@ fun WeekStepperIndicator(
             }
             Surface(
                 shape = CircleShape,
-                color = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ) {
                 AnimatedContent(
                     targetState = rangeLabel,
@@ -216,12 +218,12 @@ fun WeekStepperIndicator(
                             .using(SizeTransform(clip = false))
                     },
                     contentAlignment = Alignment.Center,
-                    label = "weekrangelabel"
+                    label = "WeekRangeLabel"
                 ) { label ->
                     Text(
                         text = label.ifEmpty { " " },
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -250,9 +252,9 @@ fun WeekStepperIndicator(
                             scaleY = scale
                         }
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.nextWeek),
+                    ZenithIcon(
+                        symbol = ZenithIcons.KeyboardArrowRight,
+                        contentDescription = "Next week",
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -292,52 +294,44 @@ fun UsageGraph(
     var olderChunks by remember(loaderKey) { mutableStateOf(listOf<List<DailyUsage>>()) }
     var loadingOlder by remember(loaderKey) { mutableStateOf(false) }
     var olderExhausted by remember(loaderKey) { mutableStateOf(false) }
-    var emptyStreak by remember(loaderKey) { mutableIntStateOf(0) }
 
-    val totalPages = olderChunks.size + basePageCount
+    // Weeks from before there was data are not shown.
+    val weeks = remember(olderChunks, history) { dropEmptyWeeks(olderChunks + basePages) { it.hasData } }
 
     val pagerState = key(history.isNotEmpty(), loaderKey) {
         rememberPagerState(
-            initialPage = (basePageCount - 1).coerceAtLeast(0),
-            pageCount = { olderChunks.size + basePageCount }
+            initialPage = (weeks.size - 1).coerceAtLeast(0),
+            pageCount = { weeks.size.coerceAtLeast(1) }
         )
     }
 
-    fun chunkAt(page: Int): List<DailyUsage> =
-        if (page < olderChunks.size) olderChunks[page]
-        else basePages.getOrNull(page - olderChunks.size) ?: emptyList()
+    fun chunkAt(page: Int): List<DailyUsage> = weeks.getOrNull(page) ?: emptyList()
     LaunchedEffect(pagerState.currentPage, pagerState.isScrollInProgress) {
         if (pagerState.isScrollInProgress) return@LaunchedEffect
         val current = pagerState.currentPage
-        onChunkSelected((totalPages - 1) - current)
+        onChunkSelected((pagerState.pageCount - 1) - current)
         if (olderWeekLoader != null && !loadingOlder && !olderExhausted &&
-            current <= 1 && totalPages > 1
+            current <= 1 && history.isNotEmpty()
         ) {
             loadingOlder = true
             try {
-                val week = olderWeekLoader(totalPages).take(7)
-                if (week.size < 7 || week.all { it.totalTime == 0L }) {
-                    emptyStreak += 1
-                } else {
-                    emptyStreak = 0
-                }
-                if (emptyStreak >= 12) {
-                    olderExhausted = true
-                    val drop = (emptyStreak - 2).coerceAtLeast(0)
-                    if (drop > 0 && drop < olderChunks.size + 1) {
-                        olderChunks = olderChunks.drop(drop)
-                        emptyStreak = 2
+                // Empty weeks wait until an older week with data shows that they were only a break.
+                var gap = emptyList<List<DailyUsage>>()
+                while (true) {
+                    val week = olderWeekLoader(olderChunks.size + basePageCount + gap.size).take(7)
+                    if (week.size == 7 && week.any { it.hasData }) {
+                        val before = weeks.size
+                        olderChunks = listOf(week) + gap + olderChunks
                         onOlderDaysChanged(olderChunks.flatten())
-                        pagerState.scrollToPage((current - drop).coerceAtLeast(0))
+                        val added = dropEmptyWeeks(olderChunks + basePages) { it.hasData }.size - before
+                        if (pagerState.currentPage == current) pagerState.scrollToPage(current + added)
+                        break
                     }
-                } else if (week.size == 7) {
-                    olderChunks = listOf(week) + olderChunks
-                    onOlderDaysChanged(olderChunks.flatten())
-                    if (pagerState.currentPage == current) {
-                        pagerState.scrollToPage(current + 1)
+                    gap = listOf(week) + gap
+                    if (week.size < 7 || gap.size >= 12) {
+                        olderExhausted = true
+                        break
                     }
-                } else {
-                    olderExhausted = true
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -346,43 +340,32 @@ fun UsageGraph(
             }
         }
     }
-    LaunchedEffect(pagerState.currentPage, pagerState.isScrollInProgress, totalPages) {
+    LaunchedEffect(pagerState.currentPage, pagerState.isScrollInProgress, weeks.size) {
         if (pagerState.isScrollInProgress || olderChunks.size <= 4) return@LaunchedEffect
         val current = pagerState.currentPage
-        val curOffset = (totalPages - 1) - current
+        val curOffset = (weeks.size - 1) - current
         var drop = 0
-        while (drop < olderChunks.size && ((totalPages - 1) - drop) > curOffset + 3) drop++
+        while (drop < olderChunks.size && ((weeks.size - 1) - drop) > curOffset + 3) drop++
         if (drop > 0) {
             olderChunks = olderChunks.drop(drop)
             onOlderDaysChanged(olderChunks.flatten())
-            var streak = 0
-            for (chunk in olderChunks) {
-                if (chunk.all { it.totalTime == 0L }) streak++ else break
-            }
-            emptyStreak = streak
-            olderExhausted = streak >= 12
-            pagerState.scrollToPage((current - drop).coerceAtLeast(0))
+            olderExhausted = false
+            val removed = weeks.size - dropEmptyWeeks(olderChunks + basePages) { it.hasData }.size
+            pagerState.scrollToPage((current - removed).coerceAtLeast(0))
         }
     }
 
     var hasInitializedPager by remember(history.isNotEmpty(), loaderKey) { mutableStateOf(false) }
     var lastFollowDate by remember(loaderKey) { mutableStateOf<Long?>(null) }
-    val selectionTargetPage = remember(selectedDateMillis, history, olderChunks) {
+    val selectionTargetPage = remember(selectedDateMillis, weeks) {
         if (selectedDateMillis == null) -1
-        else {
-            val baseIdx = history.indexOfFirst { it.date == selectedDateMillis }
-            if (baseIdx != -1) olderChunks.size + baseIdx / 7
-            else {
-                val olderIdx = olderChunks.flatten().indexOfFirst { it.date == selectedDateMillis }
-                if (olderIdx != -1) olderIdx / 7 else -1
-            }
-        }
+        else weeks.indexOfFirst { week -> week.any { it.date == selectedDateMillis } }
     }
     LaunchedEffect(selectionTargetPage, selectedDateMillis) {
         if (!hasInitializedPager) {
             if (history.isNotEmpty()) {
                 val initial = if (selectionTargetPage != -1) selectionTargetPage
-                else (history.size - 1).coerceAtLeast(0) / 7 + olderChunks.size
+                else (weeks.size - 1).coerceAtLeast(0)
                 pagerState.scrollToPage(initial)
                 hasInitializedPager = true
             }
@@ -400,7 +383,8 @@ fun UsageGraph(
         lastFollowDate = selectedDateMillis
     }
 
-    val dayFormat = remember { SimpleDateFormat("EEE", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+    val todayDate = remember { dateFormat.format(System.currentTimeMillis()) }
 
     var animateTrigger by remember { mutableStateOf(false) }
 
@@ -451,30 +435,21 @@ fun UsageGraph(
                     ) {
                         repeat(4) { i ->
                             val currentMillis = (pageMax * (3 - i) / 3)
-                            val labelText = axisLabelFormatter?.invoke(currentMillis) ?: when {
-                                currentMillis == 0L -> "0"
-                                currentMillis >= 3600000L -> {
-                                    val hours = currentMillis.toFloat() / 3600000f
-                                    if (hours % 1f == 0f) "${hours.toInt()}h"
-                                    else String.format(LocalConfiguration.current.locales[0], "%.1fh", hours)
-                                }
-                                else -> "${currentMillis / 60000L}m"
-                            }
+                            val labelText = axisLabelFormatter?.invoke(currentMillis) ?: axisLabel(currentMillis, pageMax / 3)
 
                             Box(
                                 modifier = Modifier.fillMaxWidth(),
                                 contentAlignment = Alignment.CenterStart
                             ) {
                                 HorizontalDivider(
-                                    modifier = Modifier.fillMaxWidth().padding(start = 32.dp),
+                                    modifier = Modifier.fillMaxWidth(),
                                     thickness = 0.5.dp,
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                                 )
                                 Text(
                                     text = labelText,
                                     style = MaterialTheme.typography.labelSmall,
-                                    // 0.8 keeps axis labels at 4.5:1 or better on the tile; 0.4 was about 2:1.
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(start = 2.dp)
                                 )
                             }
@@ -487,12 +462,12 @@ fun UsageGraph(
                         animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessLow)
                     )
 
-                    val goalLineColor = com.etrisad.zenith.ui.theme.sunColor.copy(alpha = 0.6f)
+                    val goalLineColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f)
                     if (targetMillis > 0) {
                         androidx.compose.foundation.Canvas(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(bottom = 32.dp, start = 32.dp)
+                                .padding(bottom = 32.dp, start = 20.dp)
                         ) {
                             val y = size.height * (1f - animatedGoalRatio)
                             drawLine(
@@ -504,11 +479,10 @@ fun UsageGraph(
                         }
                     }
 
-                    // 32dp start leaves room for the widest axis label ("1.5h") so it never sits under the first bar.
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(bottom = 32.dp, start = 32.dp),
+                            .padding(bottom = 32.dp, start = 20.dp),
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.Bottom
                     ) {
@@ -520,15 +494,10 @@ fun UsageGraph(
                                 animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)
                             )
 
-                            val isGoalAchieved = if (focusType == FocusType.GOAL) {
-                                targetMillis > 0 && usage.totalTime >= targetMillis
-                            } else {
-                                targetMillis > 0 && usage.totalTime <= targetMillis &&
-                                    (usage.totalTime > 0L || usage.hasDatabaseRecord || usage.hasSystemData) // no data is no success
-                            }
+                            val isGoalAchieved = targetMillis > 0 && usage.totalTime <= targetMillis && usage.hasData
 
-                            val isToday = usage.isLive
-                            val baseColor = if (isGoalAchieved) com.etrisad.zenith.ui.theme.sunColor else MaterialTheme.colorScheme.primary
+                            val isToday = usage.isLive || dateFormat.format(usage.date) == todayDate
+                            val baseColor = if (isGoalAchieved) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
                             val currentAlpha = when {
                                 isSelected -> 1f
                                 isToday -> 0.8f
@@ -554,24 +523,24 @@ fun UsageGraph(
                                             .fillMaxWidth(0.62f)
                                             .aspectRatio(1f)
                                             .clip(sunnyShape)
-                                            .background(com.etrisad.zenith.ui.theme.sunColor.copy(alpha = currentAlpha)),
+                                            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = currentAlpha)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Check,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.Check,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onTertiary,
                                             modifier = Modifier.fillMaxSize(0.6f)
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(1.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
                                 }
 
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(0.9f)
                                         .fillMaxHeight(animatedHeight)
-                                        .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                                        .clip(CircleShape)
                                         .background(barColor),
                                     contentAlignment = Alignment.TopCenter
                                 ) {
@@ -585,10 +554,10 @@ fun UsageGraph(
                                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Check,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Check,
                                                 contentDescription = null,
-                                                tint = com.etrisad.zenith.ui.theme.sunColor,
+                                                tint = MaterialTheme.colorScheme.tertiary,
                                                 modifier = Modifier.fillMaxSize(0.6f)
                                             )
                                         }
@@ -602,7 +571,7 @@ fun UsageGraph(
                         modifier = Modifier
                             .fillMaxWidth()
                             .align(Alignment.BottomStart)
-                            .padding(start = 32.dp)
+                            .padding(start = 20.dp)
                             .height(26.dp),
                         horizontalArrangement = Arrangement.SpaceAround
                     ) {
@@ -610,7 +579,7 @@ fun UsageGraph(
                             val isSelected = selectedDateMillis == usage.date
                             val indicatorColor = when {
                                 usage.totalTime == 0L && !usage.isLive -> MaterialTheme.colorScheme.error
-                                usage.isLive -> com.etrisad.zenith.ui.theme.sunColor
+                                usage.isLive -> MaterialTheme.colorScheme.tertiary
                                 usage.hasDatabaseRecord -> MaterialTheme.colorScheme.primary
                                 usage.hasSystemData -> MaterialTheme.colorScheme.secondary
                                 else -> MaterialTheme.colorScheme.error
@@ -634,11 +603,19 @@ fun UsageGraph(
                                     verticalArrangement = Arrangement.Center
                                 ) {
                                     Text(
-                                        text = dayFormat.format(usage.date).first().toString(),
+                                        text = com.etrisad.zenith.util.DateTimeUtils.formatNarrowWeekday(usage.date),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                         textAlign = TextAlign.Center
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 2.dp)
+                                            .width(animatedWidth.coerceAtMost(8.dp))
+                                            .height(0.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.Transparent)
                                     )
                                 }
                             }
@@ -654,12 +631,12 @@ fun UsageGraph(
             val buttonAlpha by animateFloatAsState(
                 targetValue = if (showTodayButton) 1f else 0f,
                 animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = "todaybuttonalpha"
+                label = "TodayButtonAlpha"
             )
             val buttonScale by animateFloatAsState(
                 targetValue = if (showTodayButton) 1f else 0.8f,
                 animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
-                label = "todaybuttonscale"
+                label = "TodayButtonScale"
             )
 
             if (buttonAlpha > 0.01f) {
@@ -697,13 +674,13 @@ fun UsageGraph(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Today,
-                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.today),
+                            ZenithIcon(
+                                symbol = ZenithIcons.Today,
+                                contentDescription = "Today",
                                 modifier = Modifier.size(16.dp)
                             )
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            ZenithIcon(
+                                symbol = ZenithIcons.KeyboardArrowRight,
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -740,11 +717,4 @@ fun UsageGraph(
             )
         }
     }
-}
-
-/** A third of the chart's height: always a round number, with room for the tallest bar. */
-internal fun chartStep(longestMillis: Long): Long {
-    val minutes = longestMillis * 1.05f / 60_000f / 3f
-    val nice = listOf(5, 10, 15, 20, 30, 60, 120, 180, 240, 300, 360, 480)
-    return (nice.firstOrNull { it >= minutes } ?: 480) * 60_000L
 }

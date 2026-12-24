@@ -1,7 +1,6 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.ui.components.frostCard
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,20 +19,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.LongTermSection
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModel
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 @Composable
 fun PomodoroStatsSection(
     viewModel: PomodoroViewModel,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp)
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp)
 ) {
     val selectedRange by viewModel.pomodoroStatsRange.collectAsState()
     val offset by viewModel.pomodoroPeriodOffset.collectAsState()
     val prefs by viewModel.userPreferences.collectAsState()
+    val strings = LocalAppStrings.current
     val periodDays = remember(selectedRange, offset) {
         viewModel.getPomodoroPeriodDayMillis(selectedRange, offset)
     }
@@ -58,22 +61,34 @@ fun PomodoroStatsSection(
     val dailyHistory = remember(dailyStats) {
         dailyStats.map { DailyUsage(date = it.dateMillis, totalTime = it.focusMillis) }
     }
-    val countsLine = remember(statByKey, offset, prefs) {
+    val countsLine = remember(statByKey, offset, prefs, strings) {
         if (offset != 0) {
             val sessions = dailyStats.sumOf { it.sessions }
-            AppStringsHolder.current.t(StringKey.Text.thisPeriod, AppStringsHolder.current.count(sessions, StringKey.Text.oneSession, StringKey.Text.manySessions))
+            val sessionText = strings.t(
+                if (sessions == 1) StringKey.Pomodoro.sessionSingle else StringKey.Pomodoro.sessionPlural,
+                sessions
+            )
+            strings.t(StringKey.Pomodoro.thisPeriodSummary, sessionText)
         } else {
             val todayKey = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
                 System.currentTimeMillis(), prefs.dayStartHour, prefs.dayStartMinute
             )
-            val weekStart = com.etrisad.zenith.util.DateTimeUtils.weekStartOf(todayKey)
+            val weekKeys = mondayWeekKeys(keyFmt)
             val today = statByKey[todayKey]
-            val weekStats = statByKey.filterKeys { it in weekStart..todayKey }.values
+            val weekStats = weekKeys.mapNotNull { statByKey[it] }
             val todaySessions = today?.sessions ?: 0
             val weekSessions = weekStats.sumOf { it.sessions }
             val weekMillis = weekStats.sumOf { it.focusMillis }
-            AppStringsHolder.current.t(StringKey.Text.todayCount, AppStringsHolder.current.count(todaySessions, StringKey.Text.oneSession, StringKey.Text.manySessions)) +
-                AppStringsHolder.current.t(StringKey.Text.thisWeek3, AppStringsHolder.current.count(weekSessions, StringKey.Text.oneSession, StringKey.Text.manySessions)) +
+            val todayText = strings.t(
+                if (todaySessions == 1) StringKey.Pomodoro.sessionSingle else StringKey.Pomodoro.sessionPlural,
+                todaySessions
+            )
+            val weekText = strings.t(
+                if (weekSessions == 1) StringKey.Pomodoro.sessionSingle else StringKey.Pomodoro.sessionPlural,
+                weekSessions
+            )
+            "${strings.t(StringKey.Pomodoro.todaySummary, todayText)} • " +
+                "${strings.t(StringKey.Pomodoro.thisWeekSummary, weekText)} • " +
                 formatPomodoroDuration(weekMillis)
         }
     }
@@ -82,11 +97,11 @@ fun PomodoroStatsSection(
         Card(
             shape = shape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().frostCard(shape)
         ) {
             LongTermSection(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.sessionHistory),
-                accentColor = MaterialTheme.colorScheme.primary,
+                title = strings.t(StringKey.Pomodoro.sessionHistory),
+                accentColor = MaterialTheme.colorScheme.tertiary,
                 highlightColor = MaterialTheme.colorScheme.primary,
                 selectedRange = selectedRange,
                 onRangeSelected = viewModel::selectPomodoroStatsRange,
@@ -97,17 +112,20 @@ fun PomodoroStatsSection(
                 totalMillis = totalForPeriod,
                 prevTotal = prevTotal,
                 dailyHistory = dailyHistory,
-                heatmapEmptyText = AppStringsHolder.current.t(StringKey.Text.noSessionsYetCompleteAFocus),
+                heatmapEmptyText = strings.t(StringKey.Pomodoro.noSessionsYet),
                 formatDuration = ::formatPomodoroDuration,
                 higherIsBetter = true,
                 periodDays = periodDays,
                 detailExtraLine = { dayMillis ->
                     val count = dayCountByMillis[dayMillis] ?: 0
                     Text(
-                        text = AppStringsHolder.current.count(count, StringKey.Text.oneSession, StringKey.Text.manySessions),
+                        text = strings.t(
+                            if (count == 1) StringKey.Pomodoro.sessionSingle else StringKey.Pomodoro.sessionPlural,
+                            count
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.tertiary
                     )
                 }
             )
@@ -119,7 +137,23 @@ fun PomodoroStatsSection(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
             )
         }
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
+    }
+}
+private fun mondayWeekKeys(keyFmt: SimpleDateFormat): Set<String> {
+    val cal = Calendar.getInstance().apply {
+        firstDayOfWeek = Calendar.MONDAY
+        set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    return buildSet {
+        repeat(7) {
+            add(keyFmt.format(cal.time))
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
     }
 }
 

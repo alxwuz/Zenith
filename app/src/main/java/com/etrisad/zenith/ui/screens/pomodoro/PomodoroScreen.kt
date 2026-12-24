@@ -1,51 +1,54 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
-import com.etrisad.zenith.ui.sky.skyScroll
-import com.etrisad.zenith.ui.sky.SkyText
-import com.etrisad.zenith.ui.sky.SkyHero
-import com.etrisad.zenith.ui.components.rememberFullSheetState
-import androidx.core.net.toUri
-import com.etrisad.zenith.util.appLabel
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.scrollIndicator
-import androidx.compose.foundation.lazy.rememberLazyListState
+import com.etrisad.zenith.service.PomodoroRunner
+import com.etrisad.zenith.ui.components.frostCard
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.etrisad.zenith.ui.components.StreakCard
-import com.etrisad.zenith.ui.components.StreakGauge
-import com.etrisad.zenith.util.DateTimeUtils
-import com.etrisad.zenith.util.PomodoroStreak
-import com.etrisad.zenith.util.StreakBonus
-import com.etrisad.zenith.ui.components.ConfirmBottomSheet
+import com.etrisad.zenith.ui.components.SunsetState
+import com.etrisad.zenith.ui.components.SunsetPage
+import com.etrisad.zenith.ui.components.SunsetWords
+import com.etrisad.zenith.ui.components.sunsetHorizon
+import com.etrisad.zenith.util.readableTime
+import com.etrisad.zenith.ui.components.SessionMarks
+import com.etrisad.zenith.ui.viewmodel.PomodoroUiState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
@@ -57,55 +60,68 @@ import com.etrisad.zenith.util.isAccessibilityServiceEnabled
 import com.etrisad.zenith.util.isNotificationListenerEnabled
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.focus.MultiAppPickerBottomSheet
+import com.etrisad.zenith.ui.components.SharedScreenContainer
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.focus.SettingsToggle
 import com.etrisad.zenith.ui.components.focus.ZenithDropdown
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
-import com.etrisad.zenith.ui.viewmodel.PickerTab
+import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModel
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PomodoroScreen(
     viewModel: PomodoroViewModel,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    preferencesRepository: UserPreferencesRepository,
+    sharedOrigin: String? = null,
+    isAskedToEnd: Boolean = false,
+    onEndAsked: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences by viewModel.userPreferences.collectAsState()
+    val strings = LocalAppStrings.current
     val coroutineScope = rememberCoroutineScope()
 
     var showAppPicker by remember { mutableStateOf(false) }
-    var showDisableSheet by remember { mutableStateOf(false) }
+    // Asked for on its side or upright, the question stays when the phone turns.
+    var showDisableSheet by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isAskedToEnd) {
+        if (isAskedToEnd) {
+            showDisableSheet = true
+            onEndAsked()
+        }
+    }
+    var showPermissionSheet by remember { mutableStateOf(false) }
     var showPresetSaveSheet by remember { mutableStateOf(false) }
     var showPresetApplySheet by remember { mutableStateOf(false) }
     var presetNameInput by remember { mutableStateOf("") }
     var pendingDeletePreset by remember { mutableStateOf<String?>(null) }
 
     val pomoContext = LocalContext.current
+    val listState = rememberLazyListState()
+    // "Start Focus" comes up right under "End anyway": a double tap started a new focus.
+    var endedAt by remember { mutableLongStateOf(0L) }
     fun startWithPreflight() {
-        when {
-            !Settings.canDrawOverlays(pomoContext) -> {
-                Toast.makeText(pomoContext, AppStringsHolder.current.t(StringKey.Text.displayOverOtherAppsIsRequired), Toast.LENGTH_LONG).show()
-                pomoContext.startActivity(
-                    Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.fromParts("package", pomoContext.packageName, null)
-                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }
-            !uiState.relaxedMode && !isAccessibilityServiceEnabled(pomoContext) -> {
-                Toast.makeText(pomoContext, AppStringsHolder.current.t(StringKey.Text.accessibilityServiceIsRequiredToDetect), Toast.LENGTH_LONG).show()
-                pomoContext.startActivity(
-                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }
-            !uiState.relaxedMode && !isNotificationListenerEnabled(pomoContext) -> {
-                Toast.makeText(pomoContext, AppStringsHolder.current.t(StringKey.Text.notificationAccessIsRequiredToBlock), Toast.LENGTH_LONG).show()
-                pomoContext.startActivity(
-                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }
-            else -> viewModel.startSession()
+        if (android.os.SystemClock.uptimeMillis() - endedAt < 1_200L) return
+        coroutineScope.launch { listState.scrollToItem(0) }
+        if (uiState.relaxedMode) {
+            viewModel.startSession()
+            return
+        }
+        val hasOverlay = Settings.canDrawOverlays(pomoContext)
+        val hasAccessibility = isAccessibilityServiceEnabled(pomoContext)
+        val hasNotificationListener = isNotificationListenerEnabled(pomoContext)
+        // What Zenith can do without is asked for only once.
+        if (!hasOverlay || (!uiState.isOptionalAsked && (!hasAccessibility || !hasNotificationListener))) {
+            showPermissionSheet = true
+        } else {
+            viewModel.startSession()
         }
     }
 
@@ -114,43 +130,38 @@ fun PomodoroScreen(
         label = "containerColor"
     )
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
-        val scrollIndicatorState = rememberLazyListState()
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("pomodoro", sharedOrigin)
+    }
+
+    val sunset = pomodoroSunset(uiState)
+    SharedScreenContainer(key = sharedKey, horizon = sunsetHorizon()) { isExiting ->
+        SunsetPage(sunset, listState) {
         LazyColumn(
-            state = scrollIndicatorState,
-            modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .sharedSkipToLookaheadSize()
+                .then(if (uiState.isSessionActive) Modifier else Modifier),
+            userScrollEnabled = !isExiting,
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
+                top = innerPadding.calculateTopPadding(),
                 bottom = innerPadding.calculateBottomPadding() + 220.dp
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "status") {
-                val isLongBreak = uiState.isBreakActive && uiState.isLongBreak
-                val isActive = uiState.isSessionActive
-                PomodoroSky(
-                    topPadding = innerPadding.calculateTopPadding(),
-                    scrolled = scrollIndicatorState::skyScroll,
-                    remainingMillis = when {
-                        !isActive -> uiState.sessionDurationMinutes * 60000L
-                        uiState.isBreakActive -> uiState.remainingBreakMillis
-                        else -> uiState.remainingSessionMillis
-                    },
-                    totalMillis = (if (!uiState.isBreakActive) uiState.sessionDurationMinutes else if (isLongBreak) uiState.longBreakDurationMinutes else uiState.breakDurationMinutes) * 60000L,
-                    isBreak = uiState.isBreakActive,
-                    isPaused = uiState.isPaused,
-                    session = uiState.currentSessionNumber,
-                    sessions = uiState.sessionCount,
-                    isPreview = !isActive,
-                    isLongBreak = isLongBreak
-                )
+                SunsetWords(sunset) {
+                    if (uiState.isSessionActive) {
+                        Spacer(Modifier.height(10.dp))
+                        SessionMarks(uiState.currentSessionNumber, uiState.sessionCount, isMoon = uiState.isBreakActive)
+                    }
+                }
             }
+
 
             if (!uiState.isSessionActive) {
                 item(key = "settings") {
@@ -169,21 +180,12 @@ fun PomodoroScreen(
                     )
                 }
 
-                item(key = "stats_and_streak") {
+                item(key = "stats") {
                     Column {
-                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.statistics))
+                        PreferenceCategory(title = strings.t(StringKey.Pomodoro.statistics))
                         PomodoroStatsSection(
                             viewModel = viewModel,
-                            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-                        )
-                        PomodoroStreakCard(
-                            currentStreak = preferences.pomodoroCurrentStreak,
-                            bestStreak = preferences.pomodoroBestStreak,
-                            lastStreakDate = preferences.pomodoroLastStreakDate,
-                            dayStartHour = preferences.dayStartHour,
-                            dayStartMinute = preferences.dayStartMinute,
-                            expressiveColors = preferences.expressiveColors,
-                            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                            shape = RoundedCornerShape(24.dp)
                         )
                     }
                 }
@@ -197,28 +199,11 @@ fun PomodoroScreen(
                         blockAllowedApps = uiState.blockAllowedApps,
                         pauseable = uiState.pauseable,
                         relaxedMode = uiState.relaxedMode,
-                        aodEnabled = uiState.aodEnabled,
                         presetsJson = uiState.presetsJson,
                         onAppPickerClick = { showAppPicker = true },
                         onBlockAllowedAppsChange = { viewModel.setBlockAllowedApps(it) },
                         onPauseableChange = { viewModel.setPauseable(it) },
                         onRelaxedModeChange = { viewModel.setRelaxedMode(it) },
-                        onAodChange = { enabled ->
-                            viewModel.setAod(enabled)
-                            // Android 14+ can deny full-screen notifications, which the timer needs to open over the lock screen.
-                            val nm = pomoContext.getSystemService(android.app.NotificationManager::class.java)
-                            if (enabled && android.os.Build.VERSION.SDK_INT >= 34 && nm?.canUseFullScreenIntent() == false) {
-                                try {
-                                    pomoContext.startActivity(
-                                        android.content.Intent(
-                                            android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                                            "package:${pomoContext.packageName}".toUri()
-                                        )
-                                    )
-                                } catch (_: Exception) {
-                                }
-                            }
-                        },
                         onMaxSelectionChange = { viewModel.setMaxSelection(it) },
                         onSavePreset = { presetNameInput = ""; showPresetSaveSheet = true },
                         onApplyPreset = { showPresetApplySheet = true },
@@ -230,18 +215,12 @@ fun PomodoroScreen(
                 }
             }
         }
+        }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(androidx.compose.ui.graphics.Color.Transparent, MaterialTheme.colorScheme.surface),
-                        startY = 0f,
-                        endY = 50f
-                    )
-                )
                 .padding(horizontal = 24.dp)
                 .padding(bottom = innerPadding.calculateBottomPadding() + 16.dp)
                 .navigationBarsPadding()
@@ -252,91 +231,96 @@ fun PomodoroScreen(
                     (fadeIn() + expandVertically()) togetherWith
                         (fadeOut() + shrinkVertically())
                 },
-                label = "pomodorobuttonsmorph"
+                label = "PomodoroButtonsMorph"
             ) { sessionActive ->
                 if (!sessionActive) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         ZenithButton(
                             onClick = { startWithPreflight() },
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.startFocus),
-                            icon = Icons.Outlined.PlayArrow,
+                            text = strings.t(StringKey.Pomodoro.startFocus),
+                            icon = ZenithIcons.PlayArrow,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                             size = ZenithButtonSize.ExtraLarge,
                             fillMaxWidth = true
                         )
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // On its side there is no room under the clock for a stack of buttons.
+                    val isWide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+                    val quiet = if (isWide) ZenithButtonType.Tonal else ZenithButtonType.Text
+                    val buttons: @Composable (Modifier) -> Unit = { place ->
                         if (uiState.pauseable) {
-                            AnimatedContent(
-                                targetState = uiState.isPaused,
-                                transitionSpec = {
-                                    (fadeIn() + scaleIn(initialScale = 0.95f))
-                                        .togetherWith(fadeOut() + scaleOut(targetScale = 0.95f))
-                                },
-                                label = "pomodoropauseswap"
-                            ) { paused ->
-                                ZenithButton(
-                                    onClick = {
-                                        if (paused) viewModel.resumeSession()
-                                        else viewModel.pauseSession()
-                                    },
-                                    text = if (paused) AppStringsHolder.current.t(StringKey.Text.resumeSession) else AppStringsHolder.current.t(StringKey.Text.pauseSession),
-                                    icon = if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
-                                    type = if (paused) ZenithButtonType.Filled else ZenithButtonType.Outlined,
-                                    containerColor = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = if (paused) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onTertiaryContainer,
-                                    size = ZenithButtonSize.Large,
-                                    fillMaxWidth = true
-                                )
-                            }
+                            val paused = uiState.isPaused
+                            ZenithButton(
+                                onClick = { if (paused) viewModel.resumeSession() else viewModel.pauseSession() },
+                                modifier = place,
+                                text = if (paused) strings.t(StringKey.Pomodoro.resumeSession) else strings.t(StringKey.Pomodoro.pauseSession),
+                                icon = if (paused) ZenithIcons.PlayArrow else ZenithIcons.Pause,
+                                type = if (paused) ZenithButtonType.Filled else ZenithButtonType.Outlined,
+                                containerColor = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = if (paused) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
+                                size = ZenithButtonSize.Large,
+                                fillMaxWidth = true
+                            )
                         }
-
-                    ZenithButton(
-                        onClick = { com.etrisad.zenith.service.PomodoroAodActivity.open(pomoContext) },
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.showAod),
-                        icon = Icons.Outlined.ScreenLockPortrait,
-                        type = ZenithButtonType.Outlined,
-                        size = ZenithButtonSize.Large,
-                        fillMaxWidth = true
-                    )
-
-                    if (uiState.isBreakActive) {
+                        if (uiState.isBreakActive) {
+                            ZenithButton(
+                                onClick = { viewModel.skipToNextSession() },
+                                modifier = place,
+                                text = strings.t(StringKey.Pomodoro.skipBreak),
+                                icon = ZenithIcons.SkipNext,
+                                type = quiet,
+                                size = ZenithButtonSize.Large,
+                                fillMaxWidth = true
+                            )
+                        }
                         ZenithButton(
-                            onClick = { viewModel.skipBreak() },
-                            text = AppStringsHolder.current.t(StringKey.Text.skipBreak),
-                            icon = Icons.Outlined.SkipNext,
-                            type = ZenithButtonType.Text,
+                            onClick = { com.etrisad.zenith.service.AodActivity.openByHand(pomoContext) },
+                            modifier = place,
+                            text = if (isWide) "Always-on" else "Always-on screen",
+                            icon = ZenithIcons.Fullscreen,
+                            type = ZenithButtonType.Tonal,
                             size = ZenithButtonSize.Large,
                             fillMaxWidth = true
                         )
+                        ZenithButton(
+                            onClick = { showDisableSheet = true },
+                            modifier = place,
+                            text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.endPomodoroSession) else strings.t(StringKey.Pomodoro.endSession),
+                            icon = ZenithIcons.Stop,
+                            type = quiet,
+                            size = ZenithButtonSize.Large,
+                            contentColor = MaterialTheme.colorScheme.error,
+                            fillMaxWidth = true
+                        )
                     }
-
-                    ZenithButton(
-                        onClick = { showDisableSheet = true },
-                        text = if (uiState.currentSessionNumber >= uiState.sessionCount) AppStringsHolder.current.t(StringKey.Text.endPomodoroSession) else AppStringsHolder.current.t(StringKey.Text.endSession),
-                        icon = Icons.Outlined.Stop,
-                        type = ZenithButtonType.Text,
-                        size = ZenithButtonSize.Large,
-                        contentColor = MaterialTheme.colorScheme.error,
-                        fillMaxWidth = true
-                    )
+                    if (isWide) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier.weight(1f)) }
+                    else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier) }
                 }
             }
         }
     }
-    }
 
     if (showAppPicker) {
+        val pickerContext = LocalContext.current
+        var installedApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+        LaunchedEffect(Unit) {
+            installedApps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(pickerContext)
+                    .map { AppInfo(packageName = it.packageName, appName = it.label) }
+            }
+        }
+
         var searchQuery by remember { mutableStateOf("") }
         var tempSelection by remember { mutableStateOf(uiState.allowedPackages) }
 
-        val pickerUiState = remember(uiState.installedApps, searchQuery, tempSelection) {
+        val pickerUiState = remember(installedApps, searchQuery, tempSelection) {
             FocusUiState(
-                installedApps = uiState.installedApps,
+                installedApps = installedApps,
                 topApps = emptyList(),
                 searchQuery = searchQuery,
-                selectedAppsForSchedule = tempSelection,
-                pickerTab = PickerTab.APPS
+                selectedAppsForSchedule = tempSelection
             )
         }
 
@@ -357,39 +341,53 @@ fun PomodoroScreen(
                 showAppPicker = false
             },
             onSearchQueryChange = { searchQuery = it },
-            showTabs = false,
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.selectAllowedApps),
+            title = strings.t(StringKey.Pomodoro.selectAllowedApps),
             maxSelection = uiState.maxSelection
         )
     }
 
-    if (showDisableSheet) {
-        ConfirmBottomSheet(
-            onDismiss = { showDisableSheet = false },
-            onConfirm = {
-                viewModel.endSession()
-                showDisableSheet = false
-            },
-            leverCount = 5,
-            puzzleTimeoutSeconds = 10,
-            showTimeSelection = false
+    if (showPermissionSheet) {
+        PomodoroPermissionBottomSheet(
+            onDismiss = { showPermissionSheet = false },
+            onStartSession = {
+                showPermissionSheet = false
+                viewModel.rememberOptionalAsked()
+                viewModel.startSession()
+            }
         )
     }
 
-    if (pendingDeletePreset != null) {
-        ConfirmBottomSheet(
-            onDismiss = { pendingDeletePreset = null },
+    if (showDisableSheet && uiState.isSessionActive) {
+        WaitSheet(
+            seconds = WaitSeconds.END_FOCUS,
+            line = if (uiState.isBreakActive) "End the Pomodoro early?" else "End this focus early?",
+            keep = if (uiState.isBreakActive) "Keep going" else "Keep focusing",
+            anyway = "End anyway",
+            onDismiss = { showDisableSheet = false },
             onConfirm = {
-                pendingDeletePreset?.let { viewModel.deletePreset(it) }
-                pendingDeletePreset = null
-            },
-            leverCount = 3,
-            showTimeSelection = false
+                endedAt = android.os.SystemClock.uptimeMillis()
+                viewModel.endSession()
+                showDisableSheet = false
+            }
+        )
+    }
+
+    pendingDeletePreset?.let { preset ->
+        AlertDialog(
+            onDismissRequest = { pendingDeletePreset = null },
+            text = { Text("Delete this preset?") },
+            dismissButton = { TextButton(onClick = { pendingDeletePreset = null }) { Text("Keep it") } },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deletePreset(preset)
+                    pendingDeletePreset = null
+                }) { Text("Delete") }
+            }
         )
     }
 
     if (showPresetSaveSheet) {
-        val sheetState = rememberFullSheetState()
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { showPresetSaveSheet = false },
             sheetState = sheetState,
@@ -402,11 +400,12 @@ fun PomodoroScreen(
                     .navigationBarsPadding()
             ) {
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.saveAppSelection),
-                    style = MaterialTheme.typography.headlineSmall
+                    text = strings.t(StringKey.Pomodoro.saveAppSelection),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.namePreset),
+                    text = strings.t(StringKey.Pomodoro.savePresetDesc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -414,7 +413,7 @@ fun PomodoroScreen(
                 OutlinedTextField(
                     value = presetNameInput,
                     onValueChange = { presetNameInput = it },
-                    placeholder = { Text(AppStringsHolder.current.t(StringKey.Text.eGWorkStudyFocus)) },
+                    placeholder = { Text(strings.t(StringKey.Pomodoro.presetPlaceholder)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -434,8 +433,8 @@ fun PomodoroScreen(
                             }
                         }
                     },
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.savePreset),
-                    icon = Icons.Outlined.Save,
+                    text = strings.t(StringKey.Pomodoro.savePreset),
+                    icon = ZenithIcons.Save,
                     fillMaxWidth = true,
                     enabled = presetNameInput.isNotBlank()
                 )
@@ -447,7 +446,7 @@ fun PomodoroScreen(
                             showPresetSaveSheet = false
                         }
                     },
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.cancel),
+                    text = strings.t(StringKey.Pomodoro.cancel),
                     type = ZenithButtonType.Text,
                     fillMaxWidth = true
                 )
@@ -471,23 +470,24 @@ fun PomodoroScreen(
                     .navigationBarsPadding()
             ) {
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.applyPreset),
-                    style = MaterialTheme.typography.headlineSmall
+                    text = strings.t(StringKey.Pomodoro.applyPreset),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 if (presetList.isEmpty()) {
-                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.noPresetsSavedYet), modifier = Modifier.padding(vertical = 32.dp))
+                    Text(strings.t(StringKey.Pomodoro.noPresetsSaved), modifier = Modifier.padding(vertical = 32.dp))
                 } else {
                     presetList.forEachIndexed { index, pair ->
                         val name = pair.first
                         val packages = pair.second
                         
                         val shape = when {
-                            presetList.size == 1 -> RoundedCornerShape(28.dp)
-                            index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-                            index == presetList.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-                            else -> RoundedCornerShape(0.dp)
+                            presetList.size == 1 -> RoundedCornerShape(24.dp)
+                            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                            index == presetList.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                            else -> RoundedCornerShape(8.dp)
                         }
 
                         Card(
@@ -500,7 +500,8 @@ fun PomodoroScreen(
                                         viewModel.applyPreset(packages)
                                         showPresetApplySheet = false
                                     }
-                                },
+                                }
+                                .frostCard(shape),
                             shape = shape,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                         ) {
@@ -512,13 +513,13 @@ fun PomodoroScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text(AppStringsHolder.current.count(packages.size, StringKey.Text.oneApp, StringKey.Text.manyApps), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(strings.t(StringKey.Pomodoro.appsCount, packages.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                ZenithIcon(ZenithIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         if (index < presetList.size - 1) {
-                            Spacer(modifier = Modifier.height(1.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                         }
                     }
                 }
@@ -542,63 +543,64 @@ fun TimeSettingsCard(
     onSessionsBeforeLongBreakChange: (Int) -> Unit,
     containerColor: androidx.compose.ui.graphics.Color
 ) {
-    val middleShape = RoundedCornerShape(0.dp)
-    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    val strings = LocalAppStrings.current
+    val middleShape = RoundedCornerShape(8.dp)
+    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
 
     var focusText by remember(sessionDuration) { mutableStateOf(sessionDuration.toString()) }
     var breakText by remember(breakDuration) { mutableStateOf(breakDuration.toString()) }
     var longBreakText by remember(longBreakDuration) { mutableStateOf(longBreakDuration.toString()) }
 
-    val timeAdjustmentColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    val timeAdjustmentColor = containerColor
 
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(1.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             TimeAdjustmentCard(
                 modifier = Modifier.weight(1f),
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.focus),
+                title = strings.t(StringKey.Pomodoro.focus),
                 value = focusText,
                 onValueChange = { focusText = it; it.toIntOrNull()?.let(onSessionDurationChange) },
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 0.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+                shape = RoundedCornerShape(20.dp),
                 containerColor = timeAdjustmentColor
             )
             TimeAdjustmentCard(
                 modifier = Modifier.weight(1f),
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.breakLabel),
+                title = strings.t(StringKey.Pomodoro.breakLabel),
                 value = breakText,
                 onValueChange = { breakText = it; it.toIntOrNull()?.let(onBreakDurationChange) },
-                shape = middleShape,
+                shape = RoundedCornerShape(20.dp),
                 containerColor = timeAdjustmentColor
             )
             TimeAdjustmentCard(
                 modifier = Modifier.weight(1f),
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.longLabel),
+                title = strings.t(StringKey.Pomodoro.longBreak),
                 value = longBreakText,
                 onValueChange = { longBreakText = it; it.toIntOrNull()?.let(onLongBreakDurationChange) },
-                shape = RoundedCornerShape(topEnd = 28.dp, topStart = 0.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+                shape = RoundedCornerShape(20.dp),
                 containerColor = timeAdjustmentColor
             )
         }
 
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = middleShape, containerColor = containerColor) {
             ToggleOptionRow(
-                icon = Icons.Outlined.Repeat,
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.sessions),
-                subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.totalSessionsToComplete),
+                icon = ZenithIcons.Repeat,
+                title = strings.t(StringKey.Pomodoro.sessions),
+                subtitle = strings.t(StringKey.Pomodoro.sessionsSubtitle),
                 options = listOf(2, 3, 4, 6, 8, 10),
                 selected = sessionCount,
                 onSelect = onSessionCountChange
             )
         }
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             ToggleOptionRow(
-                icon = Icons.Outlined.HourglassEmpty,
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.longBreakEvery),
-                subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.sessionsBeforeLongBreak),
+                icon = ZenithIcons.HourglassEmpty,
+                title = strings.t(StringKey.Pomodoro.longBreakEvery),
+                subtitle = strings.t(StringKey.Pomodoro.longBreakEverySubtitle),
                 options = listOf(2, 3, 4, 6, 8),
                 selected = sessionsBeforeLongBreak,
                 onSelect = onSessionsBeforeLongBreakChange
@@ -617,7 +619,7 @@ private fun TimeAdjustmentCard(
     containerColor: androidx.compose.ui.graphics.Color
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.frostCard(shape),
         shape = shape,
         color = containerColor
     ) {
@@ -629,7 +631,7 @@ private fun TimeAdjustmentCard(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(8.dp))
             BasicTextField(
@@ -637,6 +639,7 @@ private fun TimeAdjustmentCard(
                 onValueChange = { if (it.all { c -> c.isDigit() } && it.length <= 3) onValueChange(it) },
                 textStyle = MaterialTheme.typography.displayLarge.copy(
                     fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
@@ -650,7 +653,7 @@ private fun TimeAdjustmentCard(
 
 @Composable
 fun ToggleOptionRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     title: String,
     subtitle: String,
     options: List<Int>,
@@ -659,12 +662,24 @@ fun ToggleOptionRow(
 ) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            com.etrisad.zenith.ui.theme.RowIcon(icon)
+            Box(
+                modifier = Modifier
+                    .size(26.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ZenithIcon(
+                    icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     subtitle,
@@ -695,13 +710,11 @@ fun AppSelectionCard(
     blockAllowedApps: Boolean,
     pauseable: Boolean,
     relaxedMode: Boolean,
-    aodEnabled: Boolean,
     presetsJson: String,
     onAppPickerClick: () -> Unit,
     onBlockAllowedAppsChange: (Boolean) -> Unit,
     onPauseableChange: (Boolean) -> Unit,
     onRelaxedModeChange: (Boolean) -> Unit,
-    onAodChange: (Boolean) -> Unit,
     onMaxSelectionChange: (Int) -> Unit,
     onSavePreset: () -> Unit,
     onApplyPreset: () -> Unit,
@@ -710,60 +723,50 @@ fun AppSelectionCard(
     containerColor: androidx.compose.ui.graphics.Color,
     viewModel: PomodoroViewModel
 ) {
-    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-    val middleShape = RoundedCornerShape(0.dp)
-    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    val strings = LocalAppStrings.current
+    val topShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+    val middleShape = RoundedCornerShape(8.dp)
+    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
 
     Column {
-        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.appProtection))
+        PreferenceCategory(title = strings.t(StringKey.Pomodoro.appProtection))
         CardGroup(shape = topShape, containerColor = containerColor) {
             SettingsToggle(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.relaxedMode),
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.skipLocking),
+                title = strings.t(StringKey.Pomodoro.relaxedMode),
+                description = strings.t(StringKey.Pomodoro.relaxedModeDesc),
                 checked = relaxedMode,
                 onCheckedChange = onRelaxedModeChange,
-                icon = Icons.Outlined.Spa,
+                icon = ZenithIcons.Spa,
                 shape = topShape
             )
         }
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = middleShape, containerColor = containerColor, enabled = !relaxedMode) {
             SettingsToggle(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.blockAppsBehindPuzzle),
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.selectedAppsPuzzle),
+                title = strings.t(StringKey.Pomodoro.askBeforeBreak),
+                description = strings.t(StringKey.Pomodoro.askBeforeBreakDesc),
                 checked = blockAllowedApps,
                 onCheckedChange = onBlockAllowedAppsChange,
-                icon = Icons.Outlined.Lock,
+                icon = ZenithIcons.Lock,
                 shape = middleShape,
                 enabled = !relaxedMode
             )
         }
-        Spacer(modifier = Modifier.height(1.dp))
-        CardGroup(shape = middleShape, containerColor = containerColor) {
-            SettingsToggle(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pauseableSession),
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.allowPausing),
-                checked = pauseable,
-                onCheckedChange = onPauseableChange,
-                icon = Icons.Outlined.PauseCircle,
-                shape = middleShape
-            )
-        }
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             SettingsToggle(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.aod),
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.aodDescription),
-                checked = aodEnabled,
-                onCheckedChange = onAodChange,
-                icon = Icons.Outlined.ScreenLockPortrait,
+                title = strings.t(StringKey.Pomodoro.pauseableSession),
+                description = strings.t(StringKey.Pomodoro.pauseableSessionDesc),
+                checked = pauseable,
+                onCheckedChange = onPauseableChange,
+                icon = ZenithIcons.PauseCircle,
                 shape = bottomShape
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.appSelection))
+        PreferenceCategory(title = strings.t(StringKey.Pomodoro.appSelection))
         CardGroup(shape = topShape, containerColor = containerColor) {
             val context = LocalContext.current
             val selectedCount = allowedPackages.size
@@ -775,21 +778,33 @@ fun AppSelectionCard(
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Apps)
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ZenithIcon(
+                            ZenithIcons.Apps,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.allowedApps),
-                            style = MaterialTheme.typography.titleMedium
+                            strings.t(StringKey.Pomodoro.allowedApps),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
-                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.staysOpen),
+                            strings.t(StringKey.Pomodoro.allAppsBlocked),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     val maxOptions = remember { listOf(3, 5, 7, 10, 15) }
-                    val maxDropdownOptions = remember { maxOptions.map { AppStringsHolder.current.count(it, StringKey.Text.oneApp, StringKey.Text.manyApps) to it } }
+                    val maxDropdownOptions = remember(strings) { maxOptions.map { strings.t(StringKey.Pomodoro.appsCount, it) to it } }
                     ZenithDropdown(
                         options = maxDropdownOptions,
                         selectedOption = maxSelection,
@@ -799,7 +814,13 @@ fun AppSelectionCard(
                 }
             } else {
                 val topAppNames = remember(allowedPackages) {
-                    allowedPackages.take(2).map { pkg -> context.appLabel(pkg) }
+                    allowedPackages.take(2).map { pkg ->
+                        try {
+                            context.packageManager.getApplicationLabel(
+                                context.packageManager.getApplicationInfo(pkg, 0)
+                            ).toString()
+                        } catch (_: Exception) { pkg }
+                    }
                 }
                 
                 Row(
@@ -816,8 +837,9 @@ fun AppSelectionCard(
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.selectedAppsCount, selectedCount),
-                            style = MaterialTheme.typography.titleMedium
+                            text = if (selectedCount == 1) "1 app selected" else strings.t(StringKey.Pomodoro.appsSelected, selectedCount),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = buildString {
@@ -825,14 +847,14 @@ fun AppSelectionCard(
                                     if (index > 0) append(", ")
                                     append(name)
                                 }
-                                if (selectedCount > 2) append(AppStringsHolder.current.t(StringKey.Text.plusMore, selectedCount - 2))
+                                if (selectedCount > 2) append(" " + strings.t(StringKey.Pomodoro.moreApps, selectedCount - 2))
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     val maxOptions = remember { listOf(3, 5, 7, 10, 15) }
-                    val maxDropdownOptions = remember { maxOptions.map { AppStringsHolder.current.count(it, StringKey.Text.oneApp, StringKey.Text.manyApps) to it } }
+                    val maxDropdownOptions = remember(strings) { maxOptions.map { strings.t(StringKey.Pomodoro.appsCount, it) to it } }
                     ZenithDropdown(
                         options = maxDropdownOptions,
                         selectedOption = maxSelection,
@@ -842,13 +864,13 @@ fun AppSelectionCard(
                 }
             }
         }
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             Box(modifier = Modifier.padding(16.dp)) {
                 ZenithButton(
                     onClick = onAppPickerClick,
-                    text = if (allowedPackages.isEmpty()) AppStringsHolder.current.t(StringKey.Text.selectApps) else AppStringsHolder.current.t(StringKey.Text.changeSelection),
-                    icon = Icons.Outlined.Edit,
+                    text = if (allowedPackages.isEmpty()) strings.t(StringKey.Pomodoro.selectApps) else strings.t(StringKey.Pomodoro.changeSelection),
+                    icon = ZenithIcons.Edit,
                     type = ZenithButtonType.Outlined,
                     size = ZenithButtonSize.Large,
                     fillMaxWidth = true
@@ -859,7 +881,7 @@ fun AppSelectionCard(
         val presets = remember(presetsJson) { viewModel.getPresets() }
         if (presets.isNotEmpty() || allowedPackages.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
-            PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.presets))
+            PreferenceCategory(title = strings.t(StringKey.Pomodoro.presets))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -868,8 +890,8 @@ fun AppSelectionCard(
             ) {
                 ZenithButton(
                     onClick = onSavePreset,
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.saveCurrent),
-                    icon = Icons.Outlined.Save,
+                    text = strings.t(StringKey.Pomodoro.saveCurrent),
+                    icon = ZenithIcons.Save,
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Medium,
                     modifier = Modifier.weight(1f)
@@ -877,8 +899,8 @@ fun AppSelectionCard(
                 if (presets.isNotEmpty()) {
                     ZenithButton(
                         onClick = onApplyPreset,
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.loadPreset),
-                        icon = Icons.Outlined.Download,
+                        text = strings.t(StringKey.Pomodoro.loadPreset),
+                        icon = ZenithIcons.Download,
                         type = ZenithButtonType.Tonal,
                         size = ZenithButtonSize.Medium,
                         modifier = Modifier.weight(1f)
@@ -893,17 +915,18 @@ fun AppSelectionCard(
                     val packages = pair.second
                     
                     val shape = when {
-                        presetList.size == 1 -> RoundedCornerShape(28.dp)
-                        index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-                        index == presetList.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-                        else -> RoundedCornerShape(0.dp)
+                        presetList.size == 1 -> RoundedCornerShape(24.dp)
+                        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                        index == presetList.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                        else -> RoundedCornerShape(8.dp)
                     }
 
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(shape)
-                            .clickable { onApplyPresetPackages(packages) },
+                            .clickable { onApplyPresetPackages(packages) }
+                            .frostCard(shape),
                         shape = shape,
                         colors = CardDefaults.cardColors(containerColor = containerColor)
                     ) {
@@ -915,16 +938,16 @@ fun AppSelectionCard(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                Text(AppStringsHolder.current.count(packages.size, StringKey.Text.oneApp, StringKey.Text.manyApps), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(strings.t(StringKey.Pomodoro.appsCount, packages.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ZenithIcon(ZenithIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             IconButton(onClick = { onDeletePreset(name) }) {
-                                Icon(Icons.Outlined.Delete, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.delete), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+                                ZenithIcon(ZenithIcons.Delete, contentDescription = strings.t(StringKey.Pomodoro.delete), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
                     if (index < presetList.size - 1) {
-                        Spacer(modifier = Modifier.height(1.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                     }
                 }
             }
@@ -932,99 +955,312 @@ fun AppSelectionCard(
     }
 }
 
-/** The sun rises while you focus and goes down in a break. */
+/** The sun goes down once per focus; in a break the moon comes up. */
 @Composable
-private fun PomodoroSky(
-    topPadding: androidx.compose.ui.unit.Dp,
-    scrolled: () -> Int,
-    remainingMillis: Long,
-    totalMillis: Long,
-    isBreak: Boolean,
-    isPaused: Boolean,
-    session: Int,
-    sessions: Int,
-    isPreview: Boolean,
-    isLongBreak: Boolean,
-) {
-    val done = if (isPreview || totalMillis <= 0L) 0f else (1f - remainingMillis.toFloat() / totalMillis).coerceIn(0f, 1f)
-    SkyHero(if (isBreak) 16.6f + 1.7f * done else 6.15f + 5.5f * done, topPadding, scrolled) {
-        SkyText(
-            when {
-                isPreview -> AppStringsHolder.current.t(StringKey.Text.readyToFocus)
-                isBreak -> if (isLongBreak) AppStringsHolder.current.t(StringKey.Text.longBreak, session, sessions) else AppStringsHolder.current.t(StringKey.Text.breakOf, session, sessions)
-                isPaused -> AppStringsHolder.current.t(StringKey.Text.pausedSession, session, sessions)
-                else -> AppStringsHolder.current.t(StringKey.Text.sessionShort, session, sessions)
-            },
-            String.format(LocalConfiguration.current.locales[0], "%d:%02d", remainingMillis / 60_000, remainingMillis % 60_000 / 1000)
-        )
-        Spacer(Modifier.height(8.dp))
-        SessionDots(session, sessions, Color.White, isPreview)
+private fun pomodoroSunset(state: PomodoroUiState): SunsetState {
+    val isBreak = state.isBreakActive
+    val isResting = PomodoroRunner.isResting(state.breakEndTimestamp, state.sessionEndTimestamp, state.sessionDurationMinutes, PomodoroRunner.clock())
+    val isLongBreak = PomodoroRunner.isLongBreak(state.currentSessionNumber, state.sessionsBeforeLongBreak, isResting)
+    if (!state.isSessionActive) {
+        val sessions = state.sessionCount
+        val long = (sessions - 1) / state.sessionsBeforeLongBreak.coerceAtLeast(1)
+        val total = sessions * state.sessionDurationMinutes + long * state.longBreakDurationMinutes + (sessions - 1 - long) * state.breakDurationMinutes
+        return SunsetState("Ready to focus", "${state.sessionDurationMinutes} min", "$sessions sessions, ${readableTime(total * 60_000L)} with breaks")
     }
-}
-
-@Composable
-private fun SessionDots(
-    currentSession: Int,
-    totalSessions: Int,
-    accentColor: Color,
-    isPreview: Boolean = false
-) {
-    val completed = if (isPreview) -1 else (currentSession - 1).coerceIn(0, totalSessions.coerceAtLeast(1))
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        repeat(totalSessions.coerceIn(1, 12)) { index ->
-            val color = when {
-                index < completed -> accentColor
-                index == completed -> accentColor.copy(alpha = 0.45f)
-                else -> Color.White.copy(alpha = 0.35f)
-            }
-            val dotSize = if (index == completed) 10.dp else 8.dp
-            Box(
-                modifier = Modifier
-                    .size(dotSize)
-                    .clip(CircleShape)
-                    .background(color)
-            )
-        }
+    val left = if (isBreak) state.remainingBreakMillis else state.remainingSessionMillis
+    val total = 60_000L * when {
+        isLongBreak -> state.longBreakDurationMinutes
+        isBreak -> state.breakDurationMinutes
+        else -> state.sessionDurationMinutes
     }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun PomodoroStreakCard(
-    currentStreak: Int,
-    bestStreak: Int,
-    lastStreakDate: String,
-    dayStartHour: Int,
-    dayStartMinute: Int,
-    expressiveColors: Boolean,
-    shape: RoundedCornerShape = RoundedCornerShape(28.dp)
-) {
-    val todayDate = remember(dayStartHour, dayStartMinute) {
-        DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), dayStartHour, dayStartMinute)
-    }
-    val effective = PomodoroStreak.effectiveStreak(currentStreak, lastStreakDate, todayDate)
-    val capDays = StreakBonus.CAP_DAYS
-
-    StreakCard(
-        currentStreak = effective,
-        bestStreak = bestStreak,
-        expressiveColors = expressiveColors,
-        shape = shape,
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pomodoroStreak),
-        bestLabel = AppStringsHolder.current.t(StringKey.Text.bestPomodoroStreak),
-        currentLabel = AppStringsHolder.current.t(StringKey.Text.daysStreak),
-        showDivider = false,
-        footer = {
-            StreakGauge(
-                streakDays = effective,
-                capDays = capDays
-            )
-        }
+    val seconds = (left.coerceAtLeast(0L) + 999L) / 1_000L
+    val until = android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(java.util.Date(System.currentTimeMillis() + left))
+    return SunsetState(
+        label = when {
+            state.isPaused -> "Paused"
+            isLongBreak -> "Long break"
+            isBreak -> "Break"
+            else -> "Focus"
+        },
+        value = String.format(java.util.Locale.US, "%02d:%02d", seconds / 60, seconds % 60),
+        note = if (state.isPaused) "Session ${state.currentSessionNumber} of ${state.sessionCount}" else "Until $until",
+        passed = 1f - (left.toFloat() / total.coerceAtLeast(1L)).coerceIn(0f, 1f),
+        isMoon = isBreak,
+        isFaded = state.isPaused
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PomodoroPermissionBottomSheet(
+    onDismiss: () -> Unit,
+    onStartSession: () -> Unit
+) {
+    val context = LocalContext.current
+    val strings = LocalAppStrings.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
 
+    var hasOverlay by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    var hasAccessibility by remember { mutableStateOf(isAccessibilityServiceEnabled(context)) }
+    var hasNotificationListener by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasOverlay = Settings.canDrawOverlays(context)
+                hasAccessibility = isAccessibilityServiceEnabled(context)
+                hasNotificationListener = isNotificationListenerEnabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val topShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+    val middleShape = RoundedCornerShape(8.dp)
+    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+    val singleShape = RoundedCornerShape(24.dp)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                ZenithIcon(
+                    symbol = ZenithIcons.Security,
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = strings.t(StringKey.Pomodoro.permissionsTitle),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = strings.t(StringKey.Pomodoro.permissionsDesc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = strings.t(StringKey.Pomodoro.required),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, bottom = 6.dp)
+                )
+                PomodoroPermissionItemRow(
+                    title = strings.t(StringKey.Pomodoro.overlayPermission),
+                    description = strings.t(StringKey.Pomodoro.overlayPermissionDesc),
+                    isGranted = hasOverlay,
+                    icon = ZenithIcons.Layers,
+                    shape = singleShape,
+                    onClick = {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.fromParts("package", context.packageName, null)
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Text(
+                    text = strings.t(StringKey.Pomodoro.optionalRecommended),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, bottom = 6.dp)
+                )
+                PomodoroPermissionItemRow(
+                    title = strings.t(StringKey.Pomodoro.accessibilityService),
+                    description = strings.t(StringKey.Pomodoro.accessibilityServiceDesc),
+                    isGranted = hasAccessibility,
+                    icon = ZenithIcons.AccessibilityNew,
+                    shape = topShape,
+                    onClick = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                PomodoroPermissionItemRow(
+                    title = strings.t(StringKey.Pomodoro.notificationAccess),
+                    description = strings.t(StringKey.Pomodoro.notificationAccessDesc),
+                    isGranted = hasNotificationListener,
+                    icon = ZenithIcons.NotificationsOff,
+                    shape = bottomShape,
+                    onClick = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(120.dp))
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
+                            startY = 0f,
+                            endY = 40f
+                        )
+                    )
+                    .padding(16.dp)
+                    .navigationBarsPadding()
+            ) {
+                val allOptionalGranted = hasAccessibility && hasNotificationListener
+                ZenithButton(
+                    onClick = {
+                        scope.launch {
+                            if (hasOverlay) {
+                                sheetState.hide()
+                                onStartSession()
+                            } else {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        Uri.fromParts("package", context.packageName, null)
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    text = when {
+                        !hasOverlay -> strings.t(StringKey.Pomodoro.grantOverlayPermission)
+                        allOptionalGranted -> strings.t(StringKey.Pomodoro.startFocusSession)
+                        else -> strings.t(StringKey.Pomodoro.continueStartSession)
+                    },
+                    type = if (hasOverlay) ZenithButtonType.Filled else ZenithButtonType.Outlined,
+                    fillMaxWidth = true
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PomodoroPermissionItemRow(
+    title: String,
+    description: String,
+    isGranted: Boolean,
+    icon: MaterialSymbol,
+    shape: RoundedCornerShape,
+    onClick: () -> Unit
+) {
+    val strings = LocalAppStrings.current
+    val backgroundColor by animateColorAsState(
+        targetValue = if (isGranted) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessLow),
+        label = "pomoPermBg"
+    )
+
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape),
+        shape = shape,
+        color = backgroundColor
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(
+                        if (isGranted) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                ZenithIcon(
+                    symbol = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = if (isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            if (isGranted) {
+                ZenithIcon(
+                    symbol = ZenithIcons.CheckCircle,
+                    contentDescription = strings.t(StringKey.Pomodoro.granted),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            } else {
+                ZenithIcon(
+                    symbol = ZenithIcons.ChevronRight,
+                    contentDescription = strings.t(StringKey.Pomodoro.openSettings),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+    }
+}
 

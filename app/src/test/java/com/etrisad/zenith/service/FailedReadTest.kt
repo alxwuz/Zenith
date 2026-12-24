@@ -32,7 +32,7 @@ class FailedReadTest {
     }
 
     private fun repository() = ShieldRepository(
-        db.shieldDao(), db.scheduleDao(), db.dailyUsageDao(), db.hourlyUsageDao(), db.websiteUsageDao(), db, UserPreferencesRepository(context)
+        db.shieldDao(), db.scheduleDao(), db.dailyUsageDao(), db.hourlyUsageDao(), db, UserPreferencesRepository(context)
     )
 
     /** Runs [work] and waits until the log says [text]; nothing may reach the crash handler. */
@@ -51,7 +51,7 @@ class FailedReadTest {
     @Test
     fun givingBackNotificationsSurvivesIt() {
         db.openHelper.writableDatabase.execSQL("DROP TABLE intercepted_notifications")
-        survives("Background work failed") { ZenithNotificationListener.restorePomodoroNotifications(context) }
+        survives("Background work failed") { ZenithNotificationListener.restoreNotifications(context, ZenithNotificationListener.POMODORO_ID) }
     }
 
     @Test

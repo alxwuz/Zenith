@@ -1,38 +1,35 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import com.etrisad.zenith.ui.sky.hourOf
-import com.etrisad.zenith.ui.sky.skyScroll
-import com.etrisad.zenith.ui.sky.SkySize
-import com.etrisad.zenith.ui.sky.SkyTitle
-import com.etrisad.zenith.ui.sky.SkyHero
-import com.etrisad.zenith.util.openUrl
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.scrollIndicator
-import androidx.compose.foundation.lazy.rememberLazyListState
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.BlockingMode
+import com.etrisad.zenith.data.preferences.ThemeConfig
+import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.remote.model.GitHubRelease
+import com.etrisad.zenith.ui.components.settingsCategoryContainerSharedKey
 import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.util.DiagnosticReportUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.service.WeakerRules
+import com.etrisad.zenith.ui.components.overlay.minuteOfDay
+import com.etrisad.zenith.ui.components.rememberWeakerGate
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun SettingsScreen(
@@ -40,14 +37,15 @@ fun SettingsScreen(
     innerPadding: PaddingValues,
     navController: NavController,
     onOpenPermissions: () -> Unit,
-    permissionsMissing: Boolean = false
+    permissionsMissing: Boolean = false,
 ) {
-    val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = preferencesRepository.lastKnown)
-    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
+    val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val coroutineScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val app = context.applicationContext as ZenithApplication
     
+    val gate = rememberWeakerGate()
     val updateManager = remember { GitHubUpdateManager(context) }
     var checkingForUpdate by remember { mutableStateOf(false) }
     var showUpdateSheet by remember { mutableStateOf(false) }
@@ -76,8 +74,8 @@ fun SettingsScreen(
         }
     )
 
-    LaunchedEffect(preferences.checkUpdateOnStart) {
-        if (preferences.checkUpdateOnStart) {
+    LaunchedEffect(Unit) {
+        if (BuildConfig.SHOW_UPDATES && preferences.checkUpdateOnStart) {
             coroutineScope.launch {
                 when (val result = updateManager.checkForUpdates()) {
                     is GitHubUpdateManager.UpdateResult.NewUpdate -> {
@@ -90,7 +88,7 @@ fun SettingsScreen(
     }
 
     val onCheckForUpdate: () -> Unit = {
-        if (!checkingForUpdate) {
+        if (BuildConfig.SHOW_UPDATES && !checkingForUpdate) {
             coroutineScope.launch {
                 checkingForUpdate = true
                 when (val result = updateManager.checkForUpdates()) {
@@ -115,46 +113,99 @@ fun SettingsScreen(
     }
 
     val onViewChangelog: () -> Unit = {
-        coroutineScope.launch {
-            val releases = updateManager.fetchAllReleases()
-            if (releases != null) {
-                allReleases = releases
-                showChangelogSheet = true
-            } else {
-                Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.changelogFailed), Toast.LENGTH_SHORT).show()
+        if (BuildConfig.SHOW_UPDATES) {
+            coroutineScope.launch {
+                val releases = updateManager.fetchAllReleases()
+                if (!releases.isNullOrEmpty()) {
+                    allReleases = releases
+                    showChangelogSheet = true
+                } else if (releases != null) {
+                    Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.noUpdateNotes), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.changelogFailed), Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val scrollIndicatorState = rememberLazyListState()
         LazyColumn(
-            state = scrollIndicatorState,
-            modifier = Modifier.scrollIndicator(scrollIndicatorState)
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(
+                top = innerPadding.calculateTopPadding() + 34.dp,
                 bottom = innerPadding.calculateBottomPadding() + 100.dp
             )
         ) {
-            item(key = "sky") {
-                SkyHero(hourOf(System.currentTimeMillis()), innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll, SkySize.SHORT) {
-                    SkyTitle(strings.t(StringKey.Features.settings))
+            item {
+                latestRelease?.let { release ->
+                    SettingsActionItem(
+                        title = "Update available",
+                        summary = "Version ${release.tagName.removePrefix("v")} is ready",
+                        onClick = { showUpdateSheet = true },
+                        icon = ZenithIcons.Update,
+                        shape = RoundedCornerShape(24.dp)
+                    )
                 }
+                Spacer(modifier = Modifier.height(16.dp))
             }
+
             item {
                 GeneralSettings(
                     preferences = preferences,
-                    onSetTarget = { mins -> coroutineScope.launch { preferencesRepository.setScreenTimeTarget(mins) } },
-                    onSetEmergencyRecharge = { mins -> coroutineScope.launch { preferencesRepository.setEmergencyRechargeDuration(mins) } },
-                    onSetDelayAppDuration = { secs -> coroutineScope.launch { preferencesRepository.setDelayAppDuration(secs) } },
-                    onSetDayStartTime = { hour, minute -> coroutineScope.launch { preferencesRepository.setDayStartTime(hour, minute) } },
-                    onSetBlockingMode = { mode -> coroutineScope.launch { preferencesRepository.setBlockingMode(mode) } },
+                    onSetTarget = { minutes, blocks ->
+                        gate.change(WeakerRules.weakensTarget(preferences, minutes, blocks), "Make your daily target weaker?") {
+                            coroutineScope.launch { preferencesRepository.setScreenTimeTarget(minutes, blocks) }
+                        }
+                    },
+                    onSetEmergencyRecharge = { minutes ->
+                        gate.change(WeakerRules.weakensRecharge(preferences.emergencyRechargeDurationMinutes, minutes), "Get emergency uses back faster?") {
+                            coroutineScope.launch { preferencesRepository.setEmergencyRechargeDuration(minutes) }
+                        }
+                    },
+                    onSetDayStartTime = { hour, minute ->
+                        gate.refuseOr(
+                            WeakerRules.startsNewDay(preferences.dayStartHour * 60 + preferences.dayStartMinute, hour * 60 + minute, minuteOfDay()),
+                            onRefused = { Toast.makeText(context, "That would start a new day right now. Try again later today.", Toast.LENGTH_LONG).show() }
+                        ) {
+                            gate.change(hour != preferences.dayStartHour || minute != preferences.dayStartMinute, "Move the start of your day?") {
+                                coroutineScope.launch { preferencesRepository.setDayStartTime(hour, minute) }
+                            }
+                        }
+                    },
+                    onSetBlockingMode = { mode ->
+                        gate.change(mode == BlockingMode.BLACKLIST && preferences.blockingMode != mode, "Block only the apps you pick?") {
+                            coroutineScope.launch { preferencesRepository.setBlockingMode(mode) }
+                        }
+                    },
                     onShowWhitelistSheetChange = { showWhitelistSheet = it },
                     onShowAppExclusionsSheetChange = { showAppExclusionsSheet = it },
                     onOpenPermissions = onOpenPermissions,
                     permissionsMissing = permissionsMissing
                 )
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+                PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.theming))
+                val hasWallpaperColours = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+                ThemeSelector(
+                    selectedTheme = preferences.themeConfig,
+                    onThemeChange = { theme -> coroutineScope.launch { preferencesRepository.setThemeConfig(theme) } },
+                    shape = if (hasWallpaperColours) RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp) else RoundedCornerShape(24.dp)
+                )
+                if (hasWallpaperColours) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    SettingsToggle(
+                        title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.dynamicColor),
+                        description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.dynamicColorDesc),
+                        checked = preferences.dynamicColor,
+                        onCheckedChange = { enabled -> coroutineScope.launch { preferencesRepository.setDynamicColor(enabled) } },
+                        icon = ZenithIcons.Palette,
+                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                    )
+                }
             }
 
             item {
@@ -165,39 +216,29 @@ fun SettingsScreen(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.features),
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.featuresSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Features")) },
-                    icon = Icons.Outlined.AutoFixHigh,
-                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                    icon = ZenithIcons.AutoFixHigh,
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("features") }
                 )
                 
-                Spacer(modifier = Modifier.height(1.dp))
-                SettingsActionItem(
-                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearance),
-                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearanceSummary),
-                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Appearance")) },
-                    icon = Icons.Outlined.Palette,
-                    shape = RoundedCornerShape(0.dp)
-                )
-
-                Spacer(modifier = Modifier.height(1.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacy),
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacySummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Privacy")) },
-                    icon = Icons.Outlined.Security,
-                    shape = RoundedCornerShape(0.dp)
+                    icon = ZenithIcons.Security,
+                    shape = RoundedCornerShape(8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("privacy") }
                 )
 
-                Spacer(modifier = Modifier.height(1.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.data),
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.dataSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Data Management")) },
-                    icon = Icons.Outlined.Storage,
-                    shape = RoundedCornerShape(
-                        topStart = 0.dp, topEnd = 0.dp,
-                        bottomStart = 28.dp,
-                        bottomEnd = 28.dp
-                    )
+                    icon = ZenithIcons.Storage,
+                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("data management") }
                 )
 
             }
@@ -215,28 +256,41 @@ fun SettingsScreen(
                         diagnosticSuccess = false
                         diagnosticExporting = false
                         showDiagnosticSheet = true
-                    }
+                    },
                 )
             }
         }
     }
 
     if (showUpdateSheet && latestRelease != null) {
+        val isDark = when (preferences.themeConfig) {
+            ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
+            ThemeConfig.LIGHT -> false
+            ThemeConfig.DARK -> true
+        }
         com.etrisad.zenith.ui.components.UpdateBottomSheet(
             release = latestRelease!!,
+            isDark = isDark,
             onDismiss = { showUpdateSheet = false },
             onUpdate = {
-                context.openUrl(latestRelease!!.htmlUrl)
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(latestRelease!!.htmlUrl))
+                context.startActivity(intent)
                 showUpdateSheet = false
             }
         )
     }
 
     if (showChangelogSheet && allReleases.isNotEmpty()) {
+        val isDark = when (preferences.themeConfig) {
+            ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
+            ThemeConfig.LIGHT -> false
+            ThemeConfig.DARK -> true
+        }
         com.etrisad.zenith.ui.components.ChangelogBottomSheet(
             releases = allReleases,
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.changelogHistory),
-            subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsScreen.allReleaseVersions),
+            isDark = isDark,
+            title = "Changelog History",
+            subtitle = "All release versions and updates",
             onDismiss = { showChangelogSheet = false }
         )
     }
@@ -245,15 +299,18 @@ fun SettingsScreen(
         val isBlacklist = preferences.blockingMode == BlockingMode.BLACKLIST
         WhitelistBottomSheet(
             initialWhitelisted = if (isBlacklist) preferences.blacklistedPackages else preferences.whitelistedPackages,
-            title = if (isBlacklist) AppStringsHolder.current.t(StringKey.General.blockedApps) else AppStringsHolder.current.t(StringKey.General.bypassRestrictions),
-            subtitle = if (isBlacklist) AppStringsHolder.current.t(StringKey.Text.onlyTheseAppsCanBeInterrupted)
-                       else AppStringsHolder.current.t(StringKey.Text.stillTrackedInStatsButSkips),
+            title = if (isBlacklist) "Blocked Apps" else "Apps that skip limits",
+            subtitle = if (isBlacklist) "These apps can be closed, and so can every app with its own limit or schedule."
+                       else "Still counted in stats, but never closed.",
             autoSelectSystemApps = !isBlacklist,
             onDismiss = { showWhitelistSheet = false },
             onSave = { packages ->
-                coroutineScope.launch {
-                    if (isBlacklist) preferencesRepository.setBlacklistedPackages(packages)
-                    else preferencesRepository.setWhitelistedPackages(packages)
+                val isWeaker = if (isBlacklist) !packages.containsAll(preferences.blacklistedPackages) else !preferences.whitelistedPackages.containsAll(packages)
+                gate.change(isWeaker, if (isBlacklist) "Block fewer apps?" else "Let more apps skip your limits?") {
+                    coroutineScope.launch {
+                        if (isBlacklist) preferencesRepository.setBlacklistedPackages(packages)
+                        else preferencesRepository.setWhitelistedPackages(packages)
+                    }
                 }
                 showWhitelistSheet = false
             }
@@ -266,14 +323,19 @@ fun SettingsScreen(
             initialUsageOnlyApps = preferences.excludedFromTrackingPackages,
             onDismiss = { showAppExclusionsSheet = false },
             onSave = { privateApps, usageOnlyApps ->
-                applyAppExclusions(
-                    privateApps = privateApps,
-                    usageOnlyApps = usageOnlyApps,
-                    context = context,
-                    preferencesRepository = preferencesRepository,
-                    shieldRepository = app.shieldRepository,
-                    scope = coroutineScope
-                )
+                gate.change(
+                    WeakerRules.weakensExclusions(preferences, privateApps, usageOnlyApps),
+                    if (preferences.privatePackages.containsAll(privateApps)) "Hide more apps from your daily target?" else "Make apps private? Their limits and history get deleted."
+                ) {
+                    applyAppExclusions(
+                        privateApps = privateApps,
+                        usageOnlyApps = usageOnlyApps,
+                        preferencesRepository = preferencesRepository,
+                        shieldRepository = app.shieldRepository,
+                        scope = coroutineScope,
+                        context = app
+                    )
+                }
                 showAppExclusionsSheet = false
             }
         )
@@ -303,17 +365,21 @@ fun SettingsScreen(
                             }
                             .onFailure { e ->
                                 diagnosticExporting = false
-                                diagnosticError = e.message ?: AppStringsHolder.current.t(StringKey.Text.exportFailed)
-                                Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.exportFailedPleaseTryAgain), Toast.LENGTH_LONG).show()
+                                diagnosticError = e.message ?: "Export failed"
+                                Toast.makeText(context, "Export failed. Please try again.", Toast.LENGTH_LONG).show()
                             }
                     } catch (e: Exception) {
                         diagnosticExporting = false
-                        diagnosticError = e.message ?: AppStringsHolder.current.t(StringKey.Text.exportFailed)
+                        diagnosticError = e.message ?: "Export failed"
                     }
                 }
             },
             onOpenGitHub = {
-                context.openUrl(DiagnosticReportUtils.GITHUB_ISSUES_URL)
+                val intent = android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(DiagnosticReportUtils.GITHUB_ISSUES_URL)
+                )
+                context.startActivity(intent)
             },
             onDismiss = {
                 if (!diagnosticExporting) showDiagnosticSheet = false

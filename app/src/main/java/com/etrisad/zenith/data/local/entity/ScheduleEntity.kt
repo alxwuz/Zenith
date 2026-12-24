@@ -4,7 +4,6 @@ import androidx.annotation.Keep
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import androidx.room.TypeConverters
 
 @Keep
 enum class ScheduleMode {
@@ -26,7 +25,7 @@ data class ScheduleEntity(
     val mode: ScheduleMode,
     val isActive: Boolean = true,
     val interceptNotifications: Boolean = false,
-    val emergencyUseCount: Int = 0,
+    val emergencyUseCount: Int = 3,
     val maxEmergencyUses: Int = 3,
     val linkedGoalPackageName: String? = null,
     @androidx.room.ColumnInfo(defaultValue = "1,2,3,4,5,6,7")

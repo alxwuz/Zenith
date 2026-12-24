@@ -15,7 +15,6 @@ import com.etrisad.zenith.data.local.dao.PomodoroSessionDao
 import com.etrisad.zenith.data.local.dao.DailyUsageDao
 import com.etrisad.zenith.data.local.dao.HourlyUsageDao
 import com.etrisad.zenith.data.local.dao.InterceptedNotificationDao
-import com.etrisad.zenith.data.local.dao.WebsiteUsageDao
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
@@ -35,7 +34,7 @@ import com.etrisad.zenith.data.local.Converters
         WebsiteUsageEntity::class,
         PomodoroSessionEntity::class
     ],
-    version = 38,
+    version = ZenithDatabase.VERSION,
     exportSchema = true,
     autoMigrations = [
         androidx.room.AutoMigration(from = 12, to = 13),
@@ -50,9 +49,7 @@ abstract class ZenithDatabase : RoomDatabase() {
     abstract fun dailyUsageDao(): DailyUsageDao
     abstract fun hourlyUsageDao(): HourlyUsageDao
     abstract fun interceptedNotificationDao(): InterceptedNotificationDao
-    abstract fun websiteUsageDao(): WebsiteUsageDao
     abstract fun pomodoroSessionDao(): PomodoroSessionDao
-
 
     @Transaction
     open suspend fun deleteUsageForPackageTransaction(date: String, packageName: String) {
@@ -61,6 +58,8 @@ abstract class ZenithDatabase : RoomDatabase() {
     }
 
     companion object {
+        const val VERSION = 38
+
         @Volatile
         private var INSTANCE: ZenithDatabase? = null
 
@@ -464,12 +463,20 @@ abstract class ZenithDatabase : RoomDatabase() {
                         ZenithDatabase::class.java,
                         "zenith_database"
                     )
-                        .addMigrations(*ALL_MIGRATIONS)
+                        .addMigrations(
+                            MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+                            MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
+                            MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
+                            MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
+                            MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
+                            MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,                             MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38
+                        )
                         .setQueryExecutor(Executors.newFixedThreadPool(4))
                         .setTransactionExecutor(Executors.newSingleThreadExecutor())
                         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-                        // Only versions with no migration path may be dropped; a missing migration must crash in tests, not wipe user data.
+                        // Only versions without a way up may be dropped. A forgotten migration must fail in a test, not wipe what people saved.
                         .fallbackToDestructiveMigrationFrom(true, 1, 2)
+                        .fallbackToDestructiveMigrationOnDowngrade()
                         .build()
                     INSTANCE = instance
                     instance
@@ -477,11 +484,6 @@ abstract class ZenithDatabase : RoomDatabase() {
             }
         }
 
-
-        internal val ALL_MIGRATIONS by lazy { arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38) }
-
-        /** Every version from here up has a migration to the current one. */
-        const val OLDEST_MIGRATABLE_VERSION = 3
 
         fun closeDatabase() {
             try {

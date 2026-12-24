@@ -1,12 +1,21 @@
 package com.etrisad.zenith.ui.screens.home
 
-import androidx.compose.ui.graphics.Color
-import com.etrisad.zenith.ui.sky.skyScroll
-import com.etrisad.zenith.ui.sky.SkyHero
-import androidx.compose.material.icons.automirrored.outlined.Launch
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.scrollIndicator
+import com.etrisad.zenith.ui.components.ZenithSharedKey
+import com.etrisad.zenith.ui.components.RAYS_HEIGHT
+import com.etrisad.zenith.ui.components.sunWidth
+import com.etrisad.zenith.ui.components.rememberStepBack
+import com.etrisad.zenith.ui.components.appSunHeight
+import com.etrisad.zenith.ui.components.bigTime
+import com.etrisad.zenith.ui.components.DaySun
+import com.etrisad.zenith.ui.components.LocalBehind
+import com.etrisad.zenith.ui.components.backdrop
+import com.etrisad.zenith.ui.components.rememberBackdrop
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import com.etrisad.zenith.ui.components.frostCard
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -18,10 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
@@ -36,13 +42,18 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import com.etrisad.zenith.ui.components.focus.appIconShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
+import com.etrisad.zenith.ui.components.pageGround
+import com.etrisad.zenith.util.readableTime
+import com.etrisad.zenith.ui.components.focus.limitStatus
+import com.etrisad.zenith.ui.components.focus.withUsedToday
+import com.etrisad.zenith.util.dayProgress
+import androidx.compose.ui.semantics.semantics
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.model.AppCategory
@@ -50,9 +61,9 @@ import com.etrisad.zenith.data.model.CategoryCatalog
 import com.etrisad.zenith.ui.components.AppCategoryCard
 import com.etrisad.zenith.ui.components.AppCategoryPickerSheet
 import com.etrisad.zenith.ui.components.CreateCategoryDialog
-import com.etrisad.zenith.ui.components.ConfirmBottomSheet
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ui.components.UsageHistoryCard
-import com.etrisad.zenith.ui.components.StreakGauge
 import com.etrisad.zenith.ui.components.StaggeredItem
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.appContainerSharedKey
@@ -60,23 +71,22 @@ import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
-import com.etrisad.zenith.util.StreakBonus
 import com.etrisad.zenith.ui.components.LongTermSection
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
-import com.etrisad.zenith.ui.components.focus.GoalSettingsBottomSheet
 import com.etrisad.zenith.ui.components.focus.ShieldSettingsBottomSheet
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.*
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppDetailScreen(
     packageName: String,
     initialAppName: String = "",
-    initialStreak: Int = 0,
     sharedOrigin: String? = null,
     viewModel: HomeViewModel,
     userPreferencesRepository: com.etrisad.zenith.data.preferences.UserPreferencesRepository,
@@ -94,7 +104,7 @@ fun AppDetailScreen(
     val detailHaptic = LocalHapticFeedback.current
     fun blockedByLockdown() {
         detailHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        Toast.makeText(detailContext, AppStringsHolder.current.t(StringKey.Text.lockedDuringLockdownHours), Toast.LENGTH_SHORT).show()
+        Toast.makeText(detailContext, "Locked during lockdown hours", Toast.LENGTH_SHORT).show()
     }
     val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
@@ -115,18 +125,6 @@ fun AppDetailScreen(
         } ?: false
     }
     val targetMillis = remember(shield) { shield?.timeLimitMinutes?.let { it * 60 * 1000L } ?: 0L }
-    val isWeekly = shield?.limitPeriod == com.etrisad.zenith.data.local.entity.LimitPeriod.WEEKLY
-    // A weekly limit is compared with this week's use, not with today's.
-    val usedInPeriod = remember(isWeekly, uiState.todayUsage, uiState.usageHistory) {
-        if (!isWeekly) uiState.todayUsage else {
-            val today = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
-                dayStartHour = preferences.dayStartHour, dayStartMinute = preferences.dayStartMinute
-            )
-            val monday = java.time.LocalDate.parse(com.etrisad.zenith.util.DateTimeUtils.weekStartOf(today))
-                .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-            uiState.usageHistory.filter { it.date >= monday }.sumOf { it.totalTime }.coerceAtLeast(uiState.todayUsage)
-        }
-    }
 
     val formatDuration = remember(viewModel) { { millis: Long -> viewModel.formatDuration(millis) } }
 
@@ -170,11 +168,12 @@ fun AppDetailScreen(
     }
     if (showCreateCategoryDialog) {
         CreateCategoryDialog(
+            categories = CategoryCatalog(preferences).categories,
             onDismiss = { showCreateCategoryDialog = false },
             onCreate = { name, iconKey, colorArgb ->
                 showCreateCategoryDialog = false
                 scope.launch {
-                    val category = userPreferencesRepository.addCustomCategory(name, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourCustomCategory), iconKey, colorArgb)
+                    val category = userPreferencesRepository.addCustomCategory(name, "Your custom category", iconKey, colorArgb)
                     userPreferencesRepository.setAppCategory(packageName, category)
                 }
             }
@@ -222,7 +221,6 @@ fun AppDetailScreen(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
-            .background(MaterialTheme.colorScheme.background)
             .then(
                 if (isExiting && onReOpen != null) {
                     Modifier.clickable(
@@ -235,6 +233,24 @@ fun AppDetailScreen(
                 }
             )
     ) {
+        val sky = rememberBackdrop()
+        val horizon = appHorizon()
+        Box(Modifier.fillMaxSize().backdrop(sky).pageGround()) {
+            val dayStart = preferences.dayStartHour
+            DaySun(
+                hours = List(24) { if (isPackageMatch) uiState.hourlyUsage.getOrElse((dayStart + it) % 24) { 0L } else 0L },
+                now = dayProgress(nowMillis, dayStart),
+                height = appSunHeight(if (isPackageMatch) uiState.todayUsage else 0L, targetMillis),
+                horizon = with(LocalDensity.current) { (horizon + WindowInsets.statusBars.asPaddingValues().calculateTopPadding()).toPx() },
+                strength = rememberStepBack(listState)
+            ) { size ->
+                AppSunIcon(
+                    packageName, size, isPaused = isEffectivelyPaused, pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
+                    nowMillis = nowMillis, shield = shield, sharedOrigin = sharedOrigin
+                )
+            }
+        }
+        CompositionLocalProvider(LocalBehind provides sky) {
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { onRefresh() },
@@ -246,7 +262,7 @@ fun AppDetailScreen(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessLow
                     ),
-                    label = "loadingindicatorscale"
+                    label = "LoadingIndicatorScale"
                 )
 
                 Box(
@@ -268,37 +284,25 @@ fun AppDetailScreen(
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.scrollIndicator(listState)
+                modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 16.dp),
                 userScrollEnabled = !isExiting,
                 contentPadding = PaddingValues(
+                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + APP_TOP,
                     bottom = innerPadding.calculateBottomPadding() + 80.dp
                 )
             ) {
-                item(key = "sky") {
-                    // The light fades as the limit runs out, and rises towards a goal.
-                    val used by animateFloatAsState(
-                        if (targetMillis > 0 && isFocusActive) (usedInPeriod.toFloat() / targetMillis).coerceIn(0f, 1f) else 0.25f, label = "limitUsed"
+                item {
+                    AppDay(
+                        name = if (isPackageMatch && uiState.appName.isNotEmpty()) uiState.appName else initialAppName.ifEmpty { packageName },
+                        titleKey = remember(packageName, sharedOrigin) { appTitleSharedKey(packageName, sharedOrigin) },
+                        used = uiState.todayUsage.takeUnless { showLoadingIndicator },
+                        yesterday = uiState.yesterdayUsage,
+                        opensAgainIn = shield?.opensAgainIn(nowMillis),
+                        isPaused = isEffectivelyPaused,
+                        height = horizon - APP_TOP + 14.dp
                     )
-                    SkyHero(if (uiState.type == FocusType.GOAL) 6.3f + 5.7f * used else 12f + 6.3f * used, innerPadding.calculateTopPadding(), listState::skyScroll) {
-                        AppHeader(
-                            appName = if (uiState.packageName == packageName && uiState.appName.isNotEmpty()) {
-                                uiState.appName
-                            } else {
-                                initialAppName.ifEmpty { packageName }
-                            },
-                            packageName = packageName,
-                            focusType = uiState.type,
-                            isActive = isFocusActive,
-                            isPaused = isEffectivelyPaused,
-                            pauseEndTimestamp = shield?.pauseEndTimestamp ?: 0L,
-                            nowMillis = nowMillis,
-                            shield = shield,
-                            streak = if (shield != null) shield.currentStreak else initialStreak,
-                            sharedOrigin = sharedOrigin
-                        )
-                    }
                 }
 
                 if (showLoadingIndicator) {
@@ -315,64 +319,19 @@ fun AppDetailScreen(
                 } else {
 
                     item {
-                        StaggeredItem(index = 0, staggerStage = staggerStage) {
-                            UsageCard(
-                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.todaysUsage),
-                                time = formatDuration(uiState.todayUsage),
-                                targetMillis = targetMillis,
-                                currentUsage = usedInPeriod,
-                                focusType = uiState.type,
-                                formatDuration = formatDuration,
-                                isActive = isFocusActive,
-                                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-                            )
-                            Spacer(modifier = Modifier.height(1.dp))
-                        }
-                    }
-
-                    item {
                         StaggeredItem(index = 1, staggerStage = staggerStage) {
-                            UsageTrendsRow(
-                                yesterdayScreenTime = uiState.yesterdayUsage,
-                                percentageChange = uiState.percentageChange,
-                                formatDuration = formatDuration,
-                                moreIsBetter = uiState.type == FocusType.GOAL
-                            )
-                            Spacer(modifier = Modifier.height(1.dp))
+                            LimitPart(shield?.withUsedToday(uiState.todayUsage), nowMillis, onAdd = { if (!isInLockdown) viewModel.openSettingsSheet() else blockedByLockdown() })
                         }
                     }
 
                     item {
                         StaggeredItem(index = 2, staggerStage = staggerStage) {
-                            val category = categoryCatalog.resolve(packageName, uiState.appName)
-                            AppCategoryCard(
-                                category = category,
-                                isSuggested = categoryCatalog.isSuggested(packageName, uiState.appName),
-                                onClick = { showCategorySheet = true },
-                                onDetailsClick = { onOpenCategoryDetails(category) },
-                                shape = RoundedCornerShape(0.dp)
+                            Facts(
+                                "Yesterday" to readableTime(uiState.yesterdayUsage),
+                                "Average a day" to readableTime(uiState.averageUsage),
+                                "Opened today" to (if (uiState.totalSessions == 1) "Once" else "${uiState.totalSessions} times"),
+                                "Busiest hour" to (if (uiState.peakHour < 0 || uiState.averageUsage + uiState.todayUsage < 60_000L) "None yet" else "${uiState.peakHour}:00 to ${(uiState.peakHour + 1) % 24}:00")
                             )
-                            Spacer(modifier = Modifier.height(1.dp))
-                        }
-                    }
-
-                    item {
-                        StaggeredItem(index = 3, staggerStage = staggerStage) {
-                            AnimatedVisibility(
-                                visible = isFocusActive,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically()
-                            ) {
-                                Column {
-                                    StreakCard(
-                                        appName = uiState.appName.ifEmpty { packageName },
-                                        currentStreak = uiState.currentStreak,
-                                        bestStreak = uiState.bestStreak,
-                                        shape = RoundedCornerShape(0.dp)
-                                    )
-                                    Spacer(modifier = Modifier.height(1.dp))
-                                }
-                            }
                         }
                     }
 
@@ -380,22 +339,16 @@ fun AppDetailScreen(
                         StaggeredItem(index = 4, staggerStage = staggerStage) {
                             UsageHistoryCard(
                                 history = uiState.usageHistory,
-                                targetMillis = if (isWeekly) 0L else targetMillis, // a week's limit says nothing about one day
+                                targetMillis = targetMillis,
                                 focusType = uiState.type,
                                 formatDuration = formatDuration,
                                 onDaySelected = { },
                                 olderWeekLoader = { chunkOffset -> viewModel.getPerAppWeekHistory(packageName, chunkOffset) },
                                 loaderKey = packageName,
-                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.history),
-                                shape = RoundedCornerShape(0.dp)
+                                title = "History",
+                                shape = RoundedCornerShape(8.dp)
                             )
-                            Spacer(modifier = Modifier.height(1.dp))
-                        }
-                    }
-
-                    item {
-                        StaggeredItem(index = 5, staggerStage = staggerStage) {
-                            PerAppLongTermSection(packageName = packageName, viewModel = viewModel, isGoal = uiState.type == FocusType.GOAL)
+                            Spacer(modifier = Modifier.height(4.dp))
                         }
                     }
 
@@ -413,38 +366,32 @@ fun AppDetailScreen(
                                     bedtimeEndTime = preferences.bedtimeEndTime,
                                     bedtimeDays = preferences.bedtimeDays
                                 )
-                                Spacer(modifier = Modifier.height(1.dp))
+                                Spacer(modifier = Modifier.height(4.dp))
                             }
                         }
                     }
 
                     item {
-                        StaggeredItem(index = 7, staggerStage = staggerStage) {
-                            SecondaryStatsRow(
-                                averageUsage = formatDuration(uiState.averageUsage),
-                                totalSessions = uiState.totalSessions,
-                                shape = RoundedCornerShape(0.dp)
-                            )
-                            Spacer(modifier = Modifier.height(1.dp))
+                        StaggeredItem(index = 5, staggerStage = staggerStage) {
+                            PerAppLongTermSection(packageName = packageName, viewModel = viewModel)
                         }
                     }
 
                     item {
-                        StaggeredItem(index = 9, staggerStage = staggerStage) {
-                            PeakHourCard(
-                                peakHour = uiState.peakHour,
-                                shape = RoundedCornerShape(
-                                    topStart = 8.dp,
-                                    topEnd = 8.dp,
-                                    bottomStart = if (!isFocusActive) 28.dp else 0.dp,
-                                    bottomEnd = if (!isFocusActive) 28.dp else 0.dp
-                                )
+                        StaggeredItem(index = 2, staggerStage = staggerStage) {
+                            val category = categoryCatalog.resolve(packageName, uiState.appName)
+                            AppCategoryCard(
+                                category = category,
+                                isSuggested = categoryCatalog.isSuggested(packageName, uiState.appName),
+                                sharedOrigin = AppSharedTransition.ORIGIN_APP_DETAIL_CATEGORY,
+                                onClick = { showCategorySheet = true },
+                                onDetailsClick = { onOpenCategoryDetails(category) },
+                                shape = if (isFocusActive) RoundedCornerShape(8.dp) else RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                             )
-                            if (isFocusActive) {
-                                Spacer(modifier = Modifier.height(1.dp))
-                            }
+                            Spacer(modifier = Modifier.height(4.dp))
                         }
                     }
+
 
                     item {
                         StaggeredItem(index = 10, staggerStage = staggerStage) {
@@ -464,7 +411,7 @@ fun AppDetailScreen(
                                                 (fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.95f))
                                                     .togetherWith(fadeOut(animationSpec = tween(200)) + scaleOut(targetScale = 0.95f))
                                             },
-                                            label = "pauseresumetransition"
+                                            label = "PauseResumeTransition"
                                         ) { isPaused ->
                                             if (isPaused) {
                                                 ResumeCard(
@@ -482,37 +429,44 @@ fun AppDetailScreen(
                                             }
                                         }
 
-                                        Spacer(modifier = Modifier.height(1.dp))
+                                        Spacer(modifier = Modifier.height(4.dp))
 
                                         DeleteShieldCard(
                                             onDelete = {
                                                 if (!isInLockdown) showDeleteSheet = true else blockedByLockdown()
                                             },
-                                            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                                            shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                                         )
                                     }
 
                                     if (showDeleteSheet) {
-                                        ConfirmBottomSheet(
+                                        WaitSheet(
+                                            seconds = WaitSeconds.DELETE,
+                                            line = "Delete the limit for ${uiState.appName}?",
+                                            keep = "Keep my limit",
+                                            anyway = "Delete anyway",
+                                            packageName = uiState.packageName,
                                             onDismiss = { showDeleteSheet = false },
                                             onConfirm = {
                                                 viewModel.deleteShieldFromDetail()
                                                 showDeleteSheet = false
-                                            },
-                                            leverCount = 3,
-                                            showTimeSelection = false
+                                            }
                                         )
                                     }
 
                                     if (showPauseSheet) {
-                                        ConfirmBottomSheet(
+                                        WaitSheet(
+                                            seconds = WaitSeconds.PAUSE,
+                                            line = "${readableTime(uiState.todayUsage)} on ${uiState.appName} today",
+                                            keep = "Keep my limit",
+                                            anyway = "Pause anyway",
+                                            packageName = uiState.packageName,
+                                            choosePause = true,
                                             onDismiss = { showPauseSheet = false },
                                             onConfirm = { duration ->
                                                 viewModel.pauseShield(duration)
                                                 showPauseSheet = false
-                                            },
-                                            leverCount = 5,
-                                            showTimeSelection = true
+                                            }
                                         )
                                     }
                                 }
@@ -522,79 +476,79 @@ fun AppDetailScreen(
                 }
             }
         }
+        }
     }
-
 
     if (uiState.isSettingsSheetOpen) {
         val appInfo = AppInfo(uiState.packageName, uiState.appName)
         val existingShield = uiState.shieldEntity
-        val focusType = uiState.type ?: FocusType.SHIELD
 
-        if (focusType == FocusType.GOAL) {
-            GoalSettingsBottomSheet(
-                appInfo = appInfo,
-                usageToday = uiState.todayUsage,
-                existingShield = existingShield,
-                onDismiss = { viewModel.closeSettingsSheet() },
-                onSave = { limit, reminders, goalReminder, period, isHudEnabled, isGoalOverlayEnabled ->
-                    viewModel.saveFocus(
-                        packageName = uiState.packageName,
-                        appName = uiState.appName,
-                        timeLimitMinutes = limit,
-                        maxEmergencyUses = 3,
-                        isRemindersEnabled = reminders,
-                        isStrictModeEnabled = false,
-                        isAutoQuitEnabled = false,
-                        maxUsesPerPeriod = 5,
-                        refreshPeriodMinutes = 60,
-                        goalReminderPeriodMinutes = goalReminder,
-                        isDelayAppEnabled = false,
-                        limitPeriod = period,
-                        isHUDEnabled = isHudEnabled,
-                        isGoalOverlayEnabled = isGoalOverlayEnabled
-                    )
-                }
-            )
-        } else {
-            ShieldSettingsBottomSheet(
-                appInfo = appInfo,
-                usageToday = uiState.todayUsage,
-                existingShield = existingShield,
-                onDismiss = { viewModel.closeSettingsSheet() },
-                onSave = { limit, emergency, reminders, strict, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
-                    viewModel.saveFocus(
-                        packageName = uiState.packageName,
-                        appName = uiState.appName,
-                        timeLimitMinutes = limit,
-                        maxEmergencyUses = emergency,
-                        isRemindersEnabled = reminders,
-                        isStrictModeEnabled = strict,
-                        isAutoQuitEnabled = autoQuit,
-                        isEndOverlayEnabled = endOverlay,
-                        maxUsesPerPeriod = maxUses,
-                        refreshPeriodMinutes = refresh,
-                        goalReminderPeriodMinutes = 120,
-                        isDelayAppEnabled = delayApp,
-                        limitPeriod = period,
-                        activeDays = days
-                    )
-                }
-            )
-        }
+        ShieldSettingsBottomSheet(
+            appInfo = appInfo,
+            usageToday = uiState.todayUsage,
+            existingShield = existingShield,
+            onDismiss = { viewModel.closeSettingsSheet() },
+            onSave = { limit, emergency, maxUses, refresh, period, days ->
+                viewModel.saveFocus(
+                    packageName = uiState.packageName,
+                    appName = uiState.appName,
+                    timeLimitMinutes = limit,
+                    maxEmergencyUses = emergency,
+                    maxUsesPerPeriod = maxUses,
+                    refreshPeriodMinutes = refresh,
+                    limitPeriod = period,
+                    activeDays = days
+                )
+            }
+        )
     }
 }
 
+/** Below the status bar: room for the back button, then the words, then the rays. */
+private val APP_TOP = 60.dp
+
 @Composable
-fun AppHeader(
-    appName: String,
+fun appHorizon(): Dp = APP_TOP + 150.dp + 90.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f) + sunWidth() * RAYS_HEIGHT
+
+/** Millis until the app may be opened again, when all its opens are used. With the time used up too it stays closed longer than that. */
+private fun ShieldEntity.opensAgainIn(now: Long): Long? =
+    (lastPeriodResetTimestamp + refreshPeriodMinutes * 60_000L - now).takeIf { it > 0 && currentPeriodUses >= maxUsesPerPeriod && !(timeLimitMinutes > 0 && remainingTimeMillis <= 0L) }
+
+/** The words over the sun: whose day it is, how long, and what that means. */
+@Composable
+private fun AppDay(name: String, titleKey: ZenithSharedKey?, used: Long?, yesterday: Long, opensAgainIn: Long?, isPaused: Boolean, height: Dp) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().height(height), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.appSharedBounds(key = titleKey, scaleToBounds = true, zIndexInOverlay = AppSharedTransition.Z_TITLE)
+        )
+        if (used == null) return@Column
+        Text(
+            bigTime(used), maxLines = 1, softWrap = false, color = colors.onSurface,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = "Today: ${readableTime(used)}" }
+        )
+        val note = when {
+            isPaused -> "The limit is paused"
+            opensAgainIn != null -> "No opens left. Again in ${readableTime(opensAgainIn, roundUp = true)}."
+            else -> compareWithYesterday(used, yesterday)
+        }
+        if (note != null) Text(
+            note, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
+            color = if (opensAgainIn != null && !isPaused) colors.error else colors.onSurfaceVariant
+        )
+    }
+}
+
+/** The icon that stands on the sun, with a badge while the app is paused or has no opens left. */
+@Composable
+private fun AppSunIcon(
     packageName: String,
-    focusType: FocusType?,
-    isActive: Boolean,
+    size: Dp,
     isPaused: Boolean = false,
     pauseEndTimestamp: Long = 0L,
     nowMillis: Long = System.currentTimeMillis(),
     shield: ShieldEntity? = null,
-    streak: Int = 0,
     sharedOrigin: String? = null
 ) {
     val nextResetTimestamp = shield?.let { it.lastPeriodResetTimestamp + (it.refreshPeriodMinutes * 60 * 1000L) } ?: 0L
@@ -608,13 +562,13 @@ fun AppHeader(
     val saturation by animateFloatAsState(
         targetValue = if (isLocked) 0f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
-        label = "iconsaturation"
+        label = "IconSaturation"
     )
 
     val iconAlpha by animateFloatAsState(
         targetValue = if (isLocked) 0.6f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-        label = "iconalpha"
+        label = "IconAlpha"
     )
 
     val colorFilter = remember(saturation) {
@@ -622,402 +576,107 @@ fun AppHeader(
         ColorFilter.colorMatrix(matrix)
     }
 
-    Column(
+    val detailIconShape = RoundedCornerShape(size * 0.28f)
+    val iconSharedKey = remember(packageName, sharedOrigin) {
+        appIconSharedKey(packageName, sharedOrigin)
+    }
+    Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .size(size)
+            .appSharedBounds(
+                key = iconSharedKey,
+                scaleToBounds = true,
+                zIndexInOverlay = AppSharedTransition.Z_ICON
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        val isWebsite = com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(packageName)
-        val detailIconShape = appIconShape(isWebsite)
-        val iconSharedKey = remember(packageName, sharedOrigin) {
-            appIconSharedKey(packageName, sharedOrigin)
-        }
-        val titleSharedKey = remember(packageName, sharedOrigin) {
-            appTitleSharedKey(packageName, sharedOrigin)
-        }
-        Box(
+        SubcomposeAsyncImage(
+            model = "app-icon://$packageName",
+            contentDescription = null,
             modifier = Modifier
-                .size(96.dp)
-                .appSharedBounds(
-                    key = iconSharedKey,
-                    scaleToBounds = true,
-                    zIndexInOverlay = AppSharedTransition.Z_ICON
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            SubcomposeAsyncImage(
-                model = "app-icon://$packageName",
-                contentDescription = null,
-                modifier = Modifier
-                    .size(80.dp)
-                    .then(
-                        if (isWebsite) Modifier.background(
-                            MaterialTheme.colorScheme.surfaceVariant,
-                            detailIconShape
-                        ) else Modifier
-                    )
-                    .clip(detailIconShape),
-                contentScale = ContentScale.Crop,
-                colorFilter = colorFilter,
-                alpha = iconAlpha,
-                error = {
-                    Box(
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clip(detailIconShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = iconAlpha)
-                        )
-                    }
-                }
-            )
-
-            val displayStreak = shield?.currentStreak ?: streak
-            androidx.compose.animation.AnimatedVisibility(
-                visible = displayStreak > 0,
-                enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) +
-                        scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
-                exit = fadeOut(spring(stiffness = Spring.StiffnessLow)) +
-                        scaleOut(spring(stiffness = Spring.StiffnessLow)),
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = com.etrisad.zenith.ui.theme.sunColor,
-                    tonalElevation = 3.dp,
-                    shadowElevation = 3.dp
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.LocalFireDepartment,
-                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.streak),
-                            modifier = Modifier.size(14.dp),
-                            tint = com.etrisad.zenith.ui.theme.onSunColor
-                        )
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.displayStreak, displayStreak),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = com.etrisad.zenith.ui.theme.onSunColor,
-                            modifier = Modifier.padding(start = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            if (isLocked) {
-                val (badgeProgress, badgeIcon, badgeColor) = when {
-                    isPaused -> {
-                        val remainingPauseMillis = if (pauseEndTimestamp == 0L) -1L
-                        else (pauseEndTimestamp - nowMillis).coerceAtLeast(0L)
-
-                        val initialPauseDuration = remember(pauseEndTimestamp) {
-                            val diff = pauseEndTimestamp - System.currentTimeMillis()
-                            when {
-                                diff <= 3600000L -> 3600000L
-                                diff <= 21600000L -> 21600000L
-                                else -> 86400000L
-                            }
-                        }
-
-                        val progress = if (pauseEndTimestamp == 0L) 1f
-                        else (remainingPauseMillis.toFloat() / initialPauseDuration).coerceIn(0f, 1f)
-                        Triple(progress, Icons.Outlined.Pause, MaterialTheme.colorScheme.secondary)
-                    }
-                    else -> {
-                        val resetPeriodMillis = (shield?.refreshPeriodMinutes ?: 0) * 60 * 1000L
-                        val progress = if (resetPeriodMillis > 0) {
-                            (remainingResetMillis.toFloat() / resetPeriodMillis).coerceIn(0f, 1f)
-                        } else 1f
-                        Triple(progress, Icons.Outlined.History, MaterialTheme.colorScheme.error)
-                    }
-                }
-
+                .size(size)
+                .clip(detailIconShape),
+            contentScale = ContentScale.Crop,
+            colorFilter = colorFilter,
+            alpha = iconAlpha,
+            error = {
                 Box(
                     modifier = Modifier
-                        .size(96.dp)
+                        .size(size)
+                        .clip(detailIconShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Surface(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .size(32.dp)
-                            .offset(x = 4.dp, y = (-4).dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 4.dp,
-                        shadowElevation = 4.dp
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(
-                                progress = { badgeProgress },
-                                modifier = Modifier.size(26.dp),
-                                color = badgeColor,
-                                strokeWidth = 2.dp,
-                                trackColor = badgeColor.copy(alpha = 0.2f),
-                                strokeCap = StrokeCap.Round
-                            )
-                            Icon(
-                                imageVector = badgeIcon,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = badgeColor
-                            )
-                        }
-                    }
+                    ZenithIcon(
+                        symbol = ZenithIcons.Android,
+                        contentDescription = null,
+                        modifier = Modifier.size(size * 0.6f),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = iconAlpha)
+                    )
                 }
             }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = appName,
-            style = MaterialTheme.typography.headlineMedium.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.3f), blurRadius = 18f)),
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.appSharedBounds(
-                key = titleSharedKey,
-                scaleToBounds = true,
-                zIndexInOverlay = AppSharedTransition.Z_TITLE
-            )
         )
 
-        if (usesExhausted && remainingResetMillis > 0) {
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.usesExhausted, remainingResetMillis / 60000),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
+        if (isLocked) {
+            val (badgeProgress, badgeIcon, badgeColor) = when {
+                isPaused -> {
+                    val remainingPauseMillis = if (pauseEndTimestamp == 0L) -1L
+                    else (pauseEndTimestamp - nowMillis).coerceAtLeast(0L)
 
-        AnimatedVisibility(
-            visible = isActive && focusType != null,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
-        ) {
-            if (focusType != null) {
-                                Surface(
-                    color = Color.Black.copy(alpha = 0.34f),
+                    val initialPauseDuration = remember(pauseEndTimestamp) {
+                        val diff = pauseEndTimestamp - System.currentTimeMillis()
+                        when {
+                            diff <= 3600000L -> 3600000L
+                            diff <= 21600000L -> 21600000L
+                            else -> 86400000L
+                        }
+                    }
+
+                    val progress = if (pauseEndTimestamp == 0L) 1f
+                    else (remainingPauseMillis.toFloat() / initialPauseDuration).coerceIn(0f, 1f)
+                    Triple(progress, ZenithIcons.Pause, MaterialTheme.colorScheme.secondary)
+                }
+                else -> {
+                    val resetPeriodMillis = (shield?.refreshPeriodMinutes ?: 0) * 60 * 1000L
+                    val progress = if (resetPeriodMillis > 0) {
+                        (remainingResetMillis.toFloat() / resetPeriodMillis).coerceIn(0f, 1f)
+                    } else 1f
+                    Triple(progress, ZenithIcons.History, MaterialTheme.colorScheme.error)
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(size)
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(32.dp)
+                        .offset(x = 14.dp, y = (-14).dp),
                     shape = CircleShape,
-                    modifier = Modifier.padding(top = 8.dp)
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 4.dp,
+                    shadowElevation = 4.dp
                 ) {
-                    Text(
-                        text = AppStringsHolder.current.t(if (focusType == FocusType.SHIELD) StringKey.General.shield else StringKey.General.goal),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun UsageCard(
-    title: String,
-    time: String,
-    targetMillis: Long,
-    currentUsage: Long,
-    focusType: FocusType?,
-    formatDuration: (Long) -> String,
-    isActive: Boolean,
-    shape: Shape
-) {
-    val isTargetSet = targetMillis > 0
-    val isExceeded = isTargetSet && focusType == FocusType.SHIELD && currentUsage > targetMillis
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        ),
-        shape = shape
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                text = time,
-                style = MaterialTheme.typography.displayMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            AnimatedVisibility(
-                visible = isActive && isTargetSet && focusType != null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                if (focusType != null) {
-                    val isGoal = focusType == FocusType.GOAL
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = if (isGoal) {
-                                if (currentUsage >= targetMillis) AppStringsHolder.current.t(StringKey.Text.goalAchievedKeepItUp)
-                                else AppStringsHolder.current.t(StringKey.Text.goalMoreToGo, formatDuration(targetMillis), formatDuration(targetMillis - currentUsage))
-                            } else {
-                                if (isExceeded) AppStringsHolder.current.t(StringKey.Text.limitExceeded)
-                                else AppStringsHolder.current.t(StringKey.Text.limitLeft, com.etrisad.zenith.ui.components.focus.formatRemainingTime(targetMillis), com.etrisad.zenith.ui.components.focus.formatTimeLeft(targetMillis - currentUsage))
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (isExceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 4.dp)
+                    Box(contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(
+                            progress = { badgeProgress },
+                            modifier = Modifier.size(26.dp),
+                            color = badgeColor,
+                            strokeWidth = 2.dp,
+                            trackColor = badgeColor.copy(alpha = 0.2f),
+                            strokeCap = StrokeCap.Round
                         )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        val progress = if (isGoal) {
-                            (currentUsage.toFloat() / targetMillis).coerceIn(0f, 1f)
-                        } else {
-                            (currentUsage.toFloat() / targetMillis).coerceIn(0f, 1f)
-                        }
-
-                        val dashboardProgress by animateFloatAsState(
-                            targetValue = progress,
-                            animationSpec = spring(dampingRatio = 0.4f, stiffness = 50f),
-                            label = "appusageprogress"
-                        )
-
-                        val progressColor = when {
-                            isGoal -> MaterialTheme.colorScheme.tertiary
-                            isExceeded || com.etrisad.zenith.ui.components.focus.isNearlyUsedUp(targetMillis - currentUsage, targetMillis) -> MaterialTheme.colorScheme.error
-                            else -> MaterialTheme.colorScheme.primary
-                        }
-
-                        com.etrisad.zenith.ui.theme.ThinBar(
-                            progress = { dashboardProgress },
-                            modifier = Modifier
-                                .fillMaxWidth(),
-                            color = progressColor,
-                            trackColor = progressColor.copy(alpha = 0.1f)
+                        ZenithIcon(
+                            symbol = badgeIcon,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = badgeColor
                         )
                     }
                 }
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun StreakCard(
-    appName: String,
-    currentStreak: Int,
-    bestStreak: Int,
-    shape: Shape
-) {
-    val streak = currentStreak.coerceAtLeast(0)
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appNameStreak, appName),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "$bestStreak",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.bestStreak),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(
-                        color = if (currentStreak > 0) com.etrisad.zenith.ui.theme.sunColor else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        shape = MaterialShapes.Sunny.toShape(),
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "$currentStreak",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = if (currentStreak > 0) com.etrisad.zenith.ui.theme.onSunColor else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.daysToday),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.streakProgress),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.streakOfDays, streak, StreakBonus.CAP_DAYS),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-            StreakGauge(streakDays = streak)
         }
     }
 }
@@ -1028,10 +687,10 @@ fun PauseShieldCard(
     shape: Shape
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.2f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
         Row(
@@ -1042,29 +701,30 @@ fun PauseShieldCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.PauseCircle,
+                ZenithIcon(
+                    ZenithIcons.PauseCircle,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.pauseShieldGoal),
+                        "Pause Limit",
                         style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.secondary
                     )
                     Text(
-                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.temporarilyDisableLimits),
+                        "Temporarily disable limits",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             IconButton(onClick = onPauseClick) {
-                Icon(
-                    Icons.Outlined.ChevronRight,
-                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.pause),
+                ZenithIcon(
+                    ZenithIcons.ChevronRight,
+                    contentDescription = "Pause",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -1086,7 +746,7 @@ fun ResumeCard(
     }
 
     val resumeTimeStr = remember(pauseEndTimestamp) {
-        if (pauseEndTimestamp == 0L) AppStringsHolder.current.t(StringKey.Text.manually)
+        if (pauseEndTimestamp == 0L) "Manually"
         else {
             val instant = java.time.Instant.ofEpochMilli(pauseEndTimestamp)
             val formatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
@@ -1109,20 +769,21 @@ fun ResumeCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Outlined.PlayCircle,
+                    ZenithIcon(
+                        ZenithIcons.PlayCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.shieldPaused),
-                            style = MaterialTheme.typography.titleSmall
+                            "Limit Paused",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
-                            if (remainingMillis == -1L) AppStringsHolder.current.t(StringKey.Text.pausedIndefinitely)
-                            else AppStringsHolder.current.t(StringKey.Text.resumesIn, formatDuration(remainingMillis)),
+                            if (remainingMillis == -1L) "Paused indefinitely"
+                            else "Resumes in ${formatDuration(remainingMillis)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1134,7 +795,7 @@ fun ResumeCard(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.resumeNow), style = MaterialTheme.typography.labelLarge)
+                    Text("Resume Now", style = MaterialTheme.typography.labelLarge)
                 }
             }
             
@@ -1149,125 +810,17 @@ fun ResumeCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Outlined.Timer,
+                    ZenithIcon(
+                        ZenithIcons.Timer,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        AppStringsHolder.current.t(StringKey.Text.estimatedTime, resumeTimeStr),
+                        "Estimated time: $resumeTimeStr",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun SecondaryStatsRow(
-    averageUsage: String,
-    totalSessions: Int,
-    shape: Shape = RoundedCornerShape(8.dp)
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(1.dp)
-    ) {
-        Card(
-            modifier = Modifier.weight(1f),
-            shape = shape,
-            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.dailyAverage),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    averageUsage,
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier.weight(1f),
-            shape = shape,
-            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.todaySOpens),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Launch,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        "$totalSessions",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PeakHourCard(
-    peakHour: Int,
-    shape: Shape = RoundedCornerShape(8.dp)
-) {
-    if (peakHour != -1) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = shape,
-            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Timeline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.peakUsageHour),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    val amPm = if (peakHour < 12) "AM" else "PM"
-                    val displayHour = when {
-                        peakHour == 0 -> 12
-                        peakHour > 12 -> peakHour - 12
-                        else -> peakHour
-                    }
-                    Text(
-                        AppStringsHolder.current.t(StringKey.Text.mostActiveAround, displayHour, amPm),
-                        style = MaterialTheme.typography.titleSmall
                     )
                 }
             }
@@ -1288,7 +841,7 @@ fun HourlyUsageChart(
     bedtimeDays: Set<Int>
 ) {
     val maxUsage = remember(hourlyUsage) { hourlyUsage.maxOrNull()?.coerceAtLeast(1L) ?: 1L }
-    val accentColor = if (focusType == FocusType.GOAL) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+    val accentColor = MaterialTheme.colorScheme.primary
 
     val isBedtimeHour = remember(bedtimeEnabled, bedtimeStartTime, bedtimeEndTime, bedtimeDays) {
         val cal = Calendar.getInstance()
@@ -1313,10 +866,11 @@ fun HourlyUsageChart(
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(0.dp),
-        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
+        modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(8.dp)),
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -1325,16 +879,17 @@ fun HourlyUsageChart(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Outlined.Schedule,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Schedule,
                         contentDescription = null,
                         tint = accentColor,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hourlyUsage),
-                        style = MaterialTheme.typography.titleSmall
+                        text = "Hourly Usage",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -1346,25 +901,28 @@ fun HourlyUsageChart(
                             .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + 
                                          slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 })
                     },
-                    label = "selectedhourtext"
+                    label = "SelectedHourText"
                 ) { hour ->
                     if (hour != null) {
                         val usage = hourlyUsage.getOrNull(hour) ?: 0L
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = String.format(java.util.Locale.US, "%02d:00 - %02d:00", hour, (hour + 1) % 24),
+                                text = String.format("%02d:00 - %02d:00", hour, (hour + 1) % 24),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = formatDuration(usage),
                                 style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = accentColor
                             )
                         }
                     } else {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.tapBarForDetails),
+                            text = "Tap a bar for details",
+                            modifier = Modifier.padding(start = 8.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
@@ -1398,7 +956,7 @@ fun HourlyUsageChart(
                     )
                     
                     val isBedtime = isBedtimeHour(hour)
-                    val baseColor = if (isBedtime) MaterialTheme.colorScheme.secondary else accentColor
+                    val baseColor = if (isBedtime) MaterialTheme.colorScheme.tertiary else accentColor
 
                     val barColor = when {
                         isSelected -> baseColor
@@ -1407,24 +965,17 @@ fun HourlyUsageChart(
                     }
 
                     Box(
-                        contentAlignment = Alignment.BottomCenter,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
-                            .clickable( // the whole column: a quiet hour's bar is too low to hit
+                            .padding(horizontal = 1.5.dp)
+                            .fillMaxHeight(animatedHeight)
+                            .clip(CircleShape)
+                            .background(barColor)
+                            .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) { onHourClick(hour) }
-                            .padding(horizontal = 1.5.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .fillMaxHeight(animatedHeight)
-                                .clip(CircleShape)
-                                .background(barColor)
-                        )
-                    }
+                    )
                 }
             }
             
@@ -1448,10 +999,10 @@ fun DeleteShieldCard(
     shape: Shape
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
         Row(
@@ -1462,29 +1013,30 @@ fun DeleteShieldCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.Delete,
+                ZenithIcon(
+                    ZenithIcons.Delete,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.removeFromZenith),
+                        "Remove from Zenith",
                         style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error
                     )
                     Text(
-                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.stopTrackingLimitsForThis),
+                        "Stop tracking limits for this app",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Outlined.ChevronRight,
-                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.delete),
+                ZenithIcon(
+                    ZenithIcons.ChevronRight,
+                    contentDescription = "Delete",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -1495,8 +1047,7 @@ fun DeleteShieldCard(
 @Composable
 fun PerAppLongTermSection(
     packageName: String,
-    viewModel: com.etrisad.zenith.ui.viewmodel.HomeViewModel,
-    isGoal: Boolean = false
+    viewModel: com.etrisad.zenith.ui.viewmodel.HomeViewModel
 ) {
     val selectedRange by viewModel.perAppStatsRange.collectAsState()
     val offset by viewModel.perAppPeriodOffset.collectAsState()
@@ -1519,14 +1070,13 @@ fun PerAppLongTermSection(
 
     Column {
         Card(
-            shape = RoundedCornerShape(0.dp),
-            colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder,
-            modifier = Modifier.fillMaxWidth()
+            shape = RoundedCornerShape(8.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(8.dp))
         ) {
             LongTermSection(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.heatmapForApp),
-                accentColor = MaterialTheme.colorScheme.primary,
+                title = "Heatmap for this app",
+                accentColor = MaterialTheme.colorScheme.tertiary,
                 highlightColor = MaterialTheme.colorScheme.primary,
                 selectedRange = selectedRange,
                 onRangeSelected = viewModel::selectPerAppRange,
@@ -1537,13 +1087,65 @@ fun PerAppLongTermSection(
                 totalMillis = totalForPeriod,
                 prevTotal = prevPerApp,
                 dailyHistory = dailyHistory,
-                heatmapEmptyText = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.heatmapEmpty),
+                heatmapEmptyText = "No daily data for this app in this period",
                 formatDuration = viewModel::formatLongDuration,
-                higherIsBetter = isGoal,
                 periodDays = periodDays,
-                dataNote = dataNote
+                dataNote = dataNote,
+                firstDataDate = earliestTick
             )
         }
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
     }
+}
+
+/** The limit of this app with its bar, or an invitation to add one. */
+@Composable
+private fun LimitPart(shield: ShieldEntity?, now: Long, onAdd: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.padding(top = 8.dp, bottom = 4.dp).fillMaxWidth().background(colors.surfaceContainerLow, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)).padding(20.dp)) {
+        if (shield == null) {
+            Text("No limit", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+            Text("Choose how long this app may stay open each day.", color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
+            Button(onAdd, colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) { Text("Add a limit") }
+            return@Column
+        }
+        val status = limitStatus(shield, now, Calendar.getInstance().get(Calendar.DAY_OF_WEEK))
+        val tone = if (status.isQuiet) colors.outline else if (status.isLow) colors.error else colors.primary
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                status.value + (if (shield.timeLimitMinutes > 0 && !status.isQuiet && status.used < 1f && status.value.first().isDigit()) " left" else ""),
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium,
+                color = if (status.isLow) colors.error else colors.onSurface, modifier = Modifier.weight(1f)
+            )
+            Text(status.note, color = colors.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(colors.surfaceVariant)) {
+            Box(Modifier.fillMaxWidth(status.used.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(tone))
+        }
+    }
+}
+
+/** Small facts, two in a row. */
+@Composable
+private fun Facts(vararg facts: Pair<String, String>) {
+    Column(Modifier.padding(bottom = 4.dp).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(8.dp)).padding(horizontal = 20.dp, vertical = 10.dp)) {
+        facts.toList().chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                row.forEach { (name, value) ->
+                    Column(Modifier.weight(1f).padding(end = 8.dp).semantics(mergeDescendants = true) {}) {
+                        Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Null without a yesterday to compare with. */
+private fun compareWithYesterday(today: Long, yesterday: Long): String? = when {
+    yesterday < 60_000L -> null
+    today > yesterday -> "${readableTime(today - yesterday)} more than all of yesterday"
+    else -> "${readableTime(yesterday)} yesterday"
 }

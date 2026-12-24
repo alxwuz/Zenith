@@ -1,463 +1,116 @@
 package com.etrisad.zenith.ui.components.overlay
 
-import com.etrisad.zenith.ui.components.SuccessPopup
-import com.etrisad.zenith.ui.components.PhaseThreeLoading
-import com.etrisad.zenith.ui.components.PhaseTwoHold
-import com.etrisad.zenith.ui.components.PhaseOnePuzzle
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import android.content.res.Configuration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import com.etrisad.zenith.util.readableTime
+import com.etrisad.zenith.service.SharedMonitoringState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil.compose.SubcomposeAsyncImage
-import coil.request.ImageRequest
-import com.etrisad.zenith.data.local.entity.FocusType
-import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.data.website.WebsiteRepository
-import com.etrisad.zenith.ui.components.ZenithButton
-import com.etrisad.zenith.ui.components.ZenithButtonSize
-import com.etrisad.zenith.ui.components.ZenithButtonType
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.Waiting
+import com.etrisad.zenith.ui.icons.ZenithIcons
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class PomodoroAfterType {
     SHIELD,
-    GOAL,
     BREAK_STARTED,
     BLOCKED
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun PomodoroPuzzleContent(
+fun PomodoroBreakContent(
     userPreferences: UserPreferences?,
     afterContentType: PomodoroAfterType = PomodoroAfterType.BREAK_STARTED,
-    skipPuzzle: Boolean = false,
+    skipWait: Boolean = false,
     packageName: String = "",
     appName: String = "",
     shield: ShieldEntity? = null,
     totalUsageToday: Long = 0,
     totalGlobalUsageToday: Long = 0,
     onAllowUse: (Int, Boolean) -> Unit = { _, _ -> },
-    onGoalDismiss: () -> Unit = {},
     onComplete: () -> Unit,
-    onCloseApp: () -> Unit
+    onCloseApp: () -> Unit,
+    onFree: () -> Unit = {}
 ) {
-    var showContent by remember { mutableStateOf(false) }
-    var puzzlePhase by remember { mutableIntStateOf(1) }
-    var showingAfterContent by remember { mutableStateOf(false) }
+    // The focus ended or was paused while this stood here: the app is free, or another rule closes it.
+    LaunchedEffect(Unit) {
+        while (SharedMonitoringState.isPomodoroInCharge) delay(500)
+        onFree()
+    }
+    if (afterContentType == PomodoroAfterType.BLOCKED) {
+        PomodoroBlockedContent(packageName, appName, onCloseApp)
+        return
+    }
+    var isWaitOver by remember { mutableStateOf(skipWait) }
+    if (isWaitOver && afterContentType == PomodoroAfterType.SHIELD && shield != null) {
+        InterceptOverlayContent(
+            packageName = packageName,
+            appName = appName,
+            // Emergency uses belong to the limit alone, so they are not offered (and not spent) here.
+            shield = shield.copy(emergencyUseCount = 0),
+            totalUsageToday = totalUsageToday,
+            totalGlobalUsageToday = totalGlobalUsageToday,
+            preferences = userPreferences,
+            onAllowUse = onAllowUse,
+            onCloseApp = onCloseApp
+        )
+        return
+    }
 
-    val backgroundAlpha by animateFloatAsState(
-        targetValue = if (showContent) 0.6f else 0f,
-        animationSpec = tween(durationMillis = 250, delayMillis = 120),
-        label = "backgroundAlpha"
-    )
-
-    LaunchedEffect(Unit) { showContent = true }
-    LaunchedEffect(skipPuzzle) { if (skipPuzzle) showingAfterContent = true }
-
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-    val currentOnAllowUse by rememberUpdatedState(onAllowUse)
-    val currentOnGoalDismiss by rememberUpdatedState(onGoalDismiss)
-    val currentOnComplete by rememberUpdatedState(onComplete)
-    val currentOnCloseApp by rememberUpdatedState(onCloseApp)
+    var isVisible by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-
-    val dragUses = if (shield?.type == FocusType.SHIELD) effectivePeriodUses(
-        currentPeriodUses = shield.currentPeriodUses,
-        lastPeriodResetTimestamp = shield.lastPeriodResetTimestamp,
-        refreshPeriodMinutes = shield.refreshPeriodMinutes
-    ) else null
-    val dragMaxUses = if (shield?.type == FocusType.SHIELD) shield.maxUsesPerPeriod else null
-    val dragEmergency = if (shield?.type == FocusType.SHIELD) shield.emergencyUseCount else null
-
-    InterceptBottomSheet(
-        visible = showContent,
-        backgroundAlpha = backgroundAlpha,
-        isLandscape = isLandscape,
-        userPreferences = userPreferences,
-        showBedtimePill = false,
-        contentKey = if (showingAfterContent) "after" else "puzzle",
-        dragHandleCurrentUses = dragUses,
-        dragHandleMaxUses = dragMaxUses,
-        dragHandleEmergencyCount = dragEmergency,
-        onCloseApp = {
-            showContent = false
-            scope.launch {
-                delay(300)
-                currentOnCloseApp()
-            }
+    LaunchedEffect(Unit) { isVisible = true }
+    fun leave(then: () -> Unit) {
+        isVisible = false
+        scope.launch {
+            delay(300)
+            then()
         }
-    ) { key ->
-        if (key == "puzzle") {
-            PuzzleContent(
-                phase = puzzlePhase,
-                onPhaseChange = { puzzlePhase = it },
-                onComplete = { showingAfterContent = true },
-                onCloseApp = {
-                    showContent = false
-                    scope.launch {
-                        delay(300)
-                        currentOnCloseApp()
-                    }
-                }
-            )
+    }
+    BreakSheet(isVisible) {
+        if (isWaitOver) {
+            BreakStartedContent { leave(onComplete) }
         } else {
-            when (afterContentType) {
-                PomodoroAfterType.SHIELD -> {
-                    ShieldAfterContent(
-                        packageName = packageName,
-                        appName = appName,
-                        shield = shield,
-                        totalUsageToday = totalUsageToday,
-                        totalGlobalUsageToday = totalGlobalUsageToday,
-                        userPreferences = userPreferences,
-                        onAllowUse = { minutes ->
-                            showContent = false
-                            scope.launch {
-                                delay(300)
-                                currentOnAllowUse(minutes, false)
-                            }
-                        },
-                        onCloseApp = {
-                            showContent = false
-                            scope.launch {
-                                delay(300)
-                                currentOnCloseApp()
-                            }
-                        }
-                    )
-                }
-                PomodoroAfterType.GOAL -> {
-                    GoalAfterContent(
-                        packageName = packageName,
-                        appName = appName,
-                        shield = shield,
-                        totalUsageToday = totalUsageToday,
-                        totalGlobalUsageToday = totalGlobalUsageToday,
-                        userPreferences = userPreferences,
-                        onGoalDismiss = {
-                            showContent = false
-                            scope.launch {
-                                delay(300)
-                                currentOnGoalDismiss()
-                            }
-                        },
-                        onCloseApp = {
-                            showContent = false
-                            scope.launch {
-                                delay(300)
-                                currentOnCloseApp()
-                            }
-                        }
-                    )
-                }
-                PomodoroAfterType.BREAK_STARTED -> {
-                BreakStartedContent {
-                    showContent = false
-                    scope.launch {
-                        delay(300)
-                        currentOnComplete()
-                    }
-                }
-                }
-                PomodoroAfterType.BLOCKED -> {
-                    BlockedAfterContent(
-                        appName = appName,
-                        onCloseApp = {
-                            showContent = false
-                            scope.launch {
-                                delay(300)
-                                currentOnCloseApp()
-                            }
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PuzzleContent(
-    phase: Int,
-    onPhaseChange: (Int) -> Unit,
-    onComplete: () -> Unit,
-    onCloseApp: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 24.dp)
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        AnimatedContent(
-            targetState = phase,
-            transitionSpec = {
-                if (targetState > initialState) {
-                    (slideInHorizontally { it } + fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow))).togetherWith(
-                        slideOutHorizontally { -it } + fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow))
-                    )
-                } else {
-                    (slideInHorizontally { -it } + fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow))).togetherWith(
-                        slideOutHorizontally { it } + fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow))
-                    )
-                }.using(SizeTransform(clip = false))
-            },
-            label = "puzzlephasetransition"
-        ) { p ->
-            when (p) {
-                1 -> PhaseOnePuzzle(
-                    leverCount = 3,
-                    timeoutSeconds = null,
-                    onComplete = { onPhaseChange(2) },
-                    onFailure = onCloseApp
-                )
-                2 -> PhaseTwoHold(
-                    durationMillis = 10000L,
-                    onComplete = { onPhaseChange(3) }
-                )
-                3 -> PhaseThreeLoading(
-                    durationMillis = 5000L,
-                    onComplete = { onPhaseChange(4) }
-                )
-                4 -> SuccessPopup(
-                    displayMillis = 2000L,
-                    onDismiss = onComplete
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        if (phase <= 2) {
-            ZenithButton(
-                onClick = onCloseApp,
-                modifier = Modifier.fillMaxWidth(),
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.nevermind),
-                type = ZenithButtonType.Text,
-                contentColor = MaterialTheme.colorScheme.outline
+            Waiting(
+                seconds = WaitSeconds.BREAK,
+                line = "Take your break now?",
+                keep = "Keep focusing",
+                anyway = if (afterContentType == PomodoroAfterType.SHIELD) "Open anyway" else "Take a break",
+                packageName = packageName,
+                icon = ZenithIcons.Timer,
+                onKeep = { leave(onCloseApp) },
+                onAnyway = { isWaitOver = true }
             )
         }
-    }
-}
-
-@Composable
-private fun ShieldAfterContent(
-    packageName: String,
-    appName: String,
-    shield: ShieldEntity?,
-    totalUsageToday: Long,
-    totalGlobalUsageToday: Long,
-    userPreferences: UserPreferences?,
-    onAllowUse: (Int) -> Unit,
-    onCloseApp: () -> Unit
-) {
-    val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
-    val remainingMinutes = shield?.let {
-        if (it.timeLimitMinutes <= 0) null
-        else {
-            val limitMillis = it.timeLimitMinutes * 60 * 1000L
-            ((limitMillis - totalUsageToday) / (60 * 1000L)).toInt().coerceAtLeast(0)
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data("app-icon://$packageName")
-                    .crossfade(500)
-                    .build(),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop,
-                error = {
-                    Icon(
-                        Icons.Outlined.Block,
-                        contentDescription = null,
-                        modifier = Modifier.size(36.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.mindfulPause),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold
-        )
-
-        Text(
-            text = appName,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        if (userPreferences != null) {
-            ShieldProgressSection(
-                shield = shield,
-                totalUsageToday = totalUsageToday,
-                totalGlobalUsageToday = totalGlobalUsageToday,
-                userPrefs = userPreferences
-            )
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Solving the Pomodoro puzzle does not give back a limit that is already used up.
-        if (hasSpentShieldBudget(shield, totalUsageToday)) {
-            val isTimeUp = remainingMinutes != null && remainingMinutes <= 0
-            LimitReachedContent(
-                isUsesExceeded = !isTimeUp,
-                isTimeLimitReached = isTimeUp,
-                refreshTimeLeftMillis = shield?.let {
-                    (it.lastPeriodResetTimestamp + it.refreshPeriodMinutes * 60_000L - System.currentTimeMillis()).coerceAtLeast(0L)
-                } ?: 0L,
-                limitPeriod = shield?.limitPeriod ?: LimitPeriod.DAILY
-            )
-        } else {
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.howLongDoYou),
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            DurationButtonsGrid(remainingMinutes = remainingMinutes, onAllowUse = onAllowUse)
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        CloseAppButton(onCloseApp, size = ZenithButtonSize.ExtraLarge, isWebsite = isWebsite)
-    }
-}
-
-@Composable
-private fun GoalAfterContent(
-    packageName: String,
-    appName: String,
-    shield: ShieldEntity?,
-    totalUsageToday: Long,
-    totalGlobalUsageToday: Long,
-    userPreferences: UserPreferences?,
-    onGoalDismiss: () -> Unit,
-    onCloseApp: () -> Unit
-) {
-    val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data("app-icon://$packageName")
-                    .crossfade(500)
-                    .build(),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop,
-                error = {
-                    Icon(
-                        Icons.Outlined.Block,
-                        contentDescription = null,
-                        modifier = Modifier.size(36.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.goalPursuit),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold
-        )
-
-        Text(
-            text = appName,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        if (userPreferences != null && shield != null) {
-            GoalProgressSection(
-                shield = shield,
-                totalUsageToday = totalUsageToday,
-                totalGlobalUsageToday = totalGlobalUsageToday,
-                userPrefs = userPreferences
-            )
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        ZenithButton(
-            onClick = onGoalDismiss,
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.gotItLetS),
-            icon = Icons.Outlined.Check,
-            fillMaxWidth = true
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        CloseAppButton(onCloseApp, size = ZenithButtonSize.Large, isWebsite = isWebsite)
     }
 }
 
@@ -474,12 +127,13 @@ private fun BreakStartedContent(onComplete: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.breakStarted),
-            style = MaterialTheme.typography.titleLarge
+            "Break Started",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.yourAllowedAppsAreNow),
+            "Your allowed apps are now accessible.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp)
@@ -487,61 +141,74 @@ private fun BreakStartedContent(onComplete: () -> Unit) {
     }
 }
 
+/** Focus time, and this app is closed: a small sheet over the app, not a whole screen. */
 @Composable
-private fun BlockedAfterContent(appName: String, onCloseApp: () -> Unit) {
-    val autoKickProgress = remember { Animatable(0f) }
-
-    LaunchedEffect(Unit) {
-        delay(2000)
-        val startTime = System.currentTimeMillis()
-        while (true) {
-            val elapsed = System.currentTimeMillis() - startTime
-            val p = (elapsed.toFloat() / 5000f).coerceIn(0f, 1f)
-            autoKickProgress.snapTo(p)
-            if (p >= 1f) break
-            delay(16)
+fun PomodoroBlockedContent(packageName: String, appName: String, onCloseApp: () -> Unit) {
+    var isVisible by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { isVisible = true }
+    fun close() {
+        if (!isVisible) return
+        isVisible = false
+        scope.launch {
+            delay(220)
+            onCloseApp()
         }
-        onCloseApp()
     }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.errorContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Outlined.Block,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.size(32.dp)
-            )
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(1_000)
+            value = System.currentTimeMillis()
         }
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.stayFocused),
-            style = MaterialTheme.typography.titleLarge
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            AppStringsHolder.current.t(StringKey.Text.isBlockedDuringYourPomodoroSession, appName),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        CloseAppButton(
-            onCloseApp = onCloseApp,
-            autoKickProgress = { autoKickProgress.value },
-            size = ZenithButtonSize.ExtraLarge
-        )
+    }
+    val end = remember { SharedMonitoringState.pomodoroSessionEndTimestamp }
+    val left = readableTime((end - now).coerceAtLeast(0L), roundUp = true)
+    val minute = rememberTideMinute()
+    val light = remember(minute) { tideLight(minute) }
+    // The boat sails from the start of this focus to its end.
+    val length = (SharedMonitoringState.currentPreferences?.pomodoroSessionDurationMinutes ?: 25).coerceAtLeast(1) * 60_000L
+    val reason = BlockReason("Focus: $left to go", "", TideScene.SAILING, passed = 1f - ((end - now).toFloat() / length).coerceIn(0f, 1f))
+    val drift = rememberDrift()
+    var place by remember { mutableStateOf<TidePlace?>(null) }
+    BreakSheet(isVisible, onOutside = ::close, color = light.near, topSpace = 0.dp) {
+        TideAir(packageName, reason, light, minute, { 0f }, drift, { 0f }, free = 0f, Modifier.fillMaxWidth().height(116.dp), isSheet = true) { place = it }
+        Column(
+            Modifier.fillMaxWidth().drawBehind { place?.let { drawTideSea(light, it, reason.passed, 0f, drift()) } }.padding(start = 24.dp, end = 24.dp, top = 42.dp, bottom = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(reason.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = light.onSea, textAlign = TextAlign.Center)
+            // An allowed app that had its early break a moment ago.
+            val nextBreak = SharedMonitoringState.pomodoroNextBreakAllowedTimestamp - now
+            Text(
+                when {
+                    SharedMonitoringState.isPomodoroBreakActive -> "Only your allowed apps are open in this break"
+                    nextBreak > 0L && packageName in SharedMonitoringState.pomodoroAllowedPackages -> "You can take another break in ${readableTime(nextBreak, roundUp = true)}"
+                    else -> "$appName stays closed"
+                },
+                style = MaterialTheme.typography.bodyLarge, color = light.onSea, textAlign = TextAlign.Center
+            )
+            Box(
+                Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 60.dp).clip(CircleShape).background(light.button).clickable(role = Role.Button, onClick = ::close),
+                contentAlignment = Alignment.Center
+            ) { Text("Close", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = light.onButton) }
+        }
+    }
+}
+
+/** The small sheet over an app. */
+@Composable
+private fun BreakSheet(visible: Boolean, onOutside: () -> Unit = {}, color: Color = MaterialTheme.colorScheme.surface, topSpace: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
+    val dim by animateFloatAsState(if (visible) 0.6f else 0f, tween(250), label = "dim")
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = dim }.background(Color.Black).pointerInput(Unit) { detectTapGestures { onOutside() } })
+        AnimatedVisibility(visible, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+            Surface(
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                color = color,
+                shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+            ) {
+                Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = topSpace), content = content)
+            }
+        }
     }
 }

@@ -1,87 +1,98 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-
 package com.etrisad.zenith.ui.screens.bedtime
 
-import com.etrisad.zenith.ui.sky.skyScroll
-import com.etrisad.zenith.ui.sky.SkyText
-import com.etrisad.zenith.ui.sky.SkyHero
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.compose.material.icons.automirrored.outlined.Sort
-import com.etrisad.zenith.ui.screens.settings.unlessLockdown
-import com.etrisad.zenith.ui.screens.home.UsageItem
-import com.etrisad.zenith.ui.screens.home.GroupedCard
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.scrollIndicator
+import com.etrisad.zenith.service.BedtimeClock
+import com.etrisad.zenith.service.WeakerRules
+import com.etrisad.zenith.ui.components.frostCard
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.WaitSheet
+import com.etrisad.zenith.ui.components.AlertDialog
+import com.etrisad.zenith.ui.components.PartTitle
+import com.etrisad.zenith.ui.components.SunsetState
+import com.etrisad.zenith.ui.components.SunsetPage
+import com.etrisad.zenith.ui.components.SunsetWords
+import com.etrisad.zenith.ui.components.sunsetHorizon
+import com.etrisad.zenith.util.readableTime
+import com.etrisad.zenith.ui.components.ZenithButton
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.clickable
+import com.etrisad.zenith.ui.components.SharedScreenContainer
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import com.etrisad.zenith.util.hasNotificationPolicyAccess
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.preferences.BlockingMode
-import com.etrisad.zenith.data.website.WebsiteRepository
-import com.etrisad.zenith.ui.components.ConfirmBottomSheet
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.UsageHistoryCard
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
+import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.BedtimeViewModel
+import com.etrisad.zenith.ui.viewmodel.bedtimeMinutes
+import com.etrisad.zenith.ui.viewmodel.closesNowLine
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
 import com.etrisad.zenith.ui.viewmodel.HourlySortType
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.LocalTime
 import java.util.Locale
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BedtimeScreen(
     viewModel: BedtimeViewModel,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val preferences by viewModel.userPreferences.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refresh()
-        onPauseOrDispose { }
-    }
     val bedtimeContext = LocalContext.current
+    val strings = LocalAppStrings.current
 
-    val bedtimeTargetMillis = remember(uiState.bedtimeDurationTotalMillis) { (uiState.bedtimeDurationTotalMillis * 0.1f).toLong() }
+    // The limit of the nights to come: a tenth of the night.
+    val bedtimeTargetMillis = bedtimeMinutes(preferences.bedtimeStartTime, preferences.bedtimeEndTime) * 6_000L
 
+    // A change that makes Bedtime weaker, waiting for a yes.
+    var weakerChange by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun change(new: com.etrisad.zenith.data.preferences.UserPreferences, apply: () -> Unit) {
+        if (preferences.bedtimeEnabled && WeakerRules.weakensBedtime(preferences, new)) weakerChange = apply else apply()
+    }
     var showAppPicker by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndTimePicker by remember { mutableStateOf(false) }
-    var pendingChange by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val screenContext = LocalContext.current
-    // During bedtime a change takes the same puzzle as switching it off, or the puzzle would mean nothing.
-    fun guarded(change: () -> Unit) = preferences.unlessLockdown(screenContext) {
-        if (com.etrisad.zenith.service.SharedMonitoringState.isBedtimeBlockingActive) pendingChange = change else change()
-    }
     var selectedHour by remember { mutableStateOf<Int?>(null) }
     var isOtherHourAppsExpanded by remember(selectedHour) { mutableStateOf(false) }
     var hourlySortType by remember { mutableStateOf(HourlySortType.USAGE_TIME) }
@@ -89,12 +100,9 @@ fun BedtimeScreen(
     val hourlyAppsData = remember(uiState.hourlyUsage, selectedHour, hourlySortType) {
         val hourData = uiState.hourlyUsage.find { it.hour == selectedHour }
         if (hourData != null && hourData.apps.isNotEmpty()) {
-            val nonWebsiteApps = hourData.apps.filterNot {
-                WebsiteRepository.isWebsitePackageName(it.packageName)
-            }
             val sortedApps = when(hourlySortType) {
-                HourlySortType.USAGE_TIME -> nonWebsiteApps.sortedByDescending { it.totalTimeVisible }
-                HourlySortType.RECENTLY_USED -> nonWebsiteApps.sortedByDescending { it.lastTimeUsed }
+                HourlySortType.USAGE_TIME -> hourData.apps.sortedByDescending { it.totalTimeVisible }
+                HourlySortType.RECENTLY_USED -> hourData.apps.sortedByDescending { it.lastTimeUsed }
             }
             val (regular, low) = sortedApps.partition { it.totalTimeVisible >= 60000L }
             val totalLowTime = low.sumOf { it.totalTimeVisible }
@@ -102,26 +110,14 @@ fun BedtimeScreen(
         } else null
     }
 
-    val hourlyWebsiteUsage = remember(uiState.hourlyUsage, selectedHour) {
-        val hourData = uiState.hourlyUsage.find { it.hour == selectedHour }
-        if (hourData != null && hourData.apps.isNotEmpty()) {
-            hourData.apps.filter {
-                WebsiteRepository.isWebsitePackageName(it.packageName)
-            }
-        } else emptyList()
-    }
-
-    var isWebsiteExpanded by remember(selectedHour) { mutableStateOf(false) }
-
-    val hourlyGroupTotal = remember(hourlyAppsData, isOtherHourAppsExpanded, hourlyWebsiteUsage.size, isWebsiteExpanded) {
+    val hourlyGroupTotal = remember(hourlyAppsData, isOtherHourAppsExpanded) {
         val appsCount = if (hourlyAppsData != null) {
             val (_, regular, lowData) = hourlyAppsData
             val (low, totalLowTime, _) = lowData
             val appsListSize = regular.size + (if (totalLowTime > 0) (if (isOtherHourAppsExpanded) 1 + low.size else 1) else 0)
             1 + appsListSize
         } else 0
-        val webSize = if (hourlyWebsiteUsage.isNotEmpty()) 1 + (if (isWebsiteExpanded) hourlyWebsiteUsage.size else 0) else 0
-        2 + appsCount + webSize
+        2 + appsCount
     }
     
     var currentTime by remember { mutableStateOf(LocalTime.now()) }
@@ -139,63 +135,76 @@ fun BedtimeScreen(
         label = "containerColor"
     )
 
-    val scrollIndicatorState = rememberLazyListState()
-    LazyColumn(
-        state = scrollIndicatorState,
-        modifier = Modifier.scrollIndicator(scrollIndicatorState)
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("bedtime", sharedOrigin)
+    }
+
+    val listState = rememberLazyListState()
+    val sunset = if (preferences.bedtimeEnabled) bedtimeSunset(preferences.bedtimeStartTime, preferences.bedtimeEndTime, currentTime)
+        else SunsetState("Apps close at", preferences.bedtimeStartTime, "They open again at ${preferences.bedtimeEndTime}.", passed = 0.5f, isMoon = true)
+    SharedScreenContainer(key = sharedKey, horizon = sunsetHorizon()) { isExiting ->
+        SunsetPage(sunset, listState) {
+        LazyColumn(
+        state = listState,
+        modifier = Modifier
             .fillMaxSize()
+            .sharedSkipToLookaheadSize()
             .padding(horizontal = 16.dp),
+        userScrollEnabled = !isExiting,
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(
+            top = innerPadding.calculateTopPadding(),
             bottom = innerPadding.calculateBottomPadding() + 24.dp
         )
     ) {
-        item(key = "sky") {
-            val countdown = com.etrisad.zenith.ui.components.windowCountdown(
-                com.etrisad.zenith.util.TimeWindow.of(preferences.bedtimeStartTime, preferences.bedtimeEndTime, preferences.bedtimeDays),
-                currentTime, AppStringsHolder.current.t(StringKey.Text.bedtimeEndsIn),
-            )
-            // By day the page shows the night to come.
-            val hour = currentTime.hour + currentTime.minute / 60f
-            SkyHero(if (countdown.isActive && (hour >= 18.5f || hour <= 5.5f)) hour else 21.5f, innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll) {
-                if (preferences.bedtimeEnabled) SkyText(countdown.label, countdown.time)
-                else SkyText(AppStringsHolder.current.t(StringKey.Bedtime.bedtimeMode), AppStringsHolder.current.t(StringKey.Home.isOff))
-            }
+        item(key = "bedtime_sky") {
+            SunsetWords(sunset)
+            Spacer(Modifier.height(20.dp))
         }
 
-        item(key = "bedtime_toggle_card") {
-            AnimatedVisibility(
-                visible = !preferences.bedtimeEnabled,
-                enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) + 
-                        expandVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)),
-                exit = fadeOut(spring(stiffness = Spring.StiffnessLow)) + 
-                       shrinkVertically(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)),
-                modifier = Modifier.animateItem()
-            ) {
-                Column(modifier = Modifier) {
-                    com.etrisad.zenith.ui.screens.settings.FeatureToggleCard(
-                        icon = Icons.Outlined.Bedtime,
-                        title = AppStringsHolder.current.t(StringKey.Bedtime.bedtimeMode),
-                        enabledText = AppStringsHolder.current.t(StringKey.Text.activeBasedOnSchedule),
-                        enabled = preferences.bedtimeEnabled,
-                        onToggle = { viewModel.setBedtimeEnabled(true) } // switching off is in the page header
+        if (!preferences.bedtimeEnabled) {
+            item(key = "bedtime_off_times") {
+                TimeSelectionRow(
+                    startTime = preferences.bedtimeStartTime,
+                    endTime = preferences.bedtimeEndTime,
+                    onStartTimeClick = { showStartTimePicker = true },
+                    onEndTimeClick = { showEndTimePicker = true }
+                )
+            }
+            item(key = "bedtime_turn_on") {
+                val shape = RoundedCornerShape(24.dp)
+                Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(shape).frostCard(shape).background(containerColor).padding(20.dp)) {
+                    Text("Sleep without your phone", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+                    Text(
+                        "At bedtime all apps close, except the ones you allow. You choose the times and the days.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp)
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    ZenithButton(
+                        onClick = { viewModel.setBedtimeEnabled(true) },
+                        text = "Turn on",
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        size = ZenithButtonSize.ExtraLarge,
+                        fillMaxWidth = true
+                    )
+                    val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
+                    closesNowLine(preferences, day, currentTime.hour * 60 + currentTime.minute)?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp))
+                    }
                 }
             }
         }
 
         if (preferences.bedtimeEnabled) {
-            
             item(key = "time_selection_row") {
                 Column(modifier = Modifier.animateItem()) {
                     TimeSelectionRow(
                         startTime = preferences.bedtimeStartTime,
                         endTime = preferences.bedtimeEndTime,
-                        onStartTimeClick = { guarded { showStartTimePicker = true } },
-                        onEndTimeClick = { guarded { showEndTimePicker = true } }
+                        onStartTimeClick = { showStartTimePicker = true },
+                        onEndTimeClick = { showEndTimePicker = true }
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
             }
 
@@ -203,37 +212,14 @@ fun BedtimeScreen(
                 Column(modifier = Modifier.animateItem()) {
                     DaysSelectionCard(
                         selectedDays = preferences.bedtimeDays,
-                        onDaysChange = { days -> guarded { viewModel.setBedtimeDays(days) } },
+                        onDaysChange = { days -> change(preferences.copy(bedtimeDays = days)) { viewModel.setBedtimeDays(days) } },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(0.dp)
+                        shape = RoundedCornerShape(8.dp)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
             }
 
-            item(key = "bedtime_streak_card") {
-                Column(modifier = Modifier.animateItem()) {
-                    BedtimeStreakCard(
-                        currentStreak = preferences.bedtimeCurrentStreak,
-                        bestStreak = preferences.bedtimeBestStreak,
-                        containerColor = containerColor,
-                        shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-            }
-
-            item(key = "usage_header") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
-                        .animateItem(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    com.etrisad.zenith.ui.theme.SectionTitle(AppStringsHolder.current.t(StringKey.Bedtime.usage))
-                }
-            }
 
             item(key = "bedtime_hourly_chart") {
                 Column(modifier = Modifier.animateItem()) {
@@ -245,7 +231,7 @@ fun BedtimeScreen(
                         formatDuration = viewModel::formatDuration,
                         index = 0,
                         total = hourlyGroupTotal,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                        containerColor = containerColor
                     )
                 }
             }
@@ -257,11 +243,11 @@ fun BedtimeScreen(
                 item(key = "hourly_apps_label_$currentTargetHour") {
                     Column(modifier = Modifier.animateItem()) {
                         val locale = LocalConfiguration.current.locales[0]
-                        Spacer(modifier = Modifier.height(1.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         GroupedCard(
                             index = 1,
                             total = hourlyGroupTotal,
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -269,24 +255,24 @@ fun BedtimeScreen(
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.History,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.History,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = MaterialTheme.colorScheme.tertiary
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsUsedAt, String.format(locale, "%02d:00", currentTargetHour)),
+                                    text = strings.t(StringKey.Bedtime.appsUsedAt, String.format(locale, "%02d:00", currentTargetHour)),
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.tertiary,
                                     modifier = Modifier.weight(1f)
                                 )
                                 ZenithToggleButtonGroup(
                                     options = listOf(
-                                        ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.usage), icon = Icons.AutoMirrored.Outlined.Sort),
-                                        ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.recent), icon = Icons.Outlined.Schedule)
+                                        ZenithToggleOption(text = strings.t(StringKey.Bedtime.usage), icon = ZenithIcons.Sort),
+                                        ZenithToggleOption(text = strings.t(StringKey.Bedtime.recent), icon = ZenithIcons.Schedule)
                                     ),
                                     selectedIndices = setOf(if (hourlySortType == HourlySortType.USAGE_TIME) 0 else 1),
                                     onToggle = { index ->
@@ -310,131 +296,44 @@ fun BedtimeScreen(
                 ) { index, app ->
                     val groupIndex = 2 + index
                     Column(modifier = Modifier.animateItem()) {
-                        Spacer(modifier = Modifier.height(1.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         UsageItem(
                             app = app,
                             type = if (app.packageName in preferences.bedtimeWhitelistedPackages) "ALLOWED" else "OTHER",
                             formatDuration = viewModel::formatDuration,
                             index = groupIndex,
                             total = hourlyGroupTotal,
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                            accentColor = MaterialTheme.colorScheme.primary
+                            onClick = { },
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
+                            accentColor = MaterialTheme.colorScheme.tertiary
                         )
                     }
                 }
 
-                if (hourlyWebsiteUsage.isNotEmpty()) {
-                    val otherWebIndex = 2 + regularHourApps.size
-                    item(key = "hourly_other_web_header_$currentTargetHour") {
-                        Column(modifier = Modifier.animateItem()) {
-                            GroupedCard(
-                                index = otherWebIndex,
-                                total = hourlyGroupTotal,
-                                onClick = { isWebsiteExpanded = !isWebsiteExpanded },
-                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                            ) {
-                                ListItem(
-                                    headlineContent = {
-                                        Text(
-                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.otherWebsites),
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
-                                    },
-                                    supportingContent = {
-                                        Text(
-                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.domainsVisited, hourlyWebsiteUsage.size),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    },
-                                    trailingContent = {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(
-                                                text = viewModel.formatDuration(hourlyWebsiteUsage.sumOf { it.totalTimeVisible }),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                            Icon(
-                                                imageVector = if (isWebsiteExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(20.dp).padding(start = 4.dp),
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                    },
-                                    leadingContent = {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(40.dp)
-                                                .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Language,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(24.dp),
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                    },
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                                )
-                            }
-                            if (isWebsiteExpanded) {
-                                Spacer(modifier = Modifier.height(1.dp))
-                            }
-                        }
-                    }
-
-                    if (isWebsiteExpanded) {
-                        itemsIndexed(
-                            items = hourlyWebsiteUsage,
-                            key = { _, site -> "hourly-web-$currentTargetHour-${site.packageName}" }
-                        ) { index, site ->
-                            Column(modifier = Modifier.animateItem()) {
-                                UsageItem(
-                                    app = site,
-                                    type = "WEBSITE",
-                                    formatDuration = viewModel::formatDuration,
-                                    index = otherWebIndex + 1 + index,
-                                    total = hourlyGroupTotal,
-                                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                                    accentColor = MaterialTheme.colorScheme.primary
-                                )
-                                if (index < hourlyWebsiteUsage.size - 1) {
-                                    Spacer(modifier = Modifier.height(1.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-
                 if (totalLowUsageHourTime > 0) {
-                    val otherWebSectionSize = if (hourlyWebsiteUsage.isNotEmpty()) 1 + (if (isWebsiteExpanded) hourlyWebsiteUsage.size else 0) else 0
-                    val otherIndexInGroup = 2 + regularHourApps.size + otherWebSectionSize
+                    val otherIndexInGroup = 2 + regularHourApps.size
                     item(key = "hourly_other_header_$currentTargetHour") {
                         Column(modifier = Modifier.animateItem()) {
-                            Spacer(modifier = Modifier.height(1.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             GroupedCard(
                                 index = otherIndexInGroup,
                                 total = hourlyGroupTotal,
                                 onClick = { isOtherHourAppsExpanded = !isOtherHourAppsExpanded },
-                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
                             ) {
                                 ListItem(
                                     headlineContent = {
                                         Text(
-                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.otherApps),
-                                            style = MaterialTheme.typography.titleMedium
+                                            text = strings.t(StringKey.Bedtime.otherApps),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
                                         )
                                     },
                                     supportingContent = {
                                         Text(
-                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsMinimalUsage, lowUsageHourApps.size),
+                                            text = strings.t(StringKey.Bedtime.minimalUsageApps, lowUsageHourApps.size),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.tertiary
                                         )
                                     },
                                     trailingContent = {
@@ -442,14 +341,14 @@ fun BedtimeScreen(
                                             Text(
                                                 text = viewModel.formatDuration(totalLowUsageHourTime),
                                                 style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.primary
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.tertiary
                                             )
-                                            Icon(
-                                                imageVector = if (isOtherHourAppsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                            ZenithIcon(
+                                                symbol = if (isOtherHourAppsExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(20.dp).padding(start = 4.dp),
-                                                tint = MaterialTheme.colorScheme.primary
+                                                tint = MaterialTheme.colorScheme.tertiary
                                             )
                                         }
                                     },
@@ -458,14 +357,14 @@ fun BedtimeScreen(
                                             modifier = Modifier
                                                 .size(40.dp)
                                                 .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                                                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f)),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Android,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Android,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(24.dp),
-                                                tint = MaterialTheme.colorScheme.primary
+                                                tint = MaterialTheme.colorScheme.tertiary
                                             )
                                         }
                                     },
@@ -480,18 +379,18 @@ fun BedtimeScreen(
                             items = lowUsageHourApps,
                             key = { _, app -> "hourly-low-$currentTargetHour-${app.packageName}" }
                         ) { index, app ->
-                            val otherWebSectionSize = if (hourlyWebsiteUsage.isNotEmpty()) 1 + (if (isWebsiteExpanded) hourlyWebsiteUsage.size else 0) else 0
-                            val groupIndex = 2 + regularHourApps.size + otherWebSectionSize + 1 + index
+                            val groupIndex = 2 + regularHourApps.size + 1 + index
                             Column(modifier = Modifier.animateItem()) {
-                                Spacer(modifier = Modifier.height(1.dp))
+                                Spacer(modifier = Modifier.height(4.dp))
                                 UsageItem(
                                     app = app,
                                     type = if (app.packageName in preferences.bedtimeWhitelistedPackages) "ALLOWED" else "OTHER",
                                     formatDuration = viewModel::formatDuration,
                                     index = groupIndex,
                                     total = hourlyGroupTotal,
-                                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                                    accentColor = MaterialTheme.colorScheme.primary
+                                    onClick = { },
+                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
+                                    accentColor = MaterialTheme.colorScheme.tertiary
                                 )
                             }
                         }
@@ -501,20 +400,21 @@ fun BedtimeScreen(
 
             item(key = "bedtime_history_card") {
                 Column(modifier = Modifier.animateItem()) {
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     UsageHistoryCard(
                         history = uiState.bedtimeHistory,
                         targetMillis = bedtimeTargetMillis,
                         focusType = FocusType.SHIELD,
                         formatDuration = { viewModel.formatDuration(it) },
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.history),
+                        title = "${strings.t(StringKey.Bedtime.history)} (limit ${viewModel.formatDuration(bedtimeTargetMillis)})",
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(0.dp)
+                        shape = RoundedCornerShape(8.dp)
                     )
                 }
             }
 
-            item(key = "bedtime_efficiency_card") {
+            // A night without data gets no score.
+            if (uiState.hasNightData) item(key = "bedtime_efficiency_card") {
                 Column(modifier = Modifier.animateItem()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     val limitMillis = (uiState.bedtimeDurationTotalMillis * 0.1f).toLong()
@@ -525,6 +425,7 @@ fun BedtimeScreen(
                         percentage = uiState.bedtimeUsagePercentage,
                         totalUsage = viewModel.formatDuration(uiState.bedtimeUsageTotalMillis),
                         totalDuration = viewModel.formatDuration(uiState.bedtimeDurationTotalMillis),
+                        limit = viewModel.formatDuration(limitMillis),
                         usageLeft = viewModel.formatDuration(kotlin.math.abs(remainingMillis)),
                         isExceeded = isExceeded,
                         index = hourlyGroupTotal - 1,
@@ -536,54 +437,50 @@ fun BedtimeScreen(
             }
 
             item(key = "settings_header") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
-                        .animateItem(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    com.etrisad.zenith.ui.theme.SectionTitle(AppStringsHolder.current.t(StringKey.Bedtime.settings))
+                val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                Box(Modifier.fillMaxWidth().clip(shape).frostCard(shape).background(containerColor)) {
+                    PartTitle(strings.t(StringKey.Bedtime.settings), start = 20.dp)
                 }
+                Spacer(modifier = Modifier.height(4.dp))
             }
 
             item(key = "allowed_apps_card") {
                 Column(modifier = Modifier.animateItem()) {
                     AllowedAppsCard(
                         allowedCount = preferences.bedtimeWhitelistedPackages.size,
-                        onClick = { guarded { showAppPicker = true } },
+                        onClick = { showAppPicker = true },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                        shape = RoundedCornerShape(8.dp)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
             }
 
             item(key = "feature_notification") {
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
-                        icon = Icons.Outlined.NotificationsActive,
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.windDownNotification),
-                        subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.notifyBefore),
+                        icon = ZenithIcons.NotificationsActive,
+                        title = strings.t(StringKey.Bedtime.windDownNotification),
+                        subtitle = strings.t(StringKey.Bedtime.windDownNotificationDesc),
                         enabled = preferences.bedtimeNotificationEnabled,
                         onToggle = { viewModel.setBedtimeNotificationEnabled(it) },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(0.dp)
+                        shape = RoundedCornerShape(8.dp)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
             }
 
             item(key = "feature_dnd") {
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
-                        icon = Icons.Outlined.DoNotDisturbOn,
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.doNotDisturb),
-                        subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.silenceNotifications),
+                        icon = ZenithIcons.DoNotDisturbOn,
+                        title = strings.t(StringKey.Bedtime.dnd),
+                        subtitle = strings.t(StringKey.Bedtime.dndDesc),
                         enabled = preferences.bedtimeDndEnabled,
                         onToggle = {
                             if (it && !hasNotificationPolicyAccess(bedtimeContext)) {
-                                Toast.makeText(bedtimeContext, AppStringsHolder.current.t(StringKey.Text.allowDoNotDisturbAccessIn), Toast.LENGTH_LONG).show()
+                                Toast.makeText(bedtimeContext, strings.t(StringKey.Bedtime.dndPermissionToast), Toast.LENGTH_LONG).show()
                                 bedtimeContext.startActivity(
                                     Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -593,56 +490,55 @@ fun BedtimeScreen(
                             }
                         },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(0.dp)
+                        shape = RoundedCornerShape(8.dp)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
             }
 
             item(key = "feature_wind_down") {
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
-                        icon = Icons.Outlined.Block,
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.windDownRestrictions),
-                        subtitle = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.restrictBefore),
+                        icon = ZenithIcons.Block,
+                        title = strings.t(StringKey.Bedtime.windDownRestrictions),
+                        subtitle = strings.t(StringKey.Bedtime.windDownRestrictionsDesc),
                         enabled = preferences.bedtimeWindDownEnabled,
-                        onToggle = { on -> if (on) viewModel.setBedtimeWindDownEnabled(true) else guarded { viewModel.setBedtimeWindDownEnabled(false) } },
+                        onToggle = { isOn -> change(preferences.copy(bedtimeWindDownEnabled = isOn)) { viewModel.setBedtimeWindDownEnabled(isOn) } },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
                 }
             }
         }
     }
+        }
+    }
 
-    if (showAppPicker) {
-        val alwaysAllowed = if (preferences.blockingMode == BlockingMode.BLACKLIST) emptySet() else preferences.whitelistedPackages
-        com.etrisad.zenith.ui.screens.settings.WhitelistBottomSheet(
-            initialWhitelisted = preferences.bedtimeWhitelistedPackages,
-            title = AppStringsHolder.current.t(StringKey.Bedtime.allowedBedtimeApps),
-            subtitle = AppStringsHolder.current.t(
-                if (alwaysAllowed.isEmpty()) StringKey.Text.selectAppsThatStayAccessibleDuring else StringKey.Text.selectAppsThatStayAccessibleDuring2
-            ),
-            autoSelectSystemApps = false,
-            include = { !it.isSystemApp && it.packageName !in alwaysAllowed },
-            onDismiss = { showAppPicker = false },
-            onSave = {
-                viewModel.setBedtimeWhitelistedPackages(it)
-                showAppPicker = false
+    weakerChange?.let { apply ->
+        WaitSheet(
+            seconds = WaitSeconds.bedtime(BedtimeClock.now(preferences).isBedtime),
+            line = "Make Bedtime weaker?",
+            keep = "Keep it as it was",
+            anyway = "Change anyway",
+            icon = ZenithIcons.Bedtime,
+            onDismiss = { weakerChange = null },
+            onConfirm = {
+                weakerChange = null
+                apply()
             }
         )
     }
 
-    pendingChange?.let { change ->
-        ConfirmBottomSheet(
-            onDismiss = { pendingChange = null },
-            onConfirm = { _ ->
-                pendingChange = null
-                change()
-            },
-            leverCount = 5,
-            puzzleTimeoutSeconds = 30,
-            showTimeSelection = false
+    if (showAppPicker) {
+        AllowedBedAppsBottomSheet(
+            initialWhitelisted = preferences.bedtimeWhitelistedPackages,
+            generalWhitelisted = if (preferences.blockingMode == BlockingMode.BLACKLIST) emptySet()
+                                 else preferences.whitelistedPackages,
+            onDismiss = { showAppPicker = false },
+            onSave = { apps ->
+                change(preferences.copy(bedtimeWhitelistedPackages = apps)) { viewModel.setBedtimeWhitelistedPackages(apps) }
+                showAppPicker = false
+            }
         )
     }
 
@@ -650,8 +546,8 @@ fun BedtimeScreen(
         TimePickerDialog(
             initialTime = preferences.bedtimeStartTime,
             onDismiss = { showStartTimePicker = false },
-            onTimeSelected = {
-                viewModel.setBedtimeStartTime(it)
+            onTimeSelected = { time ->
+                change(preferences.copy(bedtimeStartTime = time)) { viewModel.setBedtimeStartTime(time) }
                 showStartTimePicker = false
             }
         )
@@ -661,12 +557,34 @@ fun BedtimeScreen(
         TimePickerDialog(
             initialTime = preferences.bedtimeEndTime,
             onDismiss = { showEndTimePicker = false },
-            onTimeSelected = {
-                viewModel.setBedtimeEndTime(it)
+            onTimeSelected = { time ->
+                change(preferences.copy(bedtimeEndTime = time)) { viewModel.setBedtimeEndTime(time) }
                 showEndTimePicker = false
             }
         )
     }
+}
+
+/** By day the sun goes down until bedtime, by night the moon comes up until the morning. */
+private fun bedtimeSunset(start: String, end: String, now: LocalTime): SunsetState {
+    fun minutes(time: String) = try { LocalTime.parse(time).toSecondOfDay() / 60 } catch (_: Exception) { 0 }
+    val sky = bedtimeSky(minutes(start), minutes(end), now.toSecondOfDay() / 60)
+    return SunsetState(
+        label = if (sky.isNight) "Apps open in" else "Bedtime in", value = readableTime(sky.minutesLeft * 60_000L),
+        note = if (sky.isNight) "Until $end" else "From $start to $end", passed = sky.passed, isMoon = sky.isNight
+    )
+}
+
+data class BedtimeSkyState(val isNight: Boolean, val passed: Float, val minutesLeft: Int)
+
+/** Where the sun or moon stands between bedtime and morning, all in minutes of the day. */
+fun bedtimeSky(start: Int, end: Int, now: Int): BedtimeSkyState {
+    val night = (end - start + 1440) % 1440
+    val sinceStart = (now - start + 1440) % 1440
+    val isNight = sinceStart < night
+    val length = (if (isNight) night else 1440 - night).coerceAtLeast(1)
+    val gone = if (isNight) sinceStart else sinceStart - night
+    return BedtimeSkyState(isNight, gone.toFloat() / length, length - gone)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -682,8 +600,9 @@ fun BedtimeHourlyUsageChart(
     containerColor: Color
 ) {
     val maxUsage = remember(hourlyUsage) { hourlyUsage.maxOfOrNull { it.usageTimeMillis }?.coerceAtLeast(1L) ?: 1L }
-    val accentColor = MaterialTheme.colorScheme.primary
+    val accentColor = MaterialTheme.colorScheme.tertiary
     val locale = LocalConfiguration.current.locales[0]
+    val strings = LocalAppStrings.current
 
     GroupedCard(index = index, total = total, containerColor = containerColor) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -693,16 +612,17 @@ fun BedtimeHourlyUsageChart(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Outlined.Schedule,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Schedule,
                         contentDescription = null,
                         tint = accentColor,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bedtimeActivity),
-                        style = MaterialTheme.typography.titleSmall
+                        text = strings.t(StringKey.Bedtime.activity),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -722,11 +642,13 @@ fun BedtimeHourlyUsageChart(
                             Text(
                                 text = String.format(locale, "%02d:00 - %02d:00", hour, (hour + 1) % 24),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = formatDuration(usage),
                                 style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = accentColor
                             )
                         }
@@ -771,23 +693,16 @@ fun BedtimeHourlyUsageChart(
                     }
 
                     Box(
-                        contentAlignment = Alignment.BottomCenter,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
-                            .clickable( // the whole column: a quiet hour's bar is too low to hit
+                            .fillMaxHeight(animatedHeight)
+                            .clip(CircleShape)
+                            .background(barColor)
+                            .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) { onHourClick(hourInfo.hour) }
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .fillMaxHeight(animatedHeight)
-                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                                .background(barColor)
-                        )
-                    }
+                    )
                 }
             }
             
@@ -799,7 +714,7 @@ fun BedtimeHourlyUsageChart(
             ) {
                 if (hourlyUsage.isNotEmpty()) {
                     Text(String.format(locale, "%02d:00", hourlyUsage.first().hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.timeDistribution), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                    Text(strings.t(StringKey.Bedtime.timeDistribution), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                     Text(String.format(locale, "%02d:00", (hourlyUsage.last().hour + 1) % 24), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -813,6 +728,7 @@ fun BedtimeEfficiencyCard(
     percentage: Float,
     totalUsage: String,
     totalDuration: String,
+    limit: String,
     usageLeft: String,
     isExceeded: Boolean,
     index: Int,
@@ -826,29 +742,48 @@ fun BedtimeEfficiencyCard(
     )
 
     val isGoalMet = !isExceeded
-    val statusColor = if (isGoalMet) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    val statusColor = if (isGoalMet) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
+    val strings = LocalAppStrings.current
 
     GroupedCard(index = index, total = total, containerColor = containerColor) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                com.etrisad.zenith.ui.theme.RowIcon(if (isGoalMet) Icons.Outlined.CheckCircle else Icons.Outlined.Warning)
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(statusColor.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ZenithIcon(
+                        symbol = if (isGoalMet) ZenithIcons.CheckCircle else ZenithIcons.Warning,
+                        contentDescription = null,
+                        tint = statusColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.usageEfficiency),
-                        style = MaterialTheme.typography.titleMedium
+                        text = strings.t(StringKey.Bedtime.usageEfficiency),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (isGoalMet) AppStringsHolder.current.t(StringKey.Text.greatJobVeryLowUsage) else AppStringsHolder.current.t(StringKey.Text.highUsageDuringBedtime),
+                        text = if (isGoalMet) strings.t(StringKey.Bedtime.efficiencyGood) else strings.t(StringKey.Bedtime.efficiencyHigh),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    text = totalUsage,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = statusColor
-                )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "${(percentage * 100).toInt()}%",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Black,
+                        color = statusColor
+                    )
+                    Text("of the night", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             
             Spacer(modifier = Modifier.height(20.dp))
@@ -859,12 +794,14 @@ fun BedtimeEfficiencyCard(
                     .height(12.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                com.etrisad.zenith.ui.theme.ThinBar(
+                LinearWavyProgressIndicator(
                     progress = { animatedProgress },
                     modifier = Modifier
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .height(8.dp),
                     color = statusColor,
-                    trackColor = statusColor.copy(alpha = 0.1f)
+                    trackColor = statusColor.copy(alpha = 0.1f),
+                    stroke = Stroke(width = with(LocalDensity.current) { 4.dp.toPx() }, cap = StrokeCap.Round)
                 )
 
                 Box(
@@ -876,55 +813,29 @@ fun BedtimeEfficiencyCard(
                     Box(
                         modifier = Modifier
                             .size(10.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
+                            .background(MaterialTheme.colorScheme.tertiary, CircleShape)
                             .background(MaterialTheme.colorScheme.surface, CircleShape)
                             .padding(2.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
+                            .background(MaterialTheme.colorScheme.tertiary, CircleShape)
                     )
                 }
             }
             
             Spacer(modifier = Modifier.height(12.dp))
             
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Spacer(Modifier)
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.totalPeriod),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = totalDuration,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-
-                Column(modifier = Modifier.align(Alignment.CenterStart)) {
-                    Text(
-                        text = if (isExceeded) AppStringsHolder.current.t(StringKey.Text.exceeded) else AppStringsHolder.current.t(StringKey.General.left),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = usageLeft,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = statusColor
-                    )
-                }
-            }
+            EfficiencyRow("Phone used", totalUsage)
+            EfficiencyRow(strings.t(StringKey.Bedtime.totalPeriod), totalDuration)
+            EfficiencyRow("Limit (a tenth of the night)", limit)
+            EfficiencyRow(strings.t(if (isExceeded) StringKey.Bedtime.exceeded else StringKey.Bedtime.left), usageLeft, statusColor)
         }
+    }
+}
+
+@Composable
+private fun EfficiencyRow(label: String, value: String, color: Color = MaterialTheme.colorScheme.onSurface) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = color)
     }
 }
 
@@ -935,92 +846,20 @@ fun TimeSelectionRow(
     onStartTimeClick: () -> Unit,
     onEndTimeClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(1.dp)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        TimeTile("Apps close", startTime, onStartTimeClick)
+        TimeTile("Apps open", endTime, onEndTimeClick)
+    }
+}
+
+@Composable
+private fun RowScope.TimeTile(label: String, time: String, onClick: () -> Unit) {
+    Column(
+        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).frostCard(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClickLabel = "Change", onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
-        Card(
-            onClick = onStartTimeClick,
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 0.dp, topEnd = 0.dp, bottomEnd = 0.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Outlined.Schedule, 
-                            null, 
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.start), 
-                        style = MaterialTheme.typography.labelLarge, 
-                        color = MaterialTheme.colorScheme.primary, 
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = startTime, 
-                    style = MaterialTheme.typography.displaySmall, 
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-        }
-        Card(
-            onClick = onEndTimeClick,
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 0.dp, topStart = 0.dp, bottomStart = 0.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Outlined.Alarm, 
-                            null, 
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.end), 
-                        style = MaterialTheme.typography.labelLarge, 
-                        color = MaterialTheme.colorScheme.primary, 
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = endTime, 
-                    style = MaterialTheme.typography.displaySmall, 
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-        }
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(time, style = MaterialTheme.typography.headlineLarge, maxLines = 1, softWrap = false)
     }
 }
 
@@ -1031,18 +870,31 @@ fun DaysSelectionCard(
     containerColor: Color,
     shape: androidx.compose.ui.graphics.Shape
 ) {
+    val strings = LocalAppStrings.current
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.CalendarToday)
+                Box(
+                    modifier = Modifier
+                        .size(26.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ZenithIcon(
+                        ZenithIcons.CalendarToday, 
+                        null, 
+                        modifier = Modifier.size(26.dp),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.repeatDays),
-                    style = MaterialTheme.typography.titleMedium
+                    text = strings.t(StringKey.Bedtime.repeatDays),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -1052,82 +904,15 @@ fun DaysSelectionCard(
 }
 
 @Composable
-fun BedtimeStreakCard(
-    currentStreak: Int,
-    bestStreak: Int,
-    containerColor: Color,
-    shape: androidx.compose.ui.graphics.Shape
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bedtimeStreak),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "$bestStreak",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.bestStreak),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Surface(
-                    color = if (currentStreak > 0) com.etrisad.zenith.ui.theme.sunColor else MaterialTheme.colorScheme.surfaceContainerHighest,
-                    shape = MaterialShapes.Sunny.toShape(),
-                    modifier = Modifier.size(56.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "$currentStreak",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = if (currentStreak > 0) com.etrisad.zenith.ui.theme.onSunColor else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.nightStreak),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun DaysSelector(selectedDays: Set<Int>, onDaysChange: (Set<Int>) -> Unit) {
-    val days = com.etrisad.zenith.util.DateTimeUtils.weekdayLetters()
+    val days = listOf("S", "M", "T", "W", "T", "F", "S")
     ZenithToggleButtonGroup(
         options = days.map { ZenithToggleOption(text = it) },
         selectedIndices = selectedDays.map { it - 1 }.toSet(),
         onToggle = { index ->
             val dayNum = index + 1
             val newDays = if (dayNum in selectedDays) selectedDays - dayNum else selectedDays + dayNum
-            if (newDays.isNotEmpty()) onDaysChange(newDays) // without a day it would never run
+            onDaysChange(newDays)
         },
         isMultiSelect = true,
         size = ZenithButtonSize.Medium,
@@ -1137,15 +922,134 @@ fun DaysSelector(selectedDays: Set<Int>, onDaysChange: (Set<Int>) -> Unit) {
 }
 
 @Composable
+fun GroupedCard(
+    index: Int,
+    total: Int,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    content: @Composable () -> Unit
+) {
+    val shape = when {
+        total == 1 -> RoundedCornerShape(24.dp)
+        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+        index == total - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+        else -> RoundedCornerShape(8.dp)
+    }
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .frostCard(shape)
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        content = { content() }
+    )
+}
+
+@Composable
+fun UsageItem(
+    app: AppUsageInfo,
+    type: String?,
+    formatDuration: (Long) -> String,
+    index: Int,
+    total: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    accentColor: Color = MaterialTheme.colorScheme.secondary
+) {
+    val strings = LocalAppStrings.current
+    GroupedCard(index = index, total = total, onClick = onClick, modifier = modifier, containerColor = containerColor) {
+        ListItem(
+            headlineContent = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = app.appName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    val badgeColor = when (type) {
+                        "SHIELD" -> MaterialTheme.colorScheme.primary
+                        "ALLOWED" -> MaterialTheme.colorScheme.tertiary
+                        else -> MaterialTheme.colorScheme.secondary
+                    }
+                    val badgeText = when (type) {
+                        "SHIELD" -> strings.t(StringKey.Bedtime.typeShield)
+                        "ALLOWED" -> strings.t(StringKey.Bedtime.typeAllowed)
+                        else -> strings.t(StringKey.Bedtime.typeOther)
+                    }
+                    Surface(
+                        color = badgeColor.copy(alpha = 0.1f),
+                        contentColor = badgeColor,
+                        shape = CircleShape,
+                    ) {
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            },
+            trailingContent = {
+                Text(
+                    text = formatDuration(app.totalTimeVisible),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = accentColor
+                )
+            },
+            leadingContent = {
+                SubcomposeAsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data("app-icon://${app.packageName}")
+                        .crossfade(500)
+                        .build(),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop,
+                    error = {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ZenithIcon(
+                                symbol = ZenithIcons.Android,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                )
+            },
+            colors = ListItemDefaults.colors(
+                containerColor = Color.Transparent
+            )
+        )
+    }
+}
+
+@Composable
 fun AllowedAppsCard(
     allowedCount: Int, 
     onClick: () -> Unit, 
     containerColor: Color,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp)
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp)
 ) {
+    val strings = LocalAppStrings.current
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
@@ -1153,14 +1057,20 @@ fun AllowedAppsCard(
             modifier = Modifier.padding(20.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Apps)
+            Box(
+                modifier = Modifier
+                    .size(26.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ZenithIcon(ZenithIcons.Apps, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
+            }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.allowedApps), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Bedtime.allowedAppsBypass, allowedCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = strings.t(StringKey.Bedtime.allowedApps), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(text = strings.t(StringKey.Bedtime.allowedAppsSummary, allowedCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(
-                imageVector = Icons.Outlined.ChevronRight,
+            ZenithIcon(
+                symbol = ZenithIcons.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             )
@@ -1170,7 +1080,7 @@ fun AllowedAppsCard(
 
 @Composable
 fun FeatureCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     title: String,
     subtitle: String,
     enabled: Boolean,
@@ -1179,7 +1089,7 @@ fun FeatureCard(
     shape: androidx.compose.ui.graphics.Shape
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
@@ -1187,7 +1097,13 @@ fun FeatureCard(
             modifier = Modifier.padding(20.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            com.etrisad.zenith.ui.theme.RowIcon(icon)
+            Box(
+                modifier = Modifier
+                    .size(26.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ZenithIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
+            }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -1196,7 +1112,45 @@ fun FeatureCard(
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
-                thumbContent = { com.etrisad.zenith.ui.screens.settings.SwitchThumb(enabled) }
+                thumbContent = {
+                    val thumbSize by animateDpAsState(
+                        targetValue = if (enabled) 28.dp else 24.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        label = "thumb_size"
+                    )
+
+                    val iconColor by animateColorAsState(
+                        targetValue = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                        label = "switch_icon_color"
+                    )
+
+                    Box(
+                        modifier = Modifier.size(thumbSize),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AnimatedContent(
+                            targetState = enabled,
+                            transitionSpec = {
+                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                        scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
+                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
+                            },
+                            label = "switch_icon_anim"
+                        ) { isChecked ->
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
+                                tint = iconColor
+                            )
+                        }
+                    }
+                }
             )
         }
     }
@@ -1209,22 +1163,24 @@ fun TimePickerDialog(
     onDismiss: () -> Unit,
     onTimeSelected: (String) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val parts = initialTime.split(":")
     val timeState = rememberTimePickerState(
         initialHour = parts.getOrNull(0)?.toIntOrNull() ?: 0,
-        initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0,
+        is24Hour = true // the pages and block screens write 22:00
     )
 
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = {
-                val time = String.format(java.util.Locale.US, "%02d:%02d", timeState.hour, timeState.minute) // saved, not shown
+                val time = String.format(java.util.Locale.US, "%02d:%02d", timeState.hour, timeState.minute)
                 onTimeSelected(time)
-            }) { Text(AppStringsHolder.current.t(StringKey.Text.ok)) }
+            }) { Text(strings.t(StringKey.Bedtime.ok)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Language.cancel)) }
+            TextButton(onClick = onDismiss) { Text(strings.t(StringKey.Bedtime.cancel)) }
         },
         text = {
             MaterialTheme(

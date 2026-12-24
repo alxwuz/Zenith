@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The home screen draws this, not our activity, so app:tint would do nothing here. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    tools:ignore="UseAppTint"
     android:layout_width="110dp"
     android:layout_height="110dp">
     <ImageView
-        android:importantForAccessibility="no"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:src="@drawable/widget_preview_arch"
@@ -21,13 +17,11 @@
             android:layout_width="44dp"
             android:layout_height="44dp">
             <ImageView
-                android:importantForAccessibility="no"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:src="@drawable/widget_preview_sunny"
                 android:tint="@color/zenith_primary" />
             <ImageView
-                android:importantForAccessibility="no"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
                 android:layout_gravity="center"
@@ -37,7 +31,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/widget_preview_total"
+            android:text="2h 15m"
             android:textColor="@color/zenith_primary"
             android:textSize="22sp"
             android:includeFontPadding="false"
@@ -45,9 +39,9 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/widget_preview_today"
+            android:text="TODAY"
             android:textColor="@color/zenith_tertiary"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:textStyle="bold" />
     </LinearLayout>

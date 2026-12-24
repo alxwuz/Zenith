@@ -1,11 +1,13 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-
 package com.etrisad.zenith.ui.widget
 
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Composable
@@ -18,12 +20,12 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -36,10 +38,13 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.toPath
 import com.etrisad.zenith.MainActivity
 import com.etrisad.zenith.R
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.util.DateTimeUtils
+import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -48,6 +53,9 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
+    companion object {
+        fun clearCache() { WidgetBitmapCache.clear() }
+    }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as ZenithApplication
@@ -58,12 +66,9 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
         val now = System.currentTimeMillis()
         val startOfDay = DateTimeUtils.getDayStartTime(now, prefs.dayStartHour, prefs.dayStartMinute)
         val elapsedToday = (now - startOfDay).coerceAtLeast(0L)
-        val todayStr = DateTimeUtils.getDayStartDateString(now, prefs.dayStartHour, prefs.dayStartMinute)
-        val totalMillis = try {
-            val daily = withContext(Dispatchers.IO) { repo.getDailyUsagesForDateSync(todayStr) }
-            daily.find { it.packageName == "TOTAL" }?.usageTimeMillis
-                ?: daily.filter { it.packageName !in setOf("SHIELD_TOTAL","GOAL_TOTAL","OTHER_TOTAL") }.sumOf { it.usageTimeMillis }
-        } catch (_: Exception) { 0L }
+        val totalMillis = withContext(Dispatchers.IO) {
+            ScreenUsageHelper.computeTodayGlobalScreenTime(context, repo, prefs)
+        }
 
         provideContent {
             val uiMode = context.resources.configuration.uiMode
@@ -76,7 +81,7 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
                 val intent = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
                 val action = actionStartActivity(intent)
                 Box(
-                    modifier = GlanceModifier.fillMaxSize().cornerRadius(with(LocalSize.current) { minOf(width, height) / 10f }).clickable(action),
+                    modifier = GlanceModifier.fillMaxSize().clickable(action),
                     contentAlignment = Alignment.Center
                 ) {
                     PhoneFreeContent(
@@ -100,26 +105,26 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
         val size = LocalSize.current
         val squareSize = minOf(size.width, size.height)
         val scaleFactor = squareSize.value / 100f
-        // Text sits inside a fixed shape, so undo the system font-size setting to keep it from overflowing.
-        val fontScale = androidx.glance.LocalContext.current.resources.configuration.fontScale
+        val fontScale = LocalContext.current.resources.configuration.fontScale.coerceAtLeast(1f)
+        val textScale = scaleFactor / fontScale
 
-        val contentPadding = (8 * scaleFactor).dp
+        val contentPadding = (6 * scaleFactor).dp
         val containerSize = (36 * scaleFactor).dp
-        val iconSize = (20 * scaleFactor).dp
+        val iconSize = (18 * scaleFactor).dp
 
         val idleHours = idleMillis / 3600000
         val idleMinutes = (idleMillis % 3600000) / 60000
         val timeText = if (idleHours > 0) "${idleHours}h ${idleMinutes}m" else "${idleMinutes}m"
 
         val mainFontSize = when {
-            timeText.length >= 7 -> (16 * scaleFactor / fontScale).sp
-            timeText.length == 6 -> (18 * scaleFactor / fontScale).sp
-            timeText.length == 5 -> (22 * scaleFactor / fontScale).sp
-            timeText.length == 4 -> (26 * scaleFactor / fontScale).sp
-            else -> (26 * scaleFactor / fontScale).sp
+            timeText.length >= 7 -> (14 * textScale).sp
+            timeText.length == 6 -> (16 * textScale).sp
+            timeText.length == 5 -> (19 * textScale).sp
+            timeText.length == 4 -> (21 * textScale).sp
+            else -> (22 * textScale).sp
         }
 
-        val labelFontSize = (10 * scaleFactor / fontScale).sp
+        val labelFontSize = (9 * textScale).sp
 
         val backgroundColor = GlanceTheme.colors.widgetBackground
 
@@ -162,6 +167,7 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
                         }
                         Text(
                             text = timeText,
+                            maxLines = 1,
                             style = TextStyle(
                                 fontSize = mainFontSize,
                                 fontWeight = FontWeight.Medium,
@@ -169,7 +175,8 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
                             )
                         )
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.away),
+                            text = "AWAY",
+                            maxLines = 1,
                             style = TextStyle(
                                 fontSize = labelFontSize,
                                 fontWeight = FontWeight.Medium,
@@ -182,4 +189,25 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
         }
     }
 
+    private fun createShapeBitmap(context: Context, sizeDp: Int, shape: RoundedPolygon, alpha: Int = 255): Bitmap {
+        val uiMode = context.resources.configuration.uiMode
+        val key = "free_${sizeDp}_${shape.hashCode()}_$uiMode"
+        WidgetBitmapCache.get(key)?.let { return it }
+        val density = context.resources.displayMetrics.density
+        val sizePx = (sizeDp * density).toInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val path = shape.toPath()
+        val inset = 2f
+        val drawSize = (sizePx - inset * 2f).coerceAtLeast(1f)
+        val matrix = Matrix().apply {
+            setScale(drawSize, drawSize)
+            postTranslate(inset, inset)
+        }
+        path.transform(matrix)
+        val paint = Paint().apply { color = Color.WHITE; this.alpha = alpha; isAntiAlias = true; isFilterBitmap = true; style = Paint.Style.FILL }
+        canvas.drawPath(path, paint)
+        WidgetBitmapCache.put(key, bitmap)
+        return bitmap
+    }
 }

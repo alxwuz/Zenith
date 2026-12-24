@@ -1,13 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import com.etrisad.zenith.ui.components.rememberFullSheetState
-import com.etrisad.zenith.ui.components.windowHeight
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.scrollIndicator
-import androidx.compose.foundation.lazy.rememberLazyListState
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,12 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,14 +17,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
-import com.etrisad.zenith.util.isCoreSystemPackage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 data class WhitelistAppInfo(
     val packageName: String,
@@ -46,95 +35,67 @@ data class WhitelistAppInfo(
     val isPreinstalledApp: Boolean = false
 )
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WhitelistBottomSheet(
     initialWhitelisted: Set<String>,
     onDismiss: () -> Unit,
     onSave: (Set<String>) -> Unit,
-    title: String = AppStringsHolder.current.t(StringKey.General.bypassRestrictions),
-    subtitle: String = AppStringsHolder.current.t(StringKey.Text.stillTrackedInStatsButSkips),
+    title: String = "Apps that skip limits",
+    subtitle: String = "Still counted in stats, but never closed.",
     allowedPackages: Set<String>? = null,
     priorityPackages: Set<String> = emptySet(),
-    autoSelectSystemApps: Boolean = true,
-    include: (WhitelistAppInfo) -> Boolean = { allowedPackages == null || it.packageName in allowedPackages }
+    autoSelectSystemApps: Boolean = true
 ) {
-    var selectedApps by remember { mutableStateOf(initialWhitelisted) }
-    AppListSheet(
-        title = title,
-        subtitle = subtitle,
-        selectedApps = selectedApps,
-        onToggle = { pkg -> selectedApps = if (pkg in selectedApps) selectedApps - pkg else selectedApps + pkg },
-        onDismiss = onDismiss,
-        onSave = { onSave(selectedApps) },
-        priorityPackages = priorityPackages,
-        include = include,
-        onLoaded = { apps ->
-            if (initialWhitelisted.isEmpty() && allowedPackages == null && autoSelectSystemApps) {
-                selectedApps = apps.filter { it.isSystemApp }.mapTo(HashSet()) { it.packageName }
-            }
-        }
-    )
-}
-
-private fun loadApps(pm: PackageManager, priorityPackages: Set<String>, include: (WhitelistAppInfo) -> Boolean): List<WhitelistAppInfo> {
-    val installedApps = try {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getInstalledApplications(0)
-        }
-    } catch (_: Exception) {
-        emptyList()
-    }
-    return installedApps.map {
-        val isSystemFlag = (it.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-        val isNormalApp = pm.getLaunchIntentForPackage(it.packageName) != null && !isCoreSystemPackage(it.packageName)
-        WhitelistAppInfo(
-            packageName = it.packageName,
-            appName = pm.getApplicationLabel(it).toString(),
-            isSystemApp = isSystemFlag && !isNormalApp,
-            isPreinstalledApp = isSystemFlag && isNormalApp
-        )
-    }.filter(include).sortedWith(
-        compareBy(
-            { it.packageName !in priorityPackages },
-            { it.isPreinstalledApp || it.isSystemApp },
-            { it.isSystemApp },
-            { it.appName.lowercase() }
-        )
-    )
-}
-
-/** The searchable app list behind every "pick apps" sheet. [header] sits between the text and the search field. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun AppListSheet(
-    title: String,
-    subtitle: String,
-    selectedApps: Set<String>,
-    onToggle: (String) -> Unit,
-    onDismiss: () -> Unit,
-    onSave: () -> Unit,
-    searchPlaceholder: String = AppStringsHolder.current.t(StringKey.Focus.searchApps),
-    saveDescription: String = AppStringsHolder.current.t(StringKey.General.saveSelection),
-    priorityPackages: Set<String> = emptySet(),
-    include: (WhitelistAppInfo) -> Boolean = { true },
-    onLoaded: (List<WhitelistAppInfo>) -> Unit = {},
-    header: @Composable () -> Unit = {}
-) {
-    val pm = LocalContext.current.packageManager
+    val context = LocalContext.current
+    val pm = context.packageManager
+    
     var apps by remember { mutableStateOf<List<WhitelistAppInfo>>(emptyList()) }
+    var selectedApps by remember { mutableStateOf(initialWhitelisted) }
     var searchQuery by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(true) }
-    val screenHeight = windowHeight()
+
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
     val scope = rememberCoroutineScope()
-    val sheetState = rememberFullSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     LaunchedEffect(Unit) {
-        apps = withContext(Dispatchers.IO) { loadApps(pm, priorityPackages, include) }
-        onLoaded(apps)
-        isLoading = false
+        withContext(Dispatchers.IO) {
+            val installedApps = com.etrisad.zenith.util.InstalledAppsCache.getAllInstalledApps(context)
+
+            val mappedApps = installedApps
+                .filter { allowedPackages == null || it.packageName in allowedPackages }
+                .map { app ->
+                    val pkg = app.packageName
+                    val isCoreComponent = isCoreSystemPackage(pkg)
+
+                    WhitelistAppInfo(
+                        packageName = pkg,
+                        appName = app.label,
+                        isSystemApp = isFoldedSystemApp(app),
+                        isPreinstalledApp = app.isSystemApp && app.hasLauncher && !isCoreComponent
+                    )
+                }.sortedWith(
+                    compareBy(
+                        { it.packageName !in priorityPackages },
+                        { it.isPreinstalledApp || it.isSystemApp },
+                        { it.isSystemApp },
+                        { it.appName.lowercase() }
+                    )
+                )
+
+            apps = mappedApps
+
+            if (initialWhitelisted.isEmpty()) {
+                selectedApps = if (allowedPackages != null || !autoSelectSystemApps) {
+                    emptySet()
+                } else {
+                    mappedApps.asSequence().filter { it.isSystemApp }.map { it.packageName }.toSet()
+                }
+            }
+            isLoading = false
+        }
     }
 
     val filteredApps = remember(searchQuery, apps) {
@@ -173,6 +134,7 @@ internal fun AppListSheet(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
                     Text(
@@ -182,8 +144,6 @@ internal fun AppListSheet(
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
 
-                    header()
-
                     SearchBar(
                         inputField = {
                             SearchBarDefaults.InputField(
@@ -192,12 +152,12 @@ internal fun AppListSheet(
                                 onSearch = { },
                                 expanded = false,
                                 onExpandedChange = {},
-                                placeholder = { Text(searchPlaceholder) },
-                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                                placeholder = { Text("Search apps...") },
+                                leadingIcon = { ZenithIcon(ZenithIcons.Search, contentDescription = null) },
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
                                         IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(Icons.Outlined.Close, contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.clearSearch))
+                                            ZenithIcon(ZenithIcons.Close, contentDescription = "Clear search")
                                         }
                                     }
                                 }
@@ -222,16 +182,14 @@ internal fun AppListSheet(
                         ZenithContainedLoadingIndicator()
                     }
                 } else {
-                    val scrollIndicatorState = rememberLazyListState()
                     LazyColumn(
-                        state = scrollIndicatorState,
-                        modifier = Modifier.scrollIndicator(scrollIndicatorState).weight(1f, fill = false),
+                        modifier = Modifier.weight(1f, fill = false),
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,
                             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 100.dp
                         ),
-                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         if (searchQuery.isNotEmpty()) {
                             itemsIndexed(
@@ -243,16 +201,22 @@ internal fun AppListSheet(
                                     isSelected = app.packageName in selectedApps,
                                     shape = getAdaptiveShape(index, filteredApps.size),
                                     modifier = Modifier.animateItem(),
-                                    onToggle = { onToggle(app.packageName) }
+                                    onToggle = {
+                                        selectedApps = if (app.packageName in selectedApps) {
+                                            selectedApps - app.packageName
+                                        } else {
+                                            selectedApps + app.packageName
+                                        }
+                                    }
                                 )
                             }
                         } else {
                             if (userApps.isNotEmpty()) {
                                 item(key = "user_apps_header") {
                                     Text(
-                                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.userApps),
+                                        "User Apps",
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.padding(top = 8.dp, bottom = 8.dp, start = 4.dp)
                                     )
@@ -266,7 +230,13 @@ internal fun AppListSheet(
                                         isSelected = app.packageName in selectedApps,
                                         shape = getAdaptiveShape(index, userApps.size),
                                         modifier = Modifier.animateItem(),
-                                        onToggle = { onToggle(app.packageName) }
+                                        onToggle = {
+                                            selectedApps = if (app.packageName in selectedApps) {
+                                                selectedApps - app.packageName
+                                            } else {
+                                                selectedApps + app.packageName
+                                            }
+                                        }
                                     )
                                 }
                             }
@@ -274,9 +244,9 @@ internal fun AppListSheet(
                             if (preinstalledApps.isNotEmpty()) {
                                 item(key = "preinstalled_apps_header") {
                                     Text(
-                                        com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.preinstalledApps),
+                                        "Preinstalled Apps",
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 4.dp)
                                     )
@@ -290,7 +260,13 @@ internal fun AppListSheet(
                                         isSelected = app.packageName in selectedApps,
                                         shape = getAdaptiveShape(index, preinstalledApps.size),
                                         modifier = Modifier.animateItem(),
-                                        onToggle = { onToggle(app.packageName) }
+                                        onToggle = {
+                                            selectedApps = if (app.packageName in selectedApps) {
+                                                selectedApps - app.packageName
+                                            } else {
+                                                selectedApps + app.packageName
+                                            }
+                                        }
                                     )
                                 }
                             }
@@ -299,7 +275,7 @@ internal fun AppListSheet(
                                 item(key = "system_apps_header") {
                                     Surface(
                                         onClick = { isSystemAppsExpanded = !isSystemAppsExpanded },
-                                        shape = RoundedCornerShape(28.dp),
+                                        shape = RoundedCornerShape(24.dp),
                                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -308,16 +284,17 @@ internal fun AppListSheet(
                                         ListItem(
                                             headlineContent = {
                                                 Text(
-                                                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.systemApps),
-                                                    style = MaterialTheme.typography.titleMedium
+                                                    "System Apps",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.SemiBold
                                                 )
                                             },
                                             supportingContent = {
-                                                Text(AppStringsHolder.current.t(StringKey.Text.appsHiddenByDefault, systemApps.size))
+                                                Text("Hidden by default: ${systemApps.size}")
                                             },
                                             trailingContent = {
-                                                Icon(
-                                                    imageVector = if (isSystemAppsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                                ZenithIcon(
+                                                    symbol = if (isSystemAppsExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                                     contentDescription = null
                                                 )
                                             },
@@ -336,7 +313,13 @@ internal fun AppListSheet(
                                             isSelected = app.packageName in selectedApps,
                                             shape = getAdaptiveShape(index, systemApps.size),
                                             modifier = Modifier.animateItem(),
-                                            onToggle = { onToggle(app.packageName) }
+                                            onToggle = {
+                                                selectedApps = if (app.packageName in selectedApps) {
+                                                    selectedApps - app.packageName
+                                                } else {
+                                                    selectedApps + app.packageName
+                                                }
+                                            }
                                         )
                                     }
                                 }
@@ -350,7 +333,7 @@ internal fun AppListSheet(
                 onClick = {
                     scope.launch {
                         sheetState.hide()
-                        onSave()
+                        onSave(selectedApps)
                     }
                 },
                 modifier = Modifier
@@ -359,7 +342,7 @@ internal fun AppListSheet(
                     .padding(24.dp),
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = saveDescription)
+                ZenithIcon(ZenithIcons.ArrowForward, contentDescription = "Save selection")
             }
         }
     }
@@ -368,20 +351,20 @@ internal fun AppListSheet(
 @Composable
 private fun getAdaptiveShape(index: Int, size: Int): RoundedCornerShape {
     return when {
-        size == 1 -> RoundedCornerShape(28.dp)
+        size == 1 -> RoundedCornerShape(24.dp)
         index == 0 -> RoundedCornerShape(
-            topStart = 28.dp,
-            topEnd = 28.dp,
-            bottomStart = 0.dp,
-            bottomEnd = 0.dp
+            topStart = 24.dp,
+            topEnd = 24.dp,
+            bottomStart = 8.dp,
+            bottomEnd = 8.dp
         )
         index == size - 1 -> RoundedCornerShape(
-            topStart = 0.dp,
-            topEnd = 0.dp,
-            bottomStart = 28.dp,
-            bottomEnd = 28.dp
+            topStart = 8.dp,
+            topEnd = 8.dp,
+            bottomStart = 24.dp,
+            bottomEnd = 24.dp
         )
-        else -> RoundedCornerShape(0.dp)
+        else -> RoundedCornerShape(8.dp)
     }
 }
 
@@ -425,13 +408,13 @@ fun WhitelistAppItem(
                     Text(app.packageName, style = MaterialTheme.typography.bodySmall)
                     if (app.isSystemApp) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Whitelist.systemCore),
+                            text = "System Core",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
                     } else if (app.isPreinstalledApp) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Whitelist.preinstalled),
+                            text = "Preinstalled",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary
                         )
@@ -460,3 +443,24 @@ fun WhitelistAppItem(
         )
     }
 }
+
+private fun isCoreSystemPackage(pkg: String): Boolean =
+    pkg == "android" ||
+        pkg.startsWith("com.android.settings") ||
+        pkg.startsWith("com.android.systemui") ||
+        pkg.startsWith("com.android.shell") ||
+        pkg.startsWith("com.android.phone") ||
+        pkg.startsWith("com.android.angle") ||
+        pkg.startsWith("com.android.providers") ||
+        pkg.startsWith("com.google.android.angle") ||
+        pkg.startsWith("com.google.android.setupwizard") ||
+        pkg.contains("restore") ||
+        pkg.contains("overlay") ||
+        pkg.contains("documentsui")
+
+/** A system tool that the list keeps folded away under "System Apps". */
+private fun isFoldedSystemApp(app: com.etrisad.zenith.util.InstalledAppsCache.CachedAppInfo) =
+    app.isSystemApp && (!app.hasLauncher || isCoreSystemPackage(app.packageName))
+
+internal fun countShownPicks(installed: List<com.etrisad.zenith.util.InstalledAppsCache.CachedAppInfo>, picked: Set<String>): Int =
+    installed.count { it.packageName in picked && !isFoldedSystemApp(it) }

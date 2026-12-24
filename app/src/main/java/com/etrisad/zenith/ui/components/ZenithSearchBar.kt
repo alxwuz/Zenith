@@ -1,20 +1,16 @@
 package com.etrisad.zenith.ui.components
 
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun ZenithSearchBar(
@@ -22,21 +18,21 @@ fun ZenithSearchBar(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    leadingIcon: ImageVector = Icons.Outlined.Search,
-    clearContentDescription: String = AppStringsHolder.current.t(StringKey.DbLog.clear)
+    leadingIcon: MaterialSymbol = ZenithIcons.Search,
+    clearContentDescription: String = "Clear"
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         placeholder = { Text(placeholder) },
-        leadingIcon = { Icon(leadingIcon, contentDescription = null) },
+        leadingIcon = { ZenithIcon(leadingIcon, contentDescription = null) },
         trailingIcon = {
             if (value.isNotEmpty()) {
                 IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Outlined.Close, contentDescription = clearContentDescription)
+                    ZenithIcon(ZenithIcons.Close, contentDescription = clearContentDescription)
                 }
             }
         }

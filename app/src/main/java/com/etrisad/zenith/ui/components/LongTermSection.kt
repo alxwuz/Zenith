@@ -1,7 +1,6 @@
 package com.etrisad.zenith.ui.components
 
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.ui.viewmodel.countedDays
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -12,14 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +19,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -35,15 +27,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
-import com.etrisad.zenith.ui.components.focus.appIconShape
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.StatsRange
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LongTermSection(
@@ -67,6 +62,7 @@ fun LongTermSection(
     onAppClick: (String) -> Unit = {},
     getAppType: (String) -> String? = { null },
     dataNote: String? = null,
+    firstDataDate: String? = null,
     detailExtraLine: (@Composable (dayMillis: Long) -> Unit)? = null
 ) {
     val safeMaxDaily = remember(dailyHistory) { (dailyHistory.maxOfOrNull { it.totalTime } ?: 1L).coerceAtLeast(1L) }
@@ -117,8 +113,16 @@ fun LongTermSection(
     }
     val periodStatTotals = remember(dayMap, periodDays) { periodDays.map { dayMap[it]?.totalTime ?: 0L } }
     val weekStatTotals = remember(selectedWeek, dayMap) { selectedWeek?.map { dayMap[it]?.totalTime ?: 0L } ?: emptyList() }
-    val eeFmt = remember { java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault()) }
-    val dayDateFmt = remember { java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault()) }
+    val eeFmt = remember { java.text.SimpleDateFormat("EEE", java.util.Locale.ENGLISH) }
+    val dayDateFmt = remember { java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH) }
+
+    val firstRecorded = remember(firstDataDate, dailyHistory) {
+        val keys = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        listOfNotNull(
+            firstDataDate?.let { runCatching { keys.parse(it)?.time }.getOrNull() },
+            dailyHistory.firstOrNull { it.totalTime > 0L }?.date
+        ).minOrNull()
+    }
 
     val selectedWeekValue = selectedWeek
     val headerTotal = if (selectedWeekValue != null) {
@@ -129,7 +133,7 @@ fun LongTermSection(
 
     Column(modifier = Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Outlined.TrackChanges, null, tint = accentColor, modifier = Modifier.size(20.dp))
+            ZenithIcon(ZenithIcons.TrackChanges, null, tint = accentColor, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(headerTotal, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = accentColor)
@@ -137,8 +141,8 @@ fun LongTermSection(
         Spacer(modifier = Modifier.height(12.dp))
         ZenithToggleButtonGroup(
             options = listOf(
-                ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.monthly)),
-                ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yearly))
+                ZenithToggleOption(text = "Monthly"),
+                ZenithToggleOption(text = "Yearly")
             ),
             selectedIndices = setOf(
                 when (selectedRange) {
@@ -174,9 +178,9 @@ fun LongTermSection(
             val weekMode = selectedWeek != null
             val totals = if (weekMode) weekStatTotals else periodStatTotals
             val total = totals.sum()
-            // Days that haven't come yet would pull the average down.
-            val daysSoFar = (if (weekMode) selectedWeek.orEmpty() else periodDays).count { it <= System.currentTimeMillis() }
-            val avg = if (daysSoFar > 0) total / daysSoFar else 0L
+            // Days that have not come yet, or from before there was data, are not part of it.
+            val counted = countedDays(if (weekMode) selectedWeek.orEmpty() else periodDays, firstRecorded, System.currentTimeMillis())
+            val avg = if (counted.isNotEmpty()) total / counted.size else 0L
             val bestIdx = totals.indices.filter { totals[it] > 0L }.let { nonZero ->
                 if (nonZero.isEmpty()) null
                 else if (higherIsBetter) nonZero.maxByOrNull { totals[it] }
@@ -187,31 +191,27 @@ fun LongTermSection(
                 if (weekMode) selectedWeek?.getOrNull(it) else periodDays.getOrNull(it)
             }
             val deltaPct = if (weekMode) null
-            else if (prevTotal != null && prevTotal > 0L && periodDays.isNotEmpty()) {
-                // Compare per day, or a month that just started always looks like a big drop.
-                val first = java.time.Instant.ofEpochMilli(periodDays.first()).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-                val prevDays = if (periodDays.size > 31) first.minusYears(1).lengthOfYear() else first.minusMonths(1).lengthOfMonth()
-                val prevAvg = prevTotal.toFloat() / prevDays
-                (avg - prevAvg) / prevAvg
+            else if (prevTotal != null && prevTotal > 0L) {
+                (totalMillis - prevTotal).toFloat() / prevTotal
             } else null
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
+            val twoByTwo = LocalDensity.current.fontScale > 1.15f
+            val tile0: @Composable RowScope.() -> Unit = {
                 StatTile(
-                    caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dailyAverage),
+                    caption = "Daily avg",
                     value = formatDuration(avg),
-                    index = 0,
-                    total = 4,
+                    index = if (twoByTwo) 0 else 0,
+                    total = if (twoByTwo) 2 else 4,
                     modifier = Modifier.weight(1f)
                 )
+            }
+            val tile1: @Composable RowScope.() -> Unit = {
                 StatTile(
-                    caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.bestDayCaption),
+                    caption = "Best day",
                     value = if (bestVal > 0L && bestMillis != null) {
                         "${eeFmt.format(java.util.Date(bestMillis))} ${formatShortDuration(bestVal)}"
                     } else "-",
-                    index = 1,
-                    total = 4,
+                    index = if (twoByTwo) 1 else 1,
+                    total = if (twoByTwo) 2 else 4,
                     modifier = Modifier.weight(1f),
                     onClick = if (bestVal > 0L && bestMillis != null) {
                         {
@@ -227,23 +227,37 @@ fun LongTermSection(
                         }
                     } else null
                 )
+            }
+            val tile2: @Composable RowScope.() -> Unit = {
                 StatTile(
-                    caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.active),
-                    value = if (totals.isEmpty()) "-" else "${totals.count { it > 0L }}/$daysSoFar",
-                    index = 2,
-                    total = 4,
+                    caption = "Active",
+                    value = if (counted.isEmpty()) "-" else "${totals.count { it > 0L }}/${counted.size}",
+                    index = if (twoByTwo) 0 else 2,
+                    total = if (twoByTwo) 2 else 4,
                     modifier = Modifier.weight(1f)
                 )
+            }
+            val tile3: @Composable RowScope.() -> Unit = {
                 StatTile(
-                    caption = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.vsLast),
+                    caption = "vs last",
                     value = deltaPct?.let {
                         val r = Math.round(it * 100)
-                        if (r > 0) "+$r%" else if (r < 0) "$r%" else "0%"
+                        if (r > 0) "+$r%" else "$r%"
                     } ?: "-",
-                    index = 3,
-                    total = 4,
+                    index = if (twoByTwo) 1 else 3,
+                    total = if (twoByTwo) 2 else 4,
                     modifier = Modifier.weight(1f)
                 )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(listOf(tile0, tile1, tile2, tile3)).flatMap { if (twoByTwo) it.chunked(2) else listOf(it) }.forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        row.forEach { it() }
+                    }
+                }
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
@@ -268,6 +282,8 @@ fun LongTermSection(
                     }
                     val calGap = if (selectedRange == StatsRange.YEARLY) 3.dp else 4.dp
                     val calRadius = if (selectedRange == StatsRange.YEARLY) 4.dp else 5.dp
+                    val heatmapShapesList = heatmapShapes()
+                    val monthRow = 20.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
                     val calScroll = rememberScrollState()
                     var calReady by remember(selectedRange, periodDays) { mutableStateOf(false) }
                     LaunchedEffect(selectedRange, periodDays) {
@@ -282,9 +298,8 @@ fun LongTermSection(
                     ) {
                         Row(modifier = Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(calGap)) {
-                            Spacer(modifier = Modifier.height(20.dp))
-                            val sundayFirst = remember { com.etrisad.zenith.util.DateTimeUtils.weekdayLetters() }
-                            (sundayFirst.drop(1) + sundayFirst.first()).forEach { letter ->
+                            Spacer(modifier = Modifier.height(monthRow))
+                            CalWeekdayLetters.forEach { letter ->
                                 Box(
                                     modifier = Modifier.size(calCell)
                                         .clip(RoundedCornerShape(8.dp))
@@ -294,7 +309,7 @@ fun LongTermSection(
                                     Text(
                                         letter,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -310,15 +325,18 @@ fun LongTermSection(
                                 Row(horizontalArrangement = Arrangement.spacedBy(calGap)) {
                                     weeks.forEach { week ->
                                         Box(
-                                            modifier = Modifier.width(calCell).height(20.dp),
+                                            modifier = Modifier.width(calCell).height(monthRow),
                                             contentAlignment = Alignment.CenterStart
                                         ) {
                                             Text(
                                                 week.monthLabel ?: "",
+                                                // Wider than its column, so that large letters do not cut the month.
+                                                softWrap = false,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Medium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true)
                                             )
                                         }
                                     }
@@ -354,18 +372,23 @@ fun LongTermSection(
                                                     ),
                                                     label = "LongTermCalPop"
                                                 )
+                                                val cellShape = if (total > 0L) {
+                                                    remember(millis) { heatmapShapesList.random() }
+                                                } else {
+                                                    RoundedCornerShape(calRadius)
+                                                }
                                                 Box(
                                                     modifier = Modifier.size(calCell)
                                                         .graphicsLayer {
                                                             scaleX = selectedPop
                                                             scaleY = selectedPop
                                                         }
-                                                        .clip(RoundedCornerShape(calRadius))
+                                                        .clip(cellShape)
                                                         .background(highlightBase.copy(alpha = (alpha * dimFactor).coerceIn(0f, 1f)))
                                                         .border(
                                                             width = if (isDaySelected) 2.dp else 0.dp,
                                                             color = if (isDaySelected) Color.White else Color.Transparent,
-                                                            shape = RoundedCornerShape(calRadius)
+                                                            shape = cellShape
                                                         )
                                                         .clickable {
                                                             if (selectedDay == millis) {
@@ -405,7 +428,7 @@ fun LongTermSection(
                                     modifier = Modifier.align(Alignment.CenterStart)
                                         .width(24.dp)
                                         .fillMaxHeight()
-                                        .background(Brush.horizontalGradient(listOf(fadeColor, Color.Transparent)))
+                                        .background(Brush.horizontalGradient(listOf(Color.Transparent, fadeColor)))
                                 )
                             }
                             if (calScroll.canScrollForward) {
@@ -413,7 +436,7 @@ fun LongTermSection(
                                     modifier = Modifier.align(Alignment.CenterEnd)
                                         .width(24.dp)
                                         .fillMaxHeight()
-                                        .background(Brush.horizontalGradient(listOf(Color.Transparent, fadeColor)))
+                                        .background(Brush.horizontalGradient(listOf(fadeColor, Color.Transparent)))
                                 )
                             }
                             if (backAlpha > 0.01f) {
@@ -428,9 +451,9 @@ fun LongTermSection(
                                         .size(32.dp)
                                         .graphicsLayer { alpha = backAlpha },
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scrollToEarlierWeeks),
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.KeyboardArrowLeft,
+                                        contentDescription = "Scroll to earlier weeks",
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -447,9 +470,9 @@ fun LongTermSection(
                                         .size(32.dp)
                                         .graphicsLayer { alpha = fwdAlpha },
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scrollToLaterWeeks),
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.KeyboardArrowRight,
+                                        contentDescription = "Scroll to later weeks",
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -463,7 +486,7 @@ fun LongTermSection(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.less),
+                                "Less",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -478,7 +501,7 @@ fun LongTermSection(
                                 Spacer(modifier = Modifier.width(4.dp))
                             }
                             Text(
-                                com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.more),
+                                "More",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -528,16 +551,17 @@ fun LongTermSection(
                                     Column {
                                     if (dayAppLoader != null) {
                                         Text(
-                                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.apps) + com.etrisad.zenith.util.DateTimeUtils.formatDateRange(animWeek.first(), animWeek.last()),
+                                            "Apps - " + com.etrisad.zenith.util.DateTimeUtils.formatDateRange(animWeek.first(), animWeek.last()),
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.Bold
                                         )
                                     } else {
                                         val dayMillis = animDay
                                         if (dayMillis != null) {
                                             Text(
                                                 dayDateFmt.format(java.util.Date(dayMillis)),
-                                                style = MaterialTheme.typography.titleMedium
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold
                                             )
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
@@ -546,10 +570,11 @@ fun LongTermSection(
                                                 Text(
                                                     formatDuration(dayMap[dayMillis]?.totalTime ?: 0L),
                                                     style = MaterialTheme.typography.headlineSmall,
+                                                    fontWeight = FontWeight.ExtraBold,
                                                     color = accentColor
                                                 )
                                                 Text(
-                                                    AppStringsHolder.current.t(StringKey.Text.thisWeek, formatDuration(animWeek.sumOf { dayMap[it]?.totalTime ?: 0L })),
+                                                    "- ${formatDuration(animWeek.sumOf { dayMap[it]?.totalTime ?: 0L })} this week",
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.padding(start = 8.dp, bottom = 2.dp)
@@ -571,7 +596,7 @@ fun LongTermSection(
                                         }
                                     } else if (dayAppLoader != null && animList.apps.isEmpty()) {
                                         Text(
-                                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.noAppDataForThis),
+                                            "No app data for this week",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -601,14 +626,15 @@ fun LongTermSection(
                                                 ListItem(
                                                     headlineContent = {
                                                         Text(
-                                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.otherApps),
+                                                            text = "Other Apps",
                                                             style = MaterialTheme.typography.titleMedium,
+                                                            fontWeight = FontWeight.Bold,
                                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                                         )
                                                     },
                                                     supportingContent = {
                                                         Text(
-                                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.moreApps, restApps.size),
+                                                            text = "${restApps.size} more ${if (restApps.size == 1) "app" else "apps"}",
                                                             style = MaterialTheme.typography.bodyMedium,
                                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                                         )
@@ -618,11 +644,11 @@ fun LongTermSection(
                                                             Text(
                                                                 text = formatDuration(restTotal),
                                                                 style = MaterialTheme.typography.bodyMedium,
-                                                                fontWeight = FontWeight.SemiBold,
+                                                                fontWeight = FontWeight.Bold,
                                                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                                                             )
-                                                            Icon(
-                                                                imageVector = if (dayListExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                                            ZenithIcon(
+                                                                symbol = if (dayListExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                                                 contentDescription = null,
                                                                 modifier = Modifier.size(20.dp).padding(start = 4.dp),
                                                                 tint = MaterialTheme.colorScheme.onSecondaryContainer
@@ -637,8 +663,8 @@ fun LongTermSection(
                                                                 .background(accentColor.copy(alpha = 0.1f)),
                                                             contentAlignment = Alignment.Center
                                                         ) {
-                                                            Icon(
-                                                                imageVector = Icons.Outlined.Android,
+                                                            ZenithIcon(
+                                                                symbol = ZenithIcons.Android,
                                                                 contentDescription = null,
                                                                 modifier = Modifier.size(24.dp),
                                                                 tint = accentColor
@@ -684,6 +710,8 @@ fun LongTermSection(
         Spacer(modifier = Modifier.height(8.dp))
     }
 
+private val CalWeekdayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
+
 private data class CalWeek(val days: List<Long?>, val monthLabel: String?)
 private data class DayListState(
     val loading: Boolean,
@@ -691,7 +719,7 @@ private data class DayListState(
 )
 private fun buildCalWeeks(days: List<Long>, monthPattern: String = "MMM yyyy"): List<CalWeek> {
     if (days.isEmpty()) return emptyList()
-    val monthFmt = java.text.SimpleDateFormat(monthPattern, java.util.Locale.getDefault())
+    val monthFmt = java.text.SimpleDateFormat(monthPattern, java.util.Locale.ENGLISH)
     val cal = java.util.Calendar.getInstance()
     fun mondayBasedDow(millis: Long): Int {
         cal.timeInMillis = millis
@@ -720,7 +748,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
     val isFirst = index == 0
     val isLast = index == total - 1
     val topStart by animateDpAsState(
-        targetValue = if (isSingle || isFirst) 28.dp else 0.dp,
+        targetValue = if (isSingle || isFirst) 24.dp else 8.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -728,7 +756,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
         label = "longTermTopStart"
     )
     val topEnd by animateDpAsState(
-        targetValue = if (isSingle || isFirst) 28.dp else 0.dp,
+        targetValue = if (isSingle || isFirst) 24.dp else 8.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -736,7 +764,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
         label = "longTermTopEnd"
     )
     val bottomStart by animateDpAsState(
-        targetValue = if (isSingle || isLast) 28.dp else 0.dp,
+        targetValue = if (isSingle || isLast) 24.dp else 8.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -744,7 +772,7 @@ private fun longTermAppRowShape(index: Int, total: Int): RoundedCornerShape {
         label = "longTermBottomStart"
     )
     val bottomEnd by animateDpAsState(
-        targetValue = if (isSingle || isLast) 28.dp else 0.dp,
+        targetValue = if (isSingle || isLast) 24.dp else 8.dp,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -779,6 +807,8 @@ private fun DayAppRow(
         appIconSharedKey(app.packageName, AppSharedTransition.ORIGIN_HEATMAP)
     }
 
+    val large = LocalDensity.current.fontScale > 1.25f
+
     Card(
         onClick = { onAppClick(app.packageName) },
         shape = longTermAppRowShape(index, total),
@@ -797,6 +827,7 @@ private fun DayAppRow(
                     Text(
                         text = app.appName,
                         style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier
                             .weight(1f, fill = false)
@@ -808,30 +839,12 @@ private fun DayAppRow(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     val badgeColor = when (type) {
-                        "GOAL" -> MaterialTheme.colorScheme.tertiary
                         "SHIELD" -> MaterialTheme.colorScheme.primary
                         else -> MaterialTheme.colorScheme.secondary
                     }
                     val badgeText = when (type) {
-                        "GOAL" -> AppStringsHolder.current.t(StringKey.General.goal)
-                        "SHIELD" -> AppStringsHolder.current.t(StringKey.General.shield)
-                        "WEBSITE" -> AppStringsHolder.current.t(StringKey.General.website)
-                        else -> AppStringsHolder.current.t(StringKey.General.other)
-                    }
-                    val isWebsitePackage = app.packageName.startsWith("zenith-web:")
-                    if (isWebsitePackage && (type == "SHIELD" || type == "GOAL")) {
-                        Box(
-                            modifier = Modifier.size(16.dp).clip(CircleShape).background(badgeColor.copy(alpha = 0.1f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Language,
-                                contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.website),
-                                tint = badgeColor,
-                                modifier = Modifier.size(10.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
+                        "SHIELD" -> "Limit"
+                        else -> "Other"
                     }
                     Surface(
                         color = badgeColor.copy(alpha = 0.1f),
@@ -841,23 +854,16 @@ private fun DayAppRow(
                         Text(
                             text = badgeText,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                 }
             },
-            trailingContent = {
-                Text(
-                    text = timeLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.secondary
-                )
-            },
+            supportingContent = if (large) ({ TimeText(timeLabel) }) else null,
+            trailingContent = if (large) null else ({ TimeText(timeLabel) }),
             leadingContent = {
-                val isWebsite = app.packageName.startsWith("zenith-web:")
-                val shape = appIconShape(isWebsite)
+                val shape = CircleShape
                 Box(
                     modifier = Modifier
                         .size(48.dp)
@@ -871,16 +877,11 @@ private fun DayAppRow(
                     SubcomposeAsyncImage(
                         model = ImageRequest.Builder(LocalContext.current).data("app-icon://${app.packageName}").crossfade(500).build(),
                         contentDescription = null,
-                        modifier = Modifier.size(40.dp).then(
-                            if (isWebsite) Modifier.background(
-                                MaterialTheme.colorScheme.surfaceVariant,
-                                shape
-                            ) else Modifier
-                        ).clip(shape),
+                        modifier = Modifier.size(40.dp).clip(shape),
                         contentScale = ContentScale.Crop,
                         error = {
                             Box(Modifier.size(40.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                                Icon(if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android, null, modifier = Modifier.size(24.dp))
+                                ZenithIcon(ZenithIcons.Android, null, modifier = Modifier.size(24.dp))
                             }
                         }
                     )
@@ -895,6 +896,16 @@ private fun DayAppRow(
 
 
 @Composable
+private fun TimeText(timeLabel: String) {
+    Text(
+        text = timeLabel,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.secondary
+    )
+}
+
+@Composable
 private fun StatTile(
     caption: String,
     value: String,
@@ -905,9 +916,9 @@ private fun StatTile(
 ) {
     val shape = when {
         total == 1 -> RoundedCornerShape(16.dp)
-        index == 0 -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
-        index == total - 1 -> RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
-        else -> RoundedCornerShape(0.dp)
+        index == 0 -> RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 8.dp, bottomEnd = 8.dp)
+        index == total - 1 -> RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 16.dp, bottomEnd = 16.dp)
+        else -> RoundedCornerShape(8.dp)
     }
 
     @Composable
@@ -915,10 +926,8 @@ private fun StatTile(
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(
                 caption,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSecondaryContainer
             )
             AnimatedContent(
                 targetState = value,
@@ -931,8 +940,8 @@ private fun StatTile(
                 Text(
                     animatedValue,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
                     maxLines = 1
                 )
             }
@@ -942,19 +951,19 @@ private fun StatTile(
     if (onClick != null) {
         Surface(
             onClick = onClick,
-            modifier = modifier.heightIn(min = 52.dp),
+            modifier = modifier,
             shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         ) {
             Content()
         }
     } else {
         Surface(
-            modifier = modifier.heightIn(min = 52.dp),
+            modifier = modifier,
             shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         ) {
             Content()
         }
@@ -970,5 +979,42 @@ private fun formatShortDuration(millis: Long): String = when {
     else -> "${millis / 60000L}m"
 }
 
-
-
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun heatmapShapes(): List<Shape> = listOf(
+    MaterialShapes.Arch.toShape(),
+    MaterialShapes.Arrow.toShape(),
+    MaterialShapes.Boom.toShape(),
+    MaterialShapes.Bun.toShape(),
+    MaterialShapes.Burst.toShape(),
+    MaterialShapes.Circle.toShape(),
+    MaterialShapes.ClamShell.toShape(),
+    MaterialShapes.Clover4Leaf.toShape(),
+    MaterialShapes.Clover8Leaf.toShape(),
+    MaterialShapes.Cookie12Sided.toShape(),
+    MaterialShapes.Cookie4Sided.toShape(),
+    MaterialShapes.Cookie6Sided.toShape(),
+    MaterialShapes.Cookie7Sided.toShape(),
+    MaterialShapes.Cookie9Sided.toShape(),
+    MaterialShapes.Diamond.toShape(),
+    MaterialShapes.Fan.toShape(),
+    MaterialShapes.Flower.toShape(),
+    MaterialShapes.Gem.toShape(),
+    MaterialShapes.Ghostish.toShape(),
+    MaterialShapes.Heart.toShape(),
+    MaterialShapes.Oval.toShape(),
+    MaterialShapes.Pentagon.toShape(),
+    MaterialShapes.Pill.toShape(),
+    MaterialShapes.PixelCircle.toShape(),
+    MaterialShapes.PixelTriangle.toShape(),
+    MaterialShapes.Puffy.toShape(),
+    MaterialShapes.PuffyDiamond.toShape(),
+    MaterialShapes.SemiCircle.toShape(),
+    MaterialShapes.Slanted.toShape(),
+    MaterialShapes.SoftBoom.toShape(),
+    MaterialShapes.SoftBurst.toShape(),
+    MaterialShapes.Square.toShape(),
+    MaterialShapes.Sunny.toShape(),
+    MaterialShapes.Triangle.toShape(),
+    MaterialShapes.VerySunny.toShape()
+)

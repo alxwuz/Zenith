@@ -1,24 +1,23 @@
 package com.etrisad.zenith.ui.components.onboarding
 
-import com.etrisad.zenith.ui.components.rememberFullSheetState
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,7 +26,7 @@ fun OnboardingStatsBottomSheet(
     onDismiss: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    val sheetState = rememberFullSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -65,23 +64,24 @@ fun OnboardingStatsContent(
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
             .padding(bottom = 32.dp)
-            .verticalScrollWithIndicator(rememberScrollState()),
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            Icons.Outlined.BarChart,
+        ZenithIcon(
+            ZenithIcons.BarChart,
             contentDescription = null,
             modifier = Modifier.size(64.dp),
             tint = MaterialTheme.colorScheme.primary
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.statisticExperience),
+            text = "Your past days",
             style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.chooseHowYouWant),
+            text = "Zenith counts from today on. What about the days before?",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -90,38 +90,36 @@ fun OnboardingStatsContent(
         Spacer(modifier = Modifier.height(24.dp))
 
         OptionCard(
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.startFreshRecommended),
-            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.onlyShowDataRecorded),
-            pros = listOf(AppStringsHolder.current.t(StringKey.Text.accurateZenithTracking), AppStringsHolder.current.t(StringKey.Text.cleanVisualization)),
-            cons = listOf(AppStringsHolder.current.t(StringKey.Text.noHistoryForPastDays), AppStringsHolder.current.t(StringKey.Text.needsMoreUsageForBetterStats)),
-            icon = Icons.Outlined.AutoAwesome,
+            title = "Start fresh (recommended)",
+            description = "Only days that Zenith counted itself. The days before stay empty.",
+            pros = listOf("Exact numbers"),
+            cons = listOf("Nothing to see for past days"),
+            icon = ZenithIcons.AutoAwesome,
             isHighlighted = true,
             onClick = { onSelection(false) },
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         OptionCard(
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.populateWithSystemData),
-            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.useAndroidSystemUsage),
-            pros = listOf(AppStringsHolder.current.t(StringKey.Text.instantHistoricalData), AppStringsHolder.current.t(StringKey.Text.completeOverview)),
-            cons = listOf(AppStringsHolder.current.t(StringKey.Text.mightNotBeAccurate), AppStringsHolder.current.t(StringKey.Text.mayIncludeBackgroundUsage), AppStringsHolder.current.t(StringKey.Text.lessPreciseThanZenith)),
-            icon = Icons.Outlined.History,
+            title = "Fill in from Android",
+            description = "Take the days before from the phone's own list.",
+            pros = listOf("Past days at once"),
+            cons = listOf("Less exact", "May count apps in the background"),
+            icon = ZenithIcons.History,
             isHighlighted = false,
             onClick = { onSelection(true) },
-            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
         )
 
         Spacer(modifier = Modifier.height(32.dp))
 
         ZenithButton(
-            onClick = {},
-            onHoldComplete = onSkip,
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.holdToSkip),
-            type = ZenithButtonType.Hold,
-            fillMaxWidth = true,
-            holdDuration = 2000L
+            onClick = onSkip,
+            text = "Decide later",
+            type = ZenithButtonType.Text,
+            fillMaxWidth = true
         )
     }
 }

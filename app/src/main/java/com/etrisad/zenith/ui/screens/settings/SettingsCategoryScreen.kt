@@ -1,27 +1,40 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import com.etrisad.zenith.ui.sky.hourOf
-import com.etrisad.zenith.ui.sky.SkySize
-import com.etrisad.zenith.ui.sky.SkyHero
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.EnterExitState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.etrisad.zenith.ui.components.rememberWeakerGate
+import com.etrisad.zenith.service.WeakerRules
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import androidx.core.net.toUri
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.etrisad.zenith.ZenithApplication
+import com.etrisad.zenith.data.manager.GitHubUpdateManager
+import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.pageGround
+import com.etrisad.zenith.ui.components.AppSharedTransition
+import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
+import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
+import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.components.settingsCategoryContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.service.UsageSyncManager
 import com.etrisad.zenith.ui.navigation.Screen
+import com.etrisad.zenith.ui.viewmodel.FocusViewModel
+import com.etrisad.zenith.ui.viewmodel.FocusViewModelFactory
 import com.etrisad.zenith.util.BackupUtils
 import com.etrisad.zenith.worker.BackupManager
 import kotlinx.coroutines.launch
@@ -32,20 +45,33 @@ fun SettingsCategoryScreen(
     preferencesRepository: UserPreferencesRepository,
     navController: NavController,
     innerPadding: PaddingValues,
-    onOpenPermissions: () -> Unit,
 ) {
-    val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = preferencesRepository.lastKnown)
+    val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val app = context.applicationContext as ZenithApplication
 
     val backupManager = remember { BackupManager(context) }
+    val updateManager = remember { GitHubUpdateManager(context) }
 
+    var showUpdateSheet by remember { mutableStateOf(false) }
+    var showWhatsNewSheet by remember { mutableStateOf(false) }
+    var whatsNewRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var showRestoreSheet by remember { mutableStateOf(false) }
-    var showRecordedWebsitesSheet by remember { mutableStateOf(false) }
-    var recordedWebsites by remember { mutableStateOf<List<String>>(emptyList()) }
+    var showCategorySettingsSheet by remember { mutableStateOf(false) }
+    var latestRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var backupMetadata by remember { mutableStateOf<BackupUtils.BackupMetadata?>(null) }
     var pendingRestoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
+
+    val focusViewModel: FocusViewModel = viewModel(
+        factory = FocusViewModelFactory(
+            context = context,
+            shieldRepository = app.shieldRepository,
+            preferencesRepository = preferencesRepository
+        )
+    )
+
+    val focusUiState by focusViewModel.uiState.collectAsState()
 
     val backupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
@@ -53,20 +79,23 @@ fun SettingsCategoryScreen(
             uri?.let {
                 coroutineScope.launch {
                     try {
-                        UsageSyncManager(context, app.shieldRepository, app.userPreferencesRepository).syncUsageData()
+                        UsageSyncManager(context, app.shieldRepository, app.userPreferencesRepository).syncUsageData(force = true)
                     } catch (_: Exception) {}
 
                     BackupUtils.backupDatabase(context, it).onSuccess {
                         preferencesRepository.setLastBackupTimestamp(System.currentTimeMillis())
                         Toast.makeText(
                             context,
-                            AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.backupSuccessful),
+                            com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.backupSuccessful),
                             Toast.LENGTH_SHORT
                         ).show()
                     }.onFailure { e ->
                         Toast.makeText(
                             context,
-                            AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.backupFailed, e.message ?: ""),
+                            String.format(
+                                com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.backupFailed),
+                                e.message ?: ""
+                            ),
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -107,7 +136,7 @@ fun SettingsCategoryScreen(
                     } else {
                         Toast.makeText(
                             context,
-                            AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.invalidBackup),
+                            com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.invalidBackup),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -116,63 +145,51 @@ fun SettingsCategoryScreen(
         }
     )
 
+    val gate = rememberWeakerGate()
     val categoryScrollState = rememberScrollState()
+
+    val animScope = LocalSharedTransitionAnimationScope.current
+    val isExiting = animScope?.transition?.targetState == EnterExitState.PostExit
+    val categorySharedKey = remember(category) {
+        settingsCategoryContainerSharedKey(category.lowercase())
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .zIndex(if (isExiting) -1f else 1f)
+            .appSharedBounds(
+                key = categorySharedKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                animatePlaceholderSize = false,
+                enter = AppSharedTransition.containerEnter,
+                exit = AppSharedTransition.containerExit
+            )
+            .pageGround()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScrollWithIndicator(categoryScrollState)
+                .sharedSkipToLookaheadSize()
+                .verticalScroll(categoryScrollState)
                 .padding(horizontal = 16.dp)
                 .padding(
+                    top = innerPadding.calculateTopPadding() + 16.dp,
                     bottom = innerPadding.calculateBottomPadding() + 100.dp
                 )
         ) {
-            SkyHero(hourOf(System.currentTimeMillis()), innerPadding.calculateTopPadding(), { categoryScrollState.value }, SkySize.STRIP)
             when (category.lowercase()) {
                 "features" -> FeaturesSettings(
                         preferences = preferences,
                         onForegroundNotificationStatusModeChange = { mode -> coroutineScope.launch { preferencesRepository.setForegroundNotificationStatusMode(mode) } },
-                        onSessionUsageOverlayEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setSessionUsageOverlayEnabled(enabled) } },
-                        onSessionUsageOverlaySizeChange = { size -> coroutineScope.launch { preferencesRepository.setSessionUsageOverlaySize(size) } },
-                        onSessionUsageOverlayOpacityChange = { opacity -> coroutineScope.launch { preferencesRepository.setSessionUsageOverlayOpacity(opacity) } },
-                        onMindfulGatewayEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setMindfulGatewayEnabled(enabled) } },
-                        onMindfulGatewayDefaultsSave = { maxUses, refreshMinutes, maxEmergencyUses, remindersEnabled, strictModeEnabled, endOverlayEnabled, autoQuitEnabled ->
-                            coroutineScope.launch {
-                                preferencesRepository.setMindfulGatewayDefaults(
-                                    maxUses, refreshMinutes, maxEmergencyUses,
-                                    remindersEnabled, strictModeEnabled,
-                                    endOverlayEnabled, autoQuitEnabled
-                                )
-                                app.shieldRepository.applyMindfulGatewayDefaults(
-                                    maxUses, refreshMinutes, maxEmergencyUses,
-                                    remindersEnabled, strictModeEnabled,
-                                    endOverlayEnabled, autoQuitEnabled
-                                )
-                            }
-                        },
-                        onEarlyKickEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setEarlyKickEnabled(enabled) } },
                         onInterceptAudioFocusEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setInterceptAudioFocusEnabled(enabled) } },
-                        onNavigateToGracePeriod = { navController.navigate(Screen.GracePeriod.route) },
-                        onWebsiteAutoTrackingEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWebsiteAutoTrackingEnabled(enabled) } },
-                        onWebsiteBlockerBlockAdultChange = { enabled -> coroutineScope.launch { preferencesRepository.setWebsiteBlockerBlockAdult(enabled) } },
-                        onWebsiteBlockerKeywordsChange = { keywords -> coroutineScope.launch { preferencesRepository.setWebsiteBlockerKeywords(keywords) } },
-                        onNavigateToLockdown = { navController.navigate(Screen.Lockdown.route) },
-                        onNavigateToTamperProtection = { navController.navigate(Screen.TamperProtection.route) },
-                        onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.route) },
-                        onNavigateToReelsShield = { navController.navigate(Screen.ReelsShield.route) },
-                        onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.route) }
-                    )
-                    "appearance" -> AppearanceSettings(
-                        preferences = preferences,
-                        onThemeChange = { theme -> coroutineScope.launch { preferencesRepository.setThemeConfig(theme) } },
-                        onDynamicColorChange = { enabled -> coroutineScope.launch { preferencesRepository.setDynamicColor(enabled) } },
-                        onExpressiveColorsChange = { enabled -> coroutineScope.launch { preferencesRepository.setExpressiveColors(enabled) } },
-                        onHeaderInfoButtonEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeaderInfoButtonEnabled(enabled) } },
-                        onSharedTransitionsEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setSharedTransitionsEnabled(enabled) } },
+                        onWeeklyInsightEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWeeklyInsightEnabled(enabled) } },
+                        onAodModeChange = { mode -> coroutineScope.launch { preferencesRepository.setAodMode(mode) } },
+                        onNavigateToLockdown = { navController.navigate(Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToTamperProtection = { navController.navigate(Screen.TamperProtection.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onEditCategories = { showCategorySettingsSheet = true },
                     )
                     "data management" -> DataManagementSettings(
                         preferences = preferences,
@@ -200,44 +217,53 @@ fun SettingsCategoryScreen(
                                 backupManager.runBackupNow(preferences.backupDirectoryUri)
                                 Toast.makeText(
                             context,
-                            AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.backupStarted),
+                            com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.backupStarted),
                             Toast.LENGTH_SHORT
                         ).show()
                             }
                         },
                         onBackup = { backupLauncher.launch("zenith_backup_${System.currentTimeMillis()}.db") },
-                        onRefreshOnOpenUsageStatsChange = { enabled -> coroutineScope.launch { preferencesRepository.setRefreshOnOpenUsageStats(enabled) } },
-                        onRestore = { restoreLauncher.launch(arrayOf("application/octet-stream", "*/*")) }
+                        // An old backup brings old rules back.
+                        onRestore = { gate.change(isWeaker = true, line = "Bring back old rules from a backup?") { restoreLauncher.launch(arrayOf("application/octet-stream", "*/*")) } }
                     )
                     "privacy" -> PrivacySettings(
                         preferences = preferences,
                         onAppExclusionsChange = { privateApps, usageOnlyApps ->
-                            applyAppExclusions(
-                                privateApps = privateApps,
-                                usageOnlyApps = usageOnlyApps,
-                                context = context,
-                                preferencesRepository = preferencesRepository,
-                                shieldRepository = app.shieldRepository,
-                                scope = coroutineScope
-                            )
+                            gate.change(
+                                WeakerRules.weakensExclusions(preferences, privateApps, usageOnlyApps),
+                                if (preferences.privatePackages.containsAll(privateApps)) "Hide more apps from your daily target?" else "Make apps private? Their limits and history get deleted."
+                            ) {
+                                applyAppExclusions(
+                                    privateApps = privateApps,
+                                    usageOnlyApps = usageOnlyApps,
+                                    preferencesRepository = preferencesRepository,
+                                    shieldRepository = app.shieldRepository,
+                                    scope = coroutineScope,
+                                    context = app
+                                )
+                            }
                         },
                         onAccessibilityLimitedModeChange = { enabled ->
-                            SharedMonitoringState.accessibilityLimitedMode = enabled
-                            coroutineScope.launch { preferencesRepository.setAccessibilityLimitedMode(enabled) }
+                            gate.change(enabled, "Stop covering split screen?") {
+                                SharedMonitoringState.accessibilityLimitedMode = enabled
+                                coroutineScope.launch { preferencesRepository.setAccessibilityLimitedMode(enabled) }
+                            }
                         },
-                        onAccessibilityRequiredChange = { enabled -> coroutineScope.launch { preferencesRepository.setAccessibilityRequired(enabled) } },
-                        onAccessibilityActiveNotificationChange = { enabled -> coroutineScope.launch { preferencesRepository.setAccessibilityActiveNotificationEnabled(enabled) } },
                         onNotificationInterceptionEnabledChange = { enabled ->
-                            SharedMonitoringState.notificationInterceptionEnabled = enabled
-                            coroutineScope.launch { preferencesRepository.setNotificationInterceptionEnabled(enabled) }
+                            gate.change(!enabled, "Let all notifications through?") {
+                                SharedMonitoringState.notificationInterceptionEnabled = enabled
+                                coroutineScope.launch { preferencesRepository.setNotificationInterceptionEnabled(enabled) }
+                            }
                         },
                         onNotificationExcludedPackagesChange = { pkgs ->
-                            val newlyExcluded = pkgs - SharedMonitoringState.notificationExcludedPackages
-                            SharedMonitoringState.notificationExcludedPackages = pkgs
-                            coroutineScope.launch {
-                                preferencesRepository.setNotificationExcludedPackages(pkgs)
-                                if (newlyExcluded.isNotEmpty()) {
-                                    com.etrisad.zenith.ui.viewmodel.trySave(context) { app.shieldRepository.purgeNotificationData(newlyExcluded) }
+                            val newlyExcluded = pkgs - preferences.notificationExcludedPackages
+                            gate.change(newlyExcluded.isNotEmpty(), "Let more notifications through?") {
+                                SharedMonitoringState.notificationExcludedPackages = pkgs
+                                coroutineScope.launch {
+                                    preferencesRepository.setNotificationExcludedPackages(pkgs)
+                                    if (newlyExcluded.isNotEmpty()) {
+                                        app.shieldRepository.purgeNotificationData(newlyExcluded)
+                                    }
                                 }
                             }
                         },
@@ -250,18 +276,42 @@ fun SettingsCategoryScreen(
                                 }
                             }
                         },
-                        onManageRecordedWebsites = {
-                            showRecordedWebsitesSheet = true
-                            coroutineScope.launch {
-                                recordedWebsites = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                    runCatching { app.shieldRepository.getWebsiteDomains() }
-                                        .getOrDefault(emptyList())
-                                }
-                            }
-                        },
                     )
                 }
             }
+
+        if (showWhatsNewSheet && whatsNewRelease != null) {
+            val isDarkWhatsNew = when (preferences.themeConfig) {
+                com.etrisad.zenith.data.preferences.ThemeConfig.FOLLOW_SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+            }
+            com.etrisad.zenith.ui.components.UpdateBottomSheet(
+                release = whatsNewRelease!!,
+                isDark = isDarkWhatsNew,
+                isWhatsNew = true,
+                onDismiss = { showWhatsNewSheet = false },
+                onUpdate = {}
+            )
+        }
+
+        if (showUpdateSheet && latestRelease != null) {
+            val isDark = when (preferences.themeConfig) {
+                com.etrisad.zenith.data.preferences.ThemeConfig.FOLLOW_SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+            }
+            com.etrisad.zenith.ui.components.UpdateBottomSheet(
+                release = latestRelease!!,
+                isDark = isDark,
+                onDismiss = { showUpdateSheet = false },
+                onUpdate = {
+                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, latestRelease!!.htmlUrl.toUri())
+                    context.startActivity(intent)
+                    showUpdateSheet = false
+                }
+            )
+        }
 
         if (showRestoreSheet && backupMetadata != null && pendingRestoreUri != null) {
             com.etrisad.zenith.ui.components.RestoreConfirmationBottomSheet(
@@ -273,21 +323,12 @@ fun SettingsCategoryScreen(
                     pendingRestoreUri = null
                 },
                 onConfirm = {
-                    // A restore replaces every shield and turns Lockdown off, so it waits until Lockdown ends.
-                    if (preferences.isInLockdown()) {
-                        Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.backupsCanOnlyBeRestoredOutside), Toast.LENGTH_SHORT).show()
-                        showRestoreSheet = false
-                        return@RestoreConfirmationBottomSheet
-                    }
                     coroutineScope.launch {
                         val currentBackupUri = preferences.backupDirectoryUri
                         val currentBackupInterval = preferences.backupIntervalHours
                         val currentAutoBackupEnabled = preferences.autoBackupEnabled
 
                         BackupUtils.restoreDatabase(context, pendingRestoreUri!!).onSuccess {
-                            preferencesRepository.setBackupDirectoryUri(currentBackupUri)
-                            preferencesRepository.setBackupIntervalHours(currentBackupInterval)
-                            preferencesRepository.setAutoBackupEnabled(currentAutoBackupEnabled)
 
                             if (currentAutoBackupEnabled && currentBackupUri.isNotEmpty()) {
                                 backupManager.scheduleBackup(currentBackupInterval, currentBackupUri)
@@ -295,14 +336,17 @@ fun SettingsCategoryScreen(
 
                             Toast.makeText(
                                 context,
-                                AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.restoreSuccessful),
+                                com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.restoreSuccessful),
                                 Toast.LENGTH_LONG
                             ).show()
                             BackupUtils.restartApp(context)
                         }.onFailure { e ->
                             Toast.makeText(
                                 context,
-                                AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Hub.restoreFailed, e.message ?: ""),
+                                String.format(
+                                    com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.restoreFailed),
+                                    e.message ?: ""
+                                ),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -312,16 +356,14 @@ fun SettingsCategoryScreen(
             )
         }
 
-        if (showRecordedWebsitesSheet) {
-            RecordedWebsitesBottomSheet(
-                domains = recordedWebsites,
-                onDismiss = { showRecordedWebsitesSheet = false },
-                onDelete = { domain ->
-                    coroutineScope.launch {
-                        runCatching { app.shieldRepository.deleteWebsiteDomain(domain) }
-                        recordedWebsites = recordedWebsites - domain
-                    }
-                }
+        if (showCategorySettingsSheet) {
+            CategorySettingsBottomSheet(
+                existingCategory = null,
+                onDismiss = { showCategorySettingsSheet = false },
+                onSave = { name, description, iconKey, colorArgb ->
+                    showCategorySettingsSheet = false
+                },
+                onDelete = null
             )
         }
     }

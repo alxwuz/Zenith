@@ -1,8 +1,5 @@
 package com.etrisad.zenith.ui.components
 
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,22 +20,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,6 +44,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -61,13 +53,15 @@ import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.model.AppCategory
+import com.etrisad.zenith.ui.viewmodel.isCategoryNameTaken
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CategorySetupWizardSheet(
     appName: String,
     packageName: String,
-    isWebsite: Boolean,
     categories: List<AppCategory>,
     remaining: Int,
     total: Int,
@@ -76,8 +70,8 @@ fun CategorySetupWizardSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val screenHeight = windowHeight()
-    val sheetState = rememberFullSheetState()
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val density = LocalDensity.current
     val strokeWidthPx = remember(density) { with(density) { 4.dp.toPx() } }
     val progress = if (total > 0) {
@@ -124,8 +118,8 @@ fun CategorySetupWizardSheet(
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Android,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(24.dp)
@@ -136,18 +130,20 @@ fun CategorySetupWizardSheet(
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.setupWizard),
+                        text = "Setup Wizard",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Text(
                         text = appName,
                         style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (isWebsite) AppStringsHolder.current.t(StringKey.General.website) else packageName,
+                        text = packageName,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -171,12 +167,13 @@ fun CategorySetupWizardSheet(
                     )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.remaining, remaining),
+                            text = "$remaining",
                             style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.left),
+                            text = "left",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -186,17 +183,15 @@ fun CategorySetupWizardSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.pickACategoryFor),
+                text = "Pick a category for this app",
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            val scrollIndicatorState = rememberLazyListState()
             LazyColumn(
-                state = scrollIndicatorState,
-                modifier = Modifier.scrollIndicator(scrollIndicatorState)
+                modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -206,20 +201,20 @@ fun CategorySetupWizardSheet(
                     key = { _, category -> category.id }
                 ) { index, category ->
                     val shape = when {
-                        categories.size == 1 -> RoundedCornerShape(28.dp)
+                        categories.size == 1 -> RoundedCornerShape(24.dp)
                         index == 0 -> RoundedCornerShape(
-                            topStart = 28.dp,
-                            topEnd = 28.dp,
-                            bottomStart = 0.dp,
-                            bottomEnd = 0.dp
+                            topStart = 24.dp,
+                            topEnd = 24.dp,
+                            bottomStart = 8.dp,
+                            bottomEnd = 8.dp
                         )
                         index == categories.lastIndex -> RoundedCornerShape(
-                            topStart = 0.dp,
-                            topEnd = 0.dp,
-                            bottomStart = 28.dp,
-                            bottomEnd = 28.dp
+                            topStart = 8.dp,
+                            topEnd = 8.dp,
+                            bottomStart = 24.dp,
+                            bottomEnd = 24.dp
                         )
-                        else -> RoundedCornerShape(0.dp)
+                        else -> RoundedCornerShape(8.dp)
                     }
                     val accent = appCategoryColor(category)
                     Card(
@@ -243,8 +238,8 @@ fun CategorySetupWizardSheet(
                                     .background(accent.copy(alpha = 0.2f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = appCategoryIcon(category),
+                                ZenithIcon(
+                                    symbol = appCategoryIcon(category),
                                     contentDescription = null,
                                     tint = accent,
                                     modifier = Modifier.size(18.dp)
@@ -255,21 +250,20 @@ fun CategorySetupWizardSheet(
                                 Text(
                                     text = category.label,
                                     style = MaterialTheme.typography.titleMedium,
-                                    maxLines = 1,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 if (category.description.isNotBlank()) {
                                     Text(
                                         text = category.description,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
-                            Icon(
-                                imageVector = Icons.Outlined.ChevronRight,
+                            ZenithIcon(
+                                symbol = ZenithIcons.ChevronRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
@@ -286,13 +280,16 @@ fun CategorySetupWizardSheet(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val isTaken = isCategoryNameTaken(customName, categories, null)
                             OutlinedTextField(
                                 value = customName,
+                                isError = isTaken,
+                                supportingText = if (isTaken) ({ Text("This name is already used") }) else null,
                                 onValueChange = { customName = it.take(24) },
                                 modifier = Modifier
                                     .weight(1f)
                                     .focusRequester(nameFocusRequester),
-                                placeholder = { Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.categoryName)) },
+                                placeholder = { Text("Category name") },
                                 singleLine = true,
                                 shape = RoundedCornerShape(20.dp)
                             )
@@ -303,15 +300,15 @@ fun CategorySetupWizardSheet(
                                     customName = ""
                                     creatingCustom = false
                                 },
-                                enabled = customName.isNotBlank()
+                                enabled = customName.isNotBlank() && !isTaken
                             ) {
-                                Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.add))
+                                Text("Add")
                             }
                         }
                     } else {
                         Card(
                             onClick = { creatingCustom = true },
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(24.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer
                             ),
@@ -323,16 +320,30 @@ fun CategorySetupWizardSheet(
                                     .padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Add)
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Add,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                                 Spacer(modifier = Modifier.width(14.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.createNewCategory),
+                                        text = "Create new category",
                                         style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.justNameItZenith),
+                                        text = "Just name it - Zenith picks a random icon and color",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                                         maxLines = 1,

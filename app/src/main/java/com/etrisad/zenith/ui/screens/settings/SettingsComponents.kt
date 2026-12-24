@@ -1,9 +1,5 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.toggleable
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
@@ -12,30 +8,35 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.ThemeConfig
+import com.etrisad.zenith.ui.components.frostCard
+import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButtonSize
+import com.etrisad.zenith.ui.components.ZenithSharedKey
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
-import com.etrisad.zenith.ui.theme.RowIcon
-import com.etrisad.zenith.ui.theme.flatTileColor
+import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
-fun PreferenceCategory(title: String) = com.etrisad.zenith.ui.theme.SectionTitle(title, Modifier.padding(top = 12.dp))
+fun PreferenceCategory(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+    )
+}
 
 @Composable
 fun SettingsToggle(
@@ -43,10 +44,9 @@ fun SettingsToggle(
     description: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    icon: ImageVector,
-    shape: Shape = RoundedCornerShape(28.dp),
-    enabled: Boolean = true,
-    onDisabledClick: (() -> Unit)? = null
+    icon: MaterialSymbol,
+    shape: Shape = RoundedCornerShape(24.dp),
+    enabled: Boolean = true
 ) {
     val cardAlpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.5f,
@@ -58,17 +58,18 @@ fun SettingsToggle(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(cardAlpha)
-            .clip(shape)
+            .frostCard(shape)
             .then(
-                if (!enabled && onDisabledClick != null) Modifier.clickable(
+                if (!enabled) Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onDisabledClick
-                ) else Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                    onClick = { onCheckedChange(!checked) }
+                ) else Modifier
             ),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = flatTileColor),
-        border = com.etrisad.zenith.ui.theme.hairlineBorder
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
     ) {
         Row(
             modifier = Modifier
@@ -76,14 +77,21 @@ fun SettingsToggle(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            RowIcon(icon)
+            ZenithIcon(
+                symbol = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(26.dp),
+                filled = checked
+            )
             
             Spacer(modifier = Modifier.width(16.dp))
             
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                 )
                 Text(
                     text = description,
@@ -96,9 +104,47 @@ fun SettingsToggle(
             
             Switch(
                 checked = checked,
-                onCheckedChange = null, // the whole row is the switch
+                onCheckedChange = onCheckedChange,
                 enabled = enabled,
-                thumbContent = { SwitchThumb(checked) }
+                thumbContent = {
+                    val thumbSize by animateDpAsState(
+                        targetValue = if (checked) 28.dp else 24.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        label = "thumb_size"
+                    )
+
+                    val iconColor by animateColorAsState(
+                        targetValue = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                        label = "switch_icon_color"
+                    )
+
+                    Box(
+                        modifier = Modifier.size(thumbSize),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AnimatedContent(
+                            targetState = checked,
+                            transitionSpec = {
+                                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                        scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
+                                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
+                            },
+                            label = "switch_icon_anim"
+                        ) { isChecked ->
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
+                                tint = iconColor
+                            )
+                        }
+                    }
+                }
             )
         }
     }
@@ -109,19 +155,25 @@ fun SettingsActionItem(
     title: String,
     summary: String,
     onClick: () -> Unit,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     shape: Shape,
     trailing: @Composable (() -> Unit)? = null,
-    badge: @Composable (() -> Unit)? = null
+    badge: @Composable (() -> Unit)? = null,
+    containerSharedKey: ZenithSharedKey? = null
 ) {
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
+            .appSharedBounds(
+                key = containerSharedKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                clipShape = shape
+            )
+            .frostCard(shape)
             .semantics(mergeDescendants = true) {},
         shape = shape,
-        color = flatTileColor,
-        border = com.etrisad.zenith.ui.theme.hairlineBorder
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
             modifier = Modifier
@@ -129,13 +181,19 @@ fun SettingsActionItem(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            RowIcon(icon)
+            ZenithIcon(
+                symbol = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(26.dp)
+            )
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                     )
                     if (badge != null) {
                         Spacer(modifier = Modifier.width(8.dp))
@@ -152,8 +210,8 @@ fun SettingsActionItem(
                 trailing()
                 Spacer(modifier = Modifier.width(8.dp))
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            ZenithIcon(
+                symbol = ZenithIcons.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             )
@@ -165,24 +223,37 @@ fun SettingsActionItem(
 fun ThemeSelector(
     selectedTheme: ThemeConfig,
     onThemeChange: (ThemeConfig) -> Unit,
-    shape: Shape = RoundedCornerShape(28.dp)
+    shape: Shape = RoundedCornerShape(24.dp)
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = flatTileColor),
-        border = com.etrisad.zenith.ui.theme.hairlineBorder
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RowIcon(Icons.Outlined.DarkMode)
+                Box(
+                    modifier = Modifier
+                        .size(26.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ZenithIcon(
+                        symbol = ZenithIcons.DarkMode,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.SettingsComponents.themeMode),
+                    text = "Theme Mode",
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -190,9 +261,9 @@ fun ThemeSelector(
             Spacer(modifier = Modifier.height(16.dp))
             
             val themeOptions = listOf(
-                ThemeConfig.FOLLOW_SYSTEM to AppStringsHolder.current.t(StringKey.Focus.system),
-                ThemeConfig.LIGHT to AppStringsHolder.current.t(StringKey.Text.light),
-                ThemeConfig.DARK to AppStringsHolder.current.t(StringKey.Text.dark)
+                ThemeConfig.FOLLOW_SYSTEM to "System",
+                ThemeConfig.LIGHT to "Light",
+                ThemeConfig.DARK to "Dark"
             )
 
             ZenithToggleButtonGroup(
@@ -209,7 +280,7 @@ fun ThemeSelector(
 @Composable
 fun AboutActionCard(
     title: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     shape: Shape,
     onClick: () -> Unit
 ) {
@@ -232,7 +303,7 @@ fun AboutActionCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(shape)
+            .frostCard(shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(),
@@ -242,8 +313,9 @@ fun AboutActionCard(
                 }
             ),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = flatTileColor),
-        border = com.etrisad.zenith.ui.theme.hairlineBorder
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
     ) {
         Row(
             modifier = Modifier
@@ -251,107 +323,27 @@ fun AboutActionCard(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            RowIcon(icon)
+            ZenithIcon(
+                symbol = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(26.dp)
+            )
             
             Spacer(modifier = Modifier.width(16.dp))
             
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
             
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            ZenithIcon(
+                symbol = ZenithIcons.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(24.dp)
-            )
-        }
-    }
-}
-
-/** The big on/off card at the top of a feature screen. */
-@Composable
-fun FeatureToggleCard(
-    icon: ImageVector,
-    title: String,
-    enabledText: String,
-    enabled: Boolean,
-    disabledText: String = AppStringsHolder.current.t(StringKey.Text.currentlyDisabled),
-    onToggle: (Boolean) -> Unit
-) {
-    val containerColor by animateColorAsState(
-        targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
-                      else MaterialTheme.colorScheme.surfaceContainerLow,
-        label = "toggleCardColor"
-    )
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(20.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            com.etrisad.zenith.ui.theme.RowIcon(icon)
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = if (enabled) enabledText else disabledText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = onToggle,
-                thumbContent = { SwitchThumb(enabled) }
-            )
-        }
-    }
-}
-
-/** The tick or cross inside a switch. */
-@Composable
-fun SwitchThumb(checked: Boolean) {
-    val thumbSize by animateDpAsState(
-        targetValue = if (checked) 28.dp else 24.dp,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "thumb_size"
-    )
-    val iconColor by animateColorAsState(
-        targetValue = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "switch_icon_color"
-    )
-    Box(
-        modifier = Modifier.size(thumbSize),
-        contentAlignment = Alignment.Center
-    ) {
-        AnimatedContent(
-            targetState = checked,
-            transitionSpec = {
-                (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                 scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
-                    .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                            scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-            },
-            label = "switch_icon_anim"
-        ) { isChecked ->
-            Icon(
-                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
-                contentDescription = null,
-                modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
-                tint = iconColor
             )
         }
     }

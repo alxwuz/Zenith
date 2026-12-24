@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,10 +21,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 @Composable
 fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -79,20 +76,20 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Outlined.Warning,
+                    ZenithIcon(
+                        ZenithIcons.Warning,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.safeMode),
+                            text = "SAFE MODE",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.savedDataNotLoaded),
+                            text = "Your saved data is not loaded",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -102,12 +99,12 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                             SafeMode.restartApp(context)
                         }
                     ) {
-                        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.restart), color = MaterialTheme.colorScheme.onErrorContainer)
+                        Text("Restart", color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                     IconButton(onClick = { safeBannerDismissed = true }) {
-                        Icon(
-                            Icons.Outlined.Close,
-                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dismiss),
+                        ZenithIcon(
+                            ZenithIcons.Close,
+                            contentDescription = "Dismiss",
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -142,14 +139,14 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Outlined.Warning,
+                    ZenithIcon(
+                        ZenithIcons.Warning,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appCrashedViewReport),
+                        text = "App crashed - view report",
                         style = MaterialTheme.typography.labelLarge
                     )
                     Spacer(Modifier.width(6.dp))
@@ -160,9 +157,9 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                         },
                         modifier = Modifier.size(28.dp)
                     ) {
-                        Icon(
-                            Icons.Outlined.Close,
-                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dismiss),
+                        ZenithIcon(
+                            ZenithIcons.Close,
+                            contentDescription = "Dismiss",
                             modifier = Modifier.size(16.dp)
                         )
                     }

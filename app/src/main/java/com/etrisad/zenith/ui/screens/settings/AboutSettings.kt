@@ -1,10 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.core.net.toUri
-import com.etrisad.zenith.util.openUrl
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
+
+import com.etrisad.zenith.ui.components.frostCard
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -14,8 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,15 +20,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposePath
+import com.etrisad.zenith.BuildConfig
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.toPath
-import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.R
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun AboutSettings(
@@ -42,100 +39,94 @@ fun AboutSettings(
     isCheckingForUpdate: Boolean,
     onCheckForUpdate: () -> Unit,
     onViewChangelog: () -> Unit,
-    onExportDiagnostics: () -> Unit
+    onExportDiagnostics: () -> Unit,
 ) {
     val context = LocalContext.current
     val versionName = BuildConfig.VERSION_NAME
-    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
 
     Column {
         PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.About.title))
 
         AppInfoCard(
             versionName = versionName,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
-        Spacer(modifier = Modifier.height(1.dp))
-        AboutActionCard(
-            title = if (isCheckingForUpdate) strings.t(com.etrisad.zenith.i18n.StringKey.About.checkingForUpdate)
-            else strings.t(com.etrisad.zenith.i18n.StringKey.About.checkForUpdate),
-            icon = Icons.Outlined.Update,
-            shape = RoundedCornerShape(0.dp),
-            onClick = onCheckForUpdate
-        )
+        if (BuildConfig.SHOW_UPDATES) {
+            Spacer(modifier = Modifier.height(4.dp))
+            AboutActionCard(
+                title = if (isCheckingForUpdate) strings.t(com.etrisad.zenith.i18n.StringKey.About.checkingForUpdate)
+                else strings.t(com.etrisad.zenith.i18n.StringKey.About.checkForUpdate),
+                icon = ZenithIcons.Update,
+                shape = RoundedCornerShape(8.dp),
+                onClick = onCheckForUpdate
+            )
 
-        Spacer(modifier = Modifier.height(1.dp))
-        SettingsToggle(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStart),
-            description = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStartDesc),
-            checked = checkUpdateOnStart,
-            onCheckedChange = onCheckUpdateOnStartChange,
-            icon = Icons.Outlined.SystemUpdate,
-            shape = RoundedCornerShape(0.dp)
-        )
+            Spacer(modifier = Modifier.height(4.dp))
+            SettingsToggle(
+                title = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStart),
+                description = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStartDesc),
+                checked = checkUpdateOnStart,
+                onCheckedChange = onCheckUpdateOnStartChange,
+                icon = ZenithIcons.SystemUpdate,
+                shape = RoundedCornerShape(8.dp)
+            )
 
-        Spacer(modifier = Modifier.height(1.dp))
-        AboutActionCard(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewChangelog),
-            icon = Icons.Outlined.History,
-            shape = RoundedCornerShape(0.dp),
-            onClick = onViewChangelog
-        )
+            Spacer(modifier = Modifier.height(4.dp))
+            AboutActionCard(
+                title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewChangelog),
+                icon = ZenithIcons.History,
+                shape = RoundedCornerShape(8.dp),
+                onClick = onViewChangelog
+            )
+        }
 
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         DeveloperCard(
-            name = strings.t(com.etrisad.zenith.i18n.StringKey.About.createdBy, "1372Slash"),
-            role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditOriginalAuthor),
-            icon = Icons.Outlined.Person,
-            links = listOf(
-                Icons.Outlined.Code to com.etrisad.zenith.util.ForkLinks.UPSTREAM_AUTHOR,
-                Icons.Outlined.Language to "https://1372slash.vercel.app",
-                Icons.AutoMirrored.Outlined.Chat to "https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"
-            ),
-            shape = RoundedCornerShape(0.dp)
+            name = "alxwuz",
+            onGithubClick = {
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/alxwuz"))
+                context.startActivity(intent)
+            },
+            shape = RoundedCornerShape(8.dp)
         )
 
-        Spacer(modifier = Modifier.height(1.dp))
-        DeveloperCard(
-            name = strings.t(com.etrisad.zenith.i18n.StringKey.About.forkedBy, "alxwuz"),
-            role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditMaintainer),
-            icon = Icons.Outlined.Person,
-            links = listOf(Icons.Outlined.Code to com.etrisad.zenith.util.ForkLinks.MAINTAINER),
-            shape = RoundedCornerShape(0.dp)
-        )
-
-        Spacer(modifier = Modifier.height(1.dp))
-        DeveloperCard(
-            name = "Claude (Anthropic)",
-            role = strings.t(com.etrisad.zenith.i18n.StringKey.About.creditAssistant),
-            icon = Icons.Outlined.AutoAwesome,
-            links = listOf(Icons.Outlined.Language to "https://claude.ai"),
-            shape = RoundedCornerShape(0.dp)
-        )
-
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.reportBug),
-            icon = Icons.Outlined.BugReport,
-            shape = RoundedCornerShape(0.dp),
+            icon = ZenithIcons.BugReport,
+            shape = RoundedCornerShape(8.dp),
             onClick = onExportDiagnostics
         )
 
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewRepository),
-            icon = Icons.Outlined.Code,
-            shape = RoundedCornerShape(0.dp),
-            onClick = { context.openUrl(com.etrisad.zenith.util.ForkLinks.REPO) }
+            icon = ZenithIcons.Code,
+            shape = RoundedCornerShape(8.dp),
+            onClick = {
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/alxwuz/Zenith"))
+                context.startActivity(intent)
+            }
         )
-
-        Spacer(modifier = Modifier.height(1.dp))
+Spacer(modifier = Modifier.height(4.dp))
         AboutActionCard(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.About.license),
-            icon = Icons.Outlined.Description,
-            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp),
-            onClick = { context.openUrl(com.etrisad.zenith.util.ForkLinks.LICENSE) }
+            icon = ZenithIcons.Description,
+            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+            onClick = {
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/alxwuz/Zenith/blob/master/LICENSE"))
+                context.startActivity(intent)
+            }
+        )
+
+        // The licence asks every copy to say whose work it builds on.
+        Text(
+            "Based on Zenith by 1372Slash. Free software under the GPL, without any warranty.",
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -144,7 +135,7 @@ fun AboutSettings(
 @Composable
 fun AppInfoCard(
     versionName: String,
-    shape: Shape = RoundedCornerShape(28.dp)
+    shape: Shape = RoundedCornerShape(24.dp)
 ) {
     val context = LocalContext.current
     
@@ -162,10 +153,12 @@ fun AppInfoCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape),
+            .clip(shape)
+            .frostCard(shape),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
     ) {
         Row(
             modifier = Modifier
@@ -192,8 +185,9 @@ fun AppInfoCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.zenith),
+                    text = "Zenith",
                     style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -201,17 +195,16 @@ fun AppInfoCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-
                     Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        color = MaterialTheme.colorScheme.primary,
                         shape = CircleShape
                     ) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.versionLabel, versionName),
+                            text = "v$versionName",
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            fontWeight = FontWeight.SemiBold
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -220,21 +213,18 @@ fun AppInfoCard(
     }
 }
 
-/** One credits row: who, their role, and up to three link buttons. */
 @Composable
 fun DeveloperCard(
     name: String,
-    role: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    links: List<Pair<androidx.compose.ui.graphics.vector.ImageVector, String>>,
+    onGithubClick: () -> Unit,
     shape: Shape
 ) {
-    val context = LocalContext.current
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-        border = com.etrisad.zenith.ui.theme.hairlineBorder
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
     ) {
         Row(
             modifier = Modifier
@@ -242,48 +232,36 @@ fun DeveloperCard(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            com.etrisad.zenith.ui.theme.RowIcon(icon)
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = role,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            Box(
+                modifier = Modifier
+                    .size(26.dp),
+                contentAlignment = Alignment.Center
             ) {
-                links.forEachIndexed { i, (linkIcon, url) ->
-                    val first = i == 0
-                    val last = i == links.lastIndex
-                    QuickLinkButton(
-                        icon = linkIcon,
-                        name = url.toUri().host.orEmpty(),
-                        shape = RoundedCornerShape(
-                            topStart = if (first) 20.dp else 6.dp, bottomStart = if (first) 20.dp else 6.dp,
-                            topEnd = if (last) 20.dp else 6.dp, bottomEnd = if (last) 20.dp else 6.dp
-                        ),
-                        onClick = { context.openUrl(url) }
-                    )
-                }
+                ZenithIcon(
+                    symbol = ZenithIcons.Person,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(26.dp)
+                )
             }
+            
+            Spacer(modifier = Modifier.width(16.dp))
+            
+            Text(
+                text = "Forked by $name",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+
+            QuickLinkButton(icon = ZenithIcons.Code, shape = CircleShape, onClick = onGithubClick)
         }
     }
 }
 
 @Composable
 private fun QuickLinkButton(
-    icon: ImageVector,
-    name: String,
+    icon: MaterialSymbol,
     shape: Shape,
     onClick: () -> Unit
 ) {
@@ -311,9 +289,9 @@ private fun QuickLinkButton(
             }
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = name,
+            ZenithIcon(
+                symbol = icon,
+                contentDescription = null,
                 modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )

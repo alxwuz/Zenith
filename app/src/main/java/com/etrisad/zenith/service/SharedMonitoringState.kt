@@ -1,11 +1,11 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.PerformanceConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.service.earlykick.EarlyKickManager
 import com.etrisad.zenith.util.DateTimeUtils
 import java.util.concurrent.ConcurrentHashMap
 
@@ -17,23 +17,35 @@ class ParsedSchedule(
     val packageNames: Set<String>,
     val activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
 ) {
-    val window = com.etrisad.zenith.util.TimeWindow(startMinutes, endMinutes, activeDays)
+    /** [dayOfWeek] is 1 (Sunday) to 7. After midnight a night schedule still belongs to the day it started on. */
+    fun isOn(dayOfWeek: Int, minuteOfDay: Int): Boolean {
+        if (startMinutes <= endMinutes) return dayOfWeek in activeDays && minuteOfDay in startMinutes until endMinutes
+        val yesterday = if (dayOfWeek == 1) 7 else dayOfWeek - 1
+        return (dayOfWeek in activeDays && minuteOfDay >= startMinutes) || (yesterday in activeDays && minuteOfDay < endMinutes)
+    }
+
+    fun covers(packageName: String, dayOfWeek: Int, minuteOfDay: Int): Boolean =
+        isOn(dayOfWeek, minuteOfDay) && (packageName in packageNames) == (mode == ScheduleMode.BLOCK)
 
     companion object {
-        fun from(s: com.etrisad.zenith.data.local.entity.ScheduleEntity) = ParsedSchedule(
-            id = s.id,
-            startMinutes = com.etrisad.zenith.util.TimeWindow.parseMinutes(s.startTime),
-            endMinutes = com.etrisad.zenith.util.TimeWindow.parseMinutes(s.endTime),
-            mode = s.mode,
-            packageNames = s.packageNames.toSet(),
-            activeDays = s.activeDays
+        fun from(schedule: ScheduleEntity): ParsedSchedule = ParsedSchedule(
+            id = schedule.id,
+            startMinutes = minutesOf(schedule.startTime),
+            endMinutes = minutesOf(schedule.endTime),
+            mode = schedule.mode,
+            packageNames = schedule.packageNames.toSet(),
+            activeDays = schedule.activeDays
         )
+
+        private fun minutesOf(time: String): Int {
+            val parts = time.split(":")
+            return (parts.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (parts.getOrNull(1)?.toIntOrNull() ?: 0)
+        }
     }
 }
 
 object SharedMonitoringState {
     @Volatile var allShieldsCache = emptyMap<String, ShieldEntity>()
-    @Volatile var goalShieldsCache = listOf<ShieldEntity>()
     @Volatile var parsedSchedulesCache = listOf<ParsedSchedule>()
     @Volatile var currentPreferences: UserPreferences? = null
     @Volatile var whitelistedPackages = emptySet<String>()
@@ -53,52 +65,28 @@ object SharedMonitoringState {
     @Volatile var launcherPackages = emptySet<String>()
     @Volatile var defaultLauncherPackage: String? = null
     @Volatile var lastLauncherAppsRefreshTime = 0L
-    @Volatile var cachedBedtimeStartMinutes = -1
-    @Volatile var cachedBedtimeEndMinutes = -1
-    @Volatile var cachedGracePeriodStartMinutes = -1
-    @Volatile var cachedGracePeriodEndMinutes = -1
-    @Volatile var isGracePeriodActive = false
     @Volatile var isBedtimeActive = false
     @Volatile var isWindDownActive = false
     @Volatile var isBedtimeBlockingActive = false
     @Volatile var isPomodoroActive = false
     @Volatile var isPomodoroBlockingActive = false
     @Volatile var isPomodoroRelaxedMode = false
+    @Volatile var pomodoroSessionEndTimestamp: Long = 0L
     @Volatile var isPomodoroBreakActive = false
+    /** The end of the break between two focus times, or 0. */
+    @Volatile var pomodoroRestUntil = 0L
     @Volatile var isPomodoroPaused = false
+    @Volatile var pomodoroPauseTimestamp: Long = 0L
     @Volatile var pomodoroAllowedPackages = emptySet<String>()
     @Volatile var pomodoroBlockAllowedApps = true
     @Volatile var pomodoroNextBreakAllowedTimestamp: Long = 0L
     const val POMODORO_BREAK_COOLDOWN_MINUTES = 30
-    @Volatile var lastBankingAppsCount = -1
     val windDownUsedPackages = ConcurrentHashMap<String, Boolean>()
     val systemAppCache = ConcurrentHashMap<String, Boolean>()
     val dailyUsageCache = ConcurrentHashMap<String, Long>()
-    val notifiedGoals = ConcurrentHashMap.newKeySet<String>()
     val lastKnownPackageUsage = ConcurrentHashMap<String, Long>()
-    @Volatile var activeSchedules = listOf<com.etrisad.zenith.data.local.entity.ScheduleEntity>()
-
-    /** Re-reads the launcher and launchable-app lists (cached by LauncherAppsRegistry). */
-    fun refreshLauncherCache(context: android.content.Context) {
-        try {
-            val apps = com.etrisad.zenith.util.LauncherAppsRegistry.get(context)
-            launcherAppsCache = apps.launchableApps
-            launcherPackages = apps.homePackages
-            defaultLauncherPackage = apps.defaultHomePackage
-            lastLauncherAppsRefreshTime = System.currentTimeMillis()
-        } catch (_: Exception) {}
-    }
-
-    /** Stores the enabled schedules, parsed once for the blocking checks. */
-    fun setSchedules(schedules: List<com.etrisad.zenith.data.local.entity.ScheduleEntity>) {
-        activeSchedules = schedules.filter { it.isActive }
-        parsedSchedulesCache = activeSchedules.map(ParsedSchedule::from)
-        updateRestrictedPackages()
-    }
-    val performanceConfig = PerformanceConfig()
-
-    val earlyKickManager = EarlyKickManager()
-
+    @Volatile var activeSchedules = listOf<ScheduleEntity>()
+    val performanceConfig: PerformanceConfig = PerformanceConfig()
 
     @Volatile var cachedDayStartHour = 0
     @Volatile var cachedDayStartMinute = 0
@@ -106,13 +94,10 @@ object SharedMonitoringState {
     private var cachedStartOfDayValue = 0L
     @Volatile var lastDailyUsageFetchTime = 0L
 
-    /** The app day (yyyy-MM-dd) that [millis] falls in, by the user's own day start. */
-    fun appDay(millis: Long = System.currentTimeMillis()): String =
-        DateTimeUtils.getDayStartDateString(millis, cachedDayStartHour, cachedDayStartMinute)
-
     fun getStartOfDay(): Long {
         val now = System.currentTimeMillis()
-        val currentSlot = now / 60000 * 1440 + cachedDayStartHour * 60 + cachedDayStartMinute
+        val cacheKey = cachedDayStartHour * 60 + cachedDayStartMinute
+        val currentSlot = now / 60000
         if (currentSlot == cachedStartOfDayTime && cachedStartOfDayValue > 0) {
             return cachedStartOfDayValue
         }
@@ -122,23 +107,8 @@ object SharedMonitoringState {
         return result
     }
 
-    /** Reloads [dailyUsageCache] from the system when it is empty or older than the usage-cache window, whichever service asks. */
-    fun refreshDailyUsageCache(usageStatsManager: android.app.usage.UsageStatsManager) {
-        val now = System.currentTimeMillis()
-        val window = performanceConfig.usageStatsCacheMs.coerceIn(30000L, 3600000L)
-        if (now - lastDailyUsageFetchTime < window && dailyUsageCache.isNotEmpty()) return
-        val sinceDayStart = now - getStartOfDay()
-        try {
-            val usage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(
-                usageStatsManager, dayStartHour = cachedDayStartHour, dayStartMinute = cachedDayStartMinute
-            ).appUsageMap
-            dailyUsageCache.clear()
-            usage.forEach { (pkg, time) ->
-                val capped = minOf(time, sinceDayStart)
-                if (capped > 0) dailyUsageCache[pkg] = capped
-            }
-        } catch (_: Exception) { }
-        lastDailyUsageFetchTime = now
+    fun clearDailyCaches() {
+        dailyUsageCache.clear()
     }
 
     fun performPeriodicCleanup() {
@@ -147,7 +117,6 @@ object SharedMonitoringState {
         windDownUsedPackages.entries.removeIf { it.value && now - startOfDay > 86400000L }
         if (dailyUsageCache.size > 100) dailyUsageCache.entries.removeIf { it.value <= 0L }
         if (systemAppCache.size > 200) systemAppCache.clear()
-        if (notifiedGoals.size > 500) notifiedGoals.clear()
         if (lastKnownPackageUsage.size > 500) lastKnownPackageUsage.clear()
         if (windDownUsedPackages.size > 500) windDownUsedPackages.clear()
     }
@@ -176,32 +145,36 @@ object SharedMonitoringState {
 
     fun isFinancialApp(packageName: String): Boolean =
         packageName in FINANCIAL_APPS
-
-    /** True for installed home-screen apps. Never guess by name: "homescapes" is a game, not a launcher. */
-    fun isLauncherPackage(packageName: String): Boolean =
-        packageName in launcherPackages ||
-            packageName == defaultLauncherPackage
-
     fun isPrivatePackage(packageName: String): Boolean =
         packageName.isNotEmpty() && packageName in privatePackages
+
+    /** A running Pomodoro decides what is blocked. Between two focus times, paused or in relaxed mode it leaves that to the other rules. */
+    val isPomodoroInCharge: Boolean
+        get() = isPomodoroActive && !isPomodoroRelaxedMode && !isPomodoroPaused && !isPomodoroResting
+
+    /** Between two focus times every app is free. A break taken early only opens the allowed apps. Read from the clock, so it ends on time by itself. */
+    val isPomodoroResting: Boolean
+        get() = pomodoroRestUntil > 0L && pomodoroRestUntil > PomodoroRunner.clock()
+
+    /** A running Pomodoro keeps this app closed. */
+    fun isClosedByPomodoro(packageName: String): Boolean =
+        isPomodoroInCharge && (packageName !in pomodoroAllowedPackages || (pomodoroBlockAllowedApps && !isPomodoroBreakActive))
 
     val isBlacklistMode: Boolean
         get() = blockingMode == BlockingMode.BLACKLIST
 
-    fun isBlacklisted(packageName: String): Boolean =
-        isBlacklistMode && packageName.isNotEmpty() &&
-            com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, blacklistedPackages) != null
+    fun isBlacklisted(packageName: String): Boolean = isBlacklistMode && packageName in blacklistedPackages
 
     fun isBlockingExempt(packageName: String): Boolean = when (blockingMode) {
-        BlockingMode.WHITELIST ->
-            com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, whitelistedPackages) != null
-        BlockingMode.BLACKLIST ->
-            com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, blacklistedPackages) == null &&
-                com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, targetedPackages) == null
+        BlockingMode.WHITELIST -> packageName in whitelistedPackages
+        BlockingMode.BLACKLIST -> packageName !in blacklistedPackages && packageName !in targetedPackages
     }
 
-    fun appliesMindfulGateway(packageName: String, gatewayEnabled: Boolean, bypassed: Boolean): Boolean =
-        if (isBlacklistMode) isBlacklisted(packageName) else gatewayEnabled && !bypassed
+    /** Only real home screens. The name alone is a guess (Google Home is an app), used until Android told us the list. */
+    fun isHomeScreen(packageName: String): Boolean =
+        packageName in launcherPackages || packageName == defaultLauncherPackage ||
+            (launcherPackages.isEmpty() && defaultLauncherPackage == null && packageName.contains("launcher", ignoreCase = true))
+
     fun isNotificationExcluded(packageName: String): Boolean =
         packageName.isNotEmpty() &&
             (packageName in privatePackages || packageName in notificationExcludedPackages)

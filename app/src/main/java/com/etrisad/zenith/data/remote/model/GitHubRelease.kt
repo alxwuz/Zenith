@@ -6,12 +6,15 @@ import com.squareup.moshi.JsonClass
 @JsonClass(generateAdapter = true)
 data class GitHubRelease(
     @Json(name = "tag_name") val tagName: String,
-    val name: String? = null, // GitHub sends null for a release without a title or text
-    val body: String? = null,
+    val name: String,
+    val body: String,
     @Json(name = "html_url") val htmlUrl: String,
     @Json(name = "published_at") val publishedAt: String? = null,
     val assets: List<GitHubAsset>
-)
+) {
+    /** Zenith began again at 1.0.0. Releases from before (up to 1.9.9) are neither updates nor update notes. */
+    val isSinceRestart: Boolean get() = publishedAt.orEmpty() >= "2026-12-23"
+}
 
 @JsonClass(generateAdapter = true)
 data class GitHubAsset(

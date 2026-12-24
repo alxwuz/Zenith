@@ -1,8 +1,8 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import com.etrisad.zenith.ui.components.rememberFullSheetState
-import com.etrisad.zenith.ui.components.windowHeight
-import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
+import com.etrisad.zenith.ui.components.sheetCard
+import com.etrisad.zenith.ui.components.frostCard
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -20,14 +20,16 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,13 +43,14 @@ import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.focus.TimePickerDialog
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun GeneralSettings(
     preferences: UserPreferences,
-    onSetTarget: (Int) -> Unit,
+    onSetTarget: (minutes: Int, blocks: Boolean) -> Unit,
     onSetEmergencyRecharge: (Int) -> Unit,
-    onSetDelayAppDuration: (Int) -> Unit,
     onSetDayStartTime: (Int, Int) -> Unit,
     onSetBlockingMode: (BlockingMode) -> Unit,
     onShowWhitelistSheetChange: (Boolean) -> Unit,
@@ -57,12 +60,17 @@ fun GeneralSettings(
 ) {
     var showTargetSheet by remember { mutableStateOf(false) }
     var showEmergencyRechargeSheet by remember { mutableStateOf(false) }
-    var showDelayAppSheet by remember { mutableStateOf(false) }
     var showDayStartSheet by remember { mutableStateOf(false) }
     var showBlockingModeSheet by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val isBlacklist = preferences.blockingMode == BlockingMode.BLACKLIST
+    val context = LocalContext.current
+    // Only picks the list shows: not apps that are gone, and not the system tools it keeps folded away.
+    val shownBypassCount by produceState(0, preferences.whitelistedPackages) {
+        value = withContext(Dispatchers.IO) {
+            countShownPicks(com.etrisad.zenith.util.InstalledAppsCache.getAllInstalledApps(context), preferences.whitelistedPackages)
+        }
+    }
     val exclusionSummary = appExclusionSummary(
         preferences.privatePackages,
         preferences.excludedFromTrackingPackages
@@ -76,12 +84,12 @@ fun GeneralSettings(
             summary = if (permissionsMissing) strings.t(com.etrisad.zenith.i18n.StringKey.General.permissionsMissing)
             else strings.t(com.etrisad.zenith.i18n.StringKey.General.permissionsSummary),
             onClick = onOpenPermissions,
-            icon = Icons.Outlined.Security,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+            icon = ZenithIcons.Security,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
             trailing = if (permissionsMissing) {
                 {
-                    Icon(
-                        imageVector = Icons.Outlined.Warning,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Warning,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(20.dp)
@@ -90,19 +98,19 @@ fun GeneralSettings(
             } else null
         )
 
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.emergencyRecharge),
             summary = strings.t(
                 com.etrisad.zenith.i18n.StringKey.General.emergencyRechargeSummary,
                 durationLabel(strings, preferences.emergencyRechargeDurationMinutes)
             ),
-            onClick = { preferences.unlessLockdown(context) { showEmergencyRechargeSheet = true } },
-            icon = Icons.Outlined.Shield,
-            shape = RoundedCornerShape(0.dp)
+            onClick = { showEmergencyRechargeSheet = true },
+            icon = ZenithIcons.Shield,
+            shape = RoundedCornerShape(8.dp)
         )
 
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.screenTimeTarget),
             summary = if (preferences.screenTimeTargetMinutes > 0) {
@@ -114,26 +122,11 @@ fun GeneralSettings(
                 )
             } else strings.t(com.etrisad.zenith.i18n.StringKey.General.screenTimeNoTarget),
             onClick = { showTargetSheet = true },
-            icon = Icons.Outlined.Edit,
-            shape = RoundedCornerShape(0.dp)
+            icon = ZenithIcons.Edit,
+            shape = RoundedCornerShape(8.dp)
         )
 
-        Spacer(modifier = Modifier.height(1.dp))
-        SettingsActionItem(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelay),
-            summary = preferences.delayAppDurationSeconds.let { secs ->
-                val label = when {
-                    secs >= 3600 -> "${secs / 3600}h"
-                    else -> fmtDur(secs * 1000L)
-                }
-                strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelaySummary, label)
-            },
-            onClick = { preferences.unlessLockdown(context) { showDelayAppSheet = true } },
-            icon = Icons.Outlined.History,
-            shape = RoundedCornerShape(0.dp)
-        )
-
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayStart),
             summary = if (preferences.dayStartHour == 0 && preferences.dayStartMinute == 0) {
@@ -143,25 +136,25 @@ fun GeneralSettings(
                 val m = preferences.dayStartMinute
                 strings.t(
                     com.etrisad.zenith.i18n.StringKey.General.dayStartAt,
-                    String.format(java.util.Locale.US, "%02d:%02d", h, m)
+                    String.format("%02d:%02d", h, m)
                 )
             },
-            onClick = { preferences.unlessLockdown(context) { showDayStartSheet = true } },
-            icon = Icons.Outlined.Schedule,
-            shape = RoundedCornerShape(0.dp)
+            onClick = { showDayStartSheet = true },
+            icon = ZenithIcons.Schedule,
+            shape = RoundedCornerShape(8.dp)
         )
 
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingMode),
             summary = if (isBlacklist) strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingModeBlacklistSummary)
                       else strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingModeWhitelistSummary),
-            onClick = { preferences.unlessLockdown(context) { showBlockingModeSheet = true } },
-            icon = Icons.Outlined.SwapVert,
-            shape = RoundedCornerShape(0.dp)
+            onClick = { showBlockingModeSheet = true },
+            icon = ZenithIcons.SwapVert,
+            shape = RoundedCornerShape(8.dp)
         )
 
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         AnimatedContent(
             targetState = isBlacklist,
             transitionSpec = {
@@ -179,33 +172,34 @@ fun GeneralSettings(
                         com.etrisad.zenith.i18n.StringKey.General.blockedCount,
                         preferences.blacklistedPackages.size
                     )
-                } else if (preferences.whitelistedPackages.isEmpty()) strings.t(com.etrisad.zenith.i18n.StringKey.General.bypassEmpty)
+                } else if (shownBypassCount == 0) strings.t(com.etrisad.zenith.i18n.StringKey.General.bypassEmpty)
                 else strings.t(
                     com.etrisad.zenith.i18n.StringKey.General.bypassCount,
-                    preferences.whitelistedPackages.size
+                    shownBypassCount
                 ),
-                onClick = { preferences.unlessLockdown(context) { onShowWhitelistSheetChange(true) } },
-                icon = if (blacklisted) Icons.Outlined.Block else Icons.Outlined.VerifiedUser,
-                shape = RoundedCornerShape(0.dp)
+                onClick = { onShowWhitelistSheetChange(true) },
+                icon = if (blacklisted) ZenithIcons.Block else ZenithIcons.VerifiedUser,
+                shape = RoundedCornerShape(8.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.privateHiddenApps),
             summary = exclusionSummary,
-            onClick = { preferences.unlessLockdown(context) { onShowAppExclusionsSheetChange(true) } },
-            icon = Icons.Outlined.Security,
-            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+            onClick = { onShowAppExclusionsSheetChange(true) },
+            icon = ZenithIcons.Security,
+            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
     }
 
     if (showTargetSheet) {
         com.etrisad.zenith.ui.screens.home.ScreenTimeTargetBottomSheet(
             initialMinutes = preferences.screenTimeTargetMinutes,
+            initialBlockOnTargetReached = preferences.blockAppsOnTargetReached,
             onDismiss = { showTargetSheet = false },
-            onSave = { minutes: Int ->
-                onSetTarget(minutes)
+            onSave = { minutes, blocks ->
+                onSetTarget(minutes, blocks)
                 showTargetSheet = false
             }
         )
@@ -218,17 +212,6 @@ fun GeneralSettings(
             onSave = { minutes: Int ->
                 onSetEmergencyRecharge(minutes)
                 showEmergencyRechargeSheet = false
-            }
-        )
-    }
-
-    if (showDelayAppSheet) {
-        DelayAppBottomSheet(
-            initialSeconds = preferences.delayAppDurationSeconds,
-            onDismiss = { showDelayAppSheet = false },
-            onSave = { seconds: Int ->
-                onSetDelayAppDuration(seconds)
-                showDelayAppSheet = false
             }
         )
     }
@@ -264,11 +247,12 @@ fun BlockingModeBottomSheet(
     onDismiss: () -> Unit,
     onSave: (BlockingMode) -> Unit
 ) {
-    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
-    val screenHeight = windowHeight()
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
 
     val scope = rememberCoroutineScope()
-    val sheetState = rememberFullSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var mode by remember { mutableStateOf(initialMode) }
 
     val scrollState = rememberScrollState()
@@ -286,7 +270,7 @@ fun BlockingModeBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScrollWithIndicator(scrollState)
+                    .verticalScroll(scrollState)
                     .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -297,7 +281,8 @@ fun BlockingModeBottomSheet(
                 ) {
                     Text(
                         text = strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingMode),
-                        style = MaterialTheme.typography.headlineSmall
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -343,8 +328,8 @@ fun BlockingModeBottomSheet(
                     label = "blocking_mode_sheet_content_anim"
                 ) { currentMode ->
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(28.dp),
+                        modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(24.dp)),
+                        shape = RoundedCornerShape(24.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
@@ -352,7 +337,8 @@ fun BlockingModeBottomSheet(
                                 text = if (currentMode == BlockingMode.BLACKLIST)
                                     strings.t(com.etrisad.zenith.i18n.StringKey.General.blacklist)
                                 else strings.t(com.etrisad.zenith.i18n.StringKey.General.whitelist),
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
@@ -408,179 +394,22 @@ fun BlockingModeBottomSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DelayAppBottomSheet(
-    initialSeconds: Int,
-    onDismiss: () -> Unit,
-    onSave: (Int) -> Unit
-) {
-    val context = LocalContext.current
-    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
-    val screenHeight = windowHeight()
-
-    val scope = rememberCoroutineScope()
-    val sheetState = rememberFullSheetState()
-    var seconds by remember { mutableIntStateOf(initialSeconds) }
-
-    val containerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "containerColor"
-    )
-
-    val scrollState = rememberScrollState()
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = screenHeight * 0.9f)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScrollWithIndicator(scrollState)
-                    .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
-            ) {
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelay),
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.delaySubtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
-                    color = containerColor
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = strings.t(com.etrisad.zenith.i18n.StringKey.General.delayDuration),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            IconButton(
-                                onClick = { if (seconds >= 5) seconds -= 5 },
-                                modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
-                            ) {
-                                Text("-", style = MaterialTheme.typography.headlineMedium)
-                            }
-                            Text(
-                                text = if (seconds >= 60) "${seconds / 60}m ${seconds % 60}s" else "${seconds}s",
-                                style = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 36.sp
-                                ),
-                                modifier = Modifier.padding(horizontal = 24.dp)
-                            )
-                            IconButton(
-                                onClick = { if (seconds < 3600) seconds += 5 },
-                                modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
-                            ) {
-                                Text("+", style = MaterialTheme.typography.headlineMedium)
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(1.dp))
-
-                ZenithGroupedButton(size = ZenithButtonSize.Small) {
-                    val presets = listOf(15, 30, 60)
-                    presets.forEachIndexed { index, preset ->
-                        val isSelected = seconds == preset
-                        val label = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.presetSeconds, preset)
-                        val pShape = when (index) {
-                            0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 0.dp, topEnd = 0.dp, bottomEnd = 0.dp)
-                            presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 0.dp, topStart = 0.dp, bottomStart = 0.dp)
-                            else -> RoundedCornerShape(0.dp)
-                        }
-                        ZenithButtonWeighted(
-                            onClick = { seconds = preset },
-                            text = label,
-                            type = if (isSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                            size = ZenithButtonSize.Small,
-                            selected = isSelected,
-                            shape = pShape,
-                            isFirst = index == 0,
-                            isLast = index == presets.lastIndex,
-                            contentScaleEnabled = false
-                        )
-                    }
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
-                            startY = 0f,
-                            endY = 40f
-                        )
-                    )
-                    .padding(16.dp)
-                    .navigationBarsPadding()
-            ) {
-                ZenithButton(
-                    onClick = {
-                        scope.launch {
-                            sheetState.hide()
-                            onSave(seconds)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    text = strings.t(com.etrisad.zenith.i18n.StringKey.General.saveDelay)
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun EmergencyRechargeBottomSheet(
     initialMinutes: Int,
     onDismiss: () -> Unit,
     onSave: (Int) -> Unit
 ) {
     val context = LocalContext.current
-    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
-    val screenHeight = windowHeight()
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
 
     val scope = rememberCoroutineScope()
-    val sheetState = rememberFullSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var minutes by remember { mutableIntStateOf(initialMinutes) }
 
     val containerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
+        targetValue = MaterialTheme.colorScheme.sheetCard,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "containerColor"
     )
@@ -600,7 +429,7 @@ fun EmergencyRechargeBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScrollWithIndicator(scrollState)
+                    .verticalScroll(scrollState)
                     .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -611,7 +440,8 @@ fun EmergencyRechargeBottomSheet(
                 ) {
                     Text(
                         text = strings.t(com.etrisad.zenith.i18n.StringKey.General.emergencyRechargeTitle),
-                        style = MaterialTheme.typography.headlineSmall
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -624,8 +454,8 @@ fun EmergencyRechargeBottomSheet(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+                    modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)),
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                     color = containerColor
                 ) {
                     Column(
@@ -636,7 +466,7 @@ fun EmergencyRechargeBottomSheet(
                             text = strings.t(com.etrisad.zenith.i18n.StringKey.General.rechargeDuration),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
@@ -644,7 +474,7 @@ fun EmergencyRechargeBottomSheet(
                             horizontalArrangement = Arrangement.Center
                         ) {
                             IconButton(
-                                onClick = { if (minutes > 5) minutes -= 5 },
+                                onClick = { if (minutes >= 5) minutes -= 5 },
                                 modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
                             ) {
                                 Text("-", style = MaterialTheme.typography.headlineMedium)
@@ -656,7 +486,8 @@ fun EmergencyRechargeBottomSheet(
                                     else -> "${minutes}m"
                                 },
                                 style = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 36.sp
+                                    fontSize = 36.sp,
+                                    fontWeight = FontWeight.Bold
                                 ),
                                 modifier = Modifier.padding(horizontal = 24.dp)
                             )
@@ -670,7 +501,7 @@ fun EmergencyRechargeBottomSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(1.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 ZenithGroupedButton(size = ZenithButtonSize.Small) {
                     val presets = listOf(60, 180, 1440)
@@ -682,9 +513,9 @@ fun EmergencyRechargeBottomSheet(
                             else -> "${preset}m"
                         }
                         val pShape = when (index) {
-                            0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 0.dp, topEnd = 0.dp, bottomEnd = 0.dp)
-                            presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 0.dp, topStart = 0.dp, bottomStart = 0.dp)
-                            else -> RoundedCornerShape(0.dp)
+                            0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
+                            presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)
+                            else -> RoundedCornerShape(8.dp)
                         }
                         ZenithButtonWeighted(
                             onClick = { minutes = preset },
@@ -739,15 +570,16 @@ fun DayStartTimeBottomSheet(
     onSave: (Int, Int) -> Unit
 ) {
     val context = LocalContext.current
-    val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
-    val screenHeight = windowHeight()
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
 
     val scope = rememberCoroutineScope()
-    val sheetState = rememberFullSheetState()
-    val currentLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val currentLocale = androidx.compose.ui.text.intl.Locale.current.platformLocale
 
     val containerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
+        targetValue = MaterialTheme.colorScheme.sheetCard,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "containerColor"
     )
@@ -795,7 +627,7 @@ fun DayStartTimeBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScrollWithIndicator(scrollState)
+                    .verticalScroll(scrollState)
                     .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -806,7 +638,8 @@ fun DayStartTimeBottomSheet(
                 ) {
                     Text(
                         text = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayStart),
-                        style = MaterialTheme.typography.headlineSmall
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -820,8 +653,8 @@ fun DayStartTimeBottomSheet(
 
                 Surface(
                     onClick = { showTimePicker = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+                    modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)),
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                     color = containerColor
                 ) {
                     Column(
@@ -832,29 +665,30 @@ fun DayStartTimeBottomSheet(
                             text = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayResetsAt),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = String.format(currentLocale, "%02d:%02d", selectedHour, selectedMinute),
                             style = MaterialTheme.typography.displayLarge.copy(
-                                fontSize = 36.sp
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.Bold
                             )
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(1.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 ZenithGroupedButton(size = ZenithButtonSize.Small) {
                     val presets = listOf(0 to 0, 6 to 0, 9 to 0, 12 to 0)
                     presets.forEachIndexed { index, (ph, pm) ->
                         val isSelected = selectedHour == ph && selectedMinute == pm
-                        val label = if (ph == 0 && pm == 0) strings.t(com.etrisad.zenith.i18n.StringKey.General.midnight) else String.format(java.util.Locale.US, "%02d:%02d", ph, pm)
+                        val label = if (ph == 0 && pm == 0) strings.t(com.etrisad.zenith.i18n.StringKey.General.midnight) else String.format("%02d:%02d", ph, pm)
                         val pShape = when (index) {
-                            0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 0.dp, topEnd = 0.dp, bottomEnd = 0.dp)
-                            presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 0.dp, topStart = 0.dp, bottomStart = 0.dp)
-                            else -> RoundedCornerShape(0.dp)
+                            0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
+                            presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)
+                            else -> RoundedCornerShape(8.dp)
                         }
                         ZenithButtonWeighted(
                             onClick = {
@@ -904,7 +738,6 @@ fun DayStartTimeBottomSheet(
 }
 
 private fun durationLabel(strings: com.etrisad.zenith.i18n.AppStrings, minutes: Int): String = when {
-    minutes > 60 && minutes % 60 != 0 -> fmtDur(minutes * 60_000L) // 90 minutes is not "1 hour"
     minutes >= 1440 -> if (minutes / 1440 > 1) {
         strings.t(com.etrisad.zenith.i18n.StringKey.General.durationDays, minutes / 1440)
     } else {
@@ -917,19 +750,4 @@ private fun durationLabel(strings: com.etrisad.zenith.i18n.AppStrings, minutes: 
     }
     minutes > 1 -> strings.t(com.etrisad.zenith.i18n.StringKey.General.durationMinutes, minutes)
     else -> strings.t(com.etrisad.zenith.i18n.StringKey.General.durationMinute, minutes)
-}
-
-internal fun fmtDur(ms: Long): String = when {
-    ms >= 3600000 -> {
-        val h = ms / 3600000
-        val m = (ms % 3600000) / 60000
-        if (m > 0) "${h}h ${m}m" else "${h}h"
-    }
-    ms >= 60000 -> {
-        val m = ms / 60000
-        val s = (ms % 60000) / 1000
-        if (s > 0) "${m}m ${s}s" else "${m}m"
-    }
-    ms >= 1000 -> "${ms / 1000}s"
-    else -> "${ms}ms"
 }

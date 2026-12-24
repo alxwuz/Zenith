@@ -19,7 +19,7 @@ fun ZenithLoadingIndicator(
     val indicatorColor by animateColorAsState(
         targetValue = MaterialTheme.colorScheme.onPrimaryContainer,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "zenithloadingindicatorcolor"
+        label = "ZenithLoadingIndicatorColor"
     )
     
     LoadingIndicator(
@@ -36,12 +36,12 @@ fun ZenithContainedLoadingIndicator(
     val containerColor by animateColorAsState(
         targetValue = MaterialTheme.colorScheme.primary,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "zenithcontainedloadingcontainercolor"
+        label = "ZenithContainedLoadingContainerColor"
     )
     val indicatorColor by animateColorAsState(
         targetValue = MaterialTheme.colorScheme.onPrimary,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "zenithcontainedloadingindicatorcolor"
+        label = "ZenithContainedLoadingIndicatorColor"
     )
 
     ContainedLoadingIndicator(

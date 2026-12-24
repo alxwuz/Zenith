@@ -19,7 +19,6 @@ class UsageSyncWorker(
         
         return try {
             syncManager.syncUsageData()
-            application.updateUsageWidgets()
             Result.success()
         } catch (e: Exception) {
             Result.retry()

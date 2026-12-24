@@ -1,14 +1,9 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import androidx.core.net.toUri
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.ui.components.frostCard
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,6 +21,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.*
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun DataManagementSettings(
@@ -35,19 +32,18 @@ fun DataManagementSettings(
     onSetBackupInterval: (Int) -> Unit,
     onBackupNow: () -> Unit,
     onBackup: () -> Unit,
-    onRefreshOnOpenUsageStatsChange: (Boolean) -> Unit,
     onRestore: () -> Unit
 ) {
     Column(modifier = Modifier) {
-        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.backupRestore))
+        PreferenceCategory(title = "Backup & Restore")
 
         SettingsToggle(
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.autoBackup),
-            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.periodicallyCopyDb),
+            title = "Auto Backup",
+            description = "Periodically copy the full database (history included) to a folder",
             checked = preferences.autoBackupEnabled,
             onCheckedChange = onAutoBackupEnabledChange,
-            icon = Icons.Outlined.AutoMode,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+            icon = ZenithIcons.AutoMode,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
         AnimatedVisibility(
@@ -56,7 +52,7 @@ fun DataManagementSettings(
             exit = shrinkVertically() + fadeOut()
         ) {
             Column {
-                Spacer(modifier = Modifier.height(1.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 AutoBackupSettings(
                     directoryUri = preferences.backupDirectoryUri,
                     intervalHours = preferences.backupIntervalHours,
@@ -64,39 +60,27 @@ fun DataManagementSettings(
                     onPickDirectory = onPickBackupDirectory,
                     onSetInterval = onSetBackupInterval,
                     onBackupNow = onBackupNow,
-                    shape = RoundedCornerShape(0.dp)
+                    shape = RoundedCornerShape(8.dp)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.manualBackup),
-            summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.saveFullLocalCopy),
+            title = "Manual Backup",
+            summary = "Save a full local copy (usage history + settings) to a file now",
             onClick = onBackup,
-            icon = Icons.Outlined.Backup,
-            shape = RoundedCornerShape(0.dp)
+            icon = ZenithIcons.Backup,
+            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.restoreData),
-            summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.loadFromBackup),
+            title = "Restore Data",
+            summary = "Load data from a previous backup file",
             onClick = onRestore,
-            icon = Icons.Outlined.Restore,
-            shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.syncMaintenance))
-
-        SettingsToggle(
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.syncOnEntry),
-            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.refreshUsageStats),
-            checked = preferences.refreshOnOpenUsageStats,
-            onCheckedChange = onRefreshOnOpenUsageStatsChange,
-            icon = Icons.Outlined.Sync,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+            icon = ZenithIcons.Restore,
+            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
     }
 }
@@ -118,7 +102,7 @@ fun AutoBackupSettings(
         if (directoryUri.isNotEmpty()) {
             isLocationValid = withContext(Dispatchers.IO) {
                 try {
-                    val uri = directoryUri.toUri()
+                    val uri = android.net.Uri.parse(directoryUri)
                     val file = DocumentFile.fromTreeUri(context, uri)
                     file?.exists() == true && file.canWrite()
                 } catch (e: Exception) {
@@ -131,10 +115,10 @@ fun AutoBackupSettings(
     }
 
     val readablePath = remember(directoryUri) {
-        if (directoryUri.isEmpty()) AppStringsHolder.current.t(StringKey.Text.notSelected)
+        if (directoryUri.isEmpty()) "Not selected"
         else {
             try {
-                val uri = directoryUri.toUri()
+                val uri = android.net.Uri.parse(directoryUri)
                 val path = uri.path ?: ""
                 if (path.contains(":")) {
                     path.substringAfterLast(":")
@@ -142,13 +126,13 @@ fun AutoBackupSettings(
                     path
                 }
             } catch (e: Exception) {
-                AppStringsHolder.current.t(StringKey.Text.selectedFolder)
+                "Selected Folder"
             }
         }
     }
 
     val lastBackupText = remember(lastBackupTimestamp) {
-        if (lastBackupTimestamp == 0L) AppStringsHolder.current.t(StringKey.Text.never)
+        if (lastBackupTimestamp == 0L) "Never"
         else {
             val formatter = DateTimeFormatter.ofPattern("MMM d, yyyy HH:mm")
                 .withLocale(Locale.getDefault())
@@ -158,15 +142,17 @@ fun AutoBackupSettings(
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.autoBackupConfiguration),
+                text = "Auto Backup Configuration",
                 style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
 
@@ -182,12 +168,23 @@ fun AutoBackupSettings(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Folder)
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ZenithIcon(
+                            symbol = ZenithIcons.Folder,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.backupLocation), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Text("Backup Location", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            text = if (directoryUri.isNotEmpty() && !isLocationValid) AppStringsHolder.current.t(StringKey.Text.locationInaccessible) else readablePath,
+                            text = if (directoryUri.isNotEmpty() && !isLocationValid) "Location inaccessible" else readablePath,
                             style = MaterialTheme.typography.bodySmall,
                             color = if (directoryUri.isEmpty() || !isLocationValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -195,14 +192,14 @@ fun AutoBackupSettings(
                         )
                     }
                     if (!isLocationValid && directoryUri.isNotEmpty()) {
-                        Icon(
-                            imageVector = Icons.Outlined.ErrorOutline,
-                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.error),
+                        ZenithIcon(
+                            symbol = ZenithIcons.ErrorOutline,
+                            contentDescription = "Error",
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp).padding(end = 4.dp)
                         )
                     }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                    ZenithIcon(ZenithIcons.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                 }
             }
 
@@ -217,10 +214,21 @@ fun AutoBackupSettings(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.History)
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ZenithIcon(
+                            symbol = ZenithIcons.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.width(16.dp))
                     Column {
-                        Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.lastBackup), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Text("Last Backup", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                         Text(
                             text = lastBackupText,
                             style = MaterialTheme.typography.bodySmall,
@@ -234,7 +242,7 @@ fun AutoBackupSettings(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.backupInterval), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            Text("Backup Interval", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(12.dp))
             
             val intervals = listOf(3, 6, 12, 24)
@@ -250,8 +258,8 @@ fun AutoBackupSettings(
 
             ZenithButton(
                 onClick = onBackupNow,
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DataManagement.backupNow),
-                icon = Icons.Outlined.CloudUpload,
+                text = "Backup Now",
+                icon = ZenithIcons.CloudUpload,
                 type = ZenithButtonType.Tonal,
                 size = ZenithButtonSize.Medium,
                 modifier = Modifier.fillMaxWidth(),

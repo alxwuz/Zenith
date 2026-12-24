@@ -35,10 +35,10 @@ class UsageGraphLogBufferTest {
         UsageGraphLogBuffer.e("GRAPH_HOME", "c")
 
         assertEquals(2, UsageGraphLogBuffer.getFiltered(tag = "GRAPH_HOME").size)
-        assertEquals(2, UsageGraphLogBuffer.getFiltered(level = LogEntry.Level.D).size)
+        assertEquals(2, UsageGraphLogBuffer.getFiltered(level = UsageGraphLogEntry.Level.D).size)
         assertEquals(
             1,
-            UsageGraphLogBuffer.getFiltered(tag = "GRAPH_TAP", level = LogEntry.Level.D).size
+            UsageGraphLogBuffer.getFiltered(tag = "GRAPH_TAP", level = UsageGraphLogEntry.Level.D).size
         )
     }
 

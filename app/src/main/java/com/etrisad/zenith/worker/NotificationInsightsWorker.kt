@@ -1,0 +1,144 @@
+package com.etrisad.zenith.worker
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import androidx.core.app.NotificationCompat
+import androidx.work.*
+import com.etrisad.zenith.R
+import com.etrisad.zenith.data.local.database.ZenithDatabase
+import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.*
+import java.util.concurrent.TimeUnit
+
+class NotificationInsightsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return Result.success()
+        val pm = applicationContext.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        if (!pm.isInteractive) {
+            return Result.success()
+        }
+        val type = inputData.getString(KEY_INSIGHT_TYPE) ?: return Result.failure()
+        val prefsRepo = UserPreferencesRepository(applicationContext)
+        val prefs = prefsRepo.userPreferencesFlow.first()
+
+        val channelId = "zenith_insights"
+        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            if (manager.getNotificationChannel(channelId) == null) {
+                val channel = NotificationChannel(channelId, "Insights", NotificationManager.IMPORTANCE_DEFAULT)
+                manager.createNotificationChannel(channel)
+            }
+        }
+
+        val database = ZenithDatabase.getDatabase(applicationContext)
+        val dailyUsageDao = database.dailyUsageDao()
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+        val cal = Calendar.getInstance()
+
+        when (type) {
+
+            TYPE_WEEKLY_INSIGHT -> {
+                if (!prefs.weeklyInsightEnabled) return Result.success()
+
+                val todayStr = dateFormat.format(cal.time)
+                val weekAgoCal = cal.clone() as Calendar; weekAgoCal.add(Calendar.DAY_OF_YEAR, -6)
+                val weekAgoStr = dateFormat.format(weekAgoCal.time)
+
+                val weeklyData = withContext(Dispatchers.IO) {
+                    dailyUsageDao.getRecentUsage(weekAgoStr).first()
+                }
+
+                var weeklyTotal = 0L; var limitedTotal = 0L; var dailyValues = mutableListOf<Long>()
+                for (usage in weeklyData) {
+                    when (usage.packageName) {
+                        "TOTAL" -> { weeklyTotal += usage.usageTimeMillis; dailyValues.add(usage.usageTimeMillis / 60000) }
+                        "SHIELD_TOTAL" -> limitedTotal += usage.usageTimeMillis
+                        "OTHER_TOTAL" -> {}
+                    }
+                }
+
+                if (weeklyTotal <= 0) return Result.success()
+
+                val weeklyMinutes = weeklyTotal / 60000
+                val avgDaily = if (dailyValues.isNotEmpty()) dailyValues.average().toInt() else 0
+                val bestDay = dailyValues.maxOrNull() ?: 0
+                val worstDay = dailyValues.minOrNull() ?: 0
+
+                val title = "Weekly Insight"
+                val message = "${formatDuration(weeklyMinutes)} total this week"
+                val detailLines = mutableListOf<String>()
+                detailLines.add("Daily avg: ${formatDuration(avgDaily.toLong())}")
+                detailLines.add("Most: ${formatDuration(bestDay)} | Least: ${formatDuration(worstDay)}")
+                if (limitedTotal > 0) detailLines.add("In apps with a limit: ${formatDuration(limitedTotal / 60000)}")
+
+                val notification = NotificationCompat.Builder(applicationContext, channelId)
+                    .setContentTitle(title)
+                    .setContentText(message)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText("$message\n\n${detailLines.joinToString("\n")}"))
+                    .setSmallIcon(R.drawable.ic_analytics)
+                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                    .setAutoCancel(true)
+                    .setGroup("zenith_insights")
+                    .build()
+
+                manager.notify(NOTIFICATION_WEEKLY_INSIGHT, notification)
+            }
+
+        }
+
+        return Result.success()
+    }
+
+    private fun formatDuration(totalMinutes: Long): String {
+        val m = totalMinutes
+        return when {
+            m <= 0 -> "0m"
+            m < 60 -> "${m}m"
+            m < 1440 -> {
+                val h = m / 60
+                val r = m % 60
+                if (r > 0) "${h}h ${r}m" else "${h}h"
+            }
+            else -> {
+                val d = m / 1440
+                val h = (m % 1440) / 60
+                if (h > 0) "${d}d ${h}h" else "${d}d"
+            }
+        }
+    }
+
+    companion object {
+        const val KEY_INSIGHT_TYPE = "insight_type"
+        const val TYPE_WEEKLY_INSIGHT = "weekly_insight"
+        const val NOTIFICATION_WEEKLY_INSIGHT = 1002
+
+        fun scheduleWeeklyInsight(context: Context) {
+            val constraints = Constraints.Builder().setRequiresBatteryNotLow(true).build()
+            val calendar = Calendar.getInstance()
+            val now = calendar.timeInMillis
+            calendar.set(Calendar.DAY_OF_WEEK, Calendar.SUNDAY)
+            calendar.set(Calendar.HOUR_OF_DAY, 19); calendar.set(Calendar.MINUTE, 0); calendar.set(Calendar.SECOND, 0)
+            if (calendar.timeInMillis <= now) calendar.add(Calendar.DAY_OF_YEAR, 7)
+
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                "WeeklyInsightWorker", ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<NotificationInsightsWorker>(7, TimeUnit.DAYS)
+                    .setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS)
+                    .setConstraints(constraints)
+                    .setInputData(workDataOf(KEY_INSIGHT_TYPE to TYPE_WEEKLY_INSIGHT))
+                    .build()
+            )
+        }
+
+        fun cancelAll(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork("WeeklyInsightWorker")
+        }
+    }
+}

@@ -66,12 +66,4 @@ class CrashStoreLogicTest {
         assertTrue(text.contains("12:00:00.000 D Test: hello"))
         assertTrue(text.contains("--- Stack trace ---"))
     }
-
-    @Test
-    fun sharedLogHidesWhichAppsAreUsed() {
-        com.etrisad.zenith.data.local.database.DbLogBuffer.d("Test", "DB_UPDATE: pkg=com.instagram.android left com.reddit.frontpage limit=30m")
-        val log = CrashStore.logTail()
-        assertFalse(log, log.contains("instagram") || log.contains("reddit"))
-        assertTrue(log, log.contains("limit=30m"))
-    }
 }

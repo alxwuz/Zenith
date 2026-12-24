@@ -1,18 +1,14 @@
 package com.etrisad.zenith.ui.viewmodel
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.etrisad.zenith.data.website.TldSuggestions
-import com.etrisad.zenith.data.website.WebsiteRepository
-import com.etrisad.zenith.data.local.entity.FocusType
+import com.etrisad.zenith.service.WeakerRules
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.local.entity.emergencyUsesAfterSave
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
@@ -30,8 +26,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class PickerTab { APPS, WEBSITES }
-
 data class AppInfo(
     val packageName: String,
     val appName: String
@@ -39,32 +33,26 @@ data class AppInfo(
 
 data class FocusUiState(
     val activeShields: List<ShieldEntity> = emptyList(),
-    val activeGoals: List<ShieldEntity> = emptyList(),
     val installedApps: List<AppInfo> = emptyList(),
     val installedPackages: Set<String> = emptySet(),
     val searchQuery: String = "",
     val isLoadingApps: Boolean = false,
     val selectedAppForFocus: AppInfo? = null,
-    val selectedFocusType: FocusType = FocusType.SHIELD,
     val isSettingsSheetOpen: Boolean = false,
     val topApps: List<AppInfo> = emptyList(),
-    val shieldSortType: ShieldSortType = ShieldSortType.ALPHABETICAL,
-    val goalSortType: ShieldSortType = ShieldSortType.ALPHABETICAL,
+    val shieldSortType: ShieldSortType = ShieldSortType.REMAINING_TIME,
     val selectedAppUsageToday: Long = 0L,
     val activeSchedules: List<ScheduleEntity> = emptyList(),
     val isSchedulePickerOpen: Boolean = false,
     val selectedAppsForSchedule: Set<String> = emptySet(),
     val isScheduleSettingsOpen: Boolean = false,
     val editingSchedule: ScheduleEntity? = null,
+    /** A change that makes a schedule weaker, waiting for a yes. */
+    val weakerSchedule: ScheduleEntity? = null,
     val isSelectionMode: Boolean = false,
     val selectedShields: Set<String> = emptySet(),
     val selectedSchedules: Set<Long> = emptySet(),
     val uninstalledShields: Set<String> = emptySet(),
-    val pickerTab: PickerTab = PickerTab.APPS,
-    val websiteSearchQuery: String = "",
-    val websiteSuggestions: List<String> = emptyList(),
-    val selectedWebsiteUrl: String? = null,
-    val recentWebsites: List<String> = emptyList()
 )
 
 @OptIn(kotlinx.coroutines.FlowPreview::class)
@@ -74,8 +62,7 @@ class FocusViewModel(
     private val preferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
 
-    @SuppressLint("StaticFieldLeak") // the application context lives as long as the app
-    private val context = context.applicationContext
+    private val context: Context = context.applicationContext
 
     private val _uiState = MutableStateFlow(FocusUiState())
     val uiState: StateFlow<FocusUiState> = _uiState.asStateFlow()
@@ -94,7 +81,7 @@ class FocusViewModel(
                 .collect { shields ->
                     try {
                         allShields = shields
-                        DbLogBuffer.d("ZenithGoalShield", "VM_COLLECT: received ${shields.size} shields from repo Flow")
+                        DbLogBuffer.d("ZenithShield", "VM_COLLECT: received ${shields.size} shields from repo Flow")
                         updateShieldedLists(shields)
                         updateInstalledAppsFilter()
                     } catch (e: Exception) {
@@ -114,8 +101,6 @@ class FocusViewModel(
                 .flowOn(Dispatchers.Default)
                 .collect { prefs ->
                     dismissedUninstalledApps = prefs.dismissedUninstalledApps
-                    _uiState.update { it.copy(
-                    ) }
                     val pickerFilter = prefs.blockingMode to prefs.whitelistedPackages
                     if (lastPickerFilter != pickerFilter) {
                         lastPickerFilter = pickerFilter
@@ -123,29 +108,13 @@ class FocusViewModel(
                     }
                 }
         }
-        viewModelScope.launch { refreshRecentWebsites() }
         startRealTimeUpdates()
-    }
-
-    private suspend fun refreshRecentWebsites() {
-        val domains = runCatching { shieldRepository.getWebsiteDomains() }.getOrDefault(emptyList())
-        _uiState.update { it.copy(recentWebsites = domains) }
     }
 
     fun onShieldSortTypeChange(sortType: ShieldSortType) {
         _uiState.value = _uiState.value.copy(shieldSortType = sortType)
         updateShieldedLists(allShields)
     }
-
-    fun onGoalSortTypeChange(sortType: ShieldSortType) {
-        _uiState.value = _uiState.value.copy(goalSortType = sortType)
-        updateShieldedLists(allShields)
-    }
-
-    private suspend fun websiteUsageToday(packageName: String): Long = shieldRepository.getWebsiteUsage(
-        com.etrisad.zenith.util.DateTimeUtils.getDateFormat().format(java.util.Date()),
-        WebsiteRepository.extractDomainFromPackageName(packageName)
-    )?.usageTimeMillis ?: 0L
 
     private var updateShieldedJob: kotlinx.coroutines.Job? = null
 
@@ -164,41 +133,22 @@ class FocusViewModel(
                 }
 
                 val liveShields = latestShields.map { shield ->
-                    val usage = if (WebsiteRepository.isWebsitePackageName(shield.packageName)) {
-                        websiteUsageToday(shield.packageName)
-                    } else {
-                        accurateUsageMap[shield.packageName] ?: 0L
-                    }.let { shieldRepository.usageInPeriod(shield, it) }
+                    val usage = shieldRepository.usageForLimit(shield, accurateUsageMap[shield.packageName] ?: 0L)
                     val limitMillis = shield.timeLimitMinutes * 60 * 1000L
                     val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
-                    val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
-                        shield.remainingTimeMillis
-                    } else {
-                        liveRemaining
-                    }
-                    
-                    shield.copy(remainingTimeMillis = finalRemaining)
+                    shield.copy(remainingTimeMillis = liveRemaining)
                 }
-
-                val shields = liveShields.filter { it.type == FocusType.SHIELD }
-                val goals = liveShields.filter { it.type == FocusType.GOAL }
-
-                DbLogBuffer.d("ZenithGoalShield", "UI_UPDATE: shields=${shields.size} goals=${goals.size} (from ${latestShields.size} total)")
 
                 _uiState.update { currentState ->
                     currentState.copy(
-                        activeShields = sortShields(shields, currentState.shieldSortType),
-                        activeGoals = sortShields(goals, currentState.goalSortType)
+                        activeShields = sortShields(liveShields, currentState.shieldSortType)
                     )
                 }
             } catch (e: Exception) {
-                DbLogBuffer.e("ZenithGoalShield", "UI_UPDATE_ERROR: ${e.message}")
-                val shields = latestShields.filter { it.type == FocusType.SHIELD }
-                val goals = latestShields.filter { it.type == FocusType.GOAL }
+                DbLogBuffer.e("ZenithShield", "UI_UPDATE_ERROR: ${e.message}")
                 _uiState.update { currentState ->
                     currentState.copy(
-                        activeShields = sortShields(shields, currentState.shieldSortType),
-                        activeGoals = sortShields(goals, currentState.goalSortType)
+                        activeShields = sortShields(latestShields, currentState.shieldSortType)
                     )
                 }
             }
@@ -227,9 +177,7 @@ class FocusViewModel(
     private fun sortShields(shields: List<ShieldEntity>, sortType: ShieldSortType): List<ShieldEntity> {
         return when (sortType) {
             ShieldSortType.ALPHABETICAL -> shields.sortedBy { it.appName.lowercase() }
-            ShieldSortType.REMAINING_TIME -> shields.sortedBy {
-                if (it.timeLimitMinutes > 0) it.remainingTimeMillis.toDouble() / (it.timeLimitMinutes * 60 * 1000L) else 0.0
-            }
+            ShieldSortType.REMAINING_TIME -> runningOutFirst(shields)
         }
     }
 
@@ -242,18 +190,8 @@ class FocusViewModel(
 
             try {
                 val (apps, installedPackages) = withContext(Dispatchers.IO) {
-                    val pm = context.packageManager
-                    val installedApps = try {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                        } else {
-                            @Suppress("DEPRECATION")
-                            pm.getInstalledApplications(0)
-                        }
-                    } catch (e: Exception) {
-                        emptyList()
-                    }
-                    val allInstalledPackages = installedApps.mapTo(mutableSetOf()) { it.packageName }
+                    val launchableApps = com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(context)
+                    val allInstalledPackages = com.etrisad.zenith.util.InstalledAppsCache.getInstalledPackageNames(context)
 
                     val exemptFromPicking = try {
                         val prefs = preferencesRepository.userPreferencesFlow.first()
@@ -262,23 +200,27 @@ class FocusViewModel(
                         emptySet()
                     }
 
-                    val visibleApps = installedApps
+                    val visibleApps = launchableApps
+                        .asSequence()
                         .filter { app ->
                             val pkg = app.packageName
-                            val isSystemFlag = (app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                            val hasLauncher = pm.getLaunchIntentForPackage(pkg) != null
-                            val isCoreComponent = com.etrisad.zenith.util.isCoreSystemPackage(pkg)
-                            val isCoreSystemApp = isSystemFlag && (!hasLauncher || isCoreComponent)
+                            val isCoreComponent = pkg == "android" ||
+                                pkg.startsWith("com.android.settings") ||
+                                pkg.startsWith("com.android.systemui") ||
+                                pkg.startsWith("com.android.shell") ||
+                                pkg.startsWith("com.android.phone") ||
+                                pkg.startsWith("com.android.angle") ||
+                                pkg.startsWith("com.android.providers") ||
+                                pkg.startsWith("com.google.android.angle") ||
+                                pkg.startsWith("com.google.android.setupwizard") ||
+                                pkg.contains("restore") ||
+                                pkg.contains("overlay") ||
+                                pkg.contains("documentsui")
+                            val isCoreSystemApp = app.isSystemApp && isCoreComponent
                             pkg !in exemptFromPicking && !isCoreSystemApp
                         }
-                        .filter { it.packageName != context.packageName }
-                        .map {
-                            AppInfo(
-                                packageName = it.packageName,
-                                appName = pm.getApplicationLabel(it).toString()
-                            )
-                        }
-                        .sortedBy { it.appName.lowercase() }
+                        .map { AppInfo(packageName = it.packageName, appName = it.label) }
+                        .toList()
                     visibleApps to allInstalledPackages
                 }
                 _allInstalledApps.value = apps
@@ -326,12 +268,11 @@ class FocusViewModel(
 
     private fun updateUninstalledShields() {
         if (_allInstalledApps.value.isEmpty()) return
-        val installedPkgs = _installedPackages.value
+        val installedPkgs = _allInstalledApps.value.map { it.packageName }.toSet()
         val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
         val uninstalled = allShields
             .map { it.packageName }
             .filter { pkg -> pkg !in installedPkgs }
-            .filter { pkg -> !WebsiteRepository.isWebsitePackageName(pkg) }
             .filter { pkg -> dismissedUninstalledApps[pkg] != todayStr }
             .toSet()
         _uiState.update { it.copy(uninstalledShields = uninstalled) }
@@ -357,45 +298,14 @@ class FocusViewModel(
         updateInstalledAppsFilter()
     }
 
-    fun setPickerTab(tab: PickerTab) {
-        _uiState.value = _uiState.value.copy(pickerTab = tab, websiteSearchQuery = "", websiteSuggestions = emptyList())
-        if (tab == PickerTab.WEBSITES) viewModelScope.launch { refreshRecentWebsites() }
-    }
-
-    fun onWebsiteSearchQueryChange(query: String) {
-        val suggestions = if (query.isBlank()) emptyList() else TldSuggestions.suggest(query)
-        _uiState.value = _uiState.value.copy(
-            websiteSearchQuery = query,
-            websiteSuggestions = suggestions
-        )
-    }
-
-    fun confirmWebsite(domain: String) {
-        val fullUrl = WebsiteRepository.normalizeUrl(domain)
-        val domainOnly = WebsiteRepository.extractDomain(domain)
-        val displayName = WebsiteRepository.getDisplayName(domainOnly)
-        val packageName = WebsiteRepository.createPackageName(domainOnly)
-        val app = AppInfo(packageName = packageName, appName = displayName)
-        _uiState.value = _uiState.value.copy(
-            websiteSearchQuery = "",
-            websiteSuggestions = emptyList(),
-            selectedWebsiteUrl = fullUrl
-        )
-        selectAppForFocus(app, _uiState.value.selectedFocusType)
-    }
-
-    fun selectAppForFocus(app: AppInfo?, type: FocusType) {
+    fun selectAppForFocus(app: AppInfo?) {
         if (app == null) {
             _uiState.update {
                 it.copy(
                     selectedAppForFocus = null,
-                    selectedFocusType = type,
                     isSettingsSheetOpen = false,
                     selectedAppUsageToday = 0L,
-                    selectedWebsiteUrl = null,
                     searchQuery = "",
-                    websiteSearchQuery = "",
-                    websiteSuggestions = emptyList(),
                     isSchedulePickerOpen = false,
                     isScheduleSettingsOpen = false
                 )
@@ -405,7 +315,6 @@ class FocusViewModel(
         _uiState.update {
             it.copy(
                 selectedAppForFocus = app,
-                selectedFocusType = type,
                 isSettingsSheetOpen = true,
                 selectedAppUsageToday =
                     if (it.selectedAppForFocus?.packageName == app.packageName) it.selectedAppUsageToday else 0L,
@@ -434,17 +343,8 @@ class FocusViewModel(
             isSettingsSheetOpen = false,
             editingSchedule = if (resetSelection) null else _uiState.value.editingSchedule,
             searchQuery = "",
-            websiteSearchQuery = "",
-            websiteSuggestions = emptyList()
         )
         loadInstalledApps()
-        viewModelScope.launch { refreshRecentWebsites() }
-    }
-
-    fun confirmWebsiteForSchedule(domain: String) {
-        val domainOnly = WebsiteRepository.extractDomain(domain)
-        val packageName = WebsiteRepository.createPackageName(domainOnly)
-        toggleAppSelectionForSchedule(packageName)
     }
 
     fun toggleAppSelectionForSchedule(packageName: String) {
@@ -466,7 +366,7 @@ class FocusViewModel(
     }
 
     fun closeSchedulePicker() {
-        _uiState.value = _uiState.value.copy(isSchedulePickerOpen = false, pickerTab = PickerTab.APPS, searchQuery = "", websiteSearchQuery = "", websiteSuggestions = emptyList())
+        _uiState.value = _uiState.value.copy(isSchedulePickerOpen = false, searchQuery = "")
     }
 
     fun closeScheduleSettings() {
@@ -490,60 +390,70 @@ class FocusViewModel(
         mode: ScheduleMode,
         maxEmergencyUses: Int = 3,
         interceptNotifications: Boolean = false,
-        linkedGoalPackageName: String? = null,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
         val packageNames = _uiState.value.selectedAppsForSchedule.toList()
         if (packageNames.isEmpty()) return
 
-        viewModelScope.launch {
-            val editing = _uiState.value.editingSchedule
-            val schedule = if (editing != null) {
-                editing.copy(
-                    name = name,
-                    packageNames = packageNames,
-                    startTime = startTime,
-                    endTime = endTime,
-                    mode = mode,
-                    interceptNotifications = interceptNotifications,
-                    emergencyUseCount = editing.emergencyUseCount.coerceAtMost(maxEmergencyUses),
-                    maxEmergencyUses = maxEmergencyUses,
-                    linkedGoalPackageName = linkedGoalPackageName,
-                    activeDays = activeDays
-                )
-            } else {
-                ScheduleEntity(
-                    name = name,
-                    packageNames = packageNames,
-                    startTime = startTime,
-                    endTime = endTime,
-                    mode = mode,
-                    interceptNotifications = interceptNotifications,
-                    // emergencyUseCount is uses *remaining*; new schedules start full (#128).
-                    emergencyUseCount = maxEmergencyUses,
-                    maxEmergencyUses = maxEmergencyUses,
-                    linkedGoalPackageName = linkedGoalPackageName,
-                    activeDays = activeDays
-                )
-            }
+        // Read now: the sheet is closing, and that forgets which schedule it was.
+        val editing = _uiState.value.editingSchedule
+        val schedule = if (editing != null) {
+            val delta = maxEmergencyUses - editing.maxEmergencyUses
+            val updatedEmergencyCount = (editing.emergencyUseCount + delta).coerceIn(0, maxEmergencyUses)
+            editing.copy(
+                name = name,
+                packageNames = packageNames,
+                startTime = startTime,
+                endTime = endTime,
+                mode = mode,
+                interceptNotifications = interceptNotifications,
+                emergencyUseCount = updatedEmergencyCount,
+                maxEmergencyUses = maxEmergencyUses,
+                activeDays = activeDays
+            )
+        } else {
+            ScheduleEntity(
+                name = name,
+                packageNames = packageNames,
+                startTime = startTime,
+                endTime = endTime,
+                mode = mode,
+                interceptNotifications = interceptNotifications,
+                emergencyUseCount = maxEmergencyUses,
+                maxEmergencyUses = maxEmergencyUses,
+                activeDays = activeDays
+            )
+        }
 
-            // On failure the sheet stays open, so nothing has to be typed again.
-            val saved = trySave(context) {
-                if (editing != null) shieldRepository.updateSchedule(schedule) else shieldRepository.insertSchedule(schedule)
+        closeScheduleSettings()
+        viewModelScope.launch {
+            if (preferencesRepository.refusedByLockdown()) return@launch
+            when {
+                editing == null -> shieldRepository.insertSchedule(schedule)
+                WeakerRules.weakens(editing, schedule) -> _uiState.value = _uiState.value.copy(weakerSchedule = schedule)
+                else -> shieldRepository.updateSchedule(schedule)
             }
-            if (saved) closeScheduleSettings()
+        }
+    }
+
+    /** The answer after the wait. */
+    fun answerWeakerSchedule(isYes: Boolean) {
+        val schedule = _uiState.value.weakerSchedule ?: return
+        _uiState.value = _uiState.value.copy(weakerSchedule = null)
+        if (isYes) viewModelScope.launch {
+            if (!preferencesRepository.refusedByLockdown()) shieldRepository.updateSchedule(schedule)
         }
     }
 
     fun deleteSchedule(schedule: ScheduleEntity) {
         viewModelScope.launch {
-            trySave(context) { shieldRepository.deleteSchedule(schedule) }
+            if (preferencesRepository.refusedByLockdown()) return@launch
+            shieldRepository.deleteSchedule(schedule)
         }
     }
 
-    private suspend fun getUsageTodayForPackage(packageName: String): Long {
+    private fun getUsageTodayForPackage(packageName: String): Long {
         return try {
-            if (WebsiteRepository.isWebsitePackageName(packageName)) return websiteUsageToday(packageName)
             val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
             val accurateUsageMap = com.etrisad.zenith.util.ScreenUsageHelper.fetchAppUsageTodayTillNow(usm, dayStartHour = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartHour, dayStartMinute = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartMinute)
             accurateUsageMap[packageName] ?: 0L
@@ -556,7 +466,6 @@ class FocusViewModel(
         _uiState.value = _uiState.value.copy(
             isSettingsSheetOpen = false,
             selectedAppForFocus = null,
-            selectedWebsiteUrl = null
         )
     }
 
@@ -565,33 +474,52 @@ class FocusViewModel(
         appName: String,
         timeLimitMinutes: Int,
         maxEmergencyUses: Int = 3,
-        isRemindersEnabled: Boolean = true,
-        isStrictModeEnabled: Boolean = false,
-        isAutoQuitEnabled: Boolean = false,
-        isEndOverlayEnabled: Boolean = true,
         maxUsesPerPeriod: Int = 5,
         refreshPeriodMinutes: Int = 60,
-        goalReminderPeriodMinutes: Int = 0,
-        isDelayAppEnabled: Boolean = false,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
-        url: String? = null,
-        isHUDEnabled: Boolean = true,
-        isGoalOverlayEnabled: Boolean = true,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
-        val type = _uiState.value.selectedFocusType
-        ShieldOperationsManager(context, shieldRepository).saveFocus(
-            packageName, appName, timeLimitMinutes, maxEmergencyUses, isRemindersEnabled,
-            isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
-            goalReminderPeriodMinutes, isDelayAppEnabled, limitPeriod, type, viewModelScope, ::closeSettingsSheet,
-            isHUDEnabled = isHUDEnabled, isGoalOverlayEnabled = isGoalOverlayEnabled, activeDays = activeDays,
-            url = url ?: _uiState.value.selectedWebsiteUrl
-        )
+        viewModelScope.launch {
+            try {
+                if (preferencesRepository.refusedByLockdown()) return@launch
+                DbLogBuffer.d("ZenithShield", "SAVE_START: pkg=$packageName appName=$appName timeLimit=${timeLimitMinutes}m")
+                val existing = allShields.find { it.packageName == packageName }
+                DbLogBuffer.d("ZenithShield", "SAVE_EXISTING: ${if (existing != null) "UPDATE existing" else "NEW insert"}")
+
+                val periodChanged = existing != null && existing.limitPeriod != limitPeriod
+                val shield = ShieldEntity(
+                    packageName = packageName,
+                    appName = appName,
+                    timeLimitMinutes = timeLimitMinutes,
+                    limitPeriod = limitPeriod,
+                    emergencyUseCount = emergencyUsesAfterSave(existing, maxEmergencyUses),
+                    maxEmergencyUses = maxEmergencyUses,
+                    remainingTimeMillis = if (periodChanged) timeLimitMinutes * 60 * 1000L else (existing?.remainingTimeMillis ?: (timeLimitMinutes * 60 * 1000L)),
+                    lastUsedTimestamp = System.currentTimeMillis(),
+                    maxUsesPerPeriod = maxUsesPerPeriod,
+                    refreshPeriodMinutes = refreshPeriodMinutes,
+                    currentPeriodUses = existing?.currentPeriodUses ?: 0,
+                    lastPeriodResetTimestamp = existing?.lastPeriodResetTimestamp ?: System.currentTimeMillis(),
+                    lastEmergencyRechargeTimestamp = existing?.lastEmergencyRechargeTimestamp ?: System.currentTimeMillis(),
+                    isPaused = existing?.isPaused ?: false,
+                    pauseEndTimestamp = existing?.pauseEndTimestamp ?: 0L,
+                    timeAdded = existing?.timeAdded?.takeIf { it > 0L } ?: System.currentTimeMillis(),
+                    activeDays = activeDays
+                )
+                shieldRepository.insertShield(shield)
+                DbLogBuffer.d("ZenithShield", "SAVE_DONE: pkg=$packageName - insertShield called, cache will update via Flow")
+            } catch (e: Exception) {
+                DbLogBuffer.e("ZenithShield", "SAVE_ERROR: pkg=$packageName error=${e.message}")
+            } finally {
+                closeSettingsSheet()
+            }
+        }
     }
 
     fun deleteShield(shield: ShieldEntity) {
         viewModelScope.launch {
-            trySave(context) { shieldRepository.deleteShield(shield) }
+            if (preferencesRepository.refusedByLockdown()) return@launch
+            shieldRepository.deleteShield(shield)
         }
     }
 
@@ -600,7 +528,6 @@ class FocusViewModel(
         _uiState.update {
             it.copy(
                 selectedAppForFocus = appInfo,
-                selectedFocusType = shield.type,
                 isSettingsSheetOpen = true,
                 selectedAppUsageToday =
                     if (it.selectedAppForFocus?.packageName == shield.packageName) it.selectedAppUsageToday else 0L
@@ -658,17 +585,27 @@ class FocusViewModel(
 
     fun deleteSelected() {
         viewModelScope.launch {
+            if (preferencesRepository.refusedByLockdown()) return@launch
             val shieldsToDelete = _uiState.value.selectedShields
             val schedulesToDelete = _uiState.value.selectedSchedules
             shieldsToDelete.forEach { pkg ->
                 allShields.find { it.packageName == pkg }?.let {
-                    trySave(context) { shieldRepository.deleteShield(it) }
+                    shieldRepository.deleteShield(it)
                 }
             }
             schedulesToDelete.forEach { id ->
                 _uiState.value.activeSchedules.find { it.id == id }?.let {
-                    trySave(context) { shieldRepository.deleteSchedule(it) }
+                    shieldRepository.deleteSchedule(it)
                 }
+            }
+            toggleSelectionMode()
+        }
+    }
+
+    fun resumeSelected() {
+        viewModelScope.launch {
+            _uiState.value.selectedShields.forEach { pkg ->
+                allShields.find { it.packageName == pkg }?.let { shieldRepository.updateShield(it.copy(isPaused = false, pauseEndTimestamp = 0L)) }
             }
             toggleSelectionMode()
         }
@@ -676,15 +613,15 @@ class FocusViewModel(
 
     fun pauseSelected(durationMinutes: Int) {
         viewModelScope.launch {
+            if (preferencesRepository.refusedByLockdown()) return@launch
             val shieldsToPause = _uiState.value.selectedShields
             val pauseEndTimestamp = if (durationMinutes == -1) 0L else System.currentTimeMillis() + (durationMinutes * 60 * 1000L)
             shieldsToPause.forEach { pkg ->
                 allShields.find { it.packageName == pkg }?.let { shield ->
-                    val saved = shieldRepository.updateShield(shield.copy(
+                    shieldRepository.updateShield(shield.copy(
                         isPaused = true,
                         pauseEndTimestamp = pauseEndTimestamp
                     ))
-                    if (!saved) showSaveFailed(context)
                 }
             }
             toggleSelectionMode()

@@ -1,22 +1,15 @@
 package com.etrisad.zenith.ui.components
 
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun ShieldSortHeader(
@@ -28,26 +21,31 @@ fun ShieldSortHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = 2.dp),
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        com.etrisad.zenith.ui.theme.SectionTitle(title, Modifier.padding(top = 8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
 
-        val byName = currentSortType == ShieldSortType.ALPHABETICAL
-        val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
-        val label = strings.t(if (byName) com.etrisad.zenith.i18n.StringKey.Home.sortName else com.etrisad.zenith.i18n.StringKey.Home.sortTimeLeft)
-        SortButton(label) { onSortTypeChange(if (byName) ShieldSortType.REMAINING_TIME else ShieldSortType.ALPHABETICAL) }
-    }
-}
-
-/** Shows how a list is sorted; tapping it switches to the other way. */
-@Composable
-fun SortButton(label: String, onClick: () -> Unit) {
-    val description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.sortBy, label)
-    androidx.compose.material3.TextButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = description }) {
-        Icon(Icons.Outlined.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(label)
+        ZenithToggleButtonGroup(
+            modifier = Modifier.width(140.dp),
+            size = ZenithButtonSize.Medium,
+            options = listOf(
+                ZenithToggleOption(
+                    icon = if (currentSortType == ShieldSortType.ALPHABETICAL) ZenithIcons.SortByAlpha else ZenithIcons.SortByAlpha,
+                ),
+                ZenithToggleOption(
+                    icon = if (currentSortType == ShieldSortType.REMAINING_TIME) ZenithIcons.Timer else ZenithIcons.Timer,
+                )
+            ),
+            selectedIndices = setOf(if (currentSortType == ShieldSortType.ALPHABETICAL) 0 else 1),
+            onToggle = { index ->
+                onSortTypeChange(if (index == 0) ShieldSortType.ALPHABETICAL else ShieldSortType.REMAINING_TIME)
+            }
+        )
     }
 }

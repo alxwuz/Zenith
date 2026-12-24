@@ -1,8 +1,7 @@
 package com.etrisad.zenith.ui.components
 
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.ui.viewmodel.dropEmptyWeeks
+import com.etrisad.zenith.ui.viewmodel.isHeavyUse
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -14,13 +13,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Camera
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,10 +31,11 @@ import coil.compose.AsyncImage
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.cos
 import kotlin.math.sin
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private const val WAVY_PROGRESS_SEGMENTS = 56
 
@@ -117,10 +114,13 @@ fun SnapshotSection(
     var olderStampWeeks by remember(loaderKey) { mutableStateOf(listOf<List<AppUsageInfo>>()) }
     var loadingOlder by remember(loaderKey) { mutableStateOf(false) }
     var olderExhausted by remember(loaderKey) { mutableStateOf(false) }
-    var emptyStreak by remember(loaderKey) { mutableIntStateOf(0) }
+    var emptyStreak by remember(loaderKey) { mutableStateOf(0) }
 
-    val allStamps = remember(stamps, olderStampWeeks) { olderStampWeeks.flatten() + stamps }
-    val pages = remember(allStamps) { allStamps.chunked(7) }
+    // Weeks from before there was data are not shown.
+    val pages = remember(stamps, olderStampWeeks) {
+        dropEmptyWeeks(olderStampWeeks + stamps.chunked(7)) { it.packageName.isNotEmpty() || it.hasDatabaseRecord || it.hasSystemData }
+    }
+    val allStamps = remember(pages) { pages.flatten() }
     val pageCount = pages.size.coerceAtLeast(1)
     val pagerState = key(loaderKey) {
         rememberPagerState(pageCount = { pageCount }, initialPage = (pageCount - 1).coerceAtLeast(0))
@@ -166,13 +166,19 @@ fun SnapshotSection(
         }
     }
 
+    @Composable
     fun getLocalGroupShape(index: Int): RoundedCornerShape {
-        return when {
-            totalCount == 1 -> RoundedCornerShape(28.dp)
-            index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-            index == totalCount - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-            else -> RoundedCornerShape(0.dp)
+        val (tlT, trT, blT, brT) = when {
+            totalCount <= 1 -> listOf(24.dp, 24.dp, 24.dp, 24.dp)
+            index == 0 -> listOf(24.dp, 24.dp, 8.dp, 8.dp)
+            index == totalCount - 1 -> listOf(8.dp, 8.dp, 24.dp, 24.dp)
+            else -> listOf(8.dp, 8.dp, 8.dp, 8.dp)
         }
+        val tl by animateDpAsState(tlT, animationSpec = tween(260), label = "snapTl")
+        val tr by animateDpAsState(trT, animationSpec = tween(260), label = "snapTr")
+        val bl by animateDpAsState(blT, animationSpec = tween(260), label = "snapBl")
+        val br by animateDpAsState(brT, animationSpec = tween(260), label = "snapBr")
+        return RoundedCornerShape(topStart = tl, topEnd = tr, bottomStart = bl, bottomEnd = br)
     }
 
     Column {
@@ -186,7 +192,7 @@ fun SnapshotSection(
             isLoadingOlder = loadingOlder,
             shape = getLocalGroupShape(startIndex)
         )
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         SnapshotInsightCard(
             stamps = allStamps,
             currentPage = pagerState.currentPage,
@@ -217,31 +223,31 @@ fun SnapshotInsightCard(
             ?.value?.firstOrNull()
     }
 
+    // Half a minute of use is nothing to remark on.
+    val isHeavy = remember(pageData, dominantApp) {
+        isHeavyUse(pageData.filter { it.packageName == dominantApp?.packageName }.map { it.totalTimeVisible })
+    }
+
     val dominantType = remember(dominantApp) {
         dominantApp?.let { getAppType(it.packageName) }
     }
 
-    val (icon, message, accentColor) = when (dominantType) {
+    val (icon, message, accentColor) = when (if (isHeavy) dominantType else null) {
         FocusType.SHIELD -> Triple(
-            Icons.Outlined.Warning,
-            AppStringsHolder.current.t(StringKey.Text.usageOfIsVeryIntenseIt, dominantApp?.appName),
+            ZenithIcons.Warning,
+            "Usage of ${dominantApp?.appName} is very intense. It might be time to tighten the limits.",
             MaterialTheme.colorScheme.primary
         )
-        FocusType.GOAL -> Triple(
-            Icons.AutoMirrored.Outlined.TrendingUp,
-            AppStringsHolder.current.t(StringKey.Text.fantasticYoureConsistentlyStayingFocusedOn, dominantApp?.appName),
-            MaterialTheme.colorScheme.tertiary
-        )
-        else -> if (dominantApp != null) {
+        else -> if (dominantApp != null && isHeavy) {
             Triple(
-                Icons.Outlined.AutoAwesome,
-                AppStringsHolder.current.t(StringKey.Text.itLooksLikeIsGrabbingYour, dominantApp.appName),
+                ZenithIcons.AutoAwesome,
+                "It looks like ${dominantApp.appName} is grabbing your attention. Let's try to limit it for better focus.",
                 MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             Triple(
-                Icons.Outlined.Camera,
-                AppStringsHolder.current.t(StringKey.Text.notEnoughDataYetForA),
+                ZenithIcons.Camera,
+                "Not enough data yet for a snapshot insight. Keep using Zenith!",
                 MaterialTheme.colorScheme.outline
             )
         }
@@ -250,13 +256,13 @@ fun SnapshotInsightCard(
     val animatedAccentColor by animateColorAsState(
         targetValue = accentColor,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "insightaccentcolor"
+        label = "InsightAccentColor"
     )
 
     val animatedContainerColor by animateColorAsState(
         targetValue = accentColor.copy(alpha = 0.05f),
         animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "insightcontainercolor"
+        label = "InsightContainerColor"
     )
 
     Card(
@@ -270,7 +276,20 @@ fun SnapshotInsightCard(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            com.etrisad.zenith.ui.theme.RowIcon(icon)
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(animatedAccentColor.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
+            ) {
+                ZenithIcon(
+                    symbol = icon,
+                    contentDescription = null,
+                    tint = animatedAccentColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
             Spacer(modifier = Modifier.width(16.dp))
             AnimatedContent(
                 targetState = message,
@@ -280,7 +299,7 @@ fun SnapshotInsightCard(
                         .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + 
                                      slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 })
                 },
-                label = "insightmessage",
+                label = "InsightMessage",
                 modifier = Modifier.weight(1f)
             ) { msg ->
                 Text(
@@ -290,8 +309,8 @@ fun SnapshotInsightCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            val showAddShield = onAddShield != null &&
-                dominantApp != null && dominantType != FocusType.GOAL
+            val showAddShield = onAddShield != null && isHeavy &&
+                dominantApp != null
             AnimatedVisibility(visible = showAddShield) {
                 Row {
                     Spacer(modifier = Modifier.width(8.dp))
@@ -305,9 +324,9 @@ fun SnapshotInsightCard(
                             contentColor = animatedAccentColor
                         )
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.shieldThisApp),
+                        ZenithIcon(
+                            symbol = ZenithIcons.Add,
+                            contentDescription = "Limit this app",
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -329,7 +348,7 @@ fun SnapshotCard(
     isBackupPreview: Boolean = false,
     referenceDateMillis: Long? = null,
     isLoadingOlder: Boolean = false,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp),
     containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerLow
 ) {
     val pages = remember(stamps) { stamps.chunked(7) }
@@ -379,7 +398,7 @@ fun SnapshotCard(
     val selectedAppIndex = selectedIndex?.let { it % 7 }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().frostCard(shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = containerColor
@@ -392,16 +411,17 @@ fun SnapshotCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Outlined.Camera,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Camera,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.snapshot),
-                        style = MaterialTheme.typography.titleSmall
+                        text = "Snapshot",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -419,26 +439,25 @@ fun SnapshotCard(
                             .togetherWith(fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) + 
                                          slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 })
                     },
-                    label = "snapshotduration"
+                    label = "SnapshotDuration"
                 ) { app ->
                     if (app != null && app.totalTimeVisible > 0) {
                         val appType = remember(app.packageName) { getAppType(app.packageName) }
                         val textColor = when (appType) {
-                            FocusType.GOAL -> MaterialTheme.colorScheme.tertiary
                             FocusType.SHIELD -> MaterialTheme.colorScheme.primary
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         }
                         Text(
                             text = formatDuration(app.totalTimeVisible),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.ExtraBold,
                             color = textColor
                         )
                     } else if (isPendingTodaySelected) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.pending9Pm),
+                            text = "Pending (9 PM)",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
                         )
                     }
@@ -459,7 +478,15 @@ fun SnapshotCard(
                         val isSelected = selectedAppIndex == appIndex && selectedPageIndex == pageIndex
                         val streak = streaks.getOrElse(indexInStamps) { 0 }
                         
+                        val hasPrevConnection = remember(stamps, indexInStamps) {
+                            app.packageName.isNotEmpty() && indexInStamps > 0 && 
+                            stamps.getOrNull(indexInStamps - 1)?.packageName == app.packageName
+                        }
                         
+                        val hasNextConnection = remember(stamps, indexInStamps) {
+                            app.packageName.isNotEmpty() && indexInStamps < stamps.size - 1 && 
+                            stamps.getOrNull(indexInStamps + 1)?.packageName == app.packageName
+                        }
 
                         val isToday = indexInStamps == stamps.size - 1
                         val isPendingToday = isToday && currentHour < 21
@@ -473,12 +500,21 @@ fun SnapshotCard(
                         val indicatorSize by animateDpAsState(
                             targetValue = targetIndicatorSize,
                             animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
-                            label = "snapshotindicatorsize"
+                            label = "SnapshotIndicatorSize"
                         )
+
+                        val dayShape = when (streak) {
+                            0 -> MaterialShapes.Square.toShape()
+                            1 -> MaterialShapes.Circle.toShape()
+                            2 -> MaterialShapes.Pill.toShape()
+                            3 -> MaterialShapes.Pentagon.toShape()
+                            4 -> MaterialShapes.Gem.toShape()
+                            5 -> MaterialShapes.Cookie7Sided.toShape()
+                            else -> MaterialShapes.Sunny.toShape()
+                        }
 
                         val appType = remember(app.packageName) { getAppType(app.packageName) }
                         val streakColor = when (appType) {
-                            FocusType.GOAL -> MaterialTheme.colorScheme.tertiary
                             FocusType.SHIELD -> MaterialTheme.colorScheme.primary
                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                         }
@@ -515,7 +551,7 @@ fun SnapshotCard(
                                     Box(
                                         modifier = Modifier
                                             .size(indicatorSize)
-                                            .clip(CircleShape)
+                                            .clip(dayShape)
                                             .background(
                                                 if (isSelected) streakColor.copy(alpha = 0.3f + accentAlpha)
                                                 else baseColor
@@ -524,6 +560,32 @@ fun SnapshotCard(
                                 }
                             }
 
+                            if (hasPrevConnection || hasNextConnection) {
+                                val lineColor = streakColor
+                                androidx.compose.foundation.Canvas(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(40.dp)
+                                ) {
+                                    val centerY = size.height / 2
+                                    if (hasPrevConnection) {
+                                        drawLine(
+                                            color = lineColor,
+                                            start = androidx.compose.ui.geometry.Offset(0f, centerY),
+                                            end = androidx.compose.ui.geometry.Offset(size.width / 2, centerY),
+                                            strokeWidth = 2.dp.toPx()
+                                        )
+                                    }
+                                    if (hasNextConnection) {
+                                        drawLine(
+                                            color = lineColor,
+                                            start = androidx.compose.ui.geometry.Offset(size.width / 2, centerY),
+                                            end = androidx.compose.ui.geometry.Offset(size.width, centerY),
+                                            strokeWidth = 2.dp.toPx()
+                                        )
+                                    }
+                                }
+                            }
 
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -555,8 +617,8 @@ fun SnapshotCard(
                                                 .background(streakColor.copy(alpha = 0.2f)),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Camera,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Camera,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(16.dp),
                                                 tint = streakColor
@@ -578,7 +640,7 @@ fun SnapshotCard(
                                     val indexInStamps = pageIndex * 7 + appIndex
                                     val daysAgo = (stamps.size - 1) - indexInStamps
                                     cal.add(Calendar.DAY_OF_YEAR, -daysAgo)
-                                    SimpleDateFormat("E", Locale.getDefault()).format(cal.time).first().toString()
+                                    com.etrisad.zenith.util.DateTimeUtils.formatNarrowWeekday(cal.timeInMillis)
                                 }
                                 Text(
                                     text = dayLabel,

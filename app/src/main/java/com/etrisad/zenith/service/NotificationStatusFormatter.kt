@@ -1,11 +1,8 @@
 package com.etrisad.zenith.service
 
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.data.preferences.ForegroundNotificationStatusMode
 
 data class ActiveFocusSummary(
-    val goals: Int,
     val shields: Int,
     val schedules: Int
 )
@@ -18,11 +15,11 @@ object NotificationStatusFormatter {
     ): String {
         return when (mode) {
             ForegroundNotificationStatusMode.DAILY_USAGE ->
-                AppStringsHolder.current.t(StringKey.Text.usageToday, formatDuration(dailyUsageMillis))
+                "Usage today: ${formatDuration(dailyUsageMillis)}"
             ForegroundNotificationStatusMode.ACTIVE_FOCUS ->
                 formatActiveFocus(activeFocusSummary)
             ForegroundNotificationStatusMode.DEFAULT ->
-                AppStringsHolder.current.t(StringKey.Text.protectingYourFocus)
+                "Protecting your focus..."
         }
     }
 
@@ -40,15 +37,18 @@ object NotificationStatusFormatter {
 
     private fun formatActiveFocus(summary: ActiveFocusSummary): String {
         val parts = buildList {
-            if (summary.goals > 0) add(AppStringsHolder.current.count(summary.goals, StringKey.Text.oneGoal, StringKey.Text.manyGoals))
-            if (summary.shields > 0) add(AppStringsHolder.current.count(summary.shields, StringKey.Text.oneShield, StringKey.Text.manyShields))
-            if (summary.schedules > 0) add(AppStringsHolder.current.count(summary.schedules, StringKey.Text.oneSchedule, StringKey.Text.manySchedules))
+            if (summary.shields > 0) add(pluralize(summary.shields, "limit"))
+            if (summary.schedules > 0) add(pluralize(summary.schedules, "schedule"))
         }
 
         return if (parts.isEmpty()) {
-            AppStringsHolder.current.t(StringKey.Text.noActiveFocusRules)
+            "No active focus rules"
         } else {
-            AppStringsHolder.current.t(StringKey.Text.activeFocus, parts.joinToString(", "))
+            "Active focus: ${parts.joinToString(", ")}"
         }
+    }
+
+    private fun pluralize(count: Int, label: String): String {
+        return "$count $label${if (count == 1) "" else "s"}"
     }
 }

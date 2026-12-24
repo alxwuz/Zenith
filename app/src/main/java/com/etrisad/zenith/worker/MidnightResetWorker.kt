@@ -1,59 +1,56 @@
 package com.etrisad.zenith.worker
 
-import com.etrisad.zenith.ZenithApplication
-
 import android.content.Context
+import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
-import com.etrisad.zenith.util.AlarmTasksSchedulingHelper
+import com.etrisad.zenith.service.AppUsageMonitorService
+import com.etrisad.zenith.service.needsMonitor
+import com.etrisad.zenith.service.UsageSyncManager
+import com.etrisad.zenith.ui.widget.PhoneFreeTimeWidget
+import com.etrisad.zenith.ui.widget.RemainingTargetWidget
+import com.etrisad.zenith.ui.widget.TotalScreenTimeWidget
+import com.etrisad.zenith.util.MidnightResetScheduler
+import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.flow.first
 
 class MidnightResetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return Result.success()
+        ScreenUsageHelper.clearCache()
+        UsageSyncManager.invalidateSyncCache()
 
-        val prefsRepo = UserPreferencesRepository(applicationContext)
+        val app = applicationContext as? ZenithApplication
+        val prefsRepo = app?.userPreferencesRepository ?: UserPreferencesRepository(applicationContext)
         val prefs = prefsRepo.userPreferencesFlow.first()
-        if (prefs.reelsShieldEnabled || prefs.reelsShieldTodayCount > 0) {
-            val dayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(
-                System.currentTimeMillis(), prefs.dayStartHour, prefs.dayStartMinute
-            )
-            val todayKey = com.etrisad.zenith.util.DateTimeUtils.getDateFormat().format(java.util.Date(dayStart))
-            if (prefs.reelsShieldTodayDate != todayKey) {
-                val history = HashMap(prefs.reelsShieldHistory)
-                if (prefs.reelsShieldTodayDate.isNotEmpty()) {
-                    history[prefs.reelsShieldTodayDate] = prefs.reelsShieldTodayCount
-                }
-                val trimmed = history.entries
-                    .sortedByDescending { it.key }
-                    .take(30)
-                    .associate { it.key to it.value }
-                val historyByApp = HashMap(prefs.reelsShieldHistoryByApp.mapValues { HashMap(it.value) })
-                if (prefs.reelsShieldTodayDate.isNotEmpty() && prefs.reelsShieldTodayByApp.isNotEmpty()) {
-                    historyByApp[prefs.reelsShieldTodayDate] = HashMap(prefs.reelsShieldTodayByApp)
-                }
-                val trimmedByApp = historyByApp.filterKeys { it in trimmed.keys }
-                prefsRepo.setReelsShieldCounters(
-                    todayDate = todayKey,
-                    todayCount = 0,
-                    todayByApp = emptyMap(),
-                    totalCount = prefs.reelsShieldTotalCount,
-                    history = trimmed,
-                    historyByApp = trimmedByApp
-                )
+
+        if (app != null) {
+            try {
+                app.shieldRepository.resetDailyRemainingTimes()
+                UsageSyncManager(applicationContext, app.shieldRepository, prefsRepo).syncUsageData(force = true)
+            } catch (_: Exception) {
             }
         }
-        if (com.etrisad.zenith.service.AppUsageMonitorService.isNeeded(applicationContext, prefs)) {
-            com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(
+
+        val needsService = app == null || needsMonitor(prefs, app.shieldRepository)
+        if (needsService) {
+            AppUsageMonitorService.startMonitorService(
                 applicationContext,
                 ACTION_MIDNIGHT_RESET_SERVICE
             )
         }
-        AlarmTasksSchedulingHelper.scheduleMidnightResetTask(applicationContext, prefs.dayStartHour, prefs.dayStartMinute)
-        
-        (applicationContext as ZenithApplication).updateAllWidgets()
-        
+        MidnightResetScheduler.scheduleMidnightResetTask(
+            applicationContext,
+            prefs.dayStartHour,
+            prefs.dayStartMinute
+        )
+
+        TotalScreenTimeWidget().updateAll(applicationContext)
+        RemainingTargetWidget().updateAll(applicationContext)
+        PhoneFreeTimeWidget().updateAll(applicationContext)
+
         return Result.success()
     }
 

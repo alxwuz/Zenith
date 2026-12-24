@@ -1,26 +1,19 @@
 package com.etrisad.zenith.service
 
+import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.view.inputmethod.InputMethodManager
 import com.etrisad.zenith.data.local.database.OverlayLogBuffer
-import com.etrisad.zenith.data.local.entity.FocusType
-import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
-import com.etrisad.zenith.data.local.entity.isActiveToday
-import com.etrisad.zenith.data.local.entity.WebsiteUsageEntity
-import com.etrisad.zenith.data.preferences.MindfulGatewayDefaults
+import com.etrisad.zenith.data.preferences.BlockListDefaults
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.ui.components.overlay.PomodoroAfterType
-import com.etrisad.zenith.ui.components.overlay.SessionUsageOverlayManager
-import com.etrisad.zenith.data.website.WebsiteRepository
-import com.etrisad.zenith.data.website.WebsiteStateHolder
 import com.etrisad.zenith.service.AppStateHolder
-import com.etrisad.zenith.util.DateTimeUtils
-import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -30,37 +23,32 @@ import java.util.concurrent.ConcurrentHashMap
 class OverlayActionHandler(
     private val shieldRepository: ShieldRepository,
     private val overlayManager: InterceptOverlayManager,
-    private val sessionUsageOverlayManager: SessionUsageOverlayManager,
     private val packageManager: PackageManager,
     private val inputMethodManager: InputMethodManager,
     private val contextPkg: String,
     private val scope: CoroutineScope,
     private val goToHomeScreen: () -> Unit,
-    private val quitWebsite: () -> Unit = goToHomeScreen,
     private val getForegroundAppName: () -> String?,
     private val recheckShield: (String) -> Unit,
     private val getTotalUsageToday: (String) -> Long,
     private val getTotalGlobalUsageToday: () -> Long,
     private val preferencesRepository: UserPreferencesRepository? = null,
+    private val isInteractiveCheck: (() -> Boolean)? = null,
+    private val onAlmostOver: (appName: String) -> Unit = {},
 ) {
     private val allowedApps get() = shieldRepository.allowedApps
-    private val mindfulGatewayStates get() = shieldRepository.mindfulGatewayStates
+    private val blockListStates get() = shieldRepository.blockListStates
     private val reusableCalendar = Calendar.getInstance()
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val allowedSessionHandlers = ConcurrentHashMap<String, Runnable>()
-    private val pausedBrowserSessions = ConcurrentHashMap<String, Long>()
-    private val websiteDismissHandlers = ConcurrentHashMap<String, Runnable>()
-    private val pausedWebsiteSessions = ConcurrentHashMap<String, Long>()
+    private val headsUpHandlers = ConcurrentHashMap<String, Runnable>()
 
-    private companion object {
-        private const val WEBSITE_DISMISS_GRACE_MS = 60_000L
-    }
     private fun publishShieldUpdate(
         updated: ShieldEntity?,
         updateShieldCache: (ShieldEntity?) -> Unit
     ) {
         try {
-            if (updated != null && !WebsiteRepository.isWebsitePackageName(updated.packageName)) {
+            if (updated != null) {
                 SharedMonitoringState.allShieldsCache =
                     SharedMonitoringState.allShieldsCache + (updated.packageName to updated)
             }
@@ -71,10 +59,8 @@ class OverlayActionHandler(
     fun cancelPendingTimers() {
         allowedSessionHandlers.values.forEach { mainHandler.removeCallbacks(it) }
         allowedSessionHandlers.clear()
-        websiteDismissHandlers.values.forEach { mainHandler.removeCallbacks(it) }
-        websiteDismissHandlers.clear()
-        pausedWebsiteSessions.clear()
-        pausedBrowserSessions.clear()
+        headsUpHandlers.values.forEach { mainHandler.removeCallbacks(it) }
+        headsUpHandlers.clear()
     }
 
     private var keyboardPackages = emptySet<String>()
@@ -97,39 +83,29 @@ class OverlayActionHandler(
         return System.currentTimeMillis() < shield.pauseEndTimestamp
     }
 
-    fun getMindfulShield(packageName: String, appName: String): ShieldEntity {
-        val existing = mindfulGatewayStates[packageName]
+    /** False while a limit is paused or on a weekday it is switched off for. */
+    fun appliesNow(shield: ShieldEntity): Boolean =
+        !isPaused(shield) && Calendar.getInstance().get(Calendar.DAY_OF_WEEK) in shield.activeDays
+
+    /** In "blocked apps" list mode an app without its own limit still gets a block screen; this is the limit it uses. */
+    fun getBlockListShield(packageName: String, appName: String): ShieldEntity {
+        val existing = blockListStates[packageName]
         val currentTime = System.currentTimeMillis()
 
         if (existing == null) {
-            val gatewayPrefs = SharedMonitoringState.currentPreferences
-            val maxEmergencyUses = gatewayPrefs?.mindfulGatewayMaxEmergencyUses
-                ?: MindfulGatewayDefaults.MAX_EMERGENCY_USES
-            val endOverlayEnabled = gatewayPrefs?.mindfulGatewayEndOverlayEnabled
-                ?: MindfulGatewayDefaults.END_OVERLAY_ENABLED
-            val autoQuitEnabled = (gatewayPrefs?.mindfulGatewayAutoQuitEnabled
-                ?: MindfulGatewayDefaults.AUTO_QUIT_ENABLED) || !endOverlayEnabled
             val newShield = ShieldEntity(
                 packageName = packageName,
                 appName = appName,
                 timeLimitMinutes = -1,
-                maxUsesPerPeriod = gatewayPrefs?.mindfulGatewayMaxUses
-                    ?: MindfulGatewayDefaults.MAX_USES_PER_PERIOD,
-                refreshPeriodMinutes = gatewayPrefs?.mindfulGatewayRefreshMinutes
-                    ?: MindfulGatewayDefaults.REFRESH_PERIOD_MINUTES,
-                maxEmergencyUses = maxEmergencyUses,
-                emergencyUseCount = maxEmergencyUses,
-                isRemindersEnabled = gatewayPrefs?.mindfulGatewayRemindersEnabled
-                    ?: MindfulGatewayDefaults.REMINDERS_ENABLED,
-                isStrictModeEnabled = gatewayPrefs?.mindfulGatewayStrictModeEnabled
-                    ?: MindfulGatewayDefaults.STRICT_MODE_ENABLED,
-                isEndOverlayEnabled = endOverlayEnabled,
-                isAutoQuitEnabled = autoQuitEnabled,
+                maxUsesPerPeriod = BlockListDefaults.MAX_USES_PER_PERIOD,
+                refreshPeriodMinutes = BlockListDefaults.REFRESH_PERIOD_MINUTES,
+                maxEmergencyUses = BlockListDefaults.MAX_EMERGENCY_USES,
+                emergencyUseCount = BlockListDefaults.MAX_EMERGENCY_USES,
                 lastPeriodResetTimestamp = currentTime,
                 lastEmergencyRechargeTimestamp = currentTime,
                 lastUsedTimestamp = currentTime
             )
-            mindfulGatewayStates[packageName] = newShield
+            blockListStates[packageName] = newShield
             return newShield
         }
 
@@ -154,189 +130,77 @@ class OverlayActionHandler(
             )
         }
 
-        mindfulGatewayStates[packageName] = updated
+        blockListStates[packageName] = updated
         return updated
     }
 
     fun getAppName(packageName: String): String {
-        if (WebsiteRepository.isWebsitePackageName(packageName)) {
-            val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-            return WebsiteRepository.getDisplayName(domain)
-        }
-        return try {
-            packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
-        } catch (_: Exception) { packageName }
+        return com.etrisad.zenith.util.InstalledAppsCache.getAppLabel(packageManager, packageName)
     }
 
     fun showShieldOverlay(
         targetPackageName: String,
         shield: ShieldEntity,
-        isMindfulGateway: Boolean,
-        delayDurationSeconds: Int,
+        isBlockListApp: Boolean,
         totalUsageToday: Long,
         totalGlobalUsageToday: Long,
         updateShieldCache: (ShieldEntity?) -> Unit,
-        getTotalUsageTodayFn: () -> Long,
     ) {
-        if (!AppStateHolder.isScreenOn.value) {
-            return
-        }
-        if (shield.type == FocusType.GOAL && !shield.isGoalOverlayEnabled) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         OverlayLogBuffer.d("OverlayAct", "showShieldOverlay: $targetPackageName (shield type=${shield.type})")
-        val shieldWithTimestamp = processDelayForShield(shield, isMindfulGateway, delayDurationSeconds, targetPackageName)
-
-        if (targetPackageName.startsWith("zenith-web:")) {
-            WebsiteStateHolder.let { holder ->
-                if (holder.lastBrowserPackage != null) {
-                    scope.launch(Dispatchers.Main) {
-                        sessionUsageOverlayManager.pauseSessionTimer(targetPackageName)
-                    }
-                }
-            }
-        }
 
         scope.launch(Dispatchers.Main) {
             overlayManager.showOverlay(
                 packageName = targetPackageName,
                 appName = shield.appName,
-                shield = shieldWithTimestamp,
+                shield = shield,
                 totalUsageToday = totalUsageToday,
                 totalGlobalUsageToday = totalGlobalUsageToday,
-                delayDurationSeconds = delayDurationSeconds,
                 onAllowUse = { minutes, isEmergency ->
                     handleAllowUse(
-                        targetPackageName, shieldWithTimestamp, isMindfulGateway,
-                        minutes, isEmergency, updateShieldCache, getTotalUsageTodayFn
+                        targetPackageName, shield, isBlockListApp,
+                        minutes, isEmergency, updateShieldCache
                     )
                 },
                 onCloseApp = {
-                    handleCloseApp(targetPackageName, updateShieldCache)
-                },
-                onGoalDismiss = {
-                    val goalAllowedEnd = System.currentTimeMillis() + (shieldWithTimestamp.timeLimitMinutes * 60 * 1000L)
-                    allowedApps[targetPackageName] = goalAllowedEnd
-
-                    val currentPrefs = SharedMonitoringState.currentPreferences
-                    if (currentPrefs?.sessionUsageOverlayEnabled == true) {
-                        val isGoal = shieldWithTimestamp.type == FocusType.GOAL
-                        val limitMillis = (shieldWithTimestamp.timeLimitMinutes) * 60 * 1000L
-                        if (isGoal) {
-                            ScreenUsageHelper.clearCache()
-                            SharedMonitoringState.lastDailyUsageFetchTime = 0L
-                        }
-                        val currentUsage = getTotalUsageTodayFn()
-
-                        val shouldShowHUD = !(isGoal && (!shieldWithTimestamp.isHUDEnabled || ((currentUsage >= limitMillis || SharedMonitoringState.notifiedGoals.contains(targetPackageName)) && limitMillis > 0)))
-                        if (shouldShowHUD) {
-                            val duration = shieldWithTimestamp.timeLimitMinutes
-                            val currentUsageSeconds = (currentUsage / 1000).toInt()
-
-                            scope.launch(Dispatchers.Main) {
-                                sessionUsageOverlayManager.showHUD(
-                                    targetPackageName,
-                                    duration,
-                                    currentPrefs.sessionUsageOverlaySize,
-                                    currentPrefs.sessionUsageOverlayOpacity,
-                                    isGoal = true,
-                                    initialSeconds = currentUsageSeconds,
-                                    onSessionEnd = {
-                                        allowedApps.remove(targetPackageName)
-                                        restoreBrowserFromWebsite()
-                                    }
-                                )
-                                sessionUsageOverlayManager.updateHUDUsage(targetPackageName, currentUsage)
-                            }
-                        }
-                    }
+                    handleCloseApp(targetPackageName)
                 }
             )
         }
     }
 
-    fun restoreBrowserFromWebsite() {
-        val browserPkg = WebsiteStateHolder.lastBrowserPackage
-        val fg = getForegroundAppName()
-        if (browserPkg != null && (fg == browserPkg || (fg != null && WebsiteRepository.isKnownBrowser(fg)))) {
-            scope.launch(Dispatchers.Main) {
-                sessionUsageOverlayManager.updateForegroundApp(browserPkg)
-            }
-            if (!resumeBrowserSession(browserPkg)) {
-                recheckShield(browserPkg)
-            }
-        }
-    }
-
-    private fun processDelayForShield(
-        shield: ShieldEntity,
-        isMindfulGateway: Boolean,
-        delayDurationSeconds: Int,
-        targetPackageName: String,
-    ): ShieldEntity {
-        if (!shield.isDelayAppEnabled) return shield
-
-        val currentTime = System.currentTimeMillis()
-        val lastAction = shield.lastDelayStartTimestamp
-        val lastSessionEnd = shield.lastSessionEndTimestamp
-        val gracePeriodMillis = 15 * 1000L
-        val isGracePeriodActive = lastSessionEnd != 0L && (currentTime - lastSessionEnd < gracePeriodMillis)
-
-        return if (isGracePeriodActive) {
-            val updated = shield.copy(lastDelayStartTimestamp = currentTime - (delayDurationSeconds * 1000L) - 1000)
-            if (!isMindfulGateway) scope.launch { shieldRepository.updateShield(updated) }
-            else mindfulGatewayStates[targetPackageName] = updated
-            updated
-        } else if (lastAction == 0L) {
-            val updated = shield.copy(lastDelayStartTimestamp = currentTime)
-            if (!isMindfulGateway) scope.launch { shieldRepository.updateShield(updated) }
-            else mindfulGatewayStates[targetPackageName] = updated
-            updated
-        } else {
-            shield
-        }
-    }
-
     private fun handleAllowUse(
         targetPackageName: String,
-        shieldWithTimestamp: ShieldEntity,
-        isMindfulGateway: Boolean,
+        shield: ShieldEntity,
+        isBlockListApp: Boolean,
         minutes: Int,
         isEmergency: Boolean,
         updateShieldCache: (ShieldEntity?) -> Unit,
-        getTotalUsageTodayFn: () -> Long,
     ) {
         val currentTimeOnAllow = System.currentTimeMillis()
         val endTime = currentTimeOnAllow + (minutes * 60 * 1000L)
         allowedApps[targetPackageName] = endTime
+        overlayManager.letAppBack()
         postSessionTimer(targetPackageName, endTime, minutes * 60 * 1000L)
-        if (targetPackageName.startsWith("zenith-web:")) {
-            cancelWebsiteSessionDismiss(targetPackageName)
-            val browserPkg = WebsiteStateHolder.lastBrowserPackage
-            if (browserPkg != null && !pausedBrowserSessions.containsKey(browserPkg)) {
-                pausedBrowserSessions[browserPkg] = 0L // parked, not granted: the minutes are for the site only
-            }
-            WebsiteStateHolder.recordWebsiteSessionStart(targetPackageName)
-        }
 
         scope.launch {
-            if (isMindfulGateway) {
-                val currentMindful = mindfulGatewayStates[targetPackageName] ?: shieldWithTimestamp
-                val updatedMindful = if (isEmergency) {
-                    currentMindful.copy(
-                        emergencyUseCount = (currentMindful.emergencyUseCount - 1).coerceAtLeast(0),
-                        lastEmergencyRechargeTimestamp = if (currentMindful.emergencyUseCount == currentMindful.maxEmergencyUses) currentTimeOnAllow else currentMindful.lastEmergencyRechargeTimestamp,
-                        lastSessionEndTimestamp = currentTimeOnAllow
+            if (isBlockListApp) {
+                val currentState = blockListStates[targetPackageName] ?: shield
+                val updatedState = if (isEmergency) {
+                    currentState.copy(
+                        emergencyUseCount = (currentState.emergencyUseCount - 1).coerceAtLeast(0),
                     )
                 } else {
-                    val periodExpired = currentTimeOnAllow - currentMindful.lastPeriodResetTimestamp > currentMindful.refreshPeriodMinutes * 60 * 1000L
-                    currentMindful.copy(
-                        currentPeriodUses = if (periodExpired) 1 else currentMindful.currentPeriodUses + 1,
-                        lastPeriodResetTimestamp = if (periodExpired) currentTimeOnAllow else currentMindful.lastPeriodResetTimestamp,
-                        lastSessionEndTimestamp = currentTimeOnAllow
+                    val periodExpired = currentTimeOnAllow - currentState.lastPeriodResetTimestamp > currentState.refreshPeriodMinutes * 60 * 1000L
+                    currentState.copy(
+                        currentPeriodUses = if (periodExpired) 1 else currentState.currentPeriodUses + 1,
+                        lastPeriodResetTimestamp = if (periodExpired) currentTimeOnAllow else currentState.lastPeriodResetTimestamp,
                     )
                 }
-                mindfulGatewayStates[targetPackageName] = updatedMindful
+                blockListStates[targetPackageName] = updatedState
             } else {
                 val currentShield = shieldRepository.getShieldByPackageName(targetPackageName)
                 if (currentShield != null) {
@@ -344,57 +208,26 @@ class OverlayActionHandler(
                         currentShield.copy(
                             emergencyUseCount = (currentShield.emergencyUseCount - 1).coerceAtLeast(0),
                             lastEmergencyRechargeTimestamp = if (currentShield.emergencyUseCount == currentShield.maxEmergencyUses) System.currentTimeMillis() else currentShield.lastEmergencyRechargeTimestamp,
-                            lastDelayStartTimestamp = 0L,
-                            lastSessionEndTimestamp = currentTimeOnAllow
                         )
                     } else {
                         currentShield.copy(
                             currentPeriodUses = if (System.currentTimeMillis() - currentShield.lastPeriodResetTimestamp > currentShield.refreshPeriodMinutes * 60 * 1000L) 1 else currentShield.currentPeriodUses + 1,
                             lastPeriodResetTimestamp = if (System.currentTimeMillis() - currentShield.lastPeriodResetTimestamp > currentShield.refreshPeriodMinutes * 60 * 1000L) System.currentTimeMillis() else currentShield.lastPeriodResetTimestamp,
-                            lastDelayStartTimestamp = 0L,
-                            lastSessionEndTimestamp = currentTimeOnAllow
                         )
                     }
                     shieldRepository.updateShield(updatedShield)
                     publishShieldUpdate(updatedShield, updateShieldCache)
                 }
             }
-
-            val currentPrefs = SharedMonitoringState.currentPreferences ?: return@launch
-            if (currentPrefs.sessionUsageOverlayEnabled) {
-                val isGoal = shieldWithTimestamp.type == FocusType.GOAL
-                val limitMillis = (shieldWithTimestamp.timeLimitMinutes) * 60 * 1000L
-                if (isGoal) {
-                    ScreenUsageHelper.clearCache()
-                    SharedMonitoringState.lastDailyUsageFetchTime = 0L
-                }
-                val currentUsage = getTotalUsageTodayFn()
-
-                val shouldShowHUD = !(isGoal && (!shieldWithTimestamp.isHUDEnabled || ((currentUsage >= limitMillis || SharedMonitoringState.notifiedGoals.contains(targetPackageName)) && limitMillis > 0)))
-                if (shouldShowHUD) {
-                    val duration = if (isGoal) shieldWithTimestamp.timeLimitMinutes else minutes
-                    val currentUsageSeconds = (currentUsage / 1000).toInt()
-
-                    scope.launch(Dispatchers.Main) {
-                        sessionUsageOverlayManager.showHUD(
-                            targetPackageName,
-                            duration,
-                            currentPrefs.sessionUsageOverlaySize,
-                            currentPrefs.sessionUsageOverlayOpacity,
-                            isGoal = isGoal,
-                            initialSeconds = if (isGoal) currentUsageSeconds else 0,
-                            onSessionEnd = {
-                                allowedApps.remove(targetPackageName)
-                                restoreBrowserFromWebsite()
-                            }
-                        )
-                        if (isGoal) {
-                            sessionUsageOverlayManager.updateHUDUsage(targetPackageName, currentUsage)
-                        }
-                    }
-                }
-            }
         }
+    }
+
+    internal fun grantUse(packageName: String, minutes: Int) {
+        val duration = minutes * 60 * 1000L
+        val endTime = System.currentTimeMillis() + duration
+        allowedApps[packageName] = endTime
+        overlayManager.letAppBack()
+        postSessionTimer(packageName, endTime, duration)
     }
 
     private fun postSessionTimer(packageName: String, endTime: Long, delayMs: Long) {
@@ -402,6 +235,16 @@ class OverlayActionHandler(
         val runnable = createSessionTimerRunnable(packageName, endTime)
         mainHandler.postDelayed(runnable, delayMs)
         allowedSessionHandlers[packageName] = runnable
+
+        headsUpHandlers.remove(packageName)?.let { mainHandler.removeCallbacks(it) }
+        if (delayMs < HeadsUp.SHORTEST_MILLIS) return
+        val headsUp = Runnable {
+            // The timer stands still while the phone sleeps, so it can be late.
+            val isOnTime = endTime - System.currentTimeMillis() > HeadsUp.BEFORE_MILLIS / 2
+            if (isOnTime && AppStateHolder.isScreenOn.value && allowedApps[packageName] == endTime && getForegroundAppName() == packageName) onAlmostOver(getAppName(packageName))
+        }
+        headsUpHandlers[packageName] = headsUp
+        mainHandler.postDelayed(headsUp, delayMs - HeadsUp.BEFORE_MILLIS)
     }
 
     private fun createSessionTimerRunnable(packageName: String, expectedEndTime: Long): Runnable {
@@ -409,276 +252,47 @@ class OverlayActionHandler(
             if (!AppStateHolder.isScreenOn.value) {
                 return@Runnable
             }
-            if (allowedApps[packageName] != expectedEndTime) return@Runnable // extended or ended meanwhile
-            val fg = getForegroundAppName()
-            val isWebsitePackage = packageName.startsWith("zenith-web:")
-            if (isWebsitePackage) {
-                val activeDomain = WebsiteStateHolder.currentWebsiteDomain.value
-                val sessionDomain = packageName.removePrefix("zenith-web:")
-                if (activeDomain == null || !WebsiteRepository.domainsMatch(activeDomain, sessionDomain)) {
-                    allowedApps.remove(packageName)
-                    sessionUsageOverlayManager.hideHUD(packageName, invokeOnSessionEnd = false)
-                    return@Runnable
-                }
-                if (fg == null || !WebsiteRepository.isKnownBrowser(fg)) {
-                    saveWebsiteSessionUsage(packageName)
-                    allowedApps.remove(packageName)
-                    scope.launch(Dispatchers.Main) {
-                        sessionUsageOverlayManager.hideHUD(packageName)
-                    }
-                    return@Runnable
-                }
-            } else if (fg != packageName) {
+            if (allowedApps[packageName] != expectedEndTime) {
                 return@Runnable
             }
+            val fg = getForegroundAppName()
+            if (fg != packageName) return@Runnable
             if (InterceptOverlayManager.isShowing && InterceptOverlayManager.currentPackage != packageName) {
                 return@Runnable
             }
-            if (packageName.startsWith("zenith-web:")) {
-                saveWebsiteSessionUsage(packageName)
-            }
             allowedApps.remove(packageName)
-            val s = SharedMonitoringState.allShieldsCache[packageName]
-            val mindful = mindfulGatewayStates[packageName]
-            val shield = s ?: mindful
-            if (shield == null) {
-                sessionUsageOverlayManager.hideHUD(packageName, invokeOnSessionEnd = false)
+            // A schedule, bedtime or wind down that is still on comes before the app's own limit.
+            if (checkSchedules(packageName)) return@Runnable
+            val ownShield = SharedMonitoringState.allShieldsCache[packageName]
+            val shield = ownShield ?: blockListStates[packageName]
+            if (shield == null || !appliesNow(shield)) {
+                recheckShield(packageName)
                 return@Runnable
             }
-            sessionUsageOverlayManager.hideHUD(packageName, invokeOnSessionEnd = false)
-            if (isPaused(shield) || !shield.isActiveToday()) return@Runnable
-            if (shield.isAutoQuitEnabled) {
-                goToHomeScreen()
-            } else {
-                showShieldOverlay(
-                    targetPackageName = packageName,
-                    shield = shield,
-                    isMindfulGateway = s == null,
-                    delayDurationSeconds = 0,
-                    totalUsageToday = getTotalUsageToday(packageName),
-                    totalGlobalUsageToday = getTotalGlobalUsageToday(),
-                    updateShieldCache = {},
-                    getTotalUsageTodayFn = {
-                        if (shield.type == FocusType.GOAL && SharedMonitoringState.notifiedGoals.contains(packageName)) {
-                            Long.MAX_VALUE
-                        } else {
-                            getTotalUsageToday(packageName)
-                        }
-                    }
-                )
-            }
+            showShieldOverlay(
+                targetPackageName = packageName,
+                shield = shield,
+                isBlockListApp = ownShield == null,
+                totalUsageToday = getTotalUsageToday(packageName),
+                totalGlobalUsageToday = getTotalGlobalUsageToday(),
+                updateShieldCache = {}
+            )
         }
     }
 
-    fun pauseBrowserSession(browserPackage: String) {
-        val endTime = allowedApps[browserPackage]
-        if (endTime != null && System.currentTimeMillis() < endTime) {
-            pausedBrowserSessions[browserPackage] = endTime - System.currentTimeMillis()
-            allowedSessionHandlers[browserPackage]?.let { mainHandler.removeCallbacks(it) }
-            allowedSessionHandlers.remove(browserPackage)
-            allowedApps.remove(browserPackage)
-            scope.launch(Dispatchers.Main) {
-                sessionUsageOverlayManager.pauseSessionTimer(browserPackage)
-            }
-        }
-    }
-
-    private fun resumeBrowserSession(browserPackage: String): Boolean {
-        val remaining = pausedBrowserSessions.remove(browserPackage) ?: return false
-        if (remaining <= 0) return false
-        val savedEndTime = System.currentTimeMillis() + remaining
-        allowedApps[browserPackage] = savedEndTime
-        postSessionTimer(browserPackage, savedEndTime, remaining)
-        scope.launch(Dispatchers.Main) {
-            if (sessionUsageOverlayManager.hasActiveSession(browserPackage)) {
-                sessionUsageOverlayManager.resumeSessionTimer(browserPackage)
-            } else {
-                val prefs = SharedMonitoringState.currentPreferences
-                if (prefs?.sessionUsageOverlayEnabled == true) {
-                    sessionUsageOverlayManager.showHUD(
-                        browserPackage,
-                        (remaining / 60000L).toInt().coerceAtLeast(1),
-                        prefs.sessionUsageOverlaySize,
-                        prefs.sessionUsageOverlayOpacity,
-                        onSessionEnd = {
-                            allowedApps.remove(browserPackage)
-                            recheckShield(browserPackage)
-                        }
-                    )
-                }
-            }
-        }
-        return true
-    }
-
-    fun endWebsiteSession(websitePkg: String, resumeBrowser: Boolean = true) {
-        if (!websitePkg.startsWith("zenith-web:")) return
-        websiteDismissHandlers.remove(websitePkg)?.let { mainHandler.removeCallbacks(it) }
-        pausedWebsiteSessions.remove(websitePkg)
-        saveWebsiteSessionUsage(websitePkg)
-        allowedSessionHandlers[websitePkg]?.let { mainHandler.removeCallbacks(it) }
-        allowedSessionHandlers.remove(websitePkg)
-        allowedApps.remove(websitePkg)
-        scope.launch(Dispatchers.Main) {
-            sessionUsageOverlayManager.hideHUD(websitePkg)
-        }
-        if (resumeBrowser) {
-            restoreBrowserFromWebsite()
-        }
-    }
-
-    fun scheduleWebsiteSessionDismiss(websitePkg: String) {
-        if (!websitePkg.startsWith("zenith-web:")) return
-        val allowedUntil = allowedApps[websitePkg] ?: run {
-            if (SharedMonitoringState.currentPreferences?.websiteAutoTrackingEnabled == true) {
-                saveWebsiteSessionUsage(websitePkg)
-            }
-            return
-        }
-        if (System.currentTimeMillis() >= allowedUntil) return
-        if (websiteDismissHandlers.containsKey(websitePkg)) return
-
-        pausedWebsiteSessions[websitePkg] = allowedUntil - System.currentTimeMillis()
-        saveWebsiteSessionUsage(websitePkg)
-        allowedSessionHandlers[websitePkg]?.let { mainHandler.removeCallbacks(it) }
-        allowedSessionHandlers.remove(websitePkg)
-        mainHandler.post {
-            sessionUsageOverlayManager.pauseSessionTimer(websitePkg)
-        }
-
-        val runnable = Runnable {
-            websiteDismissHandlers.remove(websitePkg)
-            endWebsiteSession(websitePkg, resumeBrowser = true)
-        }
-        websiteDismissHandlers[websitePkg] = runnable
-        mainHandler.postDelayed(runnable, WEBSITE_DISMISS_GRACE_MS)
-    }
-
-    fun pauseWebsiteSession(websitePkg: String) {
-        if (!websitePkg.startsWith("zenith-web:")) return
-        val allowedUntil = allowedApps[websitePkg] ?: run {
-            if (SharedMonitoringState.currentPreferences?.websiteAutoTrackingEnabled == true) {
-                saveWebsiteSessionUsage(websitePkg)
-            }
-            return
-        }
-        if (System.currentTimeMillis() >= allowedUntil) return
-
-        websiteDismissHandlers.remove(websitePkg)?.let { mainHandler.removeCallbacks(it) }
-        pausedWebsiteSessions[websitePkg] = allowedUntil - System.currentTimeMillis()
-        saveWebsiteSessionUsage(websitePkg)
-        allowedSessionHandlers[websitePkg]?.let { mainHandler.removeCallbacks(it) }
-        allowedSessionHandlers.remove(websitePkg)
-        mainHandler.post {
-            sessionUsageOverlayManager.pauseSessionTimer(websitePkg)
-        }
-    }
-
-    fun cancelWebsiteSessionDismiss(websitePkg: String) {
-        if (!websitePkg.startsWith("zenith-web:")) return
-        val runnable = websiteDismissHandlers.remove(websitePkg)
-        if (runnable != null) {
-            mainHandler.removeCallbacks(runnable)
-        }
-        if (WebsiteStateHolder.stoppedAtScreenOff.remove(websitePkg)) WebsiteStateHolder.recordWebsiteSessionStart(websitePkg)
-        val remaining = pausedWebsiteSessions.remove(websitePkg) ?: return
-        if (remaining > 0) {
-            WebsiteStateHolder.recordWebsiteSessionStart(websitePkg)
-            val endTime = System.currentTimeMillis() + remaining
-            allowedApps[websitePkg] = endTime
-            postSessionTimer(websitePkg, endTime, remaining)
-            mainHandler.post {
-                sessionUsageOverlayManager.resumeSessionTimer(websitePkg)
-                sessionUsageOverlayManager.updateForegroundApp(websitePkg)
-            }
-        }
-    }
-
-    /** Nobody reads a site while the screen is off, so save its time now instead of counting the whole night later. */
-    fun stopWebsiteClocks() {
-        WebsiteStateHolder.stoppedAtScreenOff.clear()
-        WebsiteStateHolder.websiteSessionStarts.keys.toList().forEach {
-            saveWebsiteSessionUsage(it)
-            WebsiteStateHolder.stoppedAtScreenOff += it
-        }
-    }
-
-    fun saveWebsiteSessionUsage(websitePkg: String): Long {
-        val startTime = WebsiteStateHolder.consumeWebsiteSessionStart(websitePkg) ?: return 0L
-        val now = System.currentTimeMillis()
-        val elapsed = now - startTime
-        if (elapsed <= 1000) return 0L
-
-        val domain = websitePkg.removePrefix("zenith-web:")
-        val parts = splitByHour(startTime, now)
-
-        scope.launch {
-            try {
-                parts.groupBy { it.date }.forEach { (date, dayParts) ->
-                    val existing = shieldRepository.getWebsiteUsage(date, domain)
-                    shieldRepository.insertWebsiteUsage(
-                        WebsiteUsageEntity(
-                            date = date,
-                            domain = domain,
-                            usageTimeMillis = (existing?.usageTimeMillis ?: 0L) + dayParts.sumOf { it.millis },
-                            lastUpdated = now
-                        )
-                    )
-
-                    val existingHours = shieldRepository.getHourlyUsageForDateSync(date)
-                        .filter { it.packageName == websitePkg }.associate { it.hour to it.usageTimeMillis }
-                    shieldRepository.insertHourlyUsage(dayParts.groupBy { it.hour }.map { (hour, hourParts) ->
-                        HourlyUsageEntity(
-                            date = date,
-                            hour = hour,
-                            packageName = websitePkg,
-                            usageTimeMillis = (existingHours[hour] ?: 0L) + hourParts.sumOf { it.millis },
-                            lastUpdated = now
-                        )
-                    })
-                }
-            } catch (e: Exception) {
-            }
-        }
-
-        return elapsed
-    }
-
-    /** "Close App" on any block screen. */
-    private fun closeBlockedApp(packageName: String) {
-        val now = System.currentTimeMillis()
-        InterceptOverlayManager.lastKickTime = now
-        InterceptOverlayManager.lastKickedPackage = packageName
-        InterceptOverlayManager.lastClosedPackage = packageName
-        InterceptOverlayManager.lastClosedTime = now
-        OverlayLogBuffer.d("OverlayAct", "closeBlockedApp: $packageName")
-        if (WebsiteRepository.isWebsitePackageName(packageName)) quitWebsite() else goToHomeScreen()
-    }
-
-    private fun handleCloseApp(
-        targetPackageName: String,
-        updateShieldCache: (ShieldEntity?) -> Unit,
-    ) {
-        scope.launch {
-            val s = SharedMonitoringState.allShieldsCache[targetPackageName]
-                ?: shieldRepository.getShieldByPackageName(targetPackageName)
-            if (s != null && s.isDelayAppEnabled) {
-                val updated = s.copy(lastDelayStartTimestamp = 0L, lastSessionEndTimestamp = 0L)
-                shieldRepository.updateShield(updated)
-                publishShieldUpdate(updated, updateShieldCache)
-            }
-        }
-        closeBlockedApp(targetPackageName)
+    private fun handleCloseApp(targetPackageName: String) {
+        JustClosed.onClosed(targetPackageName)
+        OverlayLogBuffer.d("OverlayAct", "handleCloseApp: $targetPackageName")
+        goToHomeScreen()
     }
 
     fun showScheduleOverlay(
         packageName: String,
         schedule: ScheduleEntity,
         totalGlobalUsageToday: Long,
-        updateShieldCache: (ShieldEntity?) -> Unit,
-        recheckSchedules: (String) -> Unit = {},
     ) {
-        if (!AppStateHolder.isScreenOn.value) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         scope.launch(Dispatchers.Main) {
@@ -691,42 +305,26 @@ class OverlayActionHandler(
                 totalGlobalUsageToday = totalGlobalUsageToday,
                 onAllowUse = { minutes, isEmergency ->
                     if (isEmergency) {
-                        val currentTime = System.currentTimeMillis()
-                        allowedApps[packageName] = currentTime + (minutes * 60 * 1000L)
-
+                        grantUse(packageName, minutes)
                         scope.launch {
                             val currentSchedule = shieldRepository.getScheduleById(schedule.id) ?: return@launch
                             shieldRepository.updateSchedule(currentSchedule.copy(
                                 emergencyUseCount = (currentSchedule.emergencyUseCount - 1).coerceAtLeast(0)
                             ))
-
-                            val currentPrefs = SharedMonitoringState.currentPreferences ?: return@launch
-                            if (currentPrefs.sessionUsageOverlayEnabled) {
-                                scope.launch(Dispatchers.Main) {
-                                    sessionUsageOverlayManager.showHUD(
-                                        packageName,
-                                        minutes,
-                                        currentPrefs.sessionUsageOverlaySize,
-                                        currentPrefs.sessionUsageOverlayOpacity,
-                                        onSessionEnd = {
-                                            allowedApps.remove(packageName)
-                                            scope.launch {
-                                                checkSchedules(packageName, updateShieldCache, recheckSchedules)
-                                            }
-                                        }
-                                    )
-                                }
-                            }
                         }
                     }
                 },
-                onCloseApp = { closeBlockedApp(packageName) }
+                onCloseApp = {
+                    JustClosed.onClosed(packageName)
+                    goToHomeScreen()
+                }
             )
         }
     }
 
     fun showBedtimeOverlay(packageName: String) {
-        if (!AppStateHolder.isScreenOn.value) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         scope.launch(Dispatchers.Main) {
@@ -735,7 +333,10 @@ class OverlayActionHandler(
             overlayManager.showBedtimeOverlay(
                 packageName = packageName,
                 appName = appName,
-                onCloseApp = { closeBlockedApp(packageName) }
+                onCloseApp = {
+                    JustClosed.onClosed(packageName)
+                    goToHomeScreen()
+                }
             )
         }
     }
@@ -743,9 +344,9 @@ class OverlayActionHandler(
     fun showWindDownOverlay(
         packageName: String,
         sessionUsed: Boolean,
-        recheckSchedules: (String) -> Unit,
     ) {
-        if (!AppStateHolder.isScreenOn.value) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         scope.launch(Dispatchers.Main) {
@@ -756,59 +357,58 @@ class OverlayActionHandler(
                 appName = appName,
                 sessionUsed = sessionUsed,
                 onAllowUse = { minutes ->
-                    val currentTime = System.currentTimeMillis()
-                    allowedApps[packageName] = currentTime + (minutes * 60 * 1000L)
+                    grantUse(packageName, minutes)
                     SharedMonitoringState.windDownUsedPackages[packageName] = true
-
-                    val currentPrefs = SharedMonitoringState.currentPreferences ?: return@showWindDownOverlay
-                    if (currentPrefs.sessionUsageOverlayEnabled) {
-                        scope.launch(Dispatchers.Main) {
-                            sessionUsageOverlayManager.showHUD(
-                                packageName,
-                                minutes,
-                                currentPrefs.sessionUsageOverlaySize,
-                                currentPrefs.sessionUsageOverlayOpacity,
-                                onSessionEnd = {
-                                    allowedApps.remove(packageName)
-                                    recheckSchedules(packageName)
-                                }
-                            )
-                        }
-                    }
                 },
-                onCloseApp = { closeBlockedApp(packageName) }
+                onCloseApp = {
+                    JustClosed.onClosed(packageName)
+                    goToHomeScreen()
+                }
             )
         }
     }
 
+    /** Part of the phone, like the clock or the camera. A browser is not, also when it came with the phone: with it every other app is one tap away. */
+    private fun isSystemTool(packageName: String): Boolean = SharedMonitoringState.systemAppCache.getOrPut(packageName) {
+        try {
+            val appInfo = packageManager.getApplicationInfo(packageName, 0)
+            (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0 && !isBrowser(packageName)
+        } catch (_: Exception) { false }
+    }
+
+    /** Opens any web address, not only those of one site. */
+    private fun isBrowser(packageName: String): Boolean {
+        val anyPage = Intent(Intent.ACTION_VIEW, Uri.parse("http://example.com/")).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(packageName)
+        return packageManager.queryIntentActivities(anyPage, PackageManager.MATCH_DEFAULT_ONLY).isNotEmpty()
+    }
+
     fun shouldBypassBlocking(packageName: String): Boolean {
-        if (packageName == contextPkg) return true
-        if (PomodoroAodActivity.isInFront) return true
+        if (AodActivity.isInFront) return true
         if (SharedMonitoringState.isPrivatePackage(packageName)) return true
 
-        if (SharedMonitoringState.isPomodoroBlockingActive) { // not while it is paused
+        if (SharedMonitoringState.isPomodoroInCharge) {
             if (packageName in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES) return true
-            if (SharedMonitoringState.isBlockingExempt(packageName)) return true
             if (isKeyboardApp(packageName)) return true
-            if (SharedMonitoringState.isLauncherPackage(packageName)) return true
-            if (WebsiteRepository.findMatchingWebsitePackage(packageName, SharedMonitoringState.restrictedPackages) != null) return false
+            if (packageName.contains("dialer", ignoreCase = true) ||
+                packageName.contains("telecom", ignoreCase = true) ||
+                packageName.contains("incallui", ignoreCase = true)) return true
+            if (packageName == contextPkg) return true
+            if (SharedMonitoringState.isBlockingExempt(packageName)) return true
+            if (SharedMonitoringState.isHomeScreen(packageName)) return true
+            if (packageName in SharedMonitoringState.restrictedPackages) return false
             if (SharedMonitoringState.isBlacklistMode) return false
             if (packageName in SharedMonitoringState.pomodoroAllowedPackages) {
                 if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) return false
                 return true
             }
             if (SharedMonitoringState.isPomodoroBreakActive) return false
-            val isSystem = SharedMonitoringState.systemAppCache.getOrPut(packageName) {
-                try {
-                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                    (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                } catch (_: Exception) { false }
-            }
-            // Preinstalled apps stay open (phone, clock), but a preinstalled browser is the whole web.
-            return isSystem && packageName !in SharedMonitoringState.restrictedPackages && !WebsiteRepository.isKnownBrowser(packageName)
+            val isSystem = isSystemTool(packageName)
+            return if (isSystem) {
+                packageName !in SharedMonitoringState.restrictedPackages
+            } else false
         }
 
-        if (SharedMonitoringState.isGracePeriodActive) return true
+        if (packageName == contextPkg) return true
 
         if (SharedMonitoringState.isFinancialApp(packageName)) return true
 
@@ -820,27 +420,22 @@ class OverlayActionHandler(
 
         if (packageName in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES) return true
 
-        if (SharedMonitoringState.isLauncherPackage(packageName)) return true
+        if (SharedMonitoringState.isHomeScreen(packageName)) return true
 
-        if (WebsiteRepository.findMatchingWebsitePackage(packageName, SharedMonitoringState.restrictedPackages) != null) return false
+        if (packageName in SharedMonitoringState.restrictedPackages) return false
 
         if (SharedMonitoringState.isBlacklistMode) return false
 
-        val isSystem = SharedMonitoringState.systemAppCache.getOrPut(packageName) {
-            try {
-                val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-            } catch (_: Exception) { false }
-        }
+        val isSystem = isSystemTool(packageName)
 
         return if (isSystem) {
             if (packageName.contains("car.mode", ignoreCase = true)) true
-            else if (isBedtimeOrWindDown) packageName !in SharedMonitoringState.restrictedPackages && !WebsiteRepository.isKnownBrowser(packageName)
+            else if (isBedtimeOrWindDown) packageName !in SharedMonitoringState.restrictedPackages
             else !(packageName in SharedMonitoringState.restrictedPackages || SharedMonitoringState.hasGlobalAllowSchedule)
         } else false
     }
 
-    private fun showPomodoroPuzzle(packageName: String, isBlocked: Boolean = false) {
+    private fun showPomodoroScreen(packageName: String, isBlocked: Boolean = false) {
         if (!AppStateHolder.isScreenOn.value) return
         scope.launch(Dispatchers.Main) {
             val shield = SharedMonitoringState.allShieldsCache[packageName]
@@ -856,7 +451,6 @@ class OverlayActionHandler(
             val afterType = when {
                 isBlocked || inCooldown -> PomodoroAfterType.BLOCKED
                 shield == null -> PomodoroAfterType.BREAK_STARTED
-                shield.type == FocusType.GOAL -> PomodoroAfterType.GOAL
                 else -> PomodoroAfterType.SHIELD
             }
 
@@ -866,7 +460,8 @@ class OverlayActionHandler(
 
             val startBreak: () -> Unit = {
                 val prefs = SharedMonitoringState.currentPreferences
-                if (preferencesRepository != null && prefs != null) {
+                // The focus may have ended while the question stood there. Then there is a break already.
+                if (preferencesRepository != null && prefs != null && SharedMonitoringState.isPomodoroInCharge && !SharedMonitoringState.isPomodoroBreakActive) {
                     val breakDuration = prefs.pomodoroBreakDurationMinutes.coerceAtLeast(1)
                     val breakEnd = System.currentTimeMillis() + (breakDuration * 60 * 1000L)
                     scope.launch {
@@ -879,28 +474,18 @@ class OverlayActionHandler(
                 }
             }
 
-            overlayManager.showPomodoroPuzzleOverlay(
+            overlayManager.showPomodoroOverlay(
                 packageName = packageName,
                 appName = appName,
                 afterContentType = afterType,
-                skipPuzzle = isBlocked || inCooldown,
+                skipWait = isBlocked || inCooldown,
                 shield = shield,
                 totalUsageToday = totalUsageToday,
                 totalGlobalUsageToday = totalGlobalUsageToday,
                 onAllowUse = { minutes, _ ->
                     if (!isBlocked) {
                         startBreak()
-                        val endTime = System.currentTimeMillis() + (minutes * 60 * 1000L)
-                        allowedApps[packageName] = endTime
-                    }
-                },
-                onGoalDismiss = {
-                    if (!isBlocked) {
-                        startBreak()
-                        if (shield != null) {
-                            val goalEnd = System.currentTimeMillis() + (shield.timeLimitMinutes * 60 * 1000L)
-                            allowedApps[packageName] = goalEnd
-                        }
+                        grantUse(packageName, minutes)
                     }
                 },
                 onComplete = {
@@ -908,152 +493,97 @@ class OverlayActionHandler(
                         startBreak()
                     }
                 },
-                onCloseApp = { closeBlockedApp(packageName) }
+                onCloseApp = {
+                    JustClosed.onClosed(packageName)
+                    goToHomeScreen()
+                }
             )
         }
     }
 
-    /** A mode that covers an app whatever its own limit says. */
-    private sealed interface ModeBlock {
-        data class Pomodoro(val isBlocked: Boolean) : ModeBlock
-        data object Bedtime : ModeBlock
-        data object WindDown : ModeBlock
-        data class Schedule(val packageName: String, val schedule: ScheduleEntity) : ModeBlock
-    }
+    fun checkSchedules(packageName: String): Boolean {
+        if (shouldBypassBlocking(packageName)) return false
+        // Or the block screen would come back over the home screen.
+        if (JustClosed.isClosing(packageName)) return false
 
-    /**
-     * Which mode covers [packageName] now. The only place that decides it: for showing the screen and
-     * for noticing it is missing. A website goes by the allowance of the [browser] it is open in.
-     */
-    private fun modeBlockFor(packageName: String, browser: String? = null): ModeBlock? {
-        if (shouldBypassBlocking(packageName)) return null
-        val holder = browser ?: packageName
-        val holderIsFree = browser != null && shouldBypassBlocking(browser)
+        if (SharedMonitoringState.isPomodoroInCharge) {
+            if (packageName !in SharedMonitoringState.pomodoroAllowedPackages) {
+                showPomodoroScreen(packageName, isBlocked = true)
+                return true
+            }
+            if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) {
+                showPomodoroScreen(packageName)
+                return true
+            }
+            return false
+        }
 
-        if (SharedMonitoringState.isPomodoroBlockingActive) { // not while it is paused
-            return when {
-                holderIsFree -> null
-                holder !in SharedMonitoringState.pomodoroAllowedPackages -> ModeBlock.Pomodoro(isBlocked = true)
-                !SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps -> ModeBlock.Pomodoro(isBlocked = false)
-                else -> null
+        val prefs = SharedMonitoringState.currentPreferences ?: return false
+
+        if (prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&
+            packageName !in SharedMonitoringState.excludedFromTrackingPackages &&
+            !SharedMonitoringState.isPrivatePackage(packageName) &&
+            !SharedMonitoringState.isBlockingExempt(packageName)
+        ) {
+            val targetMs = prefs.screenTimeTargetMinutes * 60_000L
+            val totalGlobalUsageToday = getTotalGlobalUsageToday()
+            if (totalGlobalUsageToday >= targetMs) {
+                val dailyLimitSchedule = ScheduleEntity(
+                    id = com.etrisad.zenith.ui.components.overlay.DAILY_TARGET_ID,
+                    name = "Daily Screen Time Limit",
+                    packageNames = listOf(packageName),
+                    startTime = "00:00",
+                    endTime = "23:59",
+                    mode = ScheduleMode.BLOCK,
+                    isActive = true,
+                    emergencyUseCount = 0,
+                    maxEmergencyUses = 0
+                )
+                showScheduleOverlay(packageName, dailyLimitSchedule, totalGlobalUsageToday)
+                return true
             }
         }
 
-        if (SharedMonitoringState.isGracePeriodActive) return null
-
-        val prefs = SharedMonitoringState.currentPreferences ?: return null
-        val sleepCanBlock = !holderIsFree && holder !in SharedMonitoringState.bedtimeWhitelistedPackages
-        // Before the allowed time: minutes granted by a limit or goal in the evening must not run on into the night.
-        if (sleepCanBlock && SharedMonitoringState.isBedtimeActive) return ModeBlock.Bedtime
-
-        val now = System.currentTimeMillis()
-        if (now < (allowedApps[packageName] ?: 0L)) return null
-        if (WebsiteRepository.isWebsitePackageName(packageName)) {
-            val allowedSite = WebsiteRepository.findMatchingWebsitePackage(packageName, allowedApps.keys)
-            if (allowedSite != null && now < (allowedApps[allowedSite] ?: 0L)) return null
+        // Before the extra minutes: those end when the night starts.
+        if (SharedMonitoringState.isBedtimeActive) {
+            if (packageName !in SharedMonitoringState.bedtimeWhitelistedPackages) {
+                showBedtimeOverlay(packageName)
+                return true
+            }
         }
 
-        if (sleepCanBlock && SharedMonitoringState.isWindDownActive && prefs.bedtimeWindDownEnabled) return ModeBlock.WindDown
+        val nowForAllow = System.currentTimeMillis()
+        val exactAllowedUntil = allowedApps[packageName] ?: 0L
+        if (nowForAllow < exactAllowedUntil) return false
+
+        if (SharedMonitoringState.isWindDownActive && prefs.bedtimeWindDownEnabled) {
+            if (packageName !in SharedMonitoringState.bedtimeWhitelistedPackages) {
+                val sessionUsed = SharedMonitoringState.windDownUsedPackages[packageName] ?: false
+                showWindDownOverlay(packageName, sessionUsed)
+                return true
+            }
+        }
 
         val schedules = SharedMonitoringState.parsedSchedulesCache
-        if (schedules.isEmpty()) return null
-        val dayOfWeek: Int
-        val minuteOfDay: Int
-        synchronized(reusableCalendar) {
-            reusableCalendar.timeInMillis = now
-            dayOfWeek = reusableCalendar.get(Calendar.DAY_OF_WEEK)
-            minuteOfDay = reusableCalendar.get(Calendar.HOUR_OF_DAY) * 60 + reusableCalendar.get(Calendar.MINUTE)
-        }
-        for (ps in schedules) {
-            // After midnight, an overnight schedule still belongs to the day it started.
-            val isInInterval = ps.window.isActive(dayOfWeek, minuteOfDay)
-            val schedule = SharedMonitoringState.activeSchedules.find { it.id == ps.id }
-            val isGoalStillLinked = schedule?.linkedGoalPackageName
-                ?.let { SharedMonitoringState.allShieldsCache[it]?.type == FocusType.GOAL } == true
-            val isExtendedGoalLock = !isInInterval && isGoalStillLinked && dayOfWeek in ps.activeDays &&
-                DateTimeUtils.isPastScheduleEnd(ps.startMinutes, ps.endMinutes, minuteOfDay)
+        if (schedules.isNotEmpty()) {
+            val now = System.currentTimeMillis()
+            val currentDayOfWeek = synchronized(reusableCalendar) {
+                reusableCalendar.timeInMillis = now
+                reusableCalendar.get(Calendar.DAY_OF_WEEK)
+            }
+            val currentTotalMinutes = synchronized(reusableCalendar) {
+                reusableCalendar.timeInMillis = now
+                reusableCalendar.get(Calendar.HOUR_OF_DAY) * 60 + reusableCalendar.get(Calendar.MINUTE)
+            }
 
-            if (!isInInterval && !isExtendedGoalLock) continue
-            if (schedule == null) continue // just deleted: the others still count
-            if (!shouldFireSchedule(schedule)) continue
-            val listed = WebsiteRepository.findMatchingWebsitePackage(packageName, ps.packageNames)
-            when (ps.mode) {
-                ScheduleMode.BLOCK -> if (listed != null) return ModeBlock.Schedule(listed, schedule)
-                ScheduleMode.ALLOW -> {
-                    // An allowed browser may open any site, unless the schedule names the sites itself.
-                    val allowedByBrowser = browser != null && (holderIsFree || browser in ps.packageNames) &&
-                        ps.packageNames.none { WebsiteRepository.isWebsitePackageName(it) }
-                    if (listed == null && !allowedByBrowser) return ModeBlock.Schedule(packageName, schedule)
-                }
+            for (ps in schedules) {
+                if (!ps.covers(packageName, currentDayOfWeek, currentTotalMinutes)) continue
+                // Deleted or switched off a moment ago: the next schedule still counts.
+                val schedule = SharedMonitoringState.activeSchedules.find { it.id == ps.id } ?: continue
+                showScheduleOverlay(packageName, schedule, getTotalGlobalUsageToday())
+                return true
             }
         }
-        return null
-    }
-
-    /** Shows the block screen of the mode that covers [packageName]; false when none does. */
-    fun checkSchedules(
-        packageName: String,
-        updateShieldCache: (ShieldEntity?) -> Unit,
-        recheckSchedules: (String) -> Unit,
-        browser: String? = WebsiteStateHolder.lastBrowserPackage.takeIf { WebsiteRepository.isWebsitePackageName(packageName) },
-    ): Boolean {
-        when (val block = modeBlockFor(packageName, browser) ?: return false) {
-            is ModeBlock.Pomodoro -> showPomodoroPuzzle(packageName, isBlocked = block.isBlocked)
-            ModeBlock.Bedtime -> showBedtimeOverlay(packageName)
-            ModeBlock.WindDown ->
-                showWindDownOverlay(packageName, SharedMonitoringState.windDownUsedPackages[packageName] ?: false, recheckSchedules)
-            is ModeBlock.Schedule ->
-                showScheduleOverlay(block.packageName, block.schedule, getTotalGlobalUsageToday(), updateShieldCache, recheckSchedules)
-        }
-        return true
-    }
-
-    /** The limit, goal or Mindful Gateway that covers [appPackage] now, or the site [websiteDomain] open in it. */
-    fun limitTargetFor(appPackage: String, websiteDomain: String?, currentShield: ShieldEntity?): ShieldEnforcementPolicy.Target {
-        val site = websiteDomain?.takeIf { WebsiteRepository.isKnownBrowser(appPackage) }?.let { "zenith-web:$it" }
-        // An exempt browser can still show a blocked site, so ask about the site itself.
-        if (SharedMonitoringState.isPrivatePackage(appPackage) || shouldBypassBlocking(site ?: appPackage)) {
-            return ShieldEnforcementPolicy.Target.Skip()
-        }
-        val gatewayEnabled = SharedMonitoringState.currentPreferences?.mindfulGatewayEnabled ?: return ShieldEnforcementPolicy.Target.Skip()
-        return ShieldEnforcementPolicy.resolveTarget(
-            appPackage = appPackage,
-            // A shield on a domain also covers its subdomains (m.site.com, old.site.com).
-            initialTarget = site?.let { WebsiteRepository.findMatchingWebsitePackage(it, SharedMonitoringState.allShieldsCache.keys) ?: it } ?: appPackage,
-            isWebsite = site != null,
-            now = System.currentTimeMillis(),
-            dayOfWeek = Calendar.getInstance().get(Calendar.DAY_OF_WEEK),
-            shieldOf = { pkg -> SharedMonitoringState.allShieldsCache[pkg] ?: currentShield?.takeIf { it.packageName == pkg } },
-            allowedUntil = { pkg -> allowedApps[pkg] ?: 0L },
-            gatewayApplies = { pkg -> SharedMonitoringState.appliesMindfulGateway(pkg, gatewayEnabled, shouldBypassBlocking(pkg)) },
-            goalAlreadyReached = { pkg -> SharedMonitoringState.notifiedGoals.contains(pkg) },
-        )
-    }
-
-    /**
-     * True when any feature should cover [appPackage] now: Pomodoro, Bedtime, Wind-down, a schedule, a limit, Mindful
-     * Gateway, or any of those for the open website. [strict] leaves out what may be uncovered without being a way around
-     * a block: goals never block, and a browser's own allowance may be parked for a website session.
-     */
-    fun isBlocked(
-        appPackage: String,
-        strict: Boolean = false,
-        websiteDomain: String? = WebsiteStateHolder.currentWebsiteDomain.value,
-    ): Boolean {
-        val domain = websiteDomain?.takeIf { WebsiteRepository.isKnownBrowser(appPackage) }
-        if (modeBlockFor(appPackage) != null || (domain != null && modeBlockFor("zenith-web:$domain", browser = appPackage) != null)) return true
-        val target = limitTargetFor(appPackage, domain, currentShield = null) as? ShieldEnforcementPolicy.Target.Show ?: return false
-        return !strict || (target.shield?.type != FocusType.GOAL && !pausedBrowserSessions.containsKey(target.pkg))
-    }
-
-    private fun shouldFireSchedule(schedule: ScheduleEntity): Boolean {
-        val goalPkg = schedule.linkedGoalPackageName ?: return true
-        val goal = SharedMonitoringState.allShieldsCache[goalPkg]
-            ?.takeIf { it.type == FocusType.GOAL } ?: return true
-        val target = goal.timeLimitMinutes * 60000L
-        if (target <= 0L) return true
-        if (SharedMonitoringState.notifiedGoals.contains(goalPkg)) return false
-        val usage = getTotalUsageToday(goalPkg)
-        return usage < target
+        return false
     }
 }

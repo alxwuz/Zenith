@@ -1,25 +1,17 @@
 package com.etrisad.zenith.ui.components
 
-import com.etrisad.zenith.util.openUrl
-import com.etrisad.zenith.ui.theme.isDarkTheme
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import androidx.compose.foundation.lazy.rememberLazyListState
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ListAlt
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,8 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -39,25 +31,33 @@ import androidx.compose.ui.graphics.Brush
 import androidx.palette.graphics.Palette
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.remote.model.GitHubRelease
-import com.etrisad.zenith.ui.components.overlay.createM3ColorSchemeFromSeed
+import com.etrisad.zenith.ui.theme.ZenithTheme
+import com.etrisad.zenith.ui.theme.createM3ColorSchemeFromSeed
+import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdateBottomSheet(
     release: GitHubRelease,
+    isDark: Boolean = isSystemInDarkTheme(),
     onDismiss: () -> Unit,
-    onUpdate: () -> Unit
+    onUpdate: () -> Unit,
+    isWhatsNew: Boolean = false
 ) {
-    val screenHeight = windowHeight()
-    val sheetState = rememberFullSheetState()
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var seedColor by remember { mutableStateOf<Color?>(null) }
     
     val firstImageUrl = remember(release.body) {
-        val lines = release.body.orEmpty().trim().lines()
+        val lines = release.body.trim().lines()
         lines.firstOrNull { it.trim().startsWith("![") || it.trim().startsWith("<img", ignoreCase = true) }?.let { line ->
             if (line.trim().startsWith("![")) {
                 line.substringAfter("(").substringBefore(")")
@@ -72,22 +72,26 @@ fun UpdateBottomSheet(
             val loader = coil.Coil.imageLoader(context)
             val request = ImageRequest.Builder(context)
                 .data(firstImageUrl)
+                .size(128, 128)
                 .allowHardware(false)
                 .build()
             val result = loader.execute(request)
             if (result is coil.request.SuccessResult) {
                 val bitmap = result.drawable.toBitmap()
-                val palette = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Palette.from(bitmap).generate() }
-                seedColor = (palette.vibrantSwatch ?: palette.dominantSwatch)?.rgb?.let { Color(it) }
+                Palette.from(bitmap).generate { palette ->
+                    seedColor = palette?.vibrantSwatch?.rgb?.let { Color(it) }
+                        ?: palette?.dominantSwatch?.rgb?.let { Color(it) }
+                }
             }
         }
     }
 
     val currentScheme = MaterialTheme.colorScheme
     
-    val isDark = isDarkTheme
-    val dynamicColorScheme = remember(seedColor, currentScheme) {
-        seedColor?.let { createM3ColorSchemeFromSeed(it, isDark) } ?: currentScheme
+    val dynamicColorScheme = remember(seedColor, isDark) {
+        seedColor?.let {
+            generateDynamicColorScheme(it, isDark, currentScheme)
+        } ?: currentScheme
     }
 
     val hideAndDismiss = {
@@ -128,7 +132,8 @@ fun UpdateBottomSheet(
                 containerColor = containerColor,
                 screenHeight = screenHeight,
                 onDismiss = { hideAndDismiss() },
-                onUpdate = { hideAndUpdate() }
+                onUpdate = { hideAndUpdate() },
+                isWhatsNew = isWhatsNew
             )
         }
     }
@@ -142,15 +147,17 @@ fun UpdateBottomSheet(
 @Composable
 fun ChangelogBottomSheet(
     releases: List<GitHubRelease>,
-    title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.changelogHistory),
-    subtitle: String,
+    isDark: Boolean = isSystemInDarkTheme(),
+    title: String = "Update Notes",
+    subtitle: String = "What changed in each version",
     onDismiss: () -> Unit
 ) {
-    val screenHeight = windowHeight()
-    val sheetState = rememberFullSheetState()
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
-    var displayCount by remember { mutableIntStateOf(minOf(5, releases.size)) }
+    var displayCount by remember { mutableStateOf(minOf(5, releases.size)) }
     val displayedReleases = remember(releases, displayCount) { releases.take(displayCount) }
 
     ModalBottomSheet(
@@ -179,8 +186,8 @@ fun ChangelogBottomSheet(
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Outlined.History,
+                            ZenithIcon(
+                                symbol = ZenithIcons.History,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(32.dp)
@@ -191,6 +198,7 @@ fun ChangelogBottomSheet(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -207,15 +215,16 @@ fun ChangelogBottomSheet(
                         .weight(1f)
                         .fillMaxWidth()
                 ) {
-                    val scrollIndicatorState = rememberLazyListState()
                     LazyColumn(
-                        state = scrollIndicatorState,
-                        modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 48.dp, top = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         items(displayedReleases) { release ->
-                            ChangelogVersionCard(release)
+                            ChangelogVersionCard(
+                                release = release,
+                                isDark = isDark
+                            )
                         }
 
                         if (displayCount < releases.size) {
@@ -254,13 +263,14 @@ fun ChangelogBottomSheet(
 
 @Composable
 fun ChangelogVersionCard(
-    release: GitHubRelease
+    release: GitHubRelease,
+    isDark: Boolean
 ) {
     val context = LocalContext.current
     var seedColor by remember { mutableStateOf<Color?>(null) }
     
     val firstImageUrl = remember(release.body) {
-        val lines = release.body.orEmpty().trim().lines()
+        val lines = release.body.trim().lines()
         lines.firstOrNull { it.trim().startsWith("![") || it.trim().startsWith("<img", ignoreCase = true) }?.let { line ->
             if (line.trim().startsWith("![")) {
                 line.substringAfter("(").substringBefore(")")
@@ -275,22 +285,26 @@ fun ChangelogVersionCard(
             val loader = coil.Coil.imageLoader(context)
             val request = ImageRequest.Builder(context)
                 .data(firstImageUrl)
+                .size(128, 128)
                 .allowHardware(false)
                 .build()
             val result = try { loader.execute(request) } catch (e: Exception) { null }
             if (result is coil.request.SuccessResult) {
                 val bitmap = result.drawable.toBitmap()
-                val palette = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Palette.from(bitmap).generate() }
-                seedColor = (palette.vibrantSwatch ?: palette.dominantSwatch)?.rgb?.let { Color(it) }
+                Palette.from(bitmap).generate { palette ->
+                    seedColor = palette?.vibrantSwatch?.rgb?.let { Color(it) }
+                        ?: palette?.dominantSwatch?.rgb?.let { Color(it) }
+                }
             }
         }
     }
 
     val currentScheme = MaterialTheme.colorScheme
     
-    val isDark = isDarkTheme
-    val dynamicColorScheme = remember(seedColor, currentScheme) {
-        seedColor?.let { createM3ColorSchemeFromSeed(it, isDark) } ?: currentScheme
+    val dynamicColorScheme = remember(seedColor, isDark) {
+        seedColor?.let {
+            generateDynamicColorScheme(it, isDark, currentScheme)
+        } ?: currentScheme
     }
 
     MaterialTheme(colorScheme = dynamicColorScheme) {
@@ -330,7 +344,7 @@ fun ChangelogVersionCard(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onTertiary,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                     }
 
@@ -348,7 +362,7 @@ fun ChangelogVersionCard(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = getBadgeTextColor(badgeType),
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
@@ -385,19 +399,24 @@ private fun formatReleaseDate(dateString: String?): String {
     }
 }
 
+private fun generateDynamicColorScheme(seed: Color, isDark: Boolean, currentScheme: ColorScheme): ColorScheme {
+    return createM3ColorSchemeFromSeed(seed, isDark)
+}
+
 @Composable
 fun UpdateBottomSheetContent(
     release: GitHubRelease,
     containerColor: Color,
     screenHeight: androidx.compose.ui.unit.Dp,
     onDismiss: () -> Unit,
-    onUpdate: () -> Unit
+    onUpdate: () -> Unit,
+    isWhatsNew: Boolean = false
 ) {
     var startAnim by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { startAnim = true }
 
     val iconScale by animateFloatAsState(
-        targetValue = if (startAnim) 1f else 0.5f,
+        targetValue = 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioHighBouncy,
             stiffness = Spring.StiffnessLow
@@ -421,18 +440,30 @@ fun UpdateBottomSheetContent(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScrollWithIndicator(rememberScrollState())
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 24.dp, vertical = 8.dp)
                 ) {
                     UpdateHeaderSection(
                         release = release,
-                        iconScale = iconScale
+                        iconScale = iconScale,
+                        title = if (isWhatsNew) "What's New" else "New Version Available"
                     )
 
-                    MarkdownBody(
-                        content = cleanMarkdownBody(release.body),
-                        containerColor = containerColor
-                    )
+                    val cleanedBody = cleanMarkdownBody(release.body)
+                    if (cleanedBody.isBlank()) {
+                        Text(
+                            text = "Thanks for updating to the latest version of Zenith.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        MarkdownBody(
+                            content = cleanedBody,
+                            containerColor = containerColor
+                        )
+                    }
                     
                     Spacer(modifier = Modifier.height(64.dp))
                 }
@@ -465,29 +496,45 @@ fun UpdateBottomSheetContent(
                 .padding(24.dp)
                 .navigationBarsPadding()
         ) {
-            ZenithGroupedButton(
-                size = ZenithButtonSize.ExtraLarge
-            ) {
-                ZenithButtonWeighted(
-                    onClick = { onDismiss() },
-                    weight = 1f,
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.later),
-                    type = ZenithButtonType.Tonal,
-                    size = ZenithButtonSize.ExtraLarge,
-                    isFirst = true,
-                    isLast = false
-                )
+            if (isWhatsNew) {
+                ZenithGroupedButton(
+                    size = ZenithButtonSize.ExtraLarge
+                ) {
+                    ZenithButtonWeighted(
+                        onClick = { onDismiss() },
+                        weight = 1f,
+                        text = "Close",
+                        type = ZenithButtonType.Filled,
+                        size = ZenithButtonSize.ExtraLarge,
+                        isFirst = true,
+                        isLast = true
+                    )
+                }
+            } else {
+                ZenithGroupedButton(
+                    size = ZenithButtonSize.ExtraLarge
+                ) {
+                    ZenithButtonWeighted(
+                        onClick = { onDismiss() },
+                        weight = 1f,
+                        text = "Later",
+                        type = ZenithButtonType.Tonal,
+                        size = ZenithButtonSize.ExtraLarge,
+                        isFirst = true,
+                        isLast = false
+                    )
 
-                ZenithButtonWeighted(
-                    onClick = { onUpdate() },
-                    weight = 1.5f,
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.update),
-                    icon = Icons.Outlined.Download,
-                    type = ZenithButtonType.Filled,
-                    size = ZenithButtonSize.ExtraLarge,
-                    isFirst = false,
-                    isLast = true
-                )
+                    ZenithButtonWeighted(
+                        onClick = { onUpdate() },
+                        weight = 1.5f,
+                        text = "Update",
+                        icon = ZenithIcons.Download,
+                        type = ZenithButtonType.Filled,
+                        size = ZenithButtonSize.ExtraLarge,
+                        isFirst = false,
+                        isLast = true
+                    )
+                }
             }
         }
     }
@@ -497,7 +544,8 @@ fun UpdateBottomSheetContent(
 @Composable
 private fun UpdateHeaderSection(
     release: GitHubRelease,
-    iconScale: Float
+    iconScale: Float,
+    title: String = "New Version Available"
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -514,8 +562,8 @@ private fun UpdateHeaderSection(
             color = MaterialTheme.colorScheme.primary
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
+                ZenithIcon(
+                    symbol = ZenithIcons.AutoAwesome,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(40.dp)
@@ -526,8 +574,9 @@ private fun UpdateHeaderSection(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.About.newVersionAvailable),
+            text = title,
             style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center
         )
 
@@ -545,7 +594,7 @@ private fun UpdateHeaderSection(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onTertiary,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 )
             }
 
@@ -560,7 +609,7 @@ private fun UpdateHeaderSection(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = getBadgeTextColor(badgeType),
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -576,7 +625,7 @@ private fun UpdateHeaderSection(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -593,12 +642,12 @@ private fun formatTimeAgo(dateString: String?): String {
         val now = java.time.Instant.now()
         val duration = java.time.Duration.between(instant, now)
         when {
-            duration.toDays() > 365 -> AppStringsHolder.current.t(StringKey.Text.yearsAgo, duration.toDays() / 365)
-            duration.toDays() > 30 -> AppStringsHolder.current.t(StringKey.Text.moAgo, duration.toDays() / 30)
-            duration.toDays() > 0 -> AppStringsHolder.current.t(StringKey.Text.daysAgo, duration.toDays())
-            duration.toHours() > 0 -> AppStringsHolder.current.t(StringKey.Text.hoursAgo, duration.toHours())
-            duration.toMinutes() > 0 -> AppStringsHolder.current.t(StringKey.Text.minutesAgo, duration.toMinutes())
-            else -> AppStringsHolder.current.t(StringKey.Text.justNow)
+            duration.toDays() > 365 -> "${duration.toDays() / 365}y ago"
+            duration.toDays() > 30 -> "${duration.toDays() / 30}mo ago"
+            duration.toDays() > 0 -> "${duration.toDays()}d ago"
+            duration.toHours() > 0 -> "${duration.toHours()}h ago"
+            duration.toMinutes() > 0 -> "${duration.toMinutes()}m ago"
+            else -> "Just now"
         }
     } catch (e: Exception) {
         ""
@@ -619,6 +668,7 @@ fun MarkdownBody(
                     Text(
                         text = parseInlineMarkdown(section.text),
                         style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Black,
                             fontSize = 28.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
@@ -715,10 +765,10 @@ fun MarkdownGroupedCard(
                     val isFirst = itemIndex == 0
                     val isLast = itemIndex == totalItems - 1
                     val shape = when {
-                        isFirst && isLast -> RoundedCornerShape(28.dp)
-                        isFirst -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-                        isLast -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-                        else -> RoundedCornerShape(0.dp)
+                        isFirst && isLast -> RoundedCornerShape(24.dp)
+                        isFirst -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                        isLast -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                        else -> RoundedCornerShape(8.dp)
                     }
 
                     if (item is List<*>) {
@@ -765,8 +815,8 @@ fun MarkdownGroupedCard(
                                             .background(MaterialTheme.colorScheme.secondary, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.AutoAwesome,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.AutoAwesome,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSecondary,
                                             modifier = Modifier.size(14.dp)
@@ -776,11 +826,12 @@ fun MarkdownGroupedCard(
                                     Text(
                                         text = parseInlineMarkdown(sub.header.text),
                                         style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Icon(
-                                        imageVector = Icons.Outlined.ChevronRight,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.ChevronRight,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier
@@ -820,7 +871,7 @@ fun RenderMarkdownElement(element: MarkdownElement) {
         is MarkdownElement.Header2 -> {
             MarkdownHeaderItem(
                 text = element.text,
-                icon = Icons.AutoMirrored.Outlined.ListAlt,
+                icon = ZenithIcons.ListAlt,
                 containerColor = MaterialTheme.colorScheme.tertiary,
                 contentColor = MaterialTheme.colorScheme.onTertiary,
                 style = MaterialTheme.typography.titleLarge
@@ -848,7 +899,7 @@ fun RenderMarkdownElement(element: MarkdownElement) {
 @Composable
 fun MarkdownHeaderItem(
     text: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     containerColor: Color,
     contentColor: Color,
     style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleMedium
@@ -863,8 +914,8 @@ fun MarkdownHeaderItem(
                 .background(containerColor, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
+            ZenithIcon(
+                symbol = icon,
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(18.dp)
@@ -874,7 +925,7 @@ fun MarkdownHeaderItem(
         Text(
             text = parseInlineMarkdown(text),
             style = style,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
@@ -953,7 +1004,6 @@ fun MarkdownQuoteItem(text: String) {
 @Composable
 fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString {
     val builder = androidx.compose.ui.text.AnnotatedString.Builder()
-    val context = LocalContext.current
     var i = 0
     val colorScheme = MaterialTheme.colorScheme
     val onSurface = colorScheme.onSurface
@@ -1006,15 +1056,13 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                     if (endUrl != -1) {
                         val linkText = text.substring(i + 1, endText)
                         val url = text.substring(endText + 2, endUrl)
-                        builder.pushLink(androidx.compose.ui.text.LinkAnnotation.Url(
-                            url,
-                            androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(
-                                color = colorScheme.primary,
-                                textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-                                fontWeight = FontWeight.SemiBold
-                            ))
-                        ) { context.openUrl(url) }) // no browser must not mean a crash
+                        builder.pushStyle(androidx.compose.ui.text.SpanStyle(
+                            color = colorScheme.primary,
+                            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                            fontWeight = FontWeight.Bold
+                        ))
                         builder.append(linkText)
+                        builder.addStringAnnotation("URL", url, builder.length - linkText.length, builder.length)
                         builder.pop()
                         i = endUrl + 1
                     } else {
@@ -1042,7 +1090,7 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                 }
                 builder.pushStyle(androidx.compose.ui.text.SpanStyle(
                     color = colorScheme.secondary,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.ExtraBold
                 ))
                 builder.append(text.substring(i, j))
                 builder.pop()
@@ -1125,14 +1173,11 @@ private fun parseMarkdownIntoSections(content: String): List<MarkdownSection> {
     return result
 }
 
-// "[QOL]" or "[type: fix]", but not a link "[text](url)" and not a GitHub note "[!IMPORTANT]".
-private val BADGE_REGEX = Regex("\\[(?:badge|type|tag)?\\s*:?\\s*([^]!]+)](?!\\()", RegexOption.IGNORE_CASE)
-private val GITHUB_NOTE_REGEX = Regex("\\[![A-Z]+]")
-
-internal fun extractUpdateBadge(body: String?, name: String?): String? {
+private fun extractUpdateBadge(body: String?, name: String?): String? {
+    val explicitRegex = Regex("\\[(?:badge|type|tag)?\\s*:?\\s*([^]]+)]", RegexOption.IGNORE_CASE)
     val textToSearch = "${name ?: ""} \n ${body ?: ""}"
     
-    val match = BADGE_REGEX.find(textToSearch)?.groupValues?.get(1)?.trim()
+    val match = explicitRegex.find(textToSearch)?.groupValues?.get(1)?.trim()
     if (!match.isNullOrBlank()) {
         return normalizeCategory(match)
     }
@@ -1152,36 +1197,75 @@ private fun normalizeCategory(input: String): String {
     }
 }
 
-internal fun cleanMarkdownBody(body: String?): String {
+private fun cleanMarkdownBody(body: String?): String {
     if (body.isNullOrBlank()) return ""
-    return body.replace(BADGE_REGEX, "").replace(GITHUB_NOTE_REGEX, "").trim()
+    return body.replace(Regex("\\[(?:badge|type|tag)?\\s*:?\\s*[^]]+]", RegexOption.IGNORE_CASE), "").trim()
 }
 
 @Composable
 private fun getBadgeColor(type: String): Color {
-    val isDark = isDarkTheme
+    val isDark = isSystemInDarkTheme()
     return when (type.lowercase()) {
         "critical fix" -> MaterialTheme.colorScheme.errorContainer
         "bug fixes" -> MaterialTheme.colorScheme.tertiaryContainer
         "features" -> MaterialTheme.colorScheme.primaryContainer
         "performances" -> Color(0xFF2196F3).copy(alpha = if (isDark) 0.25f else 0.15f)
         "cosmetics" -> Color(0xFF9C27B0).copy(alpha = if (isDark) 0.25f else 0.15f)
-        "qol" -> Color(0xFFFFC107).copy(alpha = if (isDark) 0.25f else 0.2f)
         else -> MaterialTheme.colorScheme.secondaryContainer
     }
 }
 
 @Composable
 private fun getBadgeTextColor(type: String): Color {
-    val isDark = isDarkTheme
+    val isDark = isSystemInDarkTheme()
     return when (type.lowercase()) {
         "critical fix" -> MaterialTheme.colorScheme.onErrorContainer
         "bug fixes" -> MaterialTheme.colorScheme.onTertiaryContainer
         "features" -> MaterialTheme.colorScheme.onPrimaryContainer
         "performances" -> if (isDark) Color(0xFF90CAF9) else Color(0xFF1976D2)
         "cosmetics" -> if (isDark) Color(0xFFCE93D8) else Color(0xFF7B1FA2)
-        "qol" -> if (isDark) Color(0xFFFFD54F) else Color(0xFFF57F17)
         else -> MaterialTheme.colorScheme.onSecondaryContainer
     }
 }
 
+@Preview(showBackground = true)
+@Composable
+fun UpdateBottomSheetPreview() {
+    ZenithTheme {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            UpdateBottomSheetContent(
+                release = GitHubRelease(
+                    tagName = "v1.6.0",
+                    name = "Zenith v1.6.0",
+                    body = """
+                        # Zenith v1.6.0
+                        This is a major update with many new features and improvements.
+                        
+                        > This update is critical for database safety.
+                        
+                        ## New Features
+                        * ✨ **Material 3 Expressive**: New floating tab bar.
+                        * 🚀 **GitHub Update Checker**: Fast updates.
+                        ![Preview Image](https://raw.githubusercontent.com/alxwuz/Zenith/master/art/preview.png)
+                        
+                        <img src="https://raw.githubusercontent.com/alxwuz/Zenith/master/art/banner.png" alt="Banner" />
+
+                        ## Improvements
+                        ### Performance
+                        * ⚡ Optimized usage history loading.
+                        ### UI/UX
+                        * 📱 Better support for foldable devices.
+                        
+                        This version is the result of many weeks of work.
+                    """.trimIndent(),
+                    htmlUrl = "https://github.com/alxwuz/Zenith",
+                    assets = emptyList()
+                ),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                screenHeight = 800.dp,
+                onDismiss = {},
+                onUpdate = {}
+            )
+        }
+    }
+}

@@ -1,12 +1,7 @@
 package com.etrisad.zenith.ui.components.focus
 
-import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
-import com.etrisad.zenith.ui.components.ZenithToggleOption
-import com.etrisad.zenith.ui.components.rememberFullSheetState
-import com.etrisad.zenith.ui.components.windowHeight
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
+import com.etrisad.zenith.ui.components.sheetCard
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -17,8 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
@@ -35,8 +30,14 @@ import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.ui.components.ZenithButton
+import com.etrisad.zenith.ui.components.ZenithButtonSize
+import com.etrisad.zenith.ui.components.ZenithButtonType
+import com.etrisad.zenith.ui.components.ZenithButtonWeighted
+import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,27 +45,28 @@ fun ScheduleSettingsBottomSheet(
     uiState: FocusUiState,
     editingSchedule: ScheduleEntity? = null,
     onDismiss: () -> Unit,
-    onSave: (String, String, String, ScheduleMode, Int, Boolean, String?, Set<Int>) -> Unit,
+    onSave: (String, String, String, ScheduleMode, Int, Boolean, Set<Int>) -> Unit,
     onEditApps: () -> Unit
 ) {
-    val screenHeight = windowHeight()
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
     val context = LocalContext.current
 
     val scope = rememberCoroutineScope()
-    val sheetState = rememberFullSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val containerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
+        targetValue = MaterialTheme.colorScheme.sheetCard,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "containerColor"
     )
 
-    var name by remember { mutableStateOf(editingSchedule?.name ?: AppStringsHolder.current.t(StringKey.Text.mySchedule)) }
+    var name by remember { mutableStateOf(editingSchedule?.name ?: freeScheduleName(uiState.activeSchedules.map { it.name })) }
     var mode by remember { mutableStateOf(editingSchedule?.mode ?: ScheduleMode.BLOCK) }
-    var maxEmergencyUses by remember { mutableStateOf(editingSchedule?.maxEmergencyUses?.toString() ?: "3") }
+    var maxEmergencyUses by remember { mutableStateOf(editingSchedule?.maxEmergencyUses?.coerceAtMost(MAX_EMERGENCY_USES)?.toString() ?: "3") }
     var interceptNotifications by remember { mutableStateOf(editingSchedule?.interceptNotifications ?: false) }
-    var linkedGoalPackageName by remember { mutableStateOf(editingSchedule?.linkedGoalPackageName ?: "") }
     var activeDays by remember { mutableStateOf(editingSchedule?.activeDays ?: setOf(1, 2, 3, 4, 5, 6, 7)) }
+    var triedNoDays by remember { mutableStateOf(false) }
 
     fun parseTimeOrDefault(raw: String?, defHour: Int, defMin: Int): List<Int> {
         return try {
@@ -83,18 +85,13 @@ fun ScheduleSettingsBottomSheet(
     val startTimeState = rememberTimePickerState(initialHour = initialStart[0], initialMinute = initialStart[1], is24Hour = true)
     val endTimeState = rememberTimePickerState(initialHour = initialEnd[0], initialMinute = initialEnd[1], is24Hour = true)
 
-    val currentLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val currentLocale = Locale.current.platformLocale
     val showStartTimePicker = remember { mutableStateOf(false) }
     val showEndTimePicker = remember { mutableStateOf(false) }
 
     if (showStartTimePicker.value) {
-        val before = remember { startTimeState.hour to startTimeState.minute }
         TimePickerDialog(
-            onDismiss = {
-                startTimeState.hour = before.first
-                startTimeState.minute = before.second
-                showStartTimePicker.value = false
-            },
+            onDismiss = { showStartTimePicker.value = false },
             onConfirm = { showStartTimePicker.value = false }
         ) {
             MaterialTheme(
@@ -108,13 +105,8 @@ fun ScheduleSettingsBottomSheet(
     }
 
     if (showEndTimePicker.value) {
-        val before = remember { endTimeState.hour to endTimeState.minute }
         TimePickerDialog(
-            onDismiss = {
-                endTimeState.hour = before.first
-                endTimeState.minute = before.second
-                showEndTimePicker.value = false
-            },
+            onDismiss = { showEndTimePicker.value = false },
             onConfirm = { showEndTimePicker.value = false }
         ) {
             MaterialTheme(
@@ -140,16 +132,33 @@ fun ScheduleSettingsBottomSheet(
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
-                ) {
+                val packageNames = uiState.selectedAppsForSchedule.toList()
+                val nameField: @Composable (Modifier, TextAlign) -> Unit = { fieldModifier, align ->
+                    BasicTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        textStyle = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = if (isShortScreen) 18.sp else 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = align
+                        ),
+                        modifier = fieldModifier,
+                        singleLine = true
+                    )
+                }
+                if (isShortScreen) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        nameField(Modifier.weight(1f), TextAlign.Start)
+                        TextButton(onClick = onEditApps) { Text(if (packageNames.size == 1) "1 app" else "${packageNames.size} apps") }
+                    }
+                } else {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        val packageNames = uiState.selectedAppsForSchedule.toList()
                         MultiAppIconGroup(
                             packageNames = packageNames,
                             totalCount = packageNames.size,
@@ -159,20 +168,10 @@ fun ScheduleSettingsBottomSheet(
                                 .clickable { onEditApps() }
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        BasicTextField(
-                            value = name,
-                            onValueChange = { name = it },
-                            textStyle = MaterialTheme.typography.displayLarge.copy(
-                                fontSize = 24.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
-                        )
+                        nameField(Modifier.fillMaxWidth(), TextAlign.Center)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleSettings),
+                            text = "Schedule Settings",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.fillMaxWidth(),
@@ -185,32 +184,53 @@ fun ScheduleSettingsBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScrollWithIndicator(rememberScrollState())
+                            .verticalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp)
                     ) {
-                        val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-                        val middleShape = RoundedCornerShape(0.dp)
-                        val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+                        val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                        val middleShape = RoundedCornerShape(8.dp)
+                        val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(if (isShortScreen) 8.dp else 24.dp))
 
-                        ZenithToggleButtonGroup(
-                            options = listOf(com.etrisad.zenith.i18n.StringKey.General.block, com.etrisad.zenith.i18n.StringKey.General.allow).map { ZenithToggleOption(text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(it)) },
-                            selectedIndices = setOf(if (mode == ScheduleMode.BLOCK) 0 else 1),
-                            onToggle = { mode = if (it == 0) ScheduleMode.BLOCK else ScheduleMode.ALLOW },
-                            isShowingCheck = false
-                        )
+                        ZenithGroupedButton(size = ZenithButtonSize.Medium) {
+                            val isBlock = mode == ScheduleMode.BLOCK
+                            ZenithButtonWeighted(
+                                onClick = { mode = ScheduleMode.BLOCK },
+                                text = "Block",
+                                type = if (isBlock) ZenithButtonType.Filled else ZenithButtonType.Tonal,
+                                selected = isBlock,
+                                size = ZenithButtonSize.Medium,
+                                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
+                                isLast = false,
+                                isDisableWeight = true,
+                                containerColor = if (isBlock) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = if (isBlock) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            ZenithButtonWeighted(
+                                onClick = { mode = ScheduleMode.ALLOW },
+                                text = "Allow",
+                                type = if (!isBlock) ZenithButtonType.Filled else ZenithButtonType.Tonal,
+                                selected = !isBlock,
+                                size = ZenithButtonSize.Medium,
+                                shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp),
+                                isFirst = false,
+                                isDisableWeight = true,
+                                containerColor = if (!isBlock) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = if (!isBlock) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(1.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Surface(
                                 onClick = { showStartTimePicker.value = true },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
+                                shape = middleShape,
                                 color = containerColor
                             ) {
                                 Column(
@@ -218,10 +238,10 @@ fun ScheduleSettingsBottomSheet(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.startTime),
+                                        text = "Start Time",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
@@ -231,7 +251,10 @@ fun ScheduleSettingsBottomSheet(
                                             startTimeState.hour,
                                             startTimeState.minute
                                         ),
-                                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light)
+                                        style = MaterialTheme.typography.displayLarge.copy(
+                                            fontSize = 28.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     )
                                 }
                             }
@@ -239,7 +262,7 @@ fun ScheduleSettingsBottomSheet(
                             Surface(
                                 onClick = { showEndTimePicker.value = true },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
+                                shape = middleShape,
                                 color = containerColor
                             ) {
                                 Column(
@@ -247,10 +270,10 @@ fun ScheduleSettingsBottomSheet(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.endTime),
+                                        text = "End Time",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
@@ -260,22 +283,57 @@ fun ScheduleSettingsBottomSheet(
                                             endTimeState.hour,
                                             endTimeState.minute
                                         ),
-                                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light)
+                                        style = MaterialTheme.typography.displayLarge.copy(
+                                            fontSize = 28.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     )
                                 }
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Surface(shape = RoundedCornerShape(28.dp), color = com.etrisad.zenith.ui.theme.flatTileColor, modifier = Modifier.fillMaxWidth()) {
-                            Box(Modifier.padding(16.dp)) {
-                                com.etrisad.zenith.ui.screens.bedtime.DaysSelector(selectedDays = activeDays, onDaysChange = { if (it.isNotEmpty()) activeDays = it })
+                        if (sameTimes(startTimeState.hour, startTimeState.minute, endTimeState.hour, endTimeState.minute)) {
+                            WhyLine("Start and end can't be the same")
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        val dayNames = listOf("S", "M", "T", "W", "T", "F", "S")
+                        ZenithGroupedButton(size = ZenithButtonSize.Small) {
+                            dayNames.forEachIndexed { index, dayLabel ->
+                                val dayNum = index + 1
+                                val isSelected = dayNum in activeDays
+                                val pShape = when (index) {
+                                    0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
+                                    dayNames.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)
+                                    else -> RoundedCornerShape(8.dp)
+                                }
+                                ZenithButtonWeighted(
+                                    onClick = {
+                                        triedNoDays = isSelected && activeDays.size == 1
+                                        activeDays = if (isSelected) {
+                                            if (activeDays.size > 1) activeDays - dayNum else activeDays
+                                        } else {
+                                            activeDays + dayNum
+                                        }
+                                    },
+                                    text = dayLabel,
+                                    type = if (isSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
+                                    size = ZenithButtonSize.Small,
+                                    selected = isSelected,
+                                    shape = pShape,
+                                    isFirst = index == 0,
+                                    isLast = index == dayNames.lastIndex,
+                                    contentScaleEnabled = false
+                                )
                             }
                         }
 
+                        if (triedNoDays) WhyLine("At least one day")
+
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.limits))
+                        PreferenceCategory(title = "Limits")
 
                         CardGroup(shape = RoundedCornerShape(28.dp), containerColor = containerColor) {
                             Row(
@@ -284,15 +342,27 @@ fun ScheduleSettingsBottomSheet(
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Bolt)
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Bolt,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.emergencyUses),
-                                        style = MaterialTheme.typography.titleMedium
+                                        text = "Emergency Uses",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = if (mode == ScheduleMode.ALLOW) AppStringsHolder.current.t(StringKey.Text.usesForRestrictedApps) else AppStringsHolder.current.t(StringKey.Text.usesForBlockedApps),
+                                        text = if (mode == ScheduleMode.ALLOW) "Uses for restricted apps" else "Uses for blocked apps",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -305,7 +375,7 @@ fun ScheduleSettingsBottomSheet(
                                     Box(contentAlignment = Alignment.Center) {
                                         BasicTextField(
                                             value = maxEmergencyUses,
-                                            onValueChange = { if (it.all { char -> char.isDigit() }) maxEmergencyUses = it },
+                                            onValueChange = { maxEmergencyUses = typedCount(maxEmergencyUses, it, MAX_EMERGENCY_USES) },
                                             textStyle = MaterialTheme.typography.titleMedium.copy(
                                                 textAlign = TextAlign.Center,
                                                 color = MaterialTheme.colorScheme.onSurface
@@ -321,20 +391,20 @@ fun ScheduleSettingsBottomSheet(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.settings))
+                        PreferenceCategory(title = "Settings")
 
                         CardGroup(
-                            shape = RoundedCornerShape(28.dp),
+                            shape = topShape,
                             containerColor = containerColor,
                             enabled = mode == ScheduleMode.BLOCK
                         ) {
                             SettingsToggle(
-                                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.interceptNotifications),
-                                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.holdNotificationsUntilSchedule),
+                                title = "Intercept Notifications",
+                                description = "Hold notifications until schedule ends",
                                 checked = if (mode == ScheduleMode.BLOCK) interceptNotifications else false,
                                 onCheckedChange = { 
                                     if (it && !com.etrisad.zenith.util.isNotificationListenerEnabled(context)) {
-                                        android.widget.Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.pleaseGrantNotificationAccessInSettings), android.widget.Toast.LENGTH_LONG).show()
+                                        android.widget.Toast.makeText(context, "Please grant Notification Access in settings", android.widget.Toast.LENGTH_LONG).show()
                                         context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
                                             addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                                         })
@@ -342,59 +412,15 @@ fun ScheduleSettingsBottomSheet(
                                         interceptNotifications = it 
                                     }
                                 },
-                                icon = Icons.Outlined.NotificationsPaused,
+                                icon = ZenithIcons.NotificationsPaused,
                                 enabled = mode == ScheduleMode.BLOCK,
-                                shape = RoundedCornerShape(28.dp)
+                                shape = topShape
                             )
-                        }
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        PreferenceCategory(title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.goalUnlock))
-
-                        CardGroup(shape = RoundedCornerShape(28.dp), containerColor = containerColor) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Flag)
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.linkAGoal),
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appsStayBlockedUntil),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                val goals = uiState.activeGoals
-                                if (goals.isEmpty()) {
-                                    Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.noGoals),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                } else {
-                                    val goalOptions = listOf(AppStringsHolder.current.t(StringKey.Text.none) to "") +
-                                            goals.map { "${it.appName} (${it.timeLimitMinutes}min)" to it.packageName }
-                                    ZenithDropdown(
-                                        options = goalOptions,
-                                        selectedOption = linkedGoalPackageName,
-                                        onOptionSelected = { linkedGoalPackageName = it },
-                                        width = 160.dp
-                                    )
-                                }
-                            }
                         }
 
                         Spacer(modifier = Modifier.height(120.dp))
                     }
-                    Box(
+                    if (!isShortScreen) Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(24.dp)
@@ -418,35 +444,37 @@ fun ScheduleSettingsBottomSheet(
                             endY = 40f
                         )
                     )
-                    .padding(16.dp)
+                    .padding(horizontal = 16.dp, vertical = if (isShortScreen) 4.dp else 16.dp)
                     .navigationBarsPadding()
             ) {
+                val hasNoApps = uiState.selectedAppsForSchedule.isEmpty()
+                if (hasNoApps) WhyLine("Pick at least one app")
                 ZenithButton(
+                    size = if (isShortScreen) ZenithButtonSize.Medium else ZenithButtonSize.ExtraLarge,
                     onClick = {
                             scope.launch {
                             val startStr = String.format(
-                                java.util.Locale.US,
+                                currentLocale,
                                 "%02d:%02d",
                                 startTimeState.hour,
                                 startTimeState.minute
                             )
                             val endStr = String.format(
-                                java.util.Locale.US,
+                                currentLocale,
                                 "%02d:%02d",
                                 endTimeState.hour,
                                 endTimeState.minute
                             )
                             sheetState.hide()
                             onSave(
-                                name.trim().ifEmpty { AppStringsHolder.current.t(StringKey.Text.mySchedule) }, startStr, endStr, mode, maxEmergencyUses.toIntOrNull() ?: 3,
-                                interceptNotifications && mode == ScheduleMode.BLOCK, linkedGoalPackageName.ifBlank { null }, activeDays)
+                                name.trim().ifEmpty { freeScheduleName(uiState.activeSchedules.filter { it.id != editingSchedule?.id }.map { it.name }) },
+                                startStr, endStr, mode, maxEmergencyUses.toIntOrNull() ?: 3, interceptNotifications, activeDays)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    text = if (editingSchedule != null) AppStringsHolder.current.t(StringKey.Text.updateSchedule) else AppStringsHolder.current.t(StringKey.Text.saveSchedule),
-                    // A schedule that ends the minute it starts would never run.
-                    enabled = uiState.selectedAppsForSchedule.isNotEmpty() &&
-                        (startTimeState.hour != endTimeState.hour || startTimeState.minute != endTimeState.minute)
+                    text = if (editingSchedule != null) "Update Schedule" else "Save Schedule",
+                    enabled = !hasNoApps &&
+                        !sameTimes(startTimeState.hour, startTimeState.minute, endTimeState.hour, endTimeState.minute)
                 )
             }
         }

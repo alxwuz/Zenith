@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -12,17 +13,23 @@ interface HourlyUsageDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(usages: List<HourlyUsageEntity>)
 
-    @Query("SELECT * FROM hourly_usage WHERE date = :date")
+    @Query("SELECT * FROM hourly_usage WHERE packageName NOT LIKE 'zenith-web:%' AND date = :date")
     fun getHourlyUsageForDate(date: String): Flow<List<HourlyUsageEntity>>
 
-    @Query("SELECT * FROM hourly_usage WHERE date = :date")
+    @Query("SELECT * FROM hourly_usage WHERE date = :date AND packageName = :packageName")
+    fun getHourlyUsageForPackage(date: String, packageName: String): Flow<List<HourlyUsageEntity>>
+
+    @Query("SELECT * FROM hourly_usage WHERE packageName NOT LIKE 'zenith-web:%' AND date = :date")
     suspend fun getHourlyUsageForDateSync(date: String): List<HourlyUsageEntity>
 
-    @Query("SELECT * FROM hourly_usage WHERE date IN (:dates)")
+    @Query("SELECT * FROM hourly_usage WHERE packageName NOT LIKE 'zenith-web:%' AND date IN (:dates)")
     suspend fun getHourlyUsageForDatesSync(dates: List<String>): List<HourlyUsageEntity>
 
     @Query("SELECT DISTINCT date FROM hourly_usage")
     fun getDatesWithHourlyUsage(): Flow<List<String>>
+
+    @Query("SELECT COUNT(DISTINCT date) FROM hourly_usage WHERE hour BETWEEN :startHour AND :endHour AND usageTimeMillis > 0")
+    suspend fun getActiveDatesInHourRange(startHour: Int, endHour: Int): Int
 
     @Query("DELETE FROM hourly_usage WHERE date < :thresholdDate")
     suspend fun deleteOldUsage(thresholdDate: String)
@@ -41,4 +48,12 @@ interface HourlyUsageDao {
 
     @Query("DELETE FROM hourly_usage WHERE packageName IN (:packages)")
     suspend fun deleteByPackages(packages: List<String>)
+
+    @Transaction
+    suspend fun replaceHourlyUsageForDate(date: String, usages: List<HourlyUsageEntity>) {
+        deleteHourlyUsageForDate(date)
+        if (usages.isNotEmpty()) {
+            insertAll(usages)
+        }
+    }
 }

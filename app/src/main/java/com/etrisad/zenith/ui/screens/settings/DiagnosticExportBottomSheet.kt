@@ -1,11 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
-import com.etrisad.zenith.util.copyText
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import com.etrisad.zenith.ui.components.rememberFullSheetState
-import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.ui.components.verticalScrollWithIndicator
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -29,25 +24,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +43,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +56,8 @@ import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,9 +73,9 @@ fun DiagnosticExportBottomSheet(
     onOpenGitHub: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberFullSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    val clipContext = androidx.compose.ui.platform.LocalContext.current
+    val clipboard = LocalClipboardManager.current
 
     var showError by remember { mutableStateOf(false) }
 
@@ -106,7 +95,7 @@ fun DiagnosticExportBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .verticalScrollWithIndicator(rememberScrollState())
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -118,8 +107,8 @@ fun DiagnosticExportBottomSheet(
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Outlined.Check,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Check,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(32.dp)
@@ -130,14 +119,15 @@ fun DiagnosticExportBottomSheet(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.diagnosticZipSaved),
-                        style = MaterialTheme.typography.headlineSmall
+                        text = "Diagnostic ZIP Saved",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.readyAttach),
+                        text = "Your file is ready. Please attach it to a GitHub issue so it can be investigated.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -155,8 +145,8 @@ fun DiagnosticExportBottomSheet(
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                Icons.Outlined.Description,
+                            ZenithIcon(
+                                ZenithIcons.Description,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -164,10 +154,10 @@ fun DiagnosticExportBottomSheet(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.savedFile),
+                                    text = "Saved file",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = targetDisplayName.orEmpty(),
@@ -183,8 +173,8 @@ fun DiagnosticExportBottomSheet(
                     Spacer(modifier = Modifier.height(16.dp))
                 } else {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Icon(
-                        Icons.Outlined.BugReport,
+                    ZenithIcon(
+                        ZenithIcons.BugReport,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -193,17 +183,21 @@ fun DiagnosticExportBottomSheet(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.reportBug),
-                        style = MaterialTheme.typography.headlineSmall
+                        text = "Report a Bug",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
                     )
 
                     Spacer(modifier = Modifier.height(20.dp))
 
                     Text(
                         text = buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.diagIntro)) }
-                            append(AppStringsHolder.current.t(StringKey.Text.diagCreates))
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.diagNothingUploaded)) }
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Zenith keeps everything on your device. ") }
+                            append("This creates a ")
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("diagnostic ZIP on your device") }
+                            append(" so you can attach it to a GitHub issue. ")
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Nothing is uploaded automatically") }
+                            append(".")
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
@@ -218,37 +212,38 @@ fun DiagnosticExportBottomSheet(
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Outlined.Lightbulb,
+                                ZenithIcon(
+                                    ZenithIcons.Lightbulb,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.whatIncluded),
+                                    text = "What will be included",
                                     style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                             }
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            DiagnosticIncludedRow("1.", AppStringsHolder.current.t(StringKey.Text.diagRow1))
+                            DiagnosticIncludedRow("1.", "Export time, app version and build type.")
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("2.", AppStringsHolder.current.t(StringKey.Text.diagRow2))
+                            DiagnosticIncludedRow("2.", "Device model and Android version (no name or personal data).")
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("3.", AppStringsHolder.current.t(StringKey.Text.diagRow3))
+                            DiagnosticIncludedRow("3.", "Your settings: numbers, times and choices, no app names.")
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("4.", AppStringsHolder.current.t(StringKey.Text.diagRow4))
+                            DiagnosticIncludedRow("4.", "Database snapshot (row counts, latest date and schema version).")
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("5.", AppStringsHolder.current.t(StringKey.Text.diagRow5))
+                            DiagnosticIncludedRow("5.", "System permission states (granted or not, no details).")
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("6.", AppStringsHolder.current.t(StringKey.Text.diagRow6))
+                            DiagnosticIncludedRow("6.", "Log summary (counts per category and time range).")
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("7.", AppStringsHolder.current.t(StringKey.Text.diagRow7))
+                            DiagnosticIncludedRow("7.", "In-memory app logs (DB, overlay and usage-bar-graph buffers, app names redacted).")
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("8.", AppStringsHolder.current.t(StringKey.Text.diagRow8))
+                            DiagnosticIncludedRow("8.", "Best-effort app logcat (may be empty on some devices, app names redacted).")
 
                             Spacer(modifier = Modifier.height(16.dp))
 
@@ -261,8 +256,8 @@ fun DiagnosticExportBottomSheet(
 
                             Text(
                                 text = buildAnnotatedString {
-                                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(AppStringsHolder.current.t(StringKey.Text.diagWhy)) }
-                                    append(AppStringsHolder.current.t(StringKey.Text.diagWhyText))
+                                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Why does this help? ") }
+                                    append("Version, device and these settings plus recent logs are usually enough to reproduce and fix a bug. App package names in logs are redacted before export.")
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
@@ -278,22 +273,22 @@ fun DiagnosticExportBottomSheet(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Outlined.Lock,
+                                ZenithIcon(
+                                    ZenithIcons.Lock,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.neverIncluded),
+                                    text = "Never included",
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.neverIncludedList),
+                                text = "App package names (redacted as <redacted>) \u2022 Raw backup folder URI",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -312,16 +307,29 @@ fun DiagnosticExportBottomSheet(
                             modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Folder)
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Folder,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Ui.saveLocation),
+                                    "Save location",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = targetDisplayName ?: AppStringsHolder.current.t(StringKey.Text.notSelectedTap),
+                                    text = targetDisplayName ?: "Not selected \u2014 tap to choose",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (hasTarget) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                                     maxLines = 2,
@@ -329,8 +337,8 @@ fun DiagnosticExportBottomSheet(
                                 )
                             }
                             if (!hasTarget) {
-                                Icon(
-                                    imageVector = Icons.Outlined.ErrorOutline,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.ErrorOutline,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier
@@ -338,8 +346,8 @@ fun DiagnosticExportBottomSheet(
                                         .padding(end = 4.dp)
                                 )
                             }
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            ZenithIcon(
+                                ZenithIcons.KeyboardArrowRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                             )
@@ -349,7 +357,7 @@ fun DiagnosticExportBottomSheet(
                     if (hasTarget) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.tapBoxDifferentFile),
+                            text = "You can tap the box above to pick a different file any time.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -391,18 +399,18 @@ fun DiagnosticExportBottomSheet(
                     ZenithGroupedButton(size = ZenithButtonSize.Large) {
                         ZenithButtonWeighted(
                             onClick = {
-                                clipContext.copyText(targetDisplayName.orEmpty())
+                                clipboard.setText(AnnotatedString(targetDisplayName.orEmpty()))
                             },
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.copyName),
-                            icon = Icons.Outlined.ContentCopy,
+                            text = "Copy Name",
+                            icon = ZenithIcons.ContentCopy,
                             type = ZenithButtonType.Outlined,
                             isLast = false,
                             size = ZenithButtonSize.ExtraLarge
                         )
                         ZenithButtonWeighted(
                             onClick = onOpenGitHub,
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.githubIssues),
-                            icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                            text = "GitHub Issues",
+                            icon = ZenithIcons.OpenInNew,
                             type = ZenithButtonType.Filled,
                             isFirst = false,
                             size = ZenithButtonSize.ExtraLarge
@@ -419,7 +427,7 @@ fun DiagnosticExportBottomSheet(
                                     onDismiss()
                                 }
                             },
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.done),
+                            text = "Done",
                             type = ZenithButtonType.Text,
                             size = ZenithButtonSize.ExtraLarge
                         )
@@ -435,8 +443,8 @@ fun DiagnosticExportBottomSheet(
                                 verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(
-                                    Icons.Outlined.ErrorOutline,
+                                ZenithIcon(
+                                    ZenithIcons.ErrorOutline,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(18.dp)
@@ -455,7 +463,7 @@ fun DiagnosticExportBottomSheet(
                     val surfaceColor by animateColorAsState(
                         targetValue = if (showError) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f) else MaterialTheme.colorScheme.surface,
                         animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f),
-                        label = com.etrisad.zenith.i18n.StringKey.DiagnosticExport.errorBg
+                        label = "errorBg"
                     )
 
                     Surface(
@@ -479,7 +487,7 @@ fun DiagnosticExportBottomSheet(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = buildAnnotatedString {
-                                    append(AppStringsHolder.current.t(StringKey.Text.diagUnderstand))
+                                    append("I understand this ZIP is saved on my device and I will attach it to a GitHub issue myself.")
                                     append(" ")
                                     withStyle(SpanStyle(color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)) { append("*") }
                                 },
@@ -494,7 +502,7 @@ fun DiagnosticExportBottomSheet(
                         exit = fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f)) + slideOutVertically { it / 2 }
                     ) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.chooseSaveLocation),
+                            text = "Please choose a save location and check this box before exporting",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(start = 16.dp, top = 4.dp)
@@ -512,7 +520,7 @@ fun DiagnosticExportBottomSheet(
                                     onDismiss()
                                 }
                             },
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.DiagnosticExport.back),
+                            text = "Back",
                             type = ZenithButtonType.Outlined,
                             isLast = false,
                             size = ZenithButtonSize.ExtraLarge,
@@ -520,7 +528,7 @@ fun DiagnosticExportBottomSheet(
                         )
                         ZenithButtonWeighted(
                             onClick = onExport,
-                            text = if (isExporting) AppStringsHolder.current.t(StringKey.Text.exporting) else AppStringsHolder.current.t(StringKey.Text.exportZip),
+                            text = if (isExporting) "Exporting..." else "Export ZIP",
                             type = ZenithButtonType.Filled,
                             isFirst = false,
                             size = ZenithButtonSize.ExtraLarge,
@@ -541,7 +549,7 @@ private fun DiagnosticIncludedRow(number: String, text: String) {
         Text(
             text = number,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.width(24.dp)
         )

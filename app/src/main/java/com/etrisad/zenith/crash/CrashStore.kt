@@ -1,6 +1,5 @@
 package com.etrisad.zenith.crash
 
-import androidx.core.content.edit
 import android.content.Context
 import android.os.Build
 import com.etrisad.zenith.BuildConfig
@@ -132,6 +131,18 @@ object CrashStore {
         }
     }
 
+    fun lastCrashReportText(context: Context): String? = try {
+        val file = File(crashDir(context), "last_crash.txt")
+        if (file.exists()) file.readText() else null
+    } catch (_: Throwable) {
+        null
+    }
+
+    fun hasAnyCrash(context: Context): Boolean = try {
+        File(crashDir(context), "last_crash.json").exists()
+    } catch (_: Throwable) {
+        false
+    }
     fun reportEntries(context: Context): List<Pair<String, String>> {
         val entries = mutableListOf<Pair<String, String>>()
         try {
@@ -162,7 +173,7 @@ object CrashStore {
 
     fun markSeen(context: Context) {
         try {
-            prefs(context).edit { putBoolean(KEY_UNSEEN, false) }
+            prefs(context).edit().putBoolean(KEY_UNSEEN, false).apply()
         } catch (_: Throwable) {
         }
     }
@@ -181,10 +192,10 @@ object CrashStore {
             val existing = prefs(context).getString(KEY_TIMES, "") ?: ""
             val times = (existing.split(",").mapNotNull { it.trim().toLongOrNull() } + timestamp)
                 .takeLast(20)
-            prefs(context).edit(commit = true) { // the process is about to die, so it must be on disk now
-                putBoolean(KEY_UNSEEN, true)
-                putString(KEY_TIMES, times.joinToString(","))
-            }
+            prefs(context).edit()
+                .putBoolean(KEY_UNSEEN, true)
+                .putString(KEY_TIMES, times.joinToString(","))
+                .commit()
         } catch (_: Throwable) {
         }
     }
@@ -218,12 +229,9 @@ object CrashStore {
         }
     }
 
-    /** The last log lines without app names: people share this report. */
-    internal fun logTail(): String {
+    private fun logTail(): String {
         return try {
-            com.etrisad.zenith.util.DiagnosticReportUtils.sanitizeLogText(
-                DbLogBuffer.getAll().takeLast(MAX_LOG_TAIL_LINES).joinToString("\n") { it.format() }
-            )
+            DbLogBuffer.getAll().takeLast(MAX_LOG_TAIL_LINES).joinToString("\n") { com.etrisad.zenith.util.DiagnosticReportUtils.sanitizeLogText(it.format()) }
         } catch (_: Throwable) {
             "(log buffer unavailable)"
         }

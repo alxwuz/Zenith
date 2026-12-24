@@ -28,12 +28,12 @@ data class ShieldEntity(
     val timeLimitMinutes: Int,
     val emergencyUseCount: Int = 0,
     val maxEmergencyUses: Int = 3,
+    // These four are not used any more. They stay because old databases and backups have them.
     val isRemindersEnabled: Boolean = true,
     val isStrictModeEnabled: Boolean = false,
     val isAutoQuitEnabled: Boolean = false,
     @androidx.room.ColumnInfo(defaultValue = "1")
     val isEndOverlayEnabled: Boolean = true,
-    /** Unused: Pause Point is gone, but dropping a column means rewriting the whole table on every phone. */
     @androidx.room.ColumnInfo(defaultValue = "1")
     val isPausePointEnabled: Boolean = true,
     val remainingTimeMillis: Long = 0L,
@@ -46,6 +46,7 @@ data class ShieldEntity(
     val goalReminderPeriodMinutes: Int = 0,
     @androidx.room.ColumnInfo(defaultValue = "0")
     val lastGoalReminderTimestamp: Long = 0L,
+    // Not used any more. They stay because old databases and backups have them.
     val isDelayAppEnabled: Boolean = false,
     val lastDelayStartTimestamp: Long = 0L,
     val currentStreak: Int = 0,
@@ -77,5 +78,7 @@ data class ShieldEntity(
     val isGoalOverlayEnabled: Boolean = true
 )
 
-fun ShieldEntity.isActiveToday(): Boolean =
-    java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) in activeDays
+/** Emergency uses left after saving: a new limit starts full, and changing the maximum adds or removes the difference. */
+fun emergencyUsesAfterSave(existing: ShieldEntity?, newMaximum: Int): Int =
+    if (existing == null) newMaximum
+    else (existing.emergencyUseCount + newMaximum - existing.maxEmergencyUses).coerceIn(0, newMaximum)

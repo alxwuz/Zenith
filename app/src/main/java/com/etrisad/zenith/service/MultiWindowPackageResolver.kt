@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+
 /**
  * Resolves which visible application package should be evaluated for blocking
  * when multiple app windows are simultaneously visible on screen (split screen
@@ -33,20 +34,11 @@ object MultiWindowPackageResolver {
         return focusedPackage ?: visiblePackages.firstOrNull()
     }
 
-    /**
-     * Returns true if [targetPackage] (or its underlying browser package when
-     * [targetPackage] is a `zenith-web:` website target) is still present in
-     * [visiblePackages].
-     */
-    fun isTargetStillVisible(
-        targetPackage: String,
-        visiblePackages: Collection<String>,
-        lastBrowserPackage: String? = null
-    ): Boolean {
-        if (targetPackage in visiblePackages) return true
-        if (targetPackage.startsWith("zenith-web:") && !lastBrowserPackage.isNullOrEmpty()) {
-            return lastBrowserPackage in visiblePackages
-        }
-        return false
-    }
+    /** True when a schedule covers [packageName] on [dayOfWeek] (1 = Sunday .. 7 = Saturday) at [minuteOfDay]. */
+    fun isAnyParsedScheduleActiveFor(
+        packageName: String,
+        schedules: List<ParsedSchedule>,
+        dayOfWeek: Int,
+        minuteOfDay: Int
+    ): Boolean = schedules.any { it.covers(packageName, dayOfWeek, minuteOfDay) }
 }

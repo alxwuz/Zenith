@@ -1,19 +1,15 @@
 package com.etrisad.zenith.ui.components
 
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Snooze
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun UninstalledAppCard(
@@ -24,7 +20,7 @@ fun UninstalledAppCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(0.dp),
+        shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
         )
@@ -35,15 +31,15 @@ fun UninstalledAppCard(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
+                ZenithIcon(
+                    symbol = ZenithIcons.Info,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = AppStringsHolder.current.t(StringKey.Text.isNoLongerInstalledOnYour, appName),
+                    text = "\"$appName\" is no longer installed on your device",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -56,8 +52,8 @@ fun UninstalledAppCard(
             ZenithGroupedButton(size = ZenithButtonSize.Small) {
                 ZenithButtonWeighted(
                     onClick = onDismissToday,
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.remindTomorrow),
-                    icon = Icons.Outlined.Snooze,
+                    text = "Remind tomorrow",
+                    icon = ZenithIcons.Snooze,
                     size = ZenithButtonSize.Small,
                     type = ZenithButtonType.Tonal,
                     isFirst = true,
@@ -65,8 +61,8 @@ fun UninstalledAppCard(
                 )
                 ZenithButtonWeighted(
                     onClick = onDelete,
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.removeFromZenith),
-                    icon = Icons.Outlined.Delete,
+                    text = "Remove from Zenith",
+                    icon = ZenithIcons.Delete,
                     size = ZenithButtonSize.Small,
                     type = ZenithButtonType.Tonal,
                     containerColor = MaterialTheme.colorScheme.errorContainer,

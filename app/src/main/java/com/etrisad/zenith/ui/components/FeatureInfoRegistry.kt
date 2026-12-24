@@ -2,111 +2,112 @@ package com.etrisad.zenith.ui.components
 
 import com.etrisad.zenith.ui.navigation.Screen
 
-/** What the info bubble says about a screen: its name and one sentence. */
-data class FeatureInfo(val title: String, val summary: String)
-
 object FeatureInfoRegistry {
 
     fun infoFor(route: String?, category: String? = null): FeatureInfo? = when {
         route == Screen.Home.route -> home
         route == Screen.Focus.route -> focus
         route == Screen.Settings.route -> settings
-        route == Screen.UsageStats.route -> usageStats
-        route == Screen.Bedtime.route -> bedtime
-        route == Screen.GracePeriod.route -> gracePeriod
-        route == Screen.ReelsShield.route -> reelsShield
-        route == Screen.AppCategories.route -> appCategories
+        route?.startsWith("usage_stats") == true -> usageStats
+        route?.startsWith("bedtime") == true -> bedtime
+        route?.startsWith("app_categories") == true -> appCategories
         route?.startsWith("app_detail") == true -> appDetail
-        route == Screen.Lockdown.route -> lockdown
-        route == Screen.TamperProtection.route -> tamperProtection
-        route == Screen.Pomodoro.route -> pomodoro
+        route?.startsWith("lockdown") == true -> lockdown
+        route?.startsWith("tamper_protection") == true -> tamperProtection
+        route?.startsWith("pomodoro") == true -> pomodoro
         route?.startsWith("settings_category") == true -> when (category?.lowercase()) {
             "features" -> featuresCategory
-            "appearance" -> appearanceCategory
             "privacy" -> privacyCategory
             "data management" -> dataManagementCategory
             else -> null
         }
+        route?.startsWith("category_detail") == true -> categoryDetail
         else -> null
     }
 
-    private val home get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.home),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourDailyDashboardFor)
+    private val home = FeatureInfo(
+        "Home",
+        "The sun sinks as you use your phone. Every ray is one hour.",
+        "The water in a glass is the time a limit has left.",
+        "Tap the line below the sun to set a daily target."
     )
 
-    private val focus get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.focus),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.theCentralHubFor)
+    private val focus = FeatureInfo(
+        "Focus",
+        "Limits give an app a time per day. Schedules close apps at fixed hours.",
+        "The water is the time that is left. Tap an app to change its limit.",
+        "Long-press to pick several."
     )
 
-    private val settings get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.settings),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.globalPreferencesAndThe)
+    private val settings = FeatureInfo(
+        "Settings",
+        "Your daily target, permissions, light or dark, and which apps are never blocked.",
+        "Making a rule weaker takes a short wait."
     )
 
-    private val usageStats get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.usageStats),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.deepDiveAnalyticsOf)
+    private val usageStats = FeatureInfo(
+        "Usage Stats",
+        "Tap a bar at the top to see that day.",
+        "Tap an hour to see its apps."
     )
 
-    private val bedtime get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.bedtime),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aNightlyModeThat)
+    private val bedtime = FeatureInfo(
+        "Bedtime",
+        "Closes your apps at night. Allowed Apps stay open, but their limits still count.",
+        "Turning it off or making it weaker takes a short wait, longer at night."
     )
 
-    private val gracePeriod get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.gracePeriod),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aScheduledDailyWindow)
+    private val appDetail = FeatureInfo(
+        "App Detail",
+        "The day of this app: every ray is one hour.",
+        "Change its limit with the pencil. Pause or remove it at the bottom."
     )
 
-    private val reelsShield get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.reelsShield),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.oneSharedDailyLimit)
+    private val lockdown = FeatureInfo(
+        "Lockdown",
+        "In these hours you can’t change limits or schedules.",
+        "It can’t be turned off in these hours."
     )
 
-    private val appDetail get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appDetail),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.everythingAboutASingle)
+    private val tamperProtection = FeatureInfo(
+        "Tamper Protection",
+        "Makes Zenith harder to uninstall. You need your PIN to turn it off.",
+        "Remember the PIN. There is no other way inside Zenith."
     )
 
-    private val lockdown get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.lockdown),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.scheduleHoursDuringWhich)
+    private val pomodoro = FeatureInfo(
+        "Pomodoro",
+        "Focus, then a short break. Apps are closed while you focus, except your allowed ones.",
+        "With Relaxed Mode it is only a timer.",
+        "Ending early takes a short wait."
     )
 
-    private val tamperProtection get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.tamperProtection),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.antiUninstallZenithBecomes)
+    private val featuresCategory = FeatureInfo(
+        "Features",
+        "Extras you can switch on or off, like the always-on screen or pausing media."
     )
 
-    private val pomodoro get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.pomodoro),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.aFocusTimerThat)
+    private val privacyCategory = FeatureInfo(
+        "Privacy & Data",
+        "Private apps are ignored completely. Hidden apps still count, but don’t show in your stats.",
+        "You can also choose if notification texts are kept."
     )
 
-    private val featuresCategory get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.features),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.toggleZenithSBehavioral)
+    private val dataManagementCategory = FeatureInfo(
+        "Backup",
+        "Save everything to a file, or let Zenith do it by itself.",
+        "Restoring replaces what is here now."
     )
 
-    private val appearanceCategory get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appearance),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.makeZenithYoursTheme)
+    private val appCategories = FeatureInfo(
+        "App Categories",
+        "Sort your apps into groups. Tap an app to pick its group.",
+        "You can make your own with the button at the bottom."
     )
 
-    private val privacyCategory get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.privacyData),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.decideWhatZenithMay)
-    )
-
-    private val dataManagementCategory get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.dataManagement),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.backUpAndRestore)
-    )
-
-    private val appCategories get() = FeatureInfo(
-        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appCategories),
-        summary = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.organizeYourInstalledApps)
+    private val categoryDetail = FeatureInfo(
+        "Category",
+        "How long you used these apps together.",
+        "Pick another day at the top."
     )
 }

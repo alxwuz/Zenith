@@ -1,20 +1,32 @@
 package com.etrisad.zenith.i18n
 
+import android.content.res.Resources
+import androidx.compose.runtime.staticCompositionLocalOf
 import java.util.Locale
 
-/** Zenith's texts by their [StringKey]. */
-class AppStrings {
+class AppStrings(
+    private val overrides: Map<String, String> = emptyMap(),
+    val localeTag: String = "",
+    private val localizedResources: Resources? = null
+) {
 
-    fun t(key: String, vararg args: Any?): String {
-        val template = BaseStrings.values[key] ?: key
+    fun t(key: String, vararg args: Any): String {
+        val template = overrides[key]?.takeIf { it.isNotBlank() }
+            ?: localizedResources?.let { AndroidStringBridge.resolve(it, key) }
+            ?: BaseStrings.values[key]
+            ?: key
         if (args.isEmpty()) return template
+        val locale = if (localeTag.isNotBlank()) Locale.forLanguageTag(localeTag) else Locale.getDefault()
         return try {
-            String.format(Locale.getDefault(), template, *args)
+            String.format(locale, template, *args)
         } catch (_: Exception) {
             template
         }
     }
 
-    /** [one] for exactly 1, otherwise [many]; both show the number. */
-    fun count(number: Int, one: String, many: String): String = t(if (number == 1) one else many, number)
+    fun overrideOf(key: String): String? = overrides[key]
+
+    val overrideCount: Int get() = overrides.size
 }
+
+val LocalAppStrings = staticCompositionLocalOf { AppStrings() }

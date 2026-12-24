@@ -1,36 +1,14 @@
 package com.etrisad.zenith.ui.viewmodel
 
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
-import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.local.entity.emergencyUsesAfterSave
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.local.database.DbLogBuffer
-import com.etrisad.zenith.data.website.WebsiteRepository
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
-internal suspend fun showSaveFailed(context: Context) = withContext(Dispatchers.Main) {
-    Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.couldNotSaveYourChange), Toast.LENGTH_LONG).show()
-}
-
-/** Runs a database change; when it fails, tells the user instead of crashing, and returns false. */
-internal suspend fun trySave(context: Context, change: suspend () -> Unit): Boolean = try {
-    change()
-    true
-} catch (e: kotlinx.coroutines.CancellationException) {
-    throw e
-} catch (e: Exception) {
-    DbLogBuffer.e("ZenithDB", "SAVE_FAILED: ${e.message}")
-    showSaveFailed(context)
-    false
-}
 
 class ShieldOperationsManager(
     private val context: Context,
@@ -38,70 +16,39 @@ class ShieldOperationsManager(
 ) {
     fun saveFocus(
         packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int,
-        isRemindersEnabled: Boolean, isStrictModeEnabled: Boolean, isAutoQuitEnabled: Boolean,
-        isEndOverlayEnabled: Boolean = true,
-        maxUsesPerPeriod: Int, refreshPeriodMinutes: Int, goalReminderPeriodMinutes: Int,
-        isDelayAppEnabled: Boolean,
+        maxUsesPerPeriod: Int, refreshPeriodMinutes: Int,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
-        type: FocusType = FocusType.SHIELD,
         scope: CoroutineScope,
         onComplete: () -> Unit,
-        isHUDEnabled: Boolean = true,
-        isGoalOverlayEnabled: Boolean = true,
-        activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
-        url: String? = null
+        activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
         scope.launch {
             try {
-                DbLogBuffer.d("ZenithGoalShield", "OPS_SAVE_START: pkg=$packageName type=$type appName=$appName timeLimit=${timeLimitMinutes}m")
+                DbLogBuffer.d("ZenithShield", "OPS_SAVE_START: pkg=$packageName appName=$appName timeLimit=${timeLimitMinutes}m")
                 val existing = shieldRepository.getShieldByPackageName(packageName)
-                DbLogBuffer.d("ZenithGoalShield", "OPS_SAVE_EXISTING: ${if (existing != null) "UPDATE existing ${existing.type}" else "NEW insert"}")
-                val now = System.currentTimeMillis()
-                val isShield = type == FocusType.SHIELD
-                val isWebsite = WebsiteRepository.isWebsitePackageName(packageName)
-                val limitMillis = timeLimitMinutes * 60 * 1000L
-                val sameType = existing?.type == type
-                val sameLimit = sameType && existing.timeLimitMinutes == timeLimitMinutes && existing.limitPeriod == limitPeriod
-                // A looser limit starts the streak again; so does turning a limit into a goal or back.
-                val keepsStreak = sameType &&
-                    if (isShield) timeLimitMinutes <= existing.timeLimitMinutes else timeLimitMinutes >= existing.timeLimitMinutes
-                val maxEmergency = if (isShield) maxEmergencyUses else 0
-                val base = existing ?: ShieldEntity(
-                    packageName = packageName, appName = appName, timeLimitMinutes = timeLimitMinutes,
-                    lastUsedTimestamp = now, lastPeriodResetTimestamp = now, timeAdded = now
-                )
-                val shield = base.copy(
+                DbLogBuffer.d("ZenithShield", "OPS_SAVE_EXISTING: ${if (existing != null) "UPDATE existing" else "NEW insert"}")
+                val periodChanged = existing != null && existing.limitPeriod != limitPeriod
+                val newRemainingMillis = if (periodChanged) timeLimitMinutes * 60 * 1000L else (existing?.remainingTimeMillis ?: (timeLimitMinutes * 60 * 1000L))
+                val shield = existing?.copy(
                     appName = appName,
-                    type = type,
-                    timeLimitMinutes = timeLimitMinutes,
-                    limitPeriod = limitPeriod,
-                    remainingTimeMillis = if (sameLimit) existing.remainingTimeMillis else limitMillis,
-                    maxEmergencyUses = maxEmergency,
-                    emergencyUseCount = if (sameType) existing.emergencyUseCount.coerceAtMost(maxEmergency) else maxEmergency,
-                    lastEmergencyRechargeTimestamp = base.lastEmergencyRechargeTimestamp.takeIf { it > 0L } ?: now,
-                    isRemindersEnabled = isRemindersEnabled,
-                    isStrictModeEnabled = isShield && isStrictModeEnabled,
-                    isAutoQuitEnabled = isShield && (isAutoQuitEnabled || !isEndOverlayEnabled),
-                    isEndOverlayEnabled = !isShield || isEndOverlayEnabled,
-                    maxUsesPerPeriod = if (isShield) maxUsesPerPeriod else 0,
-                    refreshPeriodMinutes = if (isShield) refreshPeriodMinutes else 0,
-                    goalReminderPeriodMinutes = goalReminderPeriodMinutes,
-                    isDelayAppEnabled = isShield && isDelayAppEnabled,
-                    isHUDEnabled = isHUDEnabled,
-                    isGoalOverlayEnabled = isGoalOverlayEnabled,
-                    currentStreak = if (keepsStreak) existing.currentStreak else 0,
-                    timeAdded = base.timeAdded.takeIf { it > 0L } ?: now,
-                    isWebsite = isWebsite,
-                    url = if (isWebsite) url ?: base.url ?: WebsiteRepository.extractDomainFromPackageName(packageName) else null,
+                    timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
+                    remainingTimeMillis = newRemainingMillis, emergencyUseCount = emergencyUsesAfterSave(existing, maxEmergencyUses), maxEmergencyUses = maxEmergencyUses,
+                    maxUsesPerPeriod = maxUsesPerPeriod,
+                    refreshPeriodMinutes = refreshPeriodMinutes,
+                    activeDays = activeDays
+                ) ?: ShieldEntity(
+                    packageName = packageName, appName = appName,
+                    timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
+                    remainingTimeMillis = newRemainingMillis, emergencyUseCount = emergencyUsesAfterSave(existing, maxEmergencyUses), maxEmergencyUses = maxEmergencyUses,
+                    maxUsesPerPeriod = maxUsesPerPeriod,
+                    refreshPeriodMinutes = refreshPeriodMinutes,
                     activeDays = activeDays
                 )
                 shieldRepository.insertShield(shield)
-                DbLogBuffer.d("ZenithGoalShield", "OPS_SAVE_DONE: pkg=$packageName type=$type - insertShield called, cache will update via Flow")
-                com.etrisad.zenith.service.SharedMonitoringState.notifiedGoals.remove(packageName)
+                DbLogBuffer.d("ZenithShield", "OPS_SAVE_DONE: pkg=$packageName - insertShield called, cache will update via Flow")
                 triggerServiceRefresh()
             } catch (e: Exception) {
-                DbLogBuffer.e("ZenithGoalShield", "OPS_SAVE_ERROR: pkg=$packageName type=$type error=${e.message}")
-                showSaveFailed(context)
+                DbLogBuffer.e("ZenithShield", "OPS_SAVE_ERROR: pkg=$packageName error=${e.message}")
             } finally {
                 onComplete()
             }
@@ -110,23 +57,25 @@ class ShieldOperationsManager(
 
     suspend fun pauseShield(shield: ShieldEntity, durationHours: Int?): ShieldEntity {
         val end = if (durationHours != null) System.currentTimeMillis() + (durationHours * 3600000L) else 0L
-        return saveOrKeep(shield, shield.copy(isPaused = true, pauseEndTimestamp = end))
+        val updated = shield.copy(isPaused = true, pauseEndTimestamp = end)
+        shieldRepository.updateShield(updated)
+        return updated
     }
 
     suspend fun resumeShield(shield: ShieldEntity): ShieldEntity {
-        return saveOrKeep(shield, shield.copy(isPaused = false, pauseEndTimestamp = 0L))
+        val updated = shield.copy(isPaused = false, pauseEndTimestamp = 0L)
+        shieldRepository.updateShield(updated)
+        return updated
     }
 
-    private suspend fun saveOrKeep(old: ShieldEntity, updated: ShieldEntity): ShieldEntity {
-        if (shieldRepository.updateShield(updated)) return updated
-        showSaveFailed(context)
-        return old
-    }
-
-    suspend fun deleteShield(shield: ShieldEntity): Boolean {
-        val deleted = trySave(context) { shieldRepository.deleteShield(shield) }
+    suspend fun deleteShield(shield: ShieldEntity) {
+        shieldRepository.deleteShield(shield)
         triggerServiceRefresh()
-        return deleted
+    }
+
+    suspend fun deleteShieldFromDetail(shield: ShieldEntity) {
+        shieldRepository.deleteShield(shield)
+        triggerServiceRefresh()
     }
 
     fun triggerServiceRefresh() {

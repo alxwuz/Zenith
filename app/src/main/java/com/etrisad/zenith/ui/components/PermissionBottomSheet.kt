@@ -1,17 +1,12 @@
 package com.etrisad.zenith.ui.components
 
-import android.annotation.SuppressLint
-import androidx.core.net.toUri
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import android.app.Activity
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.ActivityCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -25,8 +20,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,11 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.screens.settings.PrivacyInfoBottomSheet
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -54,6 +48,9 @@ import com.etrisad.zenith.util.isIgnoringBatteryOptimizations
 import com.etrisad.zenith.util.isNotificationListenerEnabled
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 enum class GroupPosition {
     Top, Middle, Bottom, Single
@@ -68,7 +65,7 @@ fun PermissionBottomSheet(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val sheetState = rememberFullSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(
@@ -81,21 +78,17 @@ fun PermissionBottomSheet(
     var hasNotifications by remember { mutableStateOf(hasNotificationPermission(context)) }
     var hasNotificationPolicy by remember { mutableStateOf((context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted) }
     var hasNotificationListener by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
-    var notificationsAsked by remember { mutableStateOf(false) }
     var isBatteryOptimized by remember { mutableStateOf(!isIgnoringBatteryOptimizations(context)) }
     var canExactAlarm by remember { mutableStateOf(canScheduleExactAlarms(context)) }
-    // Android 14+ can deny it; the always-on Pomodoro timer opens over the lock screen through it.
-    fun canFullScreen() = Build.VERSION.SDK_INT < 34 ||
-        context.getSystemService(android.app.NotificationManager::class.java)?.canUseFullScreenIntent() != false
-    var canFullScreenIntent by remember { mutableStateOf(canFullScreen()) }
     
     var stabilityExpanded by remember { mutableStateOf(false) }
     var optionalExpanded by remember { mutableStateOf(false) }
     var showBankingWarning by remember { mutableStateOf(false) }
     var showInterceptWarning by remember { mutableStateOf(false) }
+    var showPrivacyInfoSheet by remember { mutableStateOf(false) }
 
-    val optionalAllGranted = if (preferences.accessibilityRequired) hasNotificationListener else (hasAccessibility && hasNotificationListener)
-    val stabilityAllGranted = !isBatteryOptimized && canExactAlarm && canFullScreenIntent
+    val optionalAllGranted = hasAccessibility && hasNotificationListener
+    val stabilityAllGranted = !isBatteryOptimized && canExactAlarm
 
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -109,18 +102,6 @@ fun PermissionBottomSheet(
         }
     )
 
-    /** Asks for [permission], or opens the app's settings page once Android no longer shows the question. */
-    fun ask(permission: String, askedBefore: Boolean, launcher: androidx.activity.result.ActivityResultLauncher<String>) {
-        val activity = context as? Activity
-        val isRefused = askedBefore && activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
-        try {
-            if (!isRefused) return launcher.launch(permission)
-        } catch (_: Exception) { }
-        context.startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-    }
     fun openAccessibilitySettings(ctx: android.content.Context) {
         val wasAlreadyEnabled = isAccessibilityServiceEnabled(ctx)
         ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
@@ -145,13 +126,12 @@ fun PermissionBottomSheet(
         }
     }
 
-    val allGranted = hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy && (hasAccessibility || !preferences.accessibilityRequired)
+    val allGranted = hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy
     val missingRequiredCount = listOf(
         hasUsageStats,
         hasOverlay,
         hasNotifications,
-        hasNotificationPolicy,
-        hasAccessibility || !preferences.accessibilityRequired
+        hasNotificationPolicy
     ).count { !it }
 
     DisposableEffect(lifecycleOwner) {
@@ -165,7 +145,6 @@ fun PermissionBottomSheet(
                 hasNotificationListener = isNotificationListenerEnabled(context)
                 isBatteryOptimized = !isIgnoringBatteryOptimizations(context)
                 canExactAlarm = canScheduleExactAlarms(context)
-                canFullScreenIntent = canFullScreen()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -180,63 +159,64 @@ fun PermissionBottomSheet(
         dragHandle = { BottomSheetDefaults.DragHandle() },
         containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .verticalScrollWithIndicator(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .heightIn(max = maxHeight * 0.92f)
             ) {
-            Icon(
-                Icons.Outlined.Security,
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+            ZenithIcon(
+                ZenithIcons.Security,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
                 tint = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.permissionsRequired),
-                style = MaterialTheme.typography.headlineSmall
+                text = "Permissions Required",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
             )
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.zenithNeedsThesePermissions),
+                text = "Zenith needs these permissions to function properly and help you stay focused.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(vertical = 4.dp)
             )
-            InfoBubble(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.privacyDataGuarantees),
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.privacyInfo)
-            ) { show ->
-                TextButton(
-                    onClick = show
-                ) {
-                    Icon(
-                        Icons.Outlined.Info,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.privacyDataGuarantees),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
+            TextButton(
+                onClick = { showPrivacyInfoSheet = true }
+            ) {
+                ZenithIcon(
+                    ZenithIcons.Info,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Privacy & Data Guarantees",
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
             Spacer(modifier = Modifier.height(16.dp))
 
             PermissionItemRow(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.notifications),
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.forGoalRemindersAnd),
+                title = "Notifications",
+                description = "So Zenith can tell you things",
                 isGranted = hasNotifications,
                 onClick = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        ask(android.Manifest.permission.POST_NOTIFICATIONS, notificationsAsked, notificationLauncher)
-                        notificationsAsked = true
+                        notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     } else {
                         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                             putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -245,15 +225,15 @@ fun PermissionBottomSheet(
                         context.startActivity(intent)
                     }
                 },
-                icon = Icons.Outlined.Notifications,
+                icon = ZenithIcons.Notifications,
                 position = GroupPosition.Top
             )
 
-            Spacer(modifier = Modifier.height(1.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             PermissionItemRow(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.usageStats),
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.toTrackAppUsage),
+                title = "Usage Stats",
+                description = "To track app usage time",
                 isGranted = hasUsageStats,
                 onClick = {
                     val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
@@ -261,15 +241,15 @@ fun PermissionBottomSheet(
                     }
                     context.startActivity(intent)
                 },
-                icon = Icons.Outlined.BarChart,
+                icon = ZenithIcons.BarChart,
                 position = GroupPosition.Middle
             )
 
-            Spacer(modifier = Modifier.height(1.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             PermissionItemRow(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.notificationPolicy),
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.requiredForBedtimeDnd),
+                title = "Notification Policy",
+                description = "Required for Bedtime DND",
                 isGranted = hasNotificationPolicy,
                 onClick = {
                     val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).apply {
@@ -277,15 +257,15 @@ fun PermissionBottomSheet(
                     }
                     context.startActivity(intent)
                 },
-                icon = Icons.Outlined.DoNotDisturbOn,
+                icon = ZenithIcons.DoNotDisturbOn,
                 position = GroupPosition.Middle
             )
 
-            Spacer(modifier = Modifier.height(1.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             PermissionItemRow(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.systemOverlay),
-                description = if (isAndroidGo(context)) AppStringsHolder.current.t(StringKey.Text.requiredToShowShieldsMayRequire) else AppStringsHolder.current.t(StringKey.Text.toShowTheShieldOverApps),
+                title = "System Overlay",
+                description = if (isAndroidGo(context)) "Required to show block screens. May require ADB on some Go devices." else "To show the block screen over apps",
                 isGranted = hasOverlay,
                 onClick = {
                     val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
@@ -294,61 +274,40 @@ fun PermissionBottomSheet(
                     }
                     context.startActivity(intent)
                 },
-                icon = Icons.Outlined.Layers,
-                position = if (preferences.accessibilityRequired) GroupPosition.Middle else GroupPosition.Bottom
+                icon = ZenithIcons.Layers,
+                position = GroupPosition.Bottom
             )
-
-            if (preferences.accessibilityRequired) {
-                Spacer(modifier = Modifier.height(1.dp))
-                PermissionItemRow(
-                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityService),
-                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.toDetectAppLaunches),
-                    isGranted = hasAccessibility,
-                    onClick = {
-                        if (!preferences.bankingWarningDismissed) {
-                            showBankingWarning = true
-                        } else {
-                            openAccessibilitySettings(context)
-                        }
-                    },
-                    info = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityInfo),
-                    icon = Icons.Outlined.AccessibilityNew,
-                    position = GroupPosition.Bottom
-                )
-            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             CollapsibleSection(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.optionalService),
-                icon = Icons.Outlined.AccessibilityNew,
+                title = "Optional Service",
+                icon = ZenithIcons.AccessibilityNew,
                 expanded = optionalExpanded,
                 onToggle = { optionalExpanded = !optionalExpanded },
                 isAllGranted = optionalAllGranted
             ) {
                 Column {
-                    if (!preferences.accessibilityRequired) {
-                        PermissionItemRow(
-                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityService),
-                            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.toDetectAppLaunches),
-                            isGranted = hasAccessibility,
-                            onClick = {
-                                if (!preferences.bankingWarningDismissed) {
-                                    showBankingWarning = true
-                                } else {
-                                    openAccessibilitySettings(context)
-                                }
-                            },
-                            info = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.accessibilityInfo),
-                            icon = Icons.Outlined.AccessibilityNew,
-                            position = GroupPosition.Top,
-                            isInsideCollapse = true
-                        )
-                        Spacer(modifier = Modifier.height(1.dp))
-                    }
                     PermissionItemRow(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.interceptService),
-                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.optionalPauseNotificationsDuring),
+                        title = "Accessibility Service",
+                        description = "To detect app launches instantly",
+                        isGranted = hasAccessibility,
+                        onClick = {
+                            if (!preferences.bankingWarningDismissed) {
+                                showBankingWarning = true
+                            } else {
+                                openAccessibilitySettings(context)
+                            }
+                        },
+                        onInfoClick = { showBankingWarning = true },
+                        icon = ZenithIcons.AccessibilityNew,
+                        position = GroupPosition.Top,
+                        isInsideCollapse = true
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    PermissionItemRow(
+                        title = "Intercept Service",
+                        description = "Optional: pause notifications during focus or schedules",
                         isGranted = hasNotificationListener,
                         onClick = {
                             if (!preferences.interceptWarningDismissed) {
@@ -360,33 +319,33 @@ fun PermissionBottomSheet(
                                 context.startActivity(intent)
                             }
                         },
-                        info = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Privacy.notificationInterceptionOptional),
-                        icon = Icons.Outlined.PhonelinkErase,
-                        position = if (preferences.accessibilityRequired) GroupPosition.Single else GroupPosition.Bottom,
+                        onInfoClick = { showInterceptWarning = true },
+                        icon = ZenithIcons.PhonelinkErase,
+                        position = GroupPosition.Middle,
                         isInsideCollapse = true
                     )
+Spacer(modifier = Modifier.height(4.dp))
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
 
             CollapsibleSection(
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.appStability),
-                icon = Icons.Outlined.AutoGraph,
+                title = "App Stability",
+                icon = ZenithIcons.AutoGraph,
                 expanded = stabilityExpanded,
                 onToggle = { stabilityExpanded = !stabilityExpanded },
                 isAllGranted = stabilityAllGranted
             ) {
                 Column {
                     PermissionItemRow(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.batteryOptimization),
-                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.preventSystemFromKilling),
+                        title = "Battery Optimization",
+                        description = "Prevent system from killing Zenith",
                         isGranted = !isBatteryOptimized,
-                        icon = Icons.Outlined.BatteryStd,
+                        icon = ZenithIcons.BatteryStd,
                         onClick = {
                             try {
-                                @SuppressLint("BatteryLife") // a Play Store rule; without it Android stops the blocking service
                                 val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                    data = "package:${context.packageName}".toUri()
+                                    data = Uri.parse("package:${context.packageName}")
                                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 }
                                 context.startActivity(intent)
@@ -400,12 +359,12 @@ fun PermissionBottomSheet(
                         position = GroupPosition.Top,
                         isInsideCollapse = true
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     PermissionItemRow(
-                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.exactAlarms),
-                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.requiredForPreciseReset),
+                        title = "Exact Alarms",
+                        description = "Required for precise reset tasks",
                         isGranted = canExactAlarm,
-                        icon = Icons.Outlined.Alarm,
+                        icon = ZenithIcons.Alarm,
                         onClick = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                 val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
@@ -415,39 +374,19 @@ fun PermissionBottomSheet(
                                 context.startActivity(intent)
                             }
                         },
-                        position = if (Build.VERSION.SDK_INT >= 34) GroupPosition.Middle else GroupPosition.Bottom,
+                        position = GroupPosition.Bottom,
                         isInsideCollapse = true
                     )
-                    if (Build.VERSION.SDK_INT >= 34) {
-                        Spacer(modifier = Modifier.height(1.dp))
-                        PermissionItemRow(
-                            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.fullScreenNotifications),
-                            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.fullScreenNotificationsDesc),
-                            isGranted = canFullScreenIntent,
-                            icon = Icons.Outlined.ScreenLockPortrait,
-                            onClick = {
-                                try {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, "package:${context.packageName}".toUri())
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                } catch (_: Exception) {
-                                }
-                            },
-                            position = GroupPosition.Bottom,
-                            isInsideCollapse = true
-                        )
-                    }
                 }
             }
             
-                        Spacer(modifier = Modifier.height(120.dp))
+                        Spacer(modifier = Modifier.height(20.dp))
                     }
 
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(24.dp)
+                            .height(16.dp)
                             .align(Alignment.TopCenter)
                             .background(
                                 Brush.verticalGradient(
@@ -455,48 +394,54 @@ fun PermissionBottomSheet(
                                 )
                             )
                     )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
-                            startY = 0f,
-                            endY = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
-                        )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(16.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, MaterialTheme.colorScheme.surface)
+                                )
+                            )
                     )
-                    .padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 16.dp) // text starts where the fade is solid
-                    .navigationBarsPadding()
-            ) {
-                if (!allGranted) {
-                    Text(
-                        text = AppStringsHolder.current.count(missingRequiredCount, StringKey.Text.permissionMissing, StringKey.Text.permissionsMissing),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                ZenithButton(
-                    onClick = {
-                        scope.launch {
-                            sheetState.hide()
-                            if (allGranted) {
-                                onAllPermissionsGranted()
-                            } else {
-                                onDismissRequest()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .navigationBarsPadding()
+                ) {
+                    if (!allGranted) {
+                        Text(
+                            text = "$missingRequiredCount required permission${if (missingRequiredCount == 1) "" else "s"} still missing.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+
+                    ZenithButton(
+                        onClick = {
+                            scope.launch {
+                                sheetState.hide()
+                                if (allGranted) {
+                                    onAllPermissionsGranted()
+                                } else {
+                                    onDismissRequest()
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    text = if (allGranted) AppStringsHolder.current.t(StringKey.Text.everythingIsReady) else AppStringsHolder.current.t(StringKey.Text.closeForNow),
-                    type = if (allGranted) ZenithButtonType.Filled else ZenithButtonType.Outlined,
-                    fillMaxWidth = true
-                )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        text = if (allGranted) "Everything is Ready!" else "Close for now",
+                        type = if (allGranted) ZenithButtonType.Filled else ZenithButtonType.Outlined,
+                        fillMaxWidth = true
+                    )
+                }
             }
         }
     }
@@ -533,12 +478,18 @@ fun PermissionBottomSheet(
             }
         )
     }
+
+    if (showPrivacyInfoSheet) {
+        PrivacyInfoBottomSheet(
+            onDismiss = { showPrivacyInfoSheet = false }
+        )
+    }
 }
 
 @Composable
 private fun CollapsibleSection(
     title: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     expanded: Boolean,
     onToggle: () -> Unit,
     isAllGranted: Boolean = false,
@@ -561,7 +512,7 @@ private fun CollapsibleSection(
     Surface(
         onClick = onToggle,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         color = backgroundColor
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -580,8 +531,8 @@ private fun CollapsibleSection(
                             .background(iconPillColor, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = icon,
+                        ZenithIcon(
+                            symbol = icon,
                             contentDescription = null,
                             tint = iconTint,
                             modifier = Modifier.size(16.dp)
@@ -591,7 +542,7 @@ private fun CollapsibleSection(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = contentColor
                     )
                 }
@@ -603,8 +554,8 @@ private fun CollapsibleSection(
                         .background(MaterialTheme.colorScheme.surface, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    ZenithIcon(
+                        symbol = if (expanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
@@ -626,15 +577,15 @@ private fun CollapsibleSection(
 }
 
 @Composable
-internal fun PermissionItemRow(
+private fun PermissionItemRow(
     title: String,
     description: String,
     isGranted: Boolean,
     onClick: () -> Unit,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     position: GroupPosition = GroupPosition.Middle,
     isInsideCollapse: Boolean = false,
-    info: String? = null
+    onInfoClick: (() -> Unit)? = null
 ) {
     val backgroundColor by animateColorAsState(
         targetValue = when {
@@ -647,10 +598,10 @@ internal fun PermissionItemRow(
     )
 
     val shape = when (position) {
-        GroupPosition.Top -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+        GroupPosition.Top -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         GroupPosition.Middle -> RoundedCornerShape(8.dp)
-        GroupPosition.Bottom -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-        GroupPosition.Single -> RoundedCornerShape(28.dp)
+        GroupPosition.Bottom -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+        GroupPosition.Single -> RoundedCornerShape(24.dp)
     }
 
     Surface(
@@ -679,7 +630,7 @@ internal fun PermissionItemRow(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                ZenithIcon(
                     icon,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
@@ -716,15 +667,25 @@ internal fun PermissionItemRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (isGranted) {
-                    Icon(
-                        Icons.Outlined.CheckCircle,
-                        AppStringsHolder.current.t(StringKey.Permission.granted),
+                    ZenithIcon(
+                        ZenithIcons.CheckCircle,
+                        "Granted",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                 } else {
-                    if (info != null) {
-                        InfoButton(title = title, text = info, modifier = Modifier.size(24.dp), iconSize = 18.dp)
+                    if (onInfoClick != null) {
+                        IconButton(
+                            onClick = onInfoClick,
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            ZenithIcon(
+                                ZenithIcons.Info,
+                                contentDescription = "Info",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                         Spacer(modifier = Modifier.width(4.dp))
                     }
                     Surface(
@@ -732,10 +693,10 @@ internal fun PermissionItemRow(
                         shape = CircleShape
                     ) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Permission.grant),
+                            text = "Grant",
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.labelMedium
                         )
                     }

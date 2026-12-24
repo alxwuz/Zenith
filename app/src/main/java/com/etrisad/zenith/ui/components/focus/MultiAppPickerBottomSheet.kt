@@ -1,38 +1,25 @@
 package com.etrisad.zenith.ui.components.focus
 
-import com.etrisad.zenith.ui.components.rememberFullSheetState
-import com.etrisad.zenith.ui.components.windowHeight
-import com.etrisad.zenith.ui.components.scrollIndicator
-import androidx.compose.foundation.lazy.rememberLazyListState
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.SubcomposeAsyncImage
-import coil.request.ImageRequest
-import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.ZenithSearchBar
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
-import com.etrisad.zenith.ui.viewmodel.PickerTab
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -42,17 +29,14 @@ fun MultiAppPickerBottomSheet(
     onAppToggled: (String) -> Unit,
     onConfirm: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
-    onTabChange: ((PickerTab) -> Unit)? = null,
-    onWebsiteSearchChange: ((String) -> Unit)? = null,
-    onWebsiteToggled: ((String) -> Unit)? = null,
-    showTabs: Boolean = true,
-    title: String = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.selectAppsForSchedule),
+    title: String = "Select Apps for Schedule",
     maxSelection: Int? = null,
     allowEmptySelection: Boolean = false
 ) {
-    val screenHeight = windowHeight()
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp.dp
     val scope = rememberCoroutineScope()
-    val sheetState = rememberFullSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val selectionCount = uiState.selectedAppsForSchedule.size
 
@@ -86,79 +70,45 @@ fun MultiAppPickerBottomSheet(
                         Text(
                             text = title,
                             style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
                         )
                         if (maxSelection != null) {
                             Text(
-                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectionCountMax, selectionCount, maxSelection),
+                                text = "$selectionCount/$maxSelection",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
 
-                    if (showTabs) {
-                        AppTypeTabRow(
-                            selectedTab = if (uiState.pickerTab == PickerTab.APPS) AppTypeTab.APPS else AppTypeTab.WEBSITES,
-                            onTabChange = { onTabChange?.invoke(if (it == AppTypeTab.APPS) PickerTab.APPS else PickerTab.WEBSITES) },
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        )
-                    }
-
-                    AnimatedContent(
-                        targetState = if (showTabs) uiState.pickerTab else PickerTab.APPS,
-                        transitionSpec = {
-                            val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                            (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
-                                .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
-                        },
-                        label = "multipickersearchbar"
-                    ) { tab ->
-                        if (tab == PickerTab.APPS) {
-                            ZenithSearchBar(
-                                value = uiState.searchQuery,
-                                onValueChange = onSearchQueryChange,
-                                placeholder = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.searchApps)
-                            )
-                        } else {
-                            ZenithSearchBar(
-                                value = uiState.websiteSearchQuery,
-                                onValueChange = { onWebsiteSearchChange?.invoke(it) },
-                                placeholder = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.enterWebsiteUrl),
-                                leadingIcon = Icons.Outlined.Language
-                            )
-                        }
-                    }
+                    ZenithSearchBar(
+                        value = uiState.searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = "Search apps..."
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    AnimatedContent(
-                        targetState = if (showTabs) uiState.pickerTab else PickerTab.APPS,
-                        transitionSpec = {
-                            val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                            (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
-                                .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
-                        },
-                        label = "multipickercontent"
-                    ) { tab ->
-                        if (tab == PickerTab.APPS) {
-                            MultiAppsContent(
-                                uiState = uiState,
-                                onAppToggled = onAppToggled
-                            )
-                        } else {
-                            MultiWebsitesContent(
-                                uiState = uiState,
-                                onWebsiteToggled = onWebsiteToggled
-                            )
-                        }
-                    }
+                    MultiAppsContent(
+                        uiState = uiState,
+                        onAppToggled = onAppToggled
+                    )
                 }
             }
 
             val canConfirm = allowEmptySelection || selectionCount > 0
+            if (!canConfirm) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 4.dp,
+                    modifier = Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(start = 24.dp, end = 96.dp, bottom = 34.dp)
+                ) {
+                    Text("Pick at least one app", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                }
+            }
             FloatingActionButton(
                 onClick = {
                     if (!canConfirm) return@FloatingActionButton
@@ -174,9 +124,9 @@ fun MultiAppPickerBottomSheet(
                 containerColor = if (canConfirm) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.surfaceVariant
             ) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowForward,
-                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.next),
+                ZenithIcon(
+                    ZenithIcons.ArrowForward,
+                    contentDescription = "Next",
                     tint = if (canConfirm) MaterialTheme.colorScheme.onPrimary
                         else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -209,13 +159,12 @@ private fun MultiAppsContent(
             emptyList()
         } else {
             uiState.selectedAppsForSchedule
-                .filterNot { WebsiteRepository.isWebsitePackageName(it) }
-                .filterNot { it in installedPackageSet }
+                .filterNot { it in installedPackageSet || it.startsWith("zenith-web:") }
                 .sorted()
                 .map { pkg ->
                     AppInfo(
                         packageName = pkg,
-                        appName = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.deletedApp)
+                        appName = "Deleted App"
                     )
                 }
         }
@@ -231,22 +180,20 @@ private fun MultiAppsContent(
         uiState.searchQuery
     )
 
-    val scrollIndicatorState = rememberLazyListState()
     LazyColumn(
-        state = scrollIndicatorState,
-        modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 100.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(1.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (allApps.isEmpty() && uiState.searchQuery.isNotBlank()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
@@ -256,7 +203,7 @@ private fun MultiAppsContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.noAppsFoundFor, uiState.searchQuery.trim()),
+                            text = "No apps found for \"${uiState.searchQuery.trim()}\"",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -286,10 +233,10 @@ private fun MultiAppsContent(
             )
 
             val shape = when {
-                allApps.size == 1 -> RoundedCornerShape(28.dp)
-                index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-                index == allApps.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-                else -> RoundedCornerShape(0.dp)
+                allApps.size == 1 -> RoundedCornerShape(24.dp)
+                index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                index == allApps.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                else -> RoundedCornerShape(8.dp)
             }
 
             Box(
@@ -310,382 +257,6 @@ private fun MultiAppsContent(
                 )
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun MultiWebsitesContent(
-    uiState: FocusUiState,
-    onWebsiteToggled: ((String) -> Unit)? = null
-) {
-    val selectedWebsites = uiState.selectedAppsForSchedule.filter { WebsiteRepository.isWebsitePackageName(it) }
-
-    val scrollIndicatorState = rememberLazyListState()
-    LazyColumn(
-        state = scrollIndicatorState,
-        modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 100.dp
-        ),
-    verticalArrangement = Arrangement.spacedBy(1.dp)
-) {
-    val recentWebsites = uiState.recentWebsites
-    if (uiState.websiteSearchQuery.isBlank() && recentWebsites.isNotEmpty()) {
-        item {
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.recentlyOpened),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-        }
-        itemsIndexed(
-            items = recentWebsites,
-            key = { _, domain -> "recent_$domain" }
-        ) { index, domain ->
-            val packageName = WebsiteRepository.createPackageName(domain)
-            val isSelected = packageName in uiState.selectedAppsForSchedule
-            val shape = when {
-                recentWebsites.size == 1 -> RoundedCornerShape(28.dp)
-                index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-                index == recentWebsites.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-                else -> RoundedCornerShape(0.dp)
-            }
-            Card(
-                onClick = { onWebsiteToggled?.invoke(domain) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = shape,
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainerHigh
-                )
-            ) {
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            text = WebsiteRepository.getDisplayName(domain),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            text = domain,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    leadingContent = {
-                        val domainOnly = WebsiteRepository.extractDomain(domain)
-                        val wsShape = MaterialShapes.Square.toShape()
-                        SubcomposeAsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data("app-icon://${WebsiteRepository.createPackageName(domainOnly)}")
-                                .crossfade(400)
-                                .build(),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .background(MaterialTheme.colorScheme.surfaceVariant, wsShape)
-                                .clip(wsShape),
-                            contentScale = ContentScale.Crop,
-                            error = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(wsShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Outlined.Language, contentDescription = null)
-                                }
-                            }
-                        )
-                    },
-                    trailingContent = {
-                        Checkbox(
-                            checked = isSelected,
-                            onCheckedChange = { onWebsiteToggled?.invoke(domain) },
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = MaterialTheme.colorScheme.primary,
-                                uncheckedColor = MaterialTheme.colorScheme.outline
-                            )
-                        )
-                    },
-                    colors = ListItemDefaults.colors(
-                        containerColor = Color.Transparent
-                    )
-                )
-            }
-        }
-        item { Spacer(modifier = Modifier.height(16.dp)) }
-    }
-
-    if (uiState.websiteSuggestions.isNotEmpty()) {
-        item {
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.suggestions),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-        }
-
-        itemsIndexed(
-            items = uiState.websiteSuggestions,
-            key = { _, domain -> "web_$domain" }
-        ) { index, domain ->
-            val fullUrl = WebsiteRepository.normalizeUrl(domain)
-            val domainOnly = WebsiteRepository.extractDomain(domain)
-            val displayName = WebsiteRepository.getDisplayName(domainOnly)
-            val packageName = WebsiteRepository.createPackageName(domainOnly)
-            val isSelected = packageName in uiState.selectedAppsForSchedule
-
-            val itemScale by animateFloatAsState(
-                targetValue = if (isSelected) 1f else 0.98f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                label = "itemScale"
-            )
-
-            val containerColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceContainerHigh,
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "containerColor"
-            )
-
-            val shape = when {
-                uiState.websiteSuggestions.size == 1 -> RoundedCornerShape(28.dp)
-                index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-                index == uiState.websiteSuggestions.size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-                else -> RoundedCornerShape(0.dp)
-            }
-
-            Card(
-                onClick = { onWebsiteToggled?.invoke(domain) },
-                modifier = Modifier.fillMaxWidth().scale(itemScale),
-                shape = shape,
-                colors = CardDefaults.cardColors(containerColor = containerColor)
-            ) {
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            text = displayName,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            text = domain,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    leadingContent = {
-                        val wsShape = MaterialShapes.Square.toShape()
-                        SubcomposeAsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data("app-icon://${com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(domainOnly)}")
-                                .crossfade(400)
-                                .build(),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .background(MaterialTheme.colorScheme.surfaceVariant, wsShape)
-                                .clip(wsShape),
-                            contentScale = ContentScale.Crop,
-                            error = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(wsShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Outlined.Language, contentDescription = null)
-                                }
-                            }
-                        )
-                    },
-                    trailingContent = {
-                        Checkbox(
-                            checked = isSelected,
-                            onCheckedChange = { onWebsiteToggled?.invoke(domain) },
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = MaterialTheme.colorScheme.primary,
-                                uncheckedColor = MaterialTheme.colorScheme.outline
-                            )
-                        )
-                    },
-                    colors = ListItemDefaults.colors(
-                        containerColor = Color.Transparent
-                    )
-                )
-            }
-            }
-        } else if (selectedWebsites.isNotEmpty()) {
-        item {
-            Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.selectedWebsites),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-        }
-
-        itemsIndexed(
-            items = selectedWebsites.toList(),
-            key = { _, pkg -> pkg }
-        ) { index, pkg ->
-            val domain = WebsiteRepository.extractDomainFromPackageName(pkg)
-            val displayName = WebsiteRepository.getDisplayName(domain)
-
-            Card(
-                onClick = { onWebsiteToggled?.invoke(domain) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
-            ) {
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            text = displayName,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            text = domain,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    leadingContent = {
-                        val wsShape = MaterialShapes.Square.toShape()
-                        SubcomposeAsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data("app-icon://${com.etrisad.zenith.data.website.WebsiteRepository.createPackageName(domain)}")
-                                .crossfade(400)
-                                .build(),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .background(MaterialTheme.colorScheme.surfaceVariant, wsShape)
-                                .clip(wsShape),
-                            contentScale = ContentScale.Crop,
-                            error = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(wsShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Outlined.Language, contentDescription = null)
-                                }
-                            }
-                        )
-                    },
-                    trailingContent = {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.remove),
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    },
-                    colors = ListItemDefaults.colors(
-                        containerColor = Color.Transparent
-                    )
-                )
-            }
-        }
-
-        if (uiState.websiteSearchQuery.isEmpty()) {
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(28.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                ) {
-                    Box(
-                        modifier = Modifier.padding(32.dp).fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.typeAWebsiteName),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
-                }
-            }
-        }
-    } else if (uiState.websiteSearchQuery.isNotEmpty()) {
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
-            ) {
-                Box(
-                    modifier = Modifier.padding(32.dp).fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.noSuggestionsFound),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            }
-        }
-    } else {
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
-            ) {
-                Box(
-                    modifier = Modifier.padding(32.dp).fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.Language,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.outlineVariant
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.typeAWebsiteName2),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    item {
-        Spacer(modifier = Modifier.height(32.dp))
-    }
     }
 }
 

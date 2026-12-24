@@ -1,7 +1,6 @@
 package com.etrisad.zenith.ui.components
 
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -24,14 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,14 +33,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.model.AppCategory
-import com.etrisad.zenith.data.website.TldSuggestions
-import com.etrisad.zenith.data.website.WebsiteRepository
+import com.etrisad.zenith.ui.viewmodel.isCategoryNameTaken
 import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.components.focus.MultiAppIconGroup
 import com.etrisad.zenith.ui.components.focus.MultiAppPickerBottomSheet
@@ -59,8 +51,9 @@ import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
-import com.etrisad.zenith.ui.viewmodel.PickerTab
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,32 +65,32 @@ fun CategorySettingsBottomSheet(
     apps: List<AppInfo> = emptyList(),
     assignedApps: Set<String> = emptySet(),
     onAppsChange: ((Set<String>) -> Unit)? = null,
-    recentWebsites: List<String> = emptyList()
+    categories: List<AppCategory> = emptyList()
 ) {
+    val configuration = LocalConfiguration.current
     val scope = rememberCoroutineScope()
-    val sheetState = rememberFullSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val containerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
+        targetValue = MaterialTheme.colorScheme.sheetCard,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "categorySheetContainerColor"
     )
 
-    val screenHeight = windowHeight()
+    val screenHeight = configuration.screenHeightDp.dp
 
     val existingColor = if (existingCategory != null) appCategoryColor(existingCategory) else null
     var name by remember { mutableStateOf(existingCategory?.label ?: "") }
-    var description by remember { mutableStateOf(existingCategory?.description ?: com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.yourCustomCategory)) }
+    var description by remember { mutableStateOf(existingCategory?.description ?: "Your custom category") }
     var iconKey by remember { mutableStateOf(categoryIconPickerKey(existingCategory)) }
     var colorArgb by remember {
-        mutableIntStateOf(existingCategory?.colorArgb ?: existingColor?.toArgb() ?: customCategoryColors.first())
+        mutableStateOf(existingCategory?.colorArgb ?: existingColor?.toArgb() ?: customCategoryColors.first())
     }
 
+    val isTaken = isCategoryNameTaken(name, categories, existingCategory?.id)
     var selectedApps by remember { mutableStateOf(assignedApps) }
     var showAppPicker by remember { mutableStateOf(false) }
     var pickerQuery by remember { mutableStateOf("") }
-    var pickerTab by remember { mutableStateOf(PickerTab.APPS) }
-    var websiteQuery by remember { mutableStateOf("") }
 
     val initialHsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(colorArgb, it) } }
     var showCustomColor by remember { mutableStateOf(false) }
@@ -107,16 +100,16 @@ fun CategorySettingsBottomSheet(
 
     val previewCategory = AppCategory(
         id = existingCategory?.id ?: "preview",
-        customLabel = name.ifEmpty { AppStringsHolder.current.t(StringKey.General.category) },
-        customDescription = description,
+        label = name.ifEmpty { "Category" },
+        description = description,
         iconKey = iconKey,
         colorArgb = colorArgb,
         isCustom = existingCategory?.isCustom ?: true
     )
 
-    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+    val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
     val middleShape = RoundedCornerShape(8.dp)
-    val bottomShape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+    val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
     val iconGridState = rememberLazyGridState(
         initialFirstVisibleItemIndex = customCategoryIcons.indexOfFirst { it.first == iconKey }.coerceAtLeast(0)
@@ -149,8 +142,8 @@ fun CategorySettingsBottomSheet(
                             .background(Color(colorArgb).copy(alpha = 0.2f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = appCategoryIcon(previewCategory),
+                        ZenithIcon(
+                            symbol = appCategoryIcon(previewCategory),
                             contentDescription = null,
                             modifier = Modifier.size(36.dp),
                             tint = Color(colorArgb)
@@ -162,6 +155,7 @@ fun CategorySettingsBottomSheet(
                         onValueChange = { name = it.take(24) },
                         textStyle = MaterialTheme.typography.displayLarge.copy(
                             fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         ),
@@ -174,9 +168,10 @@ fun CategorySettingsBottomSheet(
                             ) {
                                 if (name.isEmpty()) {
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.nameYourCategory),
+                                        text = "Name your category",
                                         style = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 24.sp
+                                            fontSize = 24.sp,
+                                            fontWeight = FontWeight.Bold
                                         ),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                         textAlign = TextAlign.Center,
@@ -189,9 +184,9 @@ fun CategorySettingsBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.categorySettings),
+                        text = if (isTaken) "This name is already used" else "Category Settings",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = if (isTaken) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
                     if (description.isNotBlank()) {
                         Spacer(modifier = Modifier.height(4.dp))
@@ -207,7 +202,7 @@ fun CategorySettingsBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScrollWithIndicator(rememberScrollState())
+                            .verticalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp)
                     ) {
                         Spacer(modifier = Modifier.height(24.dp))
@@ -221,15 +216,27 @@ fun CategorySettingsBottomSheet(
                                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Description)
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Description,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(26.dp),
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.description),
-                                        style = MaterialTheme.typography.titleMedium
+                                        text = "Description",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.describeWhatThisCategory),
+                                        text = "Describe what this category is for",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -246,7 +253,7 @@ fun CategorySettingsBottomSheet(
                         }
 
                         if (onAppsChange != null) {
-                            Spacer(modifier = Modifier.height(1.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
 
                             Card(
                                 shape = middleShape,
@@ -259,15 +266,27 @@ fun CategorySettingsBottomSheet(
                                         .padding(16.dp)
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Apps)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(26.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Apps,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.size(26.dp)
+                                            )
+                                        }
                                         Spacer(modifier = Modifier.width(16.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectApps),
-                                                style = MaterialTheme.typography.titleMedium
+                                                text = "Select Apps",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold
                                             )
                                             Text(
-                                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.appsThatBelongTo),
+                                                text = "Apps that belong to this category",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -308,7 +327,7 @@ fun CategorySettingsBottomSheet(
                                         if (isEmpty) {
                                             ZenithButton(
                                                 onClick = { showAppPicker = true },
-                                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.chooseApps),
+                                                text = "Choose Apps",
                                                 type = ZenithButtonType.Outlined,
                                                 size = ZenithButtonSize.Medium,
                                                 fillMaxWidth = true,
@@ -342,8 +361,9 @@ fun CategorySettingsBottomSheet(
                                                     Spacer(modifier = Modifier.width(16.dp))
                                                     Column(modifier = Modifier.weight(1f)) {
                                                         Text(
-                                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectedcountSelected, selectedCount),
-                                                            style = MaterialTheme.typography.titleMedium
+                                                            text = "$selectedCount selected",
+                                                            style = MaterialTheme.typography.titleMedium,
+                                                            fontWeight = FontWeight.Bold
                                                         )
                                                         Text(
                                                             text = buildString {
@@ -352,7 +372,7 @@ fun CategorySettingsBottomSheet(
                                                                     append(appNameText)
                                                                 }
                                                                 if (selectedCount > 2) {
-                                                                    append(AppStringsHolder.current.t(StringKey.Text.otherApps, selectedCount - 2))
+                                                                    append(" +${selectedCount - 2} Other Apps")
                                                                 }
                                                             },
                                                             style = MaterialTheme.typography.bodySmall,
@@ -362,9 +382,9 @@ fun CategorySettingsBottomSheet(
                                                         )
                                                     }
                                                     Spacer(modifier = Modifier.width(8.dp))
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Edit,
-                                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.edit),
+                                                    ZenithIcon(
+                                                        symbol = ZenithIcons.Edit,
+                                                        contentDescription = "Edit",
                                                         tint = MaterialTheme.colorScheme.primary,
                                                         modifier = Modifier.size(20.dp)
                                                     )
@@ -376,7 +396,7 @@ fun CategorySettingsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(1.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         Card(
                             shape = middleShape,
@@ -386,13 +406,13 @@ fun CategorySettingsBottomSheet(
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.icon),
+                                        text = "Icon",
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.swipeForMore),
+                                        text = "Swipe for more",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -418,15 +438,16 @@ fun CategorySettingsBottomSheet(
                                             modifier = Modifier.size(40.dp)
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = icon,
+                                                ZenithIcon(
+                                                    symbol = icon,
                                                     contentDescription = key,
                                                     modifier = Modifier.size(20.dp),
                                                     tint = if (selectedIcon) {
                                                         MaterialTheme.colorScheme.onPrimaryContainer
                                                     } else {
                                                         MaterialTheme.colorScheme.onSurfaceVariant
-                                                    }
+                                                    },
+                                                    filled = selectedIcon
                                                 )
                                             }
                                         }
@@ -435,7 +456,7 @@ fun CategorySettingsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(1.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         Card(
                             shape = bottomShape,
@@ -445,13 +466,13 @@ fun CategorySettingsBottomSheet(
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.color),
+                                        text = "Color",
                                         style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.swipeOrPickCustom),
+                                        text = "Swipe or pick custom",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -478,9 +499,9 @@ fun CategorySettingsBottomSheet(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (selectedColor) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Check,
-                                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectedColor),
+                                                ZenithIcon(
+                                                    symbol = ZenithIcons.Check,
+                                                    contentDescription = "Selected color",
                                                     modifier = Modifier.size(18.dp),
                                                     tint = Color.White
                                                 )
@@ -514,8 +535,8 @@ fun CategorySettingsBottomSheet(
                                             .background(Color(colorArgb)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Palette,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.Palette,
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp),
                                             tint = Color.White
@@ -523,12 +544,13 @@ fun CategorySettingsBottomSheet(
                                     }
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
-                                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.customColor),
+                                        text = "Custom color",
                                         style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Icon(
-                                        imageVector = if (showCustomColor) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                    ZenithIcon(
+                                        symbol = if (showCustomColor) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -546,16 +568,16 @@ fun CategorySettingsBottomSheet(
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Text(
-                                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hueHueTointSaturation, hue.toInt(), (saturation * 100).toInt(), (brightness * 100).toInt()),
+                                                text = "Hue ${hue.toInt()}° · Saturation ${(saturation * 100).toInt()}% · Brightness ${(brightness * 100).toInt()}%",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                         Spacer(modifier = Modifier.height(12.dp))
                                         Text(
-                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.hue),
+                                            text = "Hue",
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.Bold
                                         )
                                         CategoryHueSlider(
                                             hue = hue,
@@ -566,9 +588,9 @@ fun CategorySettingsBottomSheet(
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.saturation),
+                                            text = "Saturation",
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.Bold
                                         )
                                         Slider(
                                             value = saturation,
@@ -579,9 +601,9 @@ fun CategorySettingsBottomSheet(
                                             valueRange = 0f..1f
                                         )
                                         Text(
-                                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.brightness),
+                                            text = "Brightness",
                                             style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.Bold
                                         )
                                         Slider(
                                             value = brightness,
@@ -636,7 +658,7 @@ fun CategorySettingsBottomSheet(
                                     onDelete()
                                 }
                             },
-                            text = if (customCategory) AppStringsHolder.current.t(StringKey.Language.delete) else AppStringsHolder.current.t(StringKey.Features.reset),
+                            text = if (customCategory) "Delete" else "Reset",
                             type = ZenithButtonType.Tonal,
                             containerColor = if (customCategory) {
                                 MaterialTheme.colorScheme.errorContainer
@@ -662,9 +684,9 @@ fun CategorySettingsBottomSheet(
                                     onSave(name.trim(), description.trim(), iconKey, colorArgb)
                                 }
                             },
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.save),
+                            text = "Save",
                             type = ZenithButtonType.Filled,
-                            enabled = name.isNotBlank(),
+                            enabled = name.isNotBlank() && !isTaken,
                             weight = 1f,
                             isFirst = false,
                             isLast = true
@@ -680,9 +702,9 @@ fun CategorySettingsBottomSheet(
                                     onSave(name.trim(), description.trim(), iconKey, colorArgb)
                                 }
                             },
-                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.save),
+                            text = "Save",
                             type = ZenithButtonType.Filled,
-                            enabled = name.isNotBlank(),
+                            enabled = name.isNotBlank() && !isTaken,
                             weight = 1f,
                             isFirst = true,
                             isLast = true
@@ -700,16 +722,10 @@ fun CategorySettingsBottomSheet(
                 installedPackages = apps.mapTo(mutableSetOf()) { it.packageName },
                 selectedAppsForSchedule = selectedApps,
                 searchQuery = pickerQuery,
-                pickerTab = pickerTab,
-                websiteSearchQuery = websiteQuery,
-                websiteSuggestions = TldSuggestions.suggest(websiteQuery),
-                recentWebsites = recentWebsites
             ),
             onDismiss = {
                 showAppPicker = false
                 pickerQuery = ""
-                websiteQuery = ""
-                pickerTab = PickerTab.APPS
             },
             onAppToggled = { packageName ->
                 selectedApps = if (packageName in selectedApps) {
@@ -721,24 +737,9 @@ fun CategorySettingsBottomSheet(
             onConfirm = {
                 showAppPicker = false
                 pickerQuery = ""
-                websiteQuery = ""
-                pickerTab = PickerTab.APPS
             },
             onSearchQueryChange = { pickerQuery = it },
-            onTabChange = { pickerTab = it },
-            onWebsiteSearchChange = { websiteQuery = it },
-            onWebsiteToggled = { domain ->
-                val packageName = WebsiteRepository.createPackageName(
-                    WebsiteRepository.extractDomain(domain)
-                )
-                selectedApps = if (packageName in selectedApps) {
-                    selectedApps - packageName
-                } else {
-                    selectedApps + packageName
-                }
-            },
-            showTabs = true,
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.selectAppsWebsites),
+            title = "Select Apps",
             allowEmptySelection = true
         )
     }

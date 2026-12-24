@@ -1,13 +1,6 @@
 package com.etrisad.zenith.ui.screens.home
 
-import com.etrisad.zenith.ui.sky.skyScroll
-import com.etrisad.zenith.ui.sky.hourOf
-import com.etrisad.zenith.ui.sky.SkySize
-import com.etrisad.zenith.ui.sky.SkyHero
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.ui.components.scrollIndicator
-import androidx.compose.foundation.lazy.rememberLazyListState
+import com.etrisad.zenith.ui.components.frostCard
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -16,13 +9,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,14 +24,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.pageGround
 import com.etrisad.zenith.ui.components.CategoryHeader
 import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
+import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
+import com.etrisad.zenith.ui.components.StaggeredItem
 import com.etrisad.zenith.ui.components.appCategoryColor
 import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedTransition
@@ -50,12 +43,19 @@ import com.etrisad.zenith.ui.components.appContainerSharedKey
 import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
+import com.etrisad.zenith.ui.components.categoryContainerSharedKey
+import com.etrisad.zenith.ui.components.categoryIconSharedKey
+import com.etrisad.zenith.ui.components.categoryTitleSharedKey
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -64,7 +64,8 @@ fun CategoryDetailScreen(
     viewModel: HomeViewModel,
     userPreferencesRepository: UserPreferencesRepository,
     innerPadding: PaddingValues,
-    onAppClick: (AppClickTarget) -> Unit
+    onAppClick: (AppClickTarget) -> Unit,
+    sharedOrigin: String? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val detailUiState by viewModel.categoryDetailUiState.collectAsState()
@@ -79,6 +80,7 @@ fun CategoryDetailScreen(
     if (detailUiState.isEditSheetOpen) {
         CategorySettingsBottomSheet(
             existingCategory = category,
+            categories = categoryCatalog.categories,
             onDismiss = { viewModel.closeCategoryEditSheet() },
             onSave = { name, description, iconKey, colorArgb ->
                 viewModel.closeCategoryEditSheet()
@@ -112,10 +114,7 @@ fun CategoryDetailScreen(
         )
     }
 
-    val allUsage = remember(uiState.allAppsUsage, uiState.websiteUsage) {
-        // Stored days list websites in both; a repeated key crashes the list below.
-        (uiState.websiteUsage + uiState.allAppsUsage).distinctBy { it.packageName }
-    }
+    val allUsage = uiState.allAppsUsage
     val categoryApps = remember(allUsage, categoryCatalog, category) {
         allUsage.filter {
             it.totalTimeVisible > 0 &&
@@ -125,7 +124,7 @@ fun CategoryDetailScreen(
     val categoryTotal = categoryApps.sumOf { it.totalTimeVisible }
     val dayTotal = allUsage.sumOf { it.totalTimeVisible }
     val share = if (dayTotal > 0L) (categoryTotal.toFloat() / dayTotal).coerceIn(0f, 1f) else 0f
-    val animatedShare by animateFloatAsState(targetValue = share, label = "categorydetailshare")
+    val animatedShare by animateFloatAsState(targetValue = share, label = "CategoryDetailShare")
 
     val hourly = remember(uiState.hourlyUsage, categoryCatalog, category) {
         val totals = LongArray(24)
@@ -145,40 +144,91 @@ fun CategoryDetailScreen(
     }
     val dayLabel = remember(uiState.selectedDateMillis) {
         if (uiState.selectedDateMillis == 0L) {
-            AppStringsHolder.current.t(StringKey.Overlay.today)
+            "Today"
         } else {
             java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault())
                 .format(java.util.Date(uiState.selectedDateMillis))
         }
     }
 
-    val scrollIndicatorState = rememberLazyListState()
+    val animScope = LocalSharedTransitionAnimationScope.current
+    val isExiting = animScope?.transition?.targetState == EnterExitState.PostExit
+    val containerKey = remember(category.id, sharedOrigin) {
+        categoryContainerSharedKey(category.id, sharedOrigin)
+    }
+    val iconKey = remember(category.id, sharedOrigin) {
+        categoryIconSharedKey(category.id, sharedOrigin)
+    }
+    val titleKey = remember(category.id, sharedOrigin) {
+        categoryTitleSharedKey(category.id, sharedOrigin)
+    }
+
+    val listState = rememberLazyListState()
+    var hasStaggered by remember(categoryId) { mutableStateOf(false) }
+    var staggerStage by remember(categoryId) { mutableIntStateOf(0) }
+
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) {
+            staggerStage = 6
+        }
+    }
+
+    LaunchedEffect(categoryId) {
+        if (!hasStaggered) {
+            hasStaggered = true
+            staggerStage = 1
+            for (i in 2..6) {
+                delay(AppSharedTransition.STAGGER_INTERVAL_MS)
+                if (staggerStage < i) {
+                    staggerStage = i
+                }
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(if (isExiting) -1f else 1f)
+            .appSharedBounds(
+                key = containerKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                animatePlaceholderSize = false,
+                enter = AppSharedTransition.containerEnter,
+                exit = AppSharedTransition.containerExit
+            )
+            .pageGround()
+    ) {
     LazyColumn(
-        state = scrollIndicatorState,
-        modifier = Modifier.scrollIndicator(scrollIndicatorState).fillMaxSize(),
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = !isExiting,
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
+            top = innerPadding.calculateTopPadding() + 16.dp,
             bottom = innerPadding.calculateBottomPadding() + 80.dp
         )
     ) {
-        item(key = "sky") { SkyHero(hourOf(System.currentTimeMillis()), innerPadding.calculateTopPadding(), scrollIndicatorState::skyScroll, SkySize.STRIP) }
         item(key = "category_detail_header") {
             CategoryHeader(
                 category = category,
                 color = color,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 16.dp),
+                iconSharedKey = iconKey,
+                titleSharedKey = titleKey
             )
             Spacer(modifier = Modifier.height(24.dp))
         }
 
         item(key = "category_detail_usage_card") {
+            StaggeredItem(index = 0, staggerStage = staggerStage) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = color.copy(alpha = 0.12f)
+                    containerColor = Color.Transparent
                 ),
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -187,8 +237,7 @@ fun CategoryDetailScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = if (uiState.selectedDateMillis == 0L) AppStringsHolder.current.t(StringKey.Home.todaysUsage)
-                        else AppStringsHolder.current.t(StringKey.Text.usageOnDay, dayLabel),
+                        text = "Today's Usage",
                         style = MaterialTheme.typography.titleMedium,
                         color = color,
                         textAlign = TextAlign.Center,
@@ -197,109 +246,123 @@ fun CategoryDetailScreen(
                     Text(
                         text = viewModel.formatDuration(categoryTotal),
                         style = MaterialTheme.typography.displayMedium,
+                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.dayShareOfScreenTime, dayLabel, (share * 100).roundToInt()),
+                        text = "$dayLabel · ${(share * 100).roundToInt()}% of your screen time",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    com.etrisad.zenith.ui.theme.ThinBar(
+                    LinearWavyProgressIndicator(
                         progress = { animatedShare },
                         modifier = Modifier
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .height(12.dp),
                         color = color,
                         trackColor = color.copy(alpha = 0.1f)
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(1.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_stats_row1") {
+            StaggeredItem(index = 1, staggerStage = staggerStage) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(1.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 CategoryMiniStat(
-                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsUsed),
+                    title = "Apps used",
                     value = "${categoryApps.size}",
-                    icon = Icons.Outlined.Apps,
+                    icon = ZenithIcons.Apps,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
                 CategoryMiniStat(
-                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.averagePerApp),
+                    title = "Average / app",
                     value = viewModel.formatDuration(if (categoryApps.isNotEmpty()) categoryTotal / categoryApps.size else 0L),
-                    icon = Icons.Outlined.BarChart,
+                    icon = ZenithIcons.BarChart,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(modifier = Modifier.height(1.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_stats_row2") {
+            StaggeredItem(index = 2, staggerStage = staggerStage) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(1.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 CategoryMiniStat(
-                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.peakHour),
+                    title = "Peak hour",
                     value = peakHour?.let { String.format(Locale.getDefault(), "%02d:00", it) } ?: "—",
-                    icon = Icons.Outlined.Schedule,
+                    icon = ZenithIcons.Schedule,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
                 CategoryMiniStat(
-                    title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.topApp),
+                    title = "Top app",
                     value = categoryApps.firstOrNull()?.appName ?: "—",
-                    icon = Icons.Outlined.Star,
+                    icon = ZenithIcons.Star,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(modifier = Modifier.height(1.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_hourly") {
+            StaggeredItem(index = 3, staggerStage = staggerStage) {
             Card(
-                shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp),
-                colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder,
-                modifier = Modifier.fillMaxWidth()
+                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     CategoryHourlyChart(hourly = hourly, peakHour = peakHour, color = color, formatDuration = viewModel::formatDuration)
                 }
             }
-            Spacer(modifier = Modifier.height(1.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_apps_header") {
+            StaggeredItem(index = 4, staggerStage = staggerStage) {
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.appsInCategory),
+                text = "Apps in this category",
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 4.dp)
             )
-            Spacer(modifier = Modifier.height(1.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         if (categoryApps.isEmpty()) {
             item(key = "category_detail_empty") {
                 Card(
-                    shape = RoundedCornerShape(0.dp),
-                    colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder,
-                    modifier = Modifier.fillMaxWidth()
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ),
+                    modifier = Modifier.fillMaxWidth().frostCard(RoundedCornerShape(8.dp))
                 ) {
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.noAppsInCategory, dayLabel),
+                        text = "No apps in this category have usage on $dayLabel. Use Usage Stats to tag apps or pick another day.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
@@ -327,19 +390,20 @@ fun CategoryDetailScreen(
                     }
                 )
                 if (index < categoryApps.size - 1) {
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
             }
         }
 
         item(key = "category_detail_note") {
             Text(
-                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.categoriesIncludeBuiltIn),
+                text = "Categories include built-in suggestions for common apps. Open an app to change its category at any time.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
+    }
     }
 }
 
@@ -348,22 +412,37 @@ fun CategoryDetailScreen(
 private fun CategoryMiniStat(
     title: String,
     value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     color: Color,
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(0.dp),
-        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder,
-        modifier = modifier
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        modifier = modifier.frostCard(RoundedCornerShape(8.dp))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            com.etrisad.zenith.ui.theme.RowIcon(icon)
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
+            ) {
+                ZenithIcon(
+                    symbol = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = color
+                )
+            }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -397,16 +476,17 @@ private fun CategoryHourlyChart(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Schedule,
+                ZenithIcon(
+                    symbol = ZenithIcons.Schedule,
                     contentDescription = null,
                     tint = color,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.hourlyUsage),
-                    style = MaterialTheme.typography.titleSmall
+                    text = "Hourly Usage",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
@@ -420,25 +500,28 @@ private fun CategoryHourlyChart(
                             slideOutVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { -it / 2 }
                         )
                 },
-                label = "selectedhourtext"
+                label = "SelectedHourText"
             ) { hour ->
                 if (hour != null) {
                     val usage = hourly.getOrNull(hour) ?: 0L
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = String.format(java.util.Locale.US, "%02d:00 - %02d:00", hour, (hour + 1) % 24),
+                            text = String.format("%02d:00 - %02d:00", hour, (hour + 1) % 24),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = formatDuration(usage),
                             style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
                             color = color
                         )
                     }
                 } else {
                     Text(
-                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.tapBarForDetails),
+                        text = "Tap a bar for details",
+                        modifier = Modifier.padding(start = 8.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -488,24 +571,17 @@ private fun CategoryHourlyChart(
                 }
 
                 Box(
-                    contentAlignment = Alignment.BottomCenter,
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .clickable( // the whole column: a quiet hour's bar is too low to hit
+                        .padding(horizontal = 1.5.dp)
+                        .fillMaxHeight(animatedHeight)
+                        .clip(CircleShape)
+                        .background(barColor)
+                        .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { selectedHour = if (selectedHour == hour) null else hour }
-                        .padding(horizontal = 1.5.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .fillMaxHeight(animatedHeight)
-                            .clip(CircleShape)
-                            .background(barColor)
-                    )
-                }
+                )
             }
         }
         
@@ -545,8 +621,9 @@ private fun CategoryAppRow(
     Card(
         onClick = onClick,
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = com.etrisad.zenith.ui.theme.flatTileColor),
-            border = com.etrisad.zenith.ui.theme.hairlineBorder,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .appSharedBounds(
@@ -556,6 +633,7 @@ private fun CategoryAppRow(
                 enter = AppSharedTransition.containerEnter,
                 exit = AppSharedTransition.containerExit
             )
+            .frostCard(shape)
     ) {
         Row(
             modifier = Modifier
@@ -584,7 +662,19 @@ private fun CategoryAppRow(
                         .clip(CircleShape),
                     contentScale = ContentScale.Crop,
                     error = {
-                        com.etrisad.zenith.ui.theme.RowIcon(Icons.Outlined.Apps)
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ZenithIcon(
+                                symbol = ZenithIcons.Apps,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 )
             }
@@ -593,6 +683,7 @@ private fun CategoryAppRow(
                 Text(
                     text = app.appName,
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.appSharedBounds(
@@ -622,10 +713,10 @@ private fun CategoryAppRow(
                 Text(
                     text = formatDuration(app.totalTimeVisible),
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.percent, (share * 100).roundToInt()),
+                    text = "${(share * 100).roundToInt()}%",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -635,8 +726,8 @@ private fun CategoryAppRow(
 }
 
 private fun categoryAppShape(index: Int, size: Int): RoundedCornerShape = when {
-    size == 1 -> RoundedCornerShape(28.dp)
-    index == 0 -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-    index == size - 1 -> RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
-    else -> RoundedCornerShape(0.dp)
+    size == 1 -> RoundedCornerShape(24.dp)
+    index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+    index == size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+    else -> RoundedCornerShape(8.dp)
 }

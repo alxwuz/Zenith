@@ -1,6 +1,9 @@
 package com.etrisad.zenith.util
 
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.TextStyle
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -10,14 +13,8 @@ object DateTimeUtils {
         override fun initialValue() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     }
 
-    fun getDateFormat(): SimpleDateFormat =
-        // The cached formatter keeps its first time zone; follow the phone when the user travels.
-        dateFormatTL.get()!!.apply { timeZone = java.util.TimeZone.getDefault() }
-
-    /** One letter per day in the phone's language, Sunday first like [Calendar.DAY_OF_WEEK]. */
-    fun weekdayLetters(): List<String> = (0..6).map {
-        java.time.DayOfWeek.SUNDAY.plus(it.toLong()).getDisplayName(java.time.format.TextStyle.NARROW_STANDALONE, Locale.getDefault())
-    }
+    /** With the time zone of now: the phone may have travelled since the last time. */
+    fun getDateFormat(): SimpleDateFormat = dateFormatTL.get()!!.apply { timeZone = java.util.TimeZone.getDefault() }
 
     fun getDayStartTime(
         now: Long = System.currentTimeMillis(),
@@ -39,6 +36,50 @@ object DateTimeUtils {
         }
     }
 
+    fun getNextDayStartTime(
+        dayStartMillis: Long,
+        dayStartHour: Int = 0,
+        dayStartMinute: Int = 0
+    ): Long {
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = dayStartMillis
+            add(Calendar.DAY_OF_YEAR, 1)
+            set(Calendar.HOUR_OF_DAY, dayStartHour)
+            set(Calendar.MINUTE, dayStartMinute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return cal.timeInMillis
+    }
+
+    fun formatNarrowWeekday(
+        dateMillis: Long,
+        locale: Locale = Locale.getDefault(),
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): String {
+        val dayOfWeek = Instant.ofEpochMilli(dateMillis).atZone(zoneId).dayOfWeek
+        val narrow = runCatching {
+            dayOfWeek.getDisplayName(TextStyle.NARROW, locale).trim()
+        }.getOrDefault("")
+        val candidate = narrow.ifEmpty {
+            runCatching { dayOfWeek.getDisplayName(TextStyle.SHORT, locale).trim() }.getOrDefault("")
+        }
+        if (candidate.isEmpty()) return ""
+        return when {
+            candidate.length > 1 && (
+                candidate.startsWith("星期") ||
+                    candidate.startsWith("周") ||
+                    candidate.startsWith("週") ||
+                    candidate.startsWith("禮拜") ||
+                    candidate.startsWith("礼拜")
+                ) -> candidate.last().toString()
+            else -> {
+                val cp = candidate.codePointAt(0)
+                String(Character.toChars(cp))
+            }
+        }
+    }
+
     fun getDayStartDateString(
         now: Long = System.currentTimeMillis(),
         dayStartHour: Int = 0,
@@ -48,20 +89,20 @@ object DateTimeUtils {
         return getDateFormat().format(Date(dayStart))
     }
 
-    /** Start of the app day that lies [days] days before the running one. */
-    fun dayStartBefore(days: Int, dayStartHour: Int, dayStartMinute: Int, now: Long = System.currentTimeMillis()): Long =
-        Calendar.getInstance().apply {
-            timeInMillis = getDayStartTime(now, dayStartHour, dayStartMinute)
-            add(Calendar.DAY_OF_YEAR, -days)
-        }.timeInMillis
-
-    /** Change in percent; any use after none counts as +100%. */
-    fun percentChange(today: Long, before: Long): Float =
-        if (before > 0) (today - before).toFloat() / before * 100 else if (today > 0) 100f else 0f
-
-    /** Monday of the week that [appDay] (yyyy-MM-dd) falls in. */
-    fun weekStartOf(appDay: String): String =
-        java.time.LocalDate.parse(appDay).with(java.time.DayOfWeek.MONDAY).toString()
+    fun isBeforeDayStart(
+        now: Long = System.currentTimeMillis(),
+        dayStartHour: Int = 0,
+        dayStartMinute: Int = 0
+    ): Boolean {
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = now
+            set(Calendar.HOUR_OF_DAY, dayStartHour)
+            set(Calendar.MINUTE, dayStartMinute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return now < cal.timeInMillis
+    }
 
     fun getDayStartForDate(
         dateMillis: Long,
@@ -78,10 +119,18 @@ object DateTimeUtils {
         return cal.timeInMillis
     }
 
+    fun getOffsetsFromDayStart(
+        now: Long = System.currentTimeMillis(),
+        dayStartHour: Int = 0,
+        dayStartMinute: Int = 0
+    ): Long {
+        val dayStart = getDayStartTime(now, dayStartHour, dayStartMinute)
+        return (now - dayStart).coerceAtLeast(0L)
+    }
     fun formatDateRange(
         startMillis: Long,
         endMillis: Long,
-        locale: Locale = Locale.getDefault()
+        locale: Locale = Locale.ENGLISH
     ): String {
         val startCal = Calendar.getInstance().apply { timeInMillis = startMillis }
         val endCal = Calendar.getInstance().apply { timeInMillis = endMillis }

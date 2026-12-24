@@ -1,133 +1,93 @@
 package com.etrisad.zenith.ui.components.overlay
 
-import android.content.res.Configuration
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import com.etrisad.zenith.data.local.entity.FocusType
+import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.service.SharedMonitoringState
+import com.etrisad.zenith.util.ScreenUsageHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val EMERGENCY_MINUTES = listOf(2, 5, 10)
+
+/** The time an app was used, read again every half minute while its block screen is open. */
+@Composable
+private fun rememberLiveUsage(shield: ShieldEntity, start: Long): Long {
+    val app = LocalContext.current.applicationContext as ZenithApplication
+    val usage by produceState(start, shield.packageName) {
+        val manager = app.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        while (true) {
+            value = withContext(Dispatchers.IO) {
+                ScreenUsageHelper.clearCache()
+                val today = ScreenUsageHelper.fetchDetailedUsageToday(
+                    manager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute
+                ).appUsageMap[shield.packageName] ?: 0L
+                app.shieldRepository.usageForLimit(shield, today).coerceAtLeast(start)
+            }
+            delay(30_000)
+        }
+    }
+    return usage
+}
+
+/** The rare way out: a quiet line that turns into minutes, and those need a moment. */
+@Composable
+private fun EmergencyMinutes(light: TideLight, count: Int, loading: Animatable<Float, AnimationVector1D>, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
+    when {
+        count <= 0 -> Unit
+        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, loading, onPick)
+        else -> QuietButton("Emergency, $count left", light, onOpen)
+    }
+}
 
 @Composable
 fun InterceptOverlayContent(
     packageName: String,
     appName: String,
-    shield: ShieldEntity?,
+    shield: ShieldEntity,
     totalUsageToday: Long,
     totalGlobalUsageToday: Long,
-    delayDurationSeconds: Int = 0,
+    preferences: UserPreferences?,
     onAllowUse: (Int, Boolean) -> Unit,
-    onCloseApp: () -> Unit,
-    onGoalDismiss: () -> Unit = {}
+    onCloseApp: () -> Unit
 ) {
-    val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
-    val shieldRepository = app.shieldRepository
-    val scope = rememberCoroutineScope()
-
-    val userPrefsRepo = remember { UserPreferencesRepository(context) }
-    var prefsLoaded by remember { mutableStateOf(false) }
-    val userPrefs by produceState(initialValue = UserPreferences()) {
-        userPrefsRepo.userPreferencesFlow.collect {
-            value = it
-            prefsLoaded = true
-        }
-    }
-
-    if (shield?.type == FocusType.GOAL) {
-        ShieldOverlay(
-            packageName = packageName,
-            appName = appName,
-            shield = shield,
-            totalUsageToday = totalUsageToday,
-            totalGlobalUsageToday = totalGlobalUsageToday,
-            delayDurationSeconds = delayDurationSeconds,
-            onAllowUse = onAllowUse,
-            onCloseApp = onCloseApp,
-            onGoalDismiss = onGoalDismiss
-        )
-        return
-    }
-
-    var showSheet by remember { mutableStateOf(false) }
-    val backgroundAlpha by animateFloatAsState(
-        targetValue = if (showSheet) 0.6f else 0f,
-        animationSpec = tween(durationMillis = 250, delayMillis = 120),
-        label = "backgroundAlpha"
-    )
-
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
-        showSheet = true
-    }
-
-    val currentOnAllowUse by rememberUpdatedState(onAllowUse)
-    val currentOnCloseApp by rememberUpdatedState(onCloseApp)
-
-    val closeOverlay: () -> Unit = {
-        scope.launch {
-            showSheet = false
-            delay(300)
-            currentOnCloseApp()
+        while (true) {
+            delay(1000)
+            now = System.currentTimeMillis()
         }
     }
+    val usage = rememberLiveUsage(shield, totalUsageToday)
+    val reason = limitReason(shield, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute)
+    // Starts again when the time runs out while the question stands here.
+    var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
+    val loading = remember(reason.isBlocked) { Animatable(0f) }
 
-    val dragUses = if (shield?.type == FocusType.SHIELD) effectivePeriodUses(
-        currentPeriodUses = shield.currentPeriodUses,
-        lastPeriodResetTimestamp = shield.lastPeriodResetTimestamp,
-        refreshPeriodMinutes = shield.refreshPeriodMinutes
-    ) else null
-    val dragMaxUses = if (shield?.type == FocusType.SHIELD) shield.maxUsesPerPeriod else null
-    val dragEmergency = if (shield?.type == FocusType.SHIELD) shield.emergencyUseCount else null
-
-    InterceptBottomSheet(
-        visible = showSheet,
-        backgroundAlpha = backgroundAlpha,
-        isLandscape = isLandscape,
-        showBedtimePill = true,
-        userPreferences = userPrefs,
-        dragHandleCurrentUses = dragUses,
-        dragHandleMaxUses = dragMaxUses,
-        dragHandleEmergencyCount = dragEmergency,
-        contentKey = prefsLoaded,
-        onCloseApp = closeOverlay
-    ) { loaded ->
-        if (loaded != true) {
-            Box(modifier = Modifier.fillMaxWidth().height(240.dp))
+    BlockScreen(
+        packageName, appName, reason, onCloseApp,
+        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else 8000L, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
+    ) { light ->
+        if (reason.isBlocked) {
+            EmergencyMinutes(light, shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
         } else {
-            ShieldOverlaySheetContent(
-                packageName = packageName,
-                appName = appName,
-                shield = shield,
-                totalUsageToday = totalUsageToday,
-                totalGlobalUsageToday = totalGlobalUsageToday,
-                delayDurationSeconds = delayDurationSeconds,
-                userPrefs = userPrefs,
-                isLandscape = isLandscape,
-                sheetVisible = showSheet,
-                onAllowUse = { minutes, emergency ->
-                    // A second tap during the close animation would spend a second use.
-                    if (showSheet) {
-                        showSheet = false
-                        scope.launch {
-                            delay(300)
-                            currentOnAllowUse(minutes, emergency)
-                        }
-                    }
-                },
-                onCloseApp = closeOverlay
-            )
+            val minutesLeft = if (shield.timeLimitMinutes > 0) ((shield.timeLimitMinutes * 60_000L - usage) / 60_000L).toInt() else null
+            MinuteBar("Open it for", remember(minutesLeft) { minuteChoices(minutesLeft) }, light) { onAllowUse(it, false) }
         }
     }
 }
@@ -138,79 +98,58 @@ fun ScheduleOverlayContent(
     appName: String,
     schedule: ScheduleEntity,
     totalGlobalUsageToday: Long,
+    preferences: UserPreferences?,
     onAllowUse: (Int, Boolean) -> Unit,
     onCloseApp: () -> Unit
 ) {
-    val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
-    val shieldRepository = app.shieldRepository
-    val scope = rememberCoroutineScope()
-
-    val userPrefsRepo = remember { UserPreferencesRepository(context) }
-    var prefsLoaded by remember { mutableStateOf(false) }
-    val userPrefs by produceState(initialValue = UserPreferences()) {
-        userPrefsRepo.userPreferencesFlow.collect {
-            value = it
-            prefsLoaded = true
-        }
-    }
-
-    var showSheet by remember { mutableStateOf(false) }
-    val backgroundAlpha by animateFloatAsState(
-        targetValue = if (showSheet) 0.6f else 0f,
-        animationSpec = tween(durationMillis = 250, delayMillis = 120),
-        label = "backgroundAlpha"
+    var isInEmergency by remember { mutableStateOf(false) }
+    val loading = remember { Animatable(0f) }
+    val reason = scheduleReason(
+        schedule, preferences?.screenTimeTargetMinutes ?: 0, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute,
+        rememberTideMinute()
     )
-
-    LaunchedEffect(Unit) {
-        showSheet = true
+    BlockScreen(packageName, appName, reason, onCloseApp, closeProgress = rememberAutoClose(3000L, isPaused = isInEmergency, onCloseApp), loading = { loading.value }) { light ->
+        EmergencyMinutes(light, schedule.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
     }
+}
 
-    val currentOnAllowUse by rememberUpdatedState(onAllowUse)
-    val currentOnCloseApp by rememberUpdatedState(onCloseApp)
+@Composable
+fun BedtimeOverlayContent(packageName: String, appName: String, userPreferences: UserPreferences, onCloseApp: () -> Unit) {
+    BlockScreen(
+        packageName, appName, bedtimeReason(userPreferences.bedtimeStartTime, userPreferences.bedtimeEndTime, rememberTideMinute()), onCloseApp,
+        closeProgress = rememberAutoClose(3000L, isPaused = false, onCloseApp)
+    )
+}
 
-    val closeOverlay: () -> Unit = {
-        scope.launch {
-            showSheet = false
-            delay(300)
-            currentOnCloseApp()
+@Composable
+fun WindDownOverlayContent(
+    packageName: String,
+    appName: String,
+    sessionUsed: Boolean,
+    userPreferences: UserPreferences,
+    onAllowUse: (Int) -> Unit,
+    onCloseApp: () -> Unit
+) {
+    var waitSeconds by remember { mutableLongStateOf(if (sessionUsed) 0L else WIND_DOWN_WAIT_SECONDS) }
+    val loading = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { if (!sessionUsed) loading.fillIn(WIND_DOWN_WAIT_SECONDS * 1000) }
+    LaunchedEffect(Unit) {
+        while (waitSeconds > 0) {
+            delay(1000)
+            waitSeconds--
         }
     }
-
-    InterceptBottomSheet(
-        visible = showSheet,
-        backgroundAlpha = backgroundAlpha,
-        isLandscape = isLandscape,
-        showBedtimePill = true,
-        userPreferences = userPrefs,
-        dragHandleEmergencyCount = schedule.emergencyUseCount,
-        contentKey = prefsLoaded,
-        onCloseApp = closeOverlay
-    ) { loaded ->
-        if (loaded != true) {
-            Box(modifier = Modifier.fillMaxWidth().height(240.dp))
-        } else {
-            ScheduleOverlaySheetContent(
-                packageName = packageName,
-                appName = appName,
-                schedule = schedule,
-                totalGlobalUsageToday = totalGlobalUsageToday,
-                userPrefs = userPrefs,
-                isLandscape = isLandscape,
-                onAllowUse = { minutes, emergency ->
-                    // A second tap during the close animation would spend a second use.
-                    if (showSheet) {
-                        showSheet = false
-                        scope.launch {
-                            delay(300)
-                            currentOnAllowUse(minutes, emergency)
-                        }
-                    }
-                },
-                onCloseApp = closeOverlay
-            )
+    BlockScreen(
+        packageName, appName, windDownReason(userPreferences.bedtimeStartTime, sessionUsed), onCloseApp,
+        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else 8000L, isPaused = waitSeconds > 0, onCloseApp), loading = { loading.value }
+    ) { light ->
+        when {
+            sessionUsed -> Unit
+            waitSeconds > 0 -> TideNote("You can open it in $waitSeconds s", light)
+            else -> MinuteBar("Open it for", WIND_DOWN_MINUTES, light, onPick = onAllowUse)
         }
     }
 }
+
+private const val WIND_DOWN_WAIT_SECONDS = 30L
+private val WIND_DOWN_MINUTES = listOf(2, 5, 10)

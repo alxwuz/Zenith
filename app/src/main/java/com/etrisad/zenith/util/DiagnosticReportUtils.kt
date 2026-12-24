@@ -24,7 +24,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 object DiagnosticReportUtils {
-    const val GITHUB_ISSUES_URL = ForkLinks.ISSUES
+    const val GITHUB_ISSUES_URL = "https://github.com/alxwuz/Zenith/issues/new"
 
     private val PII_KEY_VALUE = Regex(
         "(pkg|appName|packageName|actualPkg|currentApp|newPackage|target|shield)\\s*[:=]\\s*([^\\s,\\)\\]]+)"
@@ -133,6 +133,7 @@ object DiagnosticReportUtils {
             appendLine("  \"locale\": \"${esc(Locale.getDefault().toLanguageTag())}\",")
             appendLine("  \"appVersion\": \"${esc(BuildConfig.VERSION_NAME)}\",")
             appendLine("  \"versionCode\": ${BuildConfig.VERSION_CODE},")
+            appendLine("  \"showUpdates\": ${BuildConfig.SHOW_UPDATES},")
             appendLine("  \"packageName\": \"${esc(context.packageName)}\",")
             appendLine("  \"deviceManufacturer\": \"${esc(Build.MANUFACTURER ?: "unknown")}\",")
             appendLine("  \"deviceModel\": \"${esc(Build.MODEL ?: "unknown")}\",")
@@ -155,34 +156,19 @@ object DiagnosticReportUtils {
         sb.appendLine("  \"appearance\": {")
         sb.appendLine("    \"theme\": \"${p.themeConfig.name}\",")
         sb.appendLine("    \"dynamicColor\": ${p.dynamicColor},")
-        sb.appendLine("    \"expressiveColors\": ${p.expressiveColors},")
-        sb.appendLine("    \"headerInfoButton\": ${p.headerInfoButtonEnabled},")
         sb.appendLine("    \"foregroundNotificationMode\": \"${p.foregroundNotificationStatusMode.name}\"")
         sb.appendLine("  },")
         sb.appendLine("  \"limits\": {")
         sb.appendLine("    \"screenTimeTargetMinutes\": ${p.screenTimeTargetMinutes},")
         sb.appendLine("    \"emergencyRechargeMinutes\": ${p.emergencyRechargeDurationMinutes},")
-        sb.appendLine("    \"delayAppSeconds\": ${p.delayAppDurationSeconds},")
         sb.appendLine("    \"dayStart\": \"${esc(String.format(Locale.US, "%02d:%02d", p.dayStartHour, p.dayStartMinute))}\"")
         sb.appendLine("  },")
         sb.appendLine("  \"features\": {")
-        sb.appendLine("    \"mindfulGateway\": ${p.mindfulGatewayEnabled},")
-        sb.appendLine("    \"earlyKick\": ${p.earlyKickEnabled},")
         sb.appendLine("    \"interceptAudioFocus\": ${p.interceptAudioFocusEnabled},")
-        sb.appendLine("    \"sessionOverlay\": ${p.sessionUsageOverlayEnabled},")
-        sb.appendLine("    \"sessionOverlaySize\": ${p.sessionUsageOverlaySize},")
-        sb.appendLine("    \"sessionOverlayOpacity\": ${p.sessionUsageOverlayOpacity},")
-        sb.appendLine("    \"reelsShield\": ${p.reelsShieldEnabled},")
-        sb.appendLine("    \"reelsShieldDailyLimit\": ${p.reelsShieldDailyLimit},")
-        sb.appendLine("    \"reelsShieldTodayCount\": ${p.reelsShieldTodayCount},")
-        sb.appendLine("    \"reelsShieldTotalCount\": ${p.reelsShieldTotalCount},")
-        sb.appendLine("    \"reelsShieldTrackedApps\": ${p.reelsShieldPackages.size},")
-        sb.appendLine("    \"websiteAutoTracking\": ${p.websiteAutoTrackingEnabled},")
-        sb.appendLine("    \"refreshOnOpenStats\": ${p.refreshOnOpenUsageStats},")
+        sb.appendLine("    \"weeklyInsight\": ${p.weeklyInsightEnabled},")
         sb.appendLine("    \"checkUpdateOnStart\": ${p.checkUpdateOnStart},")
         sb.appendLine("    \"preferSystemHistory\": ${p.preferSystemUsageHistory},")
-        sb.appendLine("    \"accessibilityRequired\": ${p.accessibilityRequired},")
-        sb.appendLine("    \"accessibilityDisabled\": ${p.accessibilityDisabled},")
+        sb.appendLine("    \"accessibilityDisabled\": ${p.accessibilityDisabled}")
         sb.appendLine("  },")
         sb.appendLine("  \"schedules\": {")
         sb.appendLine("    \"bedtimeEnabled\": ${p.bedtimeEnabled},")
@@ -192,10 +178,6 @@ object DiagnosticReportUtils {
         sb.appendLine("    \"bedtimeWindDown\": ${p.bedtimeWindDownEnabled},")
         sb.appendLine("    \"bedtimeNotification\": ${p.bedtimeNotificationEnabled},")
         sb.appendLine("    \"bedtimeWhitelistedCount\": ${p.bedtimeWhitelistedPackages.size},")
-        sb.appendLine("    \"gracePeriodEnabled\": ${p.gracePeriodEnabled},")
-        sb.appendLine("    \"gracePeriodWindow\": \"${esc(p.gracePeriodStartTime)}-${esc(p.gracePeriodEndTime)}\",")
-        sb.appendLine("    \"gracePeriodDays\": \"${days(p.gracePeriodDays)}\",")
-        sb.appendLine("    \"gracePeriodEditLock\": ${p.gracePeriodEditLockEnabled},")
         sb.appendLine("    \"lockdownEnabled\": ${p.lockdownEnabled},")
         sb.appendLine("    \"lockdownWindow\": \"${esc(p.lockdownStartTime)}-${esc(p.lockdownEndTime)}\",")
         sb.appendLine("    \"lockdownDays\": \"${days(p.lockdownDays)}\",")
@@ -214,14 +196,11 @@ object DiagnosticReportUtils {
         sb.appendLine("    \"autoBackupEnabled\": ${p.autoBackupEnabled},")
         sb.appendLine("    \"hasBackupDirectory\": ${p.backupDirectoryUri.isNotEmpty()},")
         sb.appendLine("    \"backupIntervalHours\": ${p.backupIntervalHours},")
-        sb.appendLine("    \"hasLifetimeSnapshot\": ${p.lifetimeSnapshot.isNotEmpty()},")
         sb.appendLine("    \"lastSyncTimestamp\": ${p.lastSyncTimestamp},")
         sb.appendLine("    \"lastBackupTimestamp\": ${p.lastBackupTimestamp},")
-        sb.appendLine("    \"globalCurrentStreak\": ${p.globalCurrentStreak},")
-        sb.appendLine("    \"globalBestStreak\": ${p.globalBestStreak},")
         sb.appendLine("    \"lastKnownDailyUsage\": ${p.lastKnownDailyUsage}")
         sb.appendLine("  },")
-        sb.appendLine("  \"privacyNote\": \"Identity fields, raw package lists, QR/NFC values, raw URIs and raw JSON blobs are intentionally excluded (counts/booleans only).\"")
+        sb.appendLine("  \"privacyNote\": \"Raw package lists, raw URIs and raw JSON blobs are intentionally excluded (counts/booleans only).\"")
         sb.appendLine("}")
         return sb.toString()
     }
@@ -232,7 +211,6 @@ object DiagnosticReportUtils {
             "schedules",
             "daily_usage",
             "hourly_usage",
-            "website_usage",
             "intercepted_notifications",
             "pomodoro_sessions"
         )

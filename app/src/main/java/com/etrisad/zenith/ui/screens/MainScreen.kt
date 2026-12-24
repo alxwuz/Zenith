@@ -1,18 +1,16 @@
 package com.etrisad.zenith.ui.screens
 
 import androidx.compose.foundation.background
-import com.etrisad.zenith.util.openUrl
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -23,25 +21,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.PauseCircle
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.etrisad.zenith.ui.components.GlassTabBar
+import com.etrisad.zenith.ui.components.behindGlass
+import com.etrisad.zenith.ui.components.ProvideLandscapes
+import com.etrisad.zenith.ui.components.HORIZON
+import com.etrisad.zenith.ui.components.Sea
+import com.etrisad.zenith.ui.components.VEIL
+import com.etrisad.zenith.ui.components.pageGround
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -54,20 +53,22 @@ import com.etrisad.zenith.ui.components.onboarding.OnboardingStatsBottomSheet
 import com.etrisad.zenith.ui.components.onboarding.OnboardingUpdateBottomSheet
 import com.etrisad.zenith.ui.components.ZenithHeader
 import com.etrisad.zenith.ui.components.AppSharedTransition
-import com.etrisad.zenith.ui.components.ConfirmBottomSheet
+import com.etrisad.zenith.ui.components.WaitSeconds
+import com.etrisad.zenith.ui.components.WaitSheet
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
 import com.etrisad.zenith.ui.components.LocalSharedTransitionScope
+import com.etrisad.zenith.ui.components.LocalSharedTransitionsEnabled
+import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureSwitchSharedKey
+import com.etrisad.zenith.ui.components.renderInSharedChromeOverlay
+import com.etrisad.zenith.ui.theme.LocalReduceMotion
+import com.etrisad.zenith.ui.theme.ZenithMotion
 import com.etrisad.zenith.ui.navigation.Screen
-import com.etrisad.zenith.ui.components.LocalHeaderInk
-import com.etrisad.zenith.ui.navigation.isDeepRoute
-import com.etrisad.zenith.ui.navigation.tabLabel
 import com.etrisad.zenith.ui.navigation.navItems
 import com.etrisad.zenith.ui.screens.focus.FocusScreen
 import com.etrisad.zenith.ui.screens.home.HomeScreen
-import com.etrisad.zenith.ui.screens.home.HomeCustomizeState
 import com.etrisad.zenith.ui.screens.home.UsageStatsScreen
 import com.etrisad.zenith.ui.screens.bedtime.BedtimeScreen
-import com.etrisad.zenith.ui.screens.graceperiod.GracePeriodScreen
 import com.etrisad.zenith.ui.screens.pomodoro.PomodoroScreen
 import com.etrisad.zenith.ui.screens.settings.LockdownSettings
 import com.etrisad.zenith.ui.screens.settings.TamperProtectionSettings
@@ -76,23 +77,30 @@ import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.BedtimeViewModel
 import com.etrisad.zenith.ui.viewmodel.BedtimeViewModelFactory
-import com.etrisad.zenith.ui.viewmodel.GracePeriodViewModel
-import com.etrisad.zenith.ui.viewmodel.GracePeriodViewModelFactory
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModel
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModelFactory
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.etrisad.zenith.ui.components.UpdateBottomSheet
-import com.etrisad.zenith.ui.components.ChangelogBottomSheet
-import com.etrisad.zenith.ui.components.FeatureInfo
+import com.etrisad.zenith.ui.components.InfoBubble
 import com.etrisad.zenith.ui.components.FeatureInfoRegistry
-import com.etrisad.zenith.ui.screens.settings.unlessLockdown
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
-private fun NavBackStackEntry.hasSharedSource(): Boolean {
-    return !arguments?.getString("origin").isNullOrBlank()
+private fun isDeepRoute(route: String?): Boolean {
+    if (route == null) return false
+    return route.startsWith("usage_stats") ||
+        route.startsWith("bedtime") ||
+        route.startsWith("app_categories") ||
+        route.startsWith("lockdown") ||
+        route.startsWith("tamper_protection") ||
+        route.startsWith("pomodoro") ||
+        route.startsWith("settings_category") ||
+        route.startsWith("app_detail") ||
+        route.startsWith("category_detail")
 }
 
 @OptIn(
@@ -110,14 +118,13 @@ fun MainScreen(
     windowSizeClass: WindowSizeClass,
     initialPackageName: String? = null,
     onInitialPackageHandled: () -> Unit = {},
+    isAskedToEndFocus: Boolean = false,
+    onEndFocusAsked: () -> Unit = {},
     navController: androidx.navigation.NavHostController = rememberNavController(),
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val bedtimeViewModel: BedtimeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         factory = BedtimeViewModelFactory(context, userPreferencesRepository, shieldRepository)
-    )
-    val gracePeriodViewModel: GracePeriodViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-        factory = GracePeriodViewModelFactory(userPreferencesRepository)
     )
     val PomodoroViewModel: PomodoroViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         factory = PomodoroViewModelFactory(context, userPreferencesRepository, shieldRepository)
@@ -133,6 +140,11 @@ fun MainScreen(
         }?.let {
             activeTabRoute = it.route
         }
+    }
+
+    // Only once there are pages: right after a cold start there is nowhere to go yet.
+    LaunchedEffect(isAskedToEndFocus, currentRoute != null) {
+        if (isAskedToEndFocus && currentRoute != null) navController.navigate(Screen.Pomodoro.createRoute()) { launchSingleTop = true }
     }
 
     LaunchedEffect(initialPackageName) {
@@ -158,12 +170,10 @@ fun MainScreen(
 
     val isDeepScreen = isDeepRoute(currentRoute)
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-
-    val isMainTab = currentRoute == Screen.Home.route ||
-        currentRoute == Screen.Focus.route ||
-        currentRoute == Screen.Settings.route
-
+    // The bar stays put, so a page follows the finger from the first pixel. Every page keeps its own place:
+    // the bar turns to glass only over a page that is scrolled.
+    val barStates = remember { mutableMapOf<String?, TopAppBarState>() }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(barStates.getOrPut(currentRoute) { TopAppBarState(-Float.MAX_VALUE, 0f, 0f) })
 
     val preferencesResult by userPreferencesRepository.userPreferencesFlow.collectAsState(
         initial = null
@@ -172,15 +182,18 @@ fun MainScreen(
     if (preferencesResult == null) return
 
     val preferences = preferencesResult!!
-    AppSharedTransition.ENABLED = preferences.sharedTransitionsEnabled
+    val reduceMotion = LocalReduceMotion.current
+    val sharedTransitionsEnabled = !reduceMotion
+    val animationDurationScale = ZenithMotion.DEFAULT_DURATION_SCALE
 
     val visibleNavEntries by navController.visibleEntries.collectAsState()
-    AppSharedTransition.setSharedRouteActive(
-        visibleNavEntries.any { entry ->
-            val route = entry.destination.route
-            route?.startsWith("app_detail") == true
-        }
+    val activeRouteTransition = AppSharedTransition.resolveActiveRouteTransition(
+        enabled = sharedTransitionsEnabled,
+        visibleEntries = visibleNavEntries,
+        currentEntry = navBackStackEntry,
+        previousEntry = navController.previousBackStackEntry
     )
+    AppSharedTransition.setActiveRouteTransition(activeRouteTransition)
 
     val focusUiState by focusViewModel.uiState.collectAsState()
 
@@ -192,22 +205,14 @@ fun MainScreen(
     var showBatchDeleteSheet by remember { mutableStateOf(false) }
     var showBatchPauseSheet by remember { mutableStateOf(false) }
     val headerSwitchKey: String? = when {
-        currentRoute == Screen.Bedtime.route && preferences.bedtimeEnabled -> "bedtime"
-        currentRoute == Screen.GracePeriod.route && preferences.gracePeriodEnabled -> "grace"
-        currentRoute == Screen.Lockdown.route && preferences.lockdownEnabled -> "lockdown"
-        currentRoute == Screen.ReelsShield.route && preferences.reelsShieldEnabled -> "reels"
+        currentRoute?.startsWith("bedtime") == true && preferences.bedtimeEnabled -> "bedtime"
+        currentRoute?.startsWith("lockdown") == true && preferences.lockdownEnabled -> "lockdown"
         else -> null
     }
 
-    val homeCustomizeState = remember { HomeCustomizeState() }
-    LaunchedEffect(currentRoute) {
-        if (currentRoute != Screen.Home.route) {
-            homeCustomizeState.menuOpen = false
-            homeCustomizeState.targetOpen = false
-            homeCustomizeState.quickEditOpen = false
-        }
-    }
-
+    val pageInfo = FeatureInfoRegistry.infoFor(currentRoute, navBackStackEntry?.arguments?.getString("category"))
+    // Belongs to this page: another page starts without it.
+    var isInfoOpen by remember(navBackStackEntry) { mutableStateOf(false) }
     var showPermissionSheet by remember { mutableStateOf(false) }
     var showOnboardingStatsSheet by remember { mutableStateOf(false) }
     var showOnboardingUpdateSheet by remember { mutableStateOf(false) }
@@ -216,22 +221,50 @@ fun MainScreen(
     val updateManager = remember { GitHubUpdateManager(context) }
     var latestRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var showUpdateSheet by remember { mutableStateOf(false) }
+    var whatsNewRelease by remember { mutableStateOf<GitHubRelease?>(null) }
+    var showWhatsNewSheet by remember { mutableStateOf(false) }
+    var whatsNewChecked by remember { mutableStateOf(false) }
 
-    // After an update, show that version's notes once (bundled from release-notes/, so it works offline).
-    var whatsNew by remember { mutableStateOf<GitHubRelease?>(null) }
-    LaunchedEffect(Unit) {
-        val current = com.etrisad.zenith.BuildConfig.VERSION_CODE
-        val previous = userPreferencesRepository.swapLastSeenVersionCode(current)
-        // 0 means the key is new: an update from an older build if onboarding is done, else a fresh install.
-        val updated = previous in 1 until current ||
-            (previous == 0 && userPreferencesRepository.userPreferencesFlow.first().onboardingStatsCompleted)
-        if (updated) {
-            whatsNew = com.etrisad.zenith.util.WhatsNew.load(context)
+    LaunchedEffect(
+        whatsNewChecked,
+        preferences.onboardingStatsCompleted,
+        preferences.onboardingUpdateCompleted,
+        preferences.lastSeenVersionCode,
+        showPermissionSheet,
+        showOnboardingStatsSheet,
+        showOnboardingUpdateSheet,
+        showUpdateSheet,
+        showWhatsNewSheet
+    ) {
+        if (whatsNewChecked || showWhatsNewSheet) return@LaunchedEffect
+        val currentVersionCode = com.etrisad.zenith.BuildConfig.VERSION_CODE
+        val lastSeen = preferences.lastSeenVersionCode
+        if (lastSeen == currentVersionCode) {
+            whatsNewChecked = true
+            return@LaunchedEffect
+        }
+        if (showPermissionSheet || showOnboardingStatsSheet || showOnboardingUpdateSheet ||
+            showUpdateSheet
+        ) return@LaunchedEffect
+        val onboardingDone = preferences.onboardingStatsCompleted &&
+            (!com.etrisad.zenith.BuildConfig.SHOW_UPDATES || preferences.onboardingUpdateCompleted)
+        if (!onboardingDone) return@LaunchedEffect
+        if (lastSeen >= currentVersionCode || lastSeen == 0 || !com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
+            // Fresh install, downgrade, or offline store flavor: remember current version without network fetch.
+            whatsNewChecked = true
+            userPreferencesRepository.setLastSeenVersionCode(currentVersionCode)
+            return@LaunchedEffect
+        }
+        val release = updateManager.fetchReleaseForVersion(com.etrisad.zenith.BuildConfig.VERSION_NAME)
+        whatsNewChecked = true
+        if (release != null) {
+            whatsNewRelease = release
+            showWhatsNewSheet = true
         }
     }
 
     LaunchedEffect(preferences.checkUpdateOnStart) {
-        if (preferences.checkUpdateOnStart) {
+        if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES && preferences.checkUpdateOnStart) {
             val result = updateManager.checkForUpdates()
             if (result is GitHubUpdateManager.UpdateResult.NewUpdate) {
                 latestRelease = result.release
@@ -240,42 +273,36 @@ fun MainScreen(
         }
     }
 
-    /** Refreshes the badge; true when every main permission (accessibility aside) is given. */
-    fun updatePermissionsBadge(): Boolean {
-        val mainGranted = com.etrisad.zenith.util.hasUsageStatsPermission(context) &&
-            android.provider.Settings.canDrawOverlays(context) &&
-            com.etrisad.zenith.util.hasNotificationPermission(context) &&
-            (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
-        permissionsMissing = !mainGranted ||
-            (preferences.accessibilityRequired && !com.etrisad.zenith.util.isAccessibilityServiceEnabled(context))
-        return mainGranted
+    fun updatePermissionsBadge() {
+        val hasUsage = com.etrisad.zenith.util.hasUsageStatsPermission(context)
+        val hasOvl = android.provider.Settings.canDrawOverlays(context)
+        val hasNotif = com.etrisad.zenith.util.hasNotificationPermission(context)
+        val hasNotifPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
+        val allMain = hasUsage && hasOvl && hasNotif && hasNotifPolicy
+        permissionsMissing = !allMain
     }
 
     val currentCheckPermissions by rememberUpdatedState {
-        val hasAccessibility = com.etrisad.zenith.util.isAccessibilityServiceEnabled(context)
-        val mainGranted = updatePermissionsBadge()
+        val hasUsageStats = com.etrisad.zenith.util.hasUsageStatsPermission(context)
+        val hasOverlay = android.provider.Settings.canDrawOverlays(context)
+        val hasNotifications = com.etrisad.zenith.util.hasNotificationPermission(context)
+        val hasNotificationPolicy = (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).isNotificationPolicyAccessGranted
+
+        permissionsMissing = !(hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy)
+
+        val mainGranted = hasUsageStats && hasOverlay && hasNotifications && hasNotificationPolicy
 
         if (!mainGranted) {
             showPermissionSheet = true
         } else {
             scope.launch {
                 val latestPrefs = userPreferencesRepository.userPreferencesFlow.first()
-                val accessibilityRequiredAndMissing = latestPrefs.accessibilityRequired && !hasAccessibility
-
-                if (accessibilityRequiredAndMissing) {
-                    showPermissionSheet = true
+                if (!latestPrefs.onboardingStatsCompleted) {
+                    showOnboardingStatsSheet = true
                 } else {
-                    val allOnboardingGranted = hasAccessibility || !latestPrefs.accessibilityRequired
-
-                    if (allOnboardingGranted) {
-                        if (!latestPrefs.onboardingStatsCompleted) {
-                            showOnboardingStatsSheet = true
-                        } else {
-                            showOnboardingStatsSheet = false
-                            if (!latestPrefs.onboardingUpdateCompleted) {
-                                showOnboardingUpdateSheet = true
-                            }
-                        }
+                    showOnboardingStatsSheet = false
+                    if (!latestPrefs.onboardingUpdateCompleted && com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
+                        showOnboardingUpdateSheet = true
                     }
                 }
             }
@@ -286,7 +313,6 @@ fun MainScreen(
     
     LaunchedEffect(
         lifecycleOwner,
-        preferences.accessibilityRequired,
         preferences.onboardingStatsCompleted,
         preferences.onboardingUpdateCompleted,
         preferences.whitelistInitialized
@@ -335,19 +361,10 @@ fun MainScreen(
             repository = userPreferencesRepository,
             onDismiss = {
                 showOnboardingStatsSheet = false
-                if (!preferences.onboardingUpdateCompleted) {
+                if (!preferences.onboardingUpdateCompleted && com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
                     showOnboardingUpdateSheet = true
                 }
             }
-        )
-    }
-
-    whatsNew?.let { release ->
-        ChangelogBottomSheet(
-            releases = listOf(release),
-            title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.whatsNew),
-            subtitle = release.name ?: release.tagName,
-            onDismiss = { whatsNew = null }
         )
     }
 
@@ -360,15 +377,26 @@ fun MainScreen(
         )
     }
 
+    CompositionLocalProvider(
+        LocalSharedTransitionsEnabled provides sharedTransitionsEnabled,
+    ) {
+    var screenSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val colors = MaterialTheme.colorScheme
+    ProvideLandscapes(screenSize) {
+    // Cards are see-through on the pages; under them lie the frosted hills.
+    MaterialTheme(colorScheme = remember(colors) { colors.copy(surfaceContainerLow = colors.surfaceContainerLow.copy(alpha = VEIL)) }, typography = MaterialTheme.typography) {
+    SharedTransitionLayout(modifier = Modifier.fillMaxSize().onSizeChanged { screenSize = it }.background(colors.background)) {
+        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
     Box(modifier = Modifier.fillMaxSize()) {
     Row(
         modifier = Modifier.fillMaxSize()
     ) {
-        val showNavRail = isMainTab
+        val showNavRail = !isDeepScreen
 
         if (useNavigationRail) {
             AnimatedVisibility(
                 visible = showNavRail,
+                modifier = Modifier.renderInSharedChromeOverlay(AppSharedTransition.Z_CHROME),
                 enter = slideInHorizontally(initialOffsetX = { -it }) + expandHorizontally(expandFrom = Alignment.Start),
                 exit = slideOutHorizontally(targetOffsetX = { -it }) + shrinkHorizontally(shrinkTowards = Alignment.Start)
             ) {
@@ -382,12 +410,13 @@ fun MainScreen(
                         val selected = activeTabRoute == screen.route
                         NavigationRailItem(
                             icon = {
-                                Icon(
-                                    imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                    contentDescription = null
+                                ZenithIcon(
+                                    symbol = screen.icon,
+                                    contentDescription = null,
+                                    filled = selected
                                 )
                             },
-                            label = { Text(screen.tabLabel()) },
+                            label = { Text(screen.title) },
                             selected = selected,
                             onClick = {
                                 if (currentDestination?.route != screen.route) {
@@ -406,33 +435,37 @@ fun MainScreen(
             }
         }
 
+        val page = rememberGraphicsLayer()
         Scaffold(
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .weight(1f)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
+                val topBarOverlayMod = if (activeRouteTransition.usesContainerOverlay) {
+                    Modifier.renderInSharedChromeOverlay(AppSharedTransition.Z_CHROME)
+                } else {
+                    Modifier
+                }
+                Box(modifier = topBarOverlayMod) {
                 ZenithHeader(
                     currentRoute = currentRoute,
                     scrollBehavior = scrollBehavior,
+                    behind = page,
+                    isNavRailVisible = useNavigationRail && !isDeepScreen,
                     categoryName = navBackStackEntry?.arguments?.getString("category"),
+                    categoryDetailName = navBackStackEntry?.arguments?.getString("category")
+                        ?.let { com.etrisad.zenith.data.model.CategoryCatalog(preferences).get(it).label },
                     onBack = { navController.popBackStack() },
-                    info = when {
-                        !preferences.headerInfoButtonEnabled -> null
-                        currentRoute?.startsWith("category_detail") == true ->
-                            com.etrisad.zenith.data.model.CategoryCatalog(preferences)
-                                .get(navBackStackEntry?.arguments?.getString("category"))
-                                .let { FeatureInfo(it.label, it.description.ifEmpty { AppStringsHolder.current.t(StringKey.Text.categoriesHelpYouOrganizeAndTrack) }) }
-                        focusUiState.isSelectionMode -> null
-                        else -> FeatureInfoRegistry.infoFor(
-                            currentRoute,
-                            navBackStackEntry?.arguments?.getString("category")
-                        )
-                    },
+                    showInfoButton = pageInfo != null && !focusUiState.isSelectionMode,
+                    onInfoClick = { isInfoOpen = !isInfoOpen },
+                    infoNextToAction = !isDeepScreen || currentRoute?.startsWith("app_detail") == true,
+                    hasLeftAction = currentRoute == Screen.Focus.route && focusUiState.isSelectionMode,
                     navigationIcon = {
                         AnimatedContent(
                             targetState = when {
-                                currentRoute == Screen.Home.route -> "home"
-                                currentRoute == Screen.Focus.route -> "focus"
+                                currentRoute == Screen.Focus.route && focusUiState.isSelectionMode -> "focus"
                                 else -> "none"
                             },
                             transitionSpec = {
@@ -440,47 +473,25 @@ fun MainScreen(
                                         scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) +
                                         slideInHorizontally(initialOffsetX = { -it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
                                     .togetherWith(
-                                        fadeOut(animationSpec = tween(90)) +
+                                        fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
                                         scaleOut(targetScale = 0.92f) +
                                         slideOutHorizontally(targetOffsetX = { -it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                     )
                             },
-                            label = "leftactionscontent"
+                            label = "LeftActionsContent"
                         ) { state ->
-                            if (state == "home") {
-                                IconButton(
-                                    onClick = {
-                                        if (!homeCustomizeState.quickEditOpen) {
-                                            homeCustomizeState.menuOpen = true
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .padding(start = 12.dp)
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Tune,
-                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.customizeHome),
-                                        tint = LocalHeaderInk.current,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                            } else if (state == "focus") {
+                            if (state == "focus") {
                                 val isSelected = focusUiState.isSelectionMode
                                 val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                 val isPressed by interactionSource.collectIsPressedAsState()
                                 val scale by animateFloatAsState(
                                     targetValue = if (isPressed) 0.92f else 1f,
                                     animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
-                                    label = "selectscale"
+                                    label = "SelectScale"
                                 )
 
                                 IconButton(
-                                    onClick = {
-                                        if (isSelected) focusViewModel.toggleSelectionMode()
-                                        else preferences.unlessLockdown(context) { focusViewModel.toggleSelectionMode() }
-                                    },
+                                    onClick = { focusViewModel.toggleSelectionMode() },
                                     modifier = Modifier
                                         .padding(start = 12.dp)
                                         .size(48.dp)
@@ -488,10 +499,10 @@ fun MainScreen(
                                         .scale(scale),
                                     interactionSource = interactionSource
                                 ) {
-                                    Icon(
-                                        imageVector = if (isSelected) Icons.Outlined.Close else Icons.Outlined.Checklist,
-                                        contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.select),
-                                        tint = LocalHeaderInk.current,
+                                    ZenithIcon(
+                                        symbol = if (isSelected) ZenithIcons.Close else ZenithIcons.Checklist,
+                                        contentDescription = "Select",
+                                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
@@ -506,23 +517,24 @@ fun MainScreen(
                             AnimatedContent(
                                 targetState = when {
                                     isSelectionMode -> "selection"
-                                    currentRoute?.startsWith("app_detail") == true -> "edit"
-                                    // "Uncategorized" is not a real category, so there is nothing to edit.
-                                    currentRoute?.startsWith("category_detail") == true ->
-                                        if (navBackStackEntry?.arguments?.getString("category") == com.etrisad.zenith.data.model.AppCategory.UNCATEGORIZED.id) "none" else "edit"
+                                    currentRoute == Screen.Focus.route && !preferences.isInLockdown() &&
+                                        (focusUiState.activeShields.isNotEmpty() || focusUiState.activeSchedules.isNotEmpty()) -> "select"
+                                    currentRoute?.startsWith("app_detail") == true ||
+                                    currentRoute?.startsWith("category_detail") == true -> "edit"
                                     else -> "none"
                                 },
                                 transitionSpec = {
-                                    (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                            scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) +
-                                            slideInHorizontally(initialOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                                        .togetherWith(
-                                            fadeOut(animationSpec = tween(90)) +
-                                            scaleOut(targetScale = 0.92f) +
-                                            slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
-                                        )
+                                    
+                                        (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                                scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) +
+                                                slideInHorizontally(initialOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
+                                            .togetherWith(
+                                                fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                                scaleOut(targetScale = 0.92f) +
+                                                slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
+                                            )
                                 },
-                                label = "rightactionscontent"
+                                label = "RightActionsContent"
                             ) { state ->
                                 when (state) {
                                     "selection" -> {
@@ -530,29 +542,35 @@ fun MainScreen(
                                             modifier = Modifier.padding(end = 4.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            IconButton(
-                                                onClick = { preferences.unlessLockdown(context) { showBatchPauseSheet = true } },
-                                                enabled = focusUiState.selectedShields.isNotEmpty(),
-                                                modifier = Modifier.size(48.dp).clip(CircleShape)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.PauseCircle,
-                                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.pauseSelected),
-                                                    tint = LocalHeaderInk.current.copy(alpha = if (focusUiState.selectedShields.isNotEmpty()) 1f else 0.4f)
-                                                )
+                                            // Schedules have no pause.
+                                            if (focusUiState.selectedShields.isNotEmpty()) {
+                                                val arePaused = focusUiState.activeShields.filter { it.packageName in focusUiState.selectedShields }.all { it.isPaused && (it.pauseEndTimestamp == 0L || it.pauseEndTimestamp > System.currentTimeMillis()) }
+                                                IconButton(
+                                                    onClick = { if (arePaused) focusViewModel.resumeSelected() else showBatchPauseSheet = true },
+                                                    modifier = Modifier.size(48.dp).clip(CircleShape)
+                                                ) {
+                                                    ZenithIcon(
+                                                        symbol = if (arePaused) ZenithIcons.PlayArrow else ZenithIcons.PauseCircle,
+                                                        contentDescription = if (arePaused) "Resume Selected" else "Pause Selected",
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
                                             }
                                             IconButton(
-                                                onClick = { preferences.unlessLockdown(context) { showBatchDeleteSheet = true } },
+                                                onClick = { showBatchDeleteSheet = true },
                                                 enabled = hasSelection,
                                                 modifier = Modifier.size(48.dp).clip(CircleShape)
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Delete,
-                                                    contentDescription = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.deleteSelected),
-                                                    tint = LocalHeaderInk.current.copy(alpha = if (hasSelection) 1f else 0.4f)
+                                                ZenithIcon(
+                                                    symbol = ZenithIcons.Delete,
+                                                    contentDescription = "Delete Selected",
+                                                    tint = if (hasSelection) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
                                                 )
                                             }
                                         }
+                                    }
+                                    "select" -> IconButton(onClick = { focusViewModel.toggleSelectionMode() }, modifier = Modifier.padding(end = 8.dp)) {
+                                        ZenithIcon(ZenithIcons.Checklist, contentDescription = "Select", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     "edit" -> {
                                         val isCategory = currentRoute?.startsWith("category_detail") == true
@@ -563,15 +581,15 @@ fun MainScreen(
                                                     homeViewModel.openCategoryEditSheet()
                                                 } else {
                                                     if (!detailLocked) homeViewModel.openSettingsSheet()
-                                                    else Toast.makeText(context, AppStringsHolder.current.t(StringKey.Text.lockedDuringLockdownHours), Toast.LENGTH_SHORT).show()
+                                                    else Toast.makeText(context, "Locked during lockdown hours", Toast.LENGTH_SHORT).show()
                                                 }
                                             },
                                             modifier = Modifier.padding(end = 12.dp).size(48.dp).clip(CircleShape)
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Edit,
-                                                contentDescription = if (isCategory) AppStringsHolder.current.t(StringKey.Text.editCategory) else AppStringsHolder.current.t(StringKey.Text.editAppSettings),
-                                                tint = LocalHeaderInk.current.copy(alpha = if (detailLocked) 0.4f else 1f),
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Edit,
+                                                contentDescription = if (isCategory) "Edit Category" else "Edit App Settings",
+                                                tint = if (detailLocked) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }
@@ -579,18 +597,18 @@ fun MainScreen(
                                 }
                             }
 
+                            var lastHeaderSwitchKey by remember { mutableStateOf<String?>(null) }
+                            LaunchedEffect(headerSwitchKey) {
+                                if (headerSwitchKey != null) lastHeaderSwitchKey = headerSwitchKey
+                            }
+
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = headerSwitchKey != null,
-                                enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        scaleIn(initialScale = 0.7f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)) +
-                                        slideInHorizontally(initialOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        expandHorizontally(expandFrom = Alignment.End, animationSpec = spring(stiffness = Spring.StiffnessLow)),
-                                exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        scaleOut(targetScale = 0.7f, animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        shrinkHorizontally(shrinkTowards = Alignment.End, animationSpec = spring(stiffness = Spring.StiffnessLow)),
-                                label = "headerswitchslot"
+                                enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
+                                exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
+                                label = "HeaderSwitchSlot"
                             ) {
+                                val switchAnimScope = this
                                 Box(
                                     modifier = Modifier
                                         .padding(end = 16.dp)
@@ -599,60 +617,43 @@ fun MainScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     AnimatedContent(
-                                        targetState = headerSwitchKey,
+                                        targetState = headerSwitchKey ?: lastHeaderSwitchKey,
                                         transitionSpec = {
-                                            (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                                    scaleIn(initialScale = 0.7f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)))
+                                            fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                                 .togetherWith(
-                                                    fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                                            scaleOut(targetScale = 0.7f, animationSpec = spring(stiffness = Spring.StiffnessLow))
+                                                    fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                                 )
                                         },
-                                        label = "headerswitchcontent"
+                                        label = "HeaderSwitchContent"
                                     ) { key ->
+                                        val sharedSwitchMod = if (key != null) {
+                                            Modifier.appSharedElement(
+                                                key = featureSwitchSharedKey(key),
+                                                zIndexInOverlay = AppSharedTransition.Z_HERO_CHROME,
+                                                alwaysActive = true,
+                                                animatedVisibilityScopeOverride = switchAnimScope
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
                                         when (key) {
                                             "bedtime" -> HeaderSwitch(
                                                 checked = preferences.bedtimeEnabled,
+                                                modifier = sharedSwitchMod,
                                                 onCheckedChange = {
                                                     if (preferences.bedtimeEnabled) {
-                                                        // The puzzle only guards an active bedtime; before it starts, just turn it off (#124).
-                                                        preferences.unlessLockdown(context) {
-                                                            if (com.etrisad.zenith.service.SharedMonitoringState.isBedtimeBlockingActive) showPauseSheet = true
-                                                            else bedtimeViewModel.setBedtimeEnabled(false)
-                                                        }
+                                                        showPauseSheet = true
                                                     } else {
                                                         bedtimeViewModel.setBedtimeEnabled(true)
                                                     }
                                                 }
                                             )
-                                            "grace" -> HeaderSwitch(
-                                                checked = preferences.gracePeriodEnabled,
-                                                onCheckedChange = {
-                                                    gracePeriodViewModel.setGracePeriodEnabled(!preferences.gracePeriodEnabled)
-                                                }
-                                            )
                                             "lockdown" -> HeaderSwitch(
                                                 checked = preferences.lockdownEnabled,
+                                                modifier = sharedSwitchMod,
                                                 onCheckedChange = {
-                                                    if (preferences.lockdownEnabled) {
-                                                        navController.navigate(Screen.Lockdown.route)
-                                                    } else {
-                                                        scope.launch {
-                                                            userPreferencesRepository.setLockdownEnabled(true)
-                                                        }
-                                                    }
-                                                }
-                                            )
-                                            "reels" -> HeaderSwitch(
-                                                checked = preferences.reelsShieldEnabled,
-                                                onCheckedChange = { newEnabled ->
-                                                    preferences.unlessLockdown(context, loosens = !newEnabled) {
-                                                        scope.launch {
-                                                            userPreferencesRepository.setReelsShieldEnabled(newEnabled)
-                                                            if (newEnabled) {
-                                                                com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(context, fromForeground = true)
-                                                            }
-                                                        }
+                                                    scope.launch {
+                                                        userPreferencesRepository.setLockdownEnabled(!preferences.lockdownEnabled)
                                                     }
                                                 }
                                             )
@@ -664,188 +665,229 @@ fun MainScreen(
                         }
                     }
                 )
+                }
             }
         ) { innerPadding ->
             if (showBatchDeleteSheet) {
-                ConfirmBottomSheet(
+                WaitSheet(
+                    seconds = WaitSeconds.DELETE,
+                    line = "Delete what you picked?",
+                    keep = "Keep them",
+                    anyway = "Delete anyway",
+                    icon = ZenithIcons.Delete,
                     onDismiss = { showBatchDeleteSheet = false },
                     onConfirm = {
                         focusViewModel.deleteSelected()
                         showBatchDeleteSheet = false
-                    },
-                    leverCount = 3,
-                    showTimeSelection = false
+                    }
                 )
             }
             if (showBatchPauseSheet) {
-                ConfirmBottomSheet(
+                WaitSheet(
+                    seconds = WaitSeconds.PAUSE,
+                    line = "Pause what you picked?",
+                    keep = "Keep them on",
+                    anyway = "Pause anyway",
+                    icon = ZenithIcons.Pause,
+                    choosePause = true,
                     onDismiss = { showBatchPauseSheet = false },
                     onConfirm = { hours ->
                         val minutes = if (hours == null) -1 else hours * 60
                         focusViewModel.pauseSelected(minutes)
                         showBatchPauseSheet = false
-                    },
-                    leverCount = 5,
-                    showTimeSelection = true
+                    }
                 )
             }
             if (showPauseSheet) {
-                ConfirmBottomSheet(
+                WaitSheet(
+                    seconds = WaitSeconds.bedtime(com.etrisad.zenith.service.BedtimeClock.now(preferences).isBedtime),
+                    line = "Turn off Bedtime?",
+                    keep = "Keep Bedtime on",
+                    anyway = "Turn off anyway",
+                    icon = ZenithIcons.Bedtime,
                     onDismiss = { showPauseSheet = false },
                     onConfirm = { _ ->
                         bedtimeViewModel.setBedtimeEnabled(false)
                         showPauseSheet = false
-                    },
-                    leverCount = 5,
-                    puzzleTimeoutSeconds = 30,
-                    showTimeSelection = false
+                    }
                 )
             }
+    if (showWhatsNewSheet && whatsNewRelease != null) {
+        val isDark = when (preferences.themeConfig) {
+            ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
+            ThemeConfig.LIGHT -> false
+            ThemeConfig.DARK -> true
+        }
+        UpdateBottomSheet(
+            release = whatsNewRelease!!,
+            isDark = isDark,
+            isWhatsNew = true,
+            onDismiss = {
+                showWhatsNewSheet = false
+                scope.launch {
+                    userPreferencesRepository.setLastSeenVersionCode(
+                        com.etrisad.zenith.BuildConfig.VERSION_CODE
+                    )
+                }
+            },
+            onUpdate = {}
+        )
+    }
     if (showUpdateSheet && latestRelease != null) {
+        val isDark = when (preferences.themeConfig) {
+            ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
+            ThemeConfig.LIGHT -> false
+            ThemeConfig.DARK -> true
+        }
         UpdateBottomSheet(
             release = latestRelease!!,
+            isDark = isDark,
             onDismiss = { showUpdateSheet = false },
             onUpdate = {
-                context.openUrl(latestRelease!!.htmlUrl)
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(latestRelease!!.htmlUrl))
+                context.startActivity(intent)
                 showUpdateSheet = false
             }
         )
     }
             Box(modifier = Modifier.fillMaxSize()) {
-                SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
-                    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-                val popEnter: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.EnterTransition = {
-                    val useSharedTransitions = preferences.sharedTransitionsEnabled
-                    val initialRoute = initialState.destination.route
-                    val isSharedRoute = initialRoute?.startsWith("app_detail") == true
-                    val hasSource = initialState.hasSharedSource()
-                    if (useSharedTransitions && isSharedRoute && hasSource) {
-                        fadeIn(
-                            animationSpec = tween(
-                                durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                easing = FastOutSlowInEasing
-                            )
-                        )
-                    } else {
-                        pageEnter(forward = false)
-                    }
-                }
-                val popExit: androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> androidx.compose.animation.ExitTransition = {
-                    val useSharedTransitions = preferences.sharedTransitionsEnabled
-                    val initialRoute = initialState.destination.route
-                    val isSharedRoute = initialRoute?.startsWith("app_detail") == true
-                    val hasSource = initialState.hasSharedSource()
-                    if (useSharedTransitions && isSharedRoute && hasSource) {
-                        fadeOut(
-                            animationSpec = tween(
-                                durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                easing = FastOutSlowInEasing
-                            )
-                        )
-                    } else {
-                        pageExit(forward = false)
-                    }
-                }
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Home.route,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().behindGlass(page).pageGround(),
                     enterTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
+                        val isTargetDeep = isDeepRoute(targetRoute)
 
-                        val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val isSharedRoute = targetRoute?.startsWith("app_detail") == true
-                        val hasSource = targetState.hasSharedSource()
+                        val animationSpec = ZenithMotion.slowSpatial<IntOffset>(
+                            durationScale = animationDurationScale
+                        )
 
-                        if (useSharedTransitions && isSharedRoute && hasSource) {
-                            fadeIn(
-                                animationSpec = tween(
-                                    durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
+                        if (AppSharedTransition.shouldUseSharedNavTransition(sharedTransitionsEnabled, targetState)) {
+                            AppSharedTransition.routeEnterFade
+                        } else if (isTargetDeep) {
+                            slideInHorizontally(
+                                initialOffsetX = { it },
+                                animationSpec = animationSpec
+                            ) + fadeIn()
                         } else {
-                            // Deeper is to the right, and so is a later tab.
-                            val from = navItems.indexOfFirst { it.route == initialRoute }
-                            val to = navItems.indexOfFirst { it.route == targetRoute }
-                            pageEnter(forward = isDeepRoute(targetRoute) || (from in 0 until to))
+                            val initialIndex = navItems.indexOfFirst { it.route == initialRoute }
+                            val targetIndex = navItems.indexOfFirst { it.route == targetRoute }
+
+                            if (targetIndex > initialIndex && initialIndex != -1) {
+                                slideInHorizontally(
+                                    initialOffsetX = { it },
+                                    animationSpec = animationSpec
+                                ) + fadeIn()
+                            } else {
+                                slideInHorizontally(
+                                    initialOffsetX = { -it },
+                                    animationSpec = animationSpec
+                                ) + fadeIn()
+                            }
                         }
                     },
                     exitTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
+                        val isTargetDeep = isDeepRoute(targetRoute)
+                        val isInitialDeep = isDeepRoute(initialRoute)
 
-                        val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val isSharedRoute = targetRoute?.startsWith("app_detail") == true
-                        val hasSource = targetState.hasSharedSource()
+                        val animationSpec = ZenithMotion.slowSpatial<IntOffset>(
+                            durationScale = animationDurationScale
+                        )
 
-                        if (useSharedTransitions && isSharedRoute && hasSource) {
-                            fadeOut(
-                                animationSpec = tween(
-                                    durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
+                        if (AppSharedTransition.shouldUseSharedNavTransition(sharedTransitionsEnabled, targetState)) {
+                            AppSharedTransition.routeExitFade
+                        } else if (isTargetDeep) {
+                            slideOutHorizontally(
+                                targetOffsetX = { -it / 3 },
+                                animationSpec = animationSpec
+                            ) + fadeOut()
+                        } else if (isInitialDeep) {
+                            slideOutHorizontally(
+                                targetOffsetX = { it },
+                                animationSpec = animationSpec
+                            ) + fadeOut()
                         } else {
-                            // Deeper is to the right, and so is a later tab.
-                            val from = navItems.indexOfFirst { it.route == initialRoute }
-                            val to = navItems.indexOfFirst { it.route == targetRoute }
-                            pageExit(forward = isDeepRoute(targetRoute) || (from in 0 until to))
+                            val initialIndex = navItems.indexOfFirst { it.route == initialRoute }
+                            val targetIndex = navItems.indexOfFirst { it.route == targetRoute }
+
+                            if (targetIndex > initialIndex) {
+                                slideOutHorizontally(
+                                    targetOffsetX = { -it / 3 },
+                                    animationSpec = animationSpec
+                                ) + fadeOut()
+                            } else {
+                                slideOutHorizontally(
+                                    targetOffsetX = { it / 3 },
+                                    animationSpec = animationSpec
+                                ) + fadeOut()
+                            }
                         }
                     },
-                    popEnterTransition = popEnter,
-                    popExitTransition = popExit,
-                    // The library's own back-swipe animation shrinks the page without fading it, so both pages show at once.
-                    predictivePopEnterTransition = { popEnter() },
-                    predictivePopExitTransition = { popExit() }
+                    popEnterTransition = {
+                        if (AppSharedTransition.shouldUseSharedNavTransition(sharedTransitionsEnabled, initialState)) {
+                            AppSharedTransition.routeEnterFade
+                        } else {
+                            slideInHorizontally(
+                                initialOffsetX = { -it / 3 },
+                                animationSpec = ZenithMotion.slowSpatial(
+                                    durationScale = animationDurationScale
+                                )
+                            ) + fadeIn(animationSpec = ZenithMotion.defaultEffects(animationDurationScale))
+                        }
+                    },
+                    popExitTransition = {
+                        if (AppSharedTransition.shouldUseSharedNavTransition(sharedTransitionsEnabled, initialState)) {
+                            AppSharedTransition.routeExitFade
+                        } else {
+                            slideOutHorizontally(
+                                targetOffsetX = { it },
+                                animationSpec = ZenithMotion.slowSpatial(
+                                    durationScale = animationDurationScale
+                                )
+                            ) + fadeOut(animationSpec = ZenithMotion.defaultEffects(animationDurationScale))
+                        }
+                    }
                 ) {
-                    page(Screen.Home.route) {
+                    val originNavArgs = listOf(
+                        androidx.navigation.navArgument("origin") {
+                            type = androidx.navigation.NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        }
+                    )
+                    composable(Screen.Home.route) {
                         val homeScope = rememberCoroutineScope()
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         HomeScreen(
-                            homeViewModel,
-                            userPreferencesRepository,
-                            innerPadding,
-                            onSeeFullList = { navController.navigate(Screen.UsageStats.route) },
+                            viewModel = homeViewModel,
+                            preferencesRepository = userPreferencesRepository,
+                            innerPadding = innerPadding,
                             onAppClick = { target ->
-                                navController.navigate(
-                                    Screen.AppDetail.createRoute(
-                                        packageName = target.packageName,
-                                        sharedOrigin = target.sharedOrigin,
-                                        appName = target.appName,
-                                        streak = target.streak
-                                    )
-                                )
+                                navController.navigate(Screen.AppDetail.createRoute(packageName = target.packageName, sharedOrigin = target.sharedOrigin, appName = target.appName))
                             },
-                            onBedtimeClick = { navController.navigate(Screen.Bedtime.route) },
-                            onPomodoroClick = { navController.navigate(Screen.Pomodoro.route) },
-                            customizeState = homeCustomizeState,
-                            onNavigateRoute = { route ->
-                                navController.navigate(route) {
-                                    // A tab (Focus) must open like the tab bar does, or Home's saved state holds it and Home can't be reached again.
-                                    if (navItems.any { it.route == route }) {
-                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
+                            onOpenFocus = {
+                                navController.navigate(Screen.Focus.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
                             },
-                            onDeleteShield = { shield -> homeViewModel.deleteShield(shield) },
-                            onDismissUninstalled = { pkg ->
-                                homeScope.launch {
-                                    userPreferencesRepository.setDismissedUninstalledApp(
-                                        pkg,
-                                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-                                    )
-                                }
-                            }
+                            onOpenStats = { navController.navigate(Screen.UsageStats.createRoute()) },
+                            onOpenPomodoro = { navController.navigate(Screen.Pomodoro.createRoute()) },
+                            onOpenBedtime = { navController.navigate(Screen.Bedtime.createRoute()) },
+                            onOpenPermissions = { showPermissionSheet = true }
                         )
                         }
                     }
-                    page(Screen.Focus.route) {
+                    composable(Screen.Focus.route) {
                         val focusScope = rememberCoroutineScope()
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                        Sea(horizon = HORIZON, hasSun = true) {
+Box(Modifier.fillMaxSize().pageGround()) {
                         FocusScreen(
                             focusViewModel,
                             innerPadding,
@@ -855,7 +897,6 @@ fun MainScreen(
                                         packageName = target.packageName,
                                         sharedOrigin = target.sharedOrigin,
                                         appName = target.appName,
-                                        streak = target.streak
                                     )
                                 )
                             },
@@ -870,78 +911,123 @@ fun MainScreen(
                             }
                         )
                         }
+                        }
+                        }
                     }
-                    page(Screen.Settings.route) {
-                        SettingsScreen(
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding,
-                            navController = navController,
-                            onOpenPermissions = { showPermissionSheet = true },
-                            permissionsMissing = permissionsMissing
-                        )
+                    composable(Screen.Settings.route) {
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                        Sea(horizon = HORIZON, hasSun = true) {
+Box(Modifier.fillMaxSize().pageGround()) {
+                            SettingsScreen(
+                                preferencesRepository = userPreferencesRepository,
+                                onOpenPermissions = { showPermissionSheet = true },
+                                innerPadding = innerPadding,
+                                navController = navController,
+                                permissionsMissing = permissionsMissing,
+                            )
+                        }
+                        }
+                        }
                     }
-                    page(Screen.AppCategories.route) {
-                        com.etrisad.zenith.ui.screens.settings.AppCategoriesScreen(
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
+                    composable(
+                        route = Screen.AppCategories.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.AppCategoriesScreen(
+                                preferencesRepository = userPreferencesRepository,
+                                innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin
+                            )
+                        }
                     }
-                    page(Screen.Bedtime.route) {
-                        BedtimeScreen(bedtimeViewModel, innerPadding)
+                    composable(
+                        route = Screen.Bedtime.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            BedtimeScreen(bedtimeViewModel, innerPadding, sharedOrigin = sharedOrigin)
+                        }
                     }
-                    page(Screen.GracePeriod.route) {
-                        GracePeriodScreen(gracePeriodViewModel, innerPadding)
+                    composable(
+                        route = Screen.Lockdown.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            LockdownSettings(
+                                preferences = preferences,
+                                innerPadding = innerPadding,
+                                preferencesRepository = userPreferencesRepository,
+                                sharedOrigin = sharedOrigin
+                            )
+                        }
                     }
-                    page(Screen.ReelsShield.route) {
-                        com.etrisad.zenith.ui.screens.settings.ReelsShieldScreen(
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
+                    composable(
+                        route = Screen.TamperProtection.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            TamperProtectionSettings(
+                                preferences = preferences,
+                                innerPadding = innerPadding,
+                                preferencesRepository = userPreferencesRepository,
+                                sharedOrigin = sharedOrigin
+                            )
+                        }
                     }
-                    page(Screen.Lockdown.route) {
-                        LockdownSettings(
-                            preferences = preferences,
-                            innerPadding = innerPadding,
-                            preferencesRepository = userPreferencesRepository
-                        )
+                    composable(
+                        route = Screen.Pomodoro.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            PomodoroScreen(
+                                viewModel = PomodoroViewModel,
+                                isAskedToEnd = isAskedToEndFocus,
+                                onEndAsked = onEndFocusAsked,
+                                innerPadding = innerPadding,
+                                preferencesRepository = userPreferencesRepository,
+                                sharedOrigin = sharedOrigin
+                            )
+                        }
                     }
-                    page(Screen.TamperProtection.route) {
-                        TamperProtectionSettings(
-                            preferences = preferences,
-                            innerPadding = innerPadding,
-                            preferencesRepository = userPreferencesRepository
-                        )
-                    }
-                    page(Screen.Pomodoro.route) {
-                        PomodoroScreen(
-                            viewModel = PomodoroViewModel,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    page(Screen.UsageStats.route) {
+                    composable(
+                        route = Screen.UsageStats.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         UsageStatsScreen(
                             viewModel = homeViewModel,
                             focusViewModel = focusViewModel,
                             userPreferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding,
+                            sharedOrigin = sharedOrigin,
                             onAppClick = { target ->
                                 navController.navigate(
                                     Screen.AppDetail.createRoute(
                                         packageName = target.packageName,
                                         sharedOrigin = target.sharedOrigin,
                                         appName = target.appName,
-                                        streak = target.streak
                                     )
                                 )
                             },
-                            onCategoryClick = { category ->
-                                navController.navigate(Screen.CategoryDetail.createRoute(category.id))
+                            onCategoryClick = { category, origin ->
+                                navController.navigate(
+                                    Screen.CategoryDetail.createRoute(
+                                        category = category.id,
+                                        sharedOrigin = origin
+                                    )
+                                )
                             }
                         )
                         }
                     }
-                    page(
+                    composable(
                         route = Screen.AppDetail.route,
                         arguments = listOf(
                             androidx.navigation.navArgument("packageName") {
@@ -957,27 +1043,27 @@ fun MainScreen(
                                 nullable = true
                                 defaultValue = null
                             },
-                            androidx.navigation.navArgument("streak") {
-                                type = androidx.navigation.NavType.IntType
-                                defaultValue = 0
-                            }
                         )
                     ) { backStackEntry ->
                         val packageName = backStackEntry.arguments?.getString("packageName") ?: ""
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         val initialAppName = backStackEntry.arguments?.getString("appName") ?: ""
-                        val initialStreak = backStackEntry.arguments?.getInt("streak") ?: 0
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                        com.etrisad.zenith.ui.screens.home.AppDetailScreen(
+                        Sea(horizon = com.etrisad.zenith.ui.screens.home.appHorizon()) {
+com.etrisad.zenith.ui.screens.home.AppDetailScreen(
                             packageName = packageName,
                             initialAppName = initialAppName,
-                            initialStreak = initialStreak,
                             sharedOrigin = sharedOrigin,
                             viewModel = homeViewModel,
                             userPreferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding,
                             onOpenCategoryDetails = { category ->
-                                navController.navigate(Screen.CategoryDetail.createRoute(category.id))
+                                navController.navigate(
+                                    Screen.CategoryDetail.createRoute(
+                                        category = category.id,
+                                        sharedOrigin = AppSharedTransition.ORIGIN_APP_DETAIL_CATEGORY
+                                    )
+                                )
                             },
                             onReOpen = {
                                 navController.navigate(
@@ -985,23 +1071,32 @@ fun MainScreen(
                                         packageName = packageName,
                                         sharedOrigin = sharedOrigin,
                                         appName = initialAppName,
-                                        streak = initialStreak
                                     )
                                 )
                             }
                         )
                         }
+                        }
                     }
-                    page(
+                    composable(
                         route = Screen.CategoryDetail.route,
-                        arguments = listOf(androidx.navigation.navArgument("category") {
-                            type = androidx.navigation.NavType.StringType
-                        })
+                        arguments = listOf(
+                            androidx.navigation.navArgument("category") {
+                                type = androidx.navigation.NavType.StringType
+                            },
+                            androidx.navigation.navArgument("origin") {
+                                type = androidx.navigation.NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            }
+                        )
                     ) { backStackEntry ->
                         val categoryId = backStackEntry.arguments?.getString("category") ?: ""
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             com.etrisad.zenith.ui.screens.home.CategoryDetailScreen(
                                 categoryId = categoryId,
+                                sharedOrigin = sharedOrigin,
                                 viewModel = homeViewModel,
                                 userPreferencesRepository = userPreferencesRepository,
                                 innerPadding = innerPadding,
@@ -1011,46 +1106,48 @@ fun MainScreen(
                                             packageName = target.packageName,
                                             sharedOrigin = target.sharedOrigin,
                                             appName = target.appName,
-                                            streak = target.streak
                                         )
                                     )
                                 }
                             )
                         }
                     }
-                    page(
+                    composable(
                         route = Screen.SettingsCategory.route,
                         arguments = listOf(androidx.navigation.navArgument("category") {
                             type = androidx.navigation.NavType.StringType
                         })
                     ) { backStackEntry ->
                         val category = backStackEntry.arguments?.getString("category") ?: ""
-                        com.etrisad.zenith.ui.screens.settings.SettingsCategoryScreen(
-                            category = category,
-                            preferencesRepository = userPreferencesRepository,
-                            navController = navController,
-                            innerPadding = innerPadding,
-                            onOpenPermissions = { showPermissionSheet = true }
-                        )
-                    }
-                }
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.SettingsCategoryScreen(
+                                category = category,
+                                preferencesRepository = userPreferencesRepository,
+                                navController = navController,
+                                innerPadding = innerPadding,
+                            )
+                        }
                     }
                 }
 
                 if (!useNavigationRail) {
-                    val showBottomBar = isMainTab && !(currentRoute == Screen.Home.route && homeCustomizeState.quickEditOpen)
+                    val showBottomBar =
+                        !isDeepScreen
 
                     androidx.compose.animation.AnimatedVisibility(
                         visible = showBottomBar,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        enter = slideInVertically(initialOffsetY = { it }) + expandVertically(expandFrom = Alignment.Top),
-                        exit = slideOutVertically(targetOffsetY = { it }) + shrinkVertically(shrinkTowards = Alignment.Top)
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .renderInSharedChromeOverlay(AppSharedTransition.Z_CHROME),
+                        enter = slideInVertically(spring(dampingRatio = 0.75f, stiffness = 320f)) { it * 2 } + fadeIn(),
+                        exit = slideOutVertically(spring(stiffness = 320f)) { it * 2 } + fadeOut()
                     ) {
-                        com.etrisad.zenith.ui.components.TabBar(
+                        GlassTabBar(
                             tabs = navItems,
-                            selectedRoute = activeTabRoute,
-                            label = { it.tabLabel() },
-                            onSelect = { screen ->
+                            selected = navItems.indexOfFirst { it.route == activeTabRoute }.coerceAtLeast(0),
+                            behind = page,
+                            onSelect = { index ->
+                                val screen = navItems[index]
                                 if (currentDestination?.route != screen.route) {
                                     navController.navigate(screen.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -1063,40 +1160,68 @@ fun MainScreen(
                     }
                 }
 
+                InfoBubble(pageInfo.takeIf { isInfoOpen }, page, top = innerPadding.calculateTopPadding() - 4.dp, onClose = { isInfoOpen = false })
+
                 CrashSafetyOverlay()
             }
         }
     }
     }
+        }
+    }
+    }
+    }
+    }
 }
-
-
 
 @Composable
 private fun HeaderSwitch(
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        thumbContent = { com.etrisad.zenith.ui.screens.settings.SwitchThumb(checked) }
+        modifier = modifier,
+        thumbContent = {
+            val thumbSize by animateDpAsState(
+                targetValue = if (checked) 28.dp else 24.dp,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "thumb_size"
+            )
+            val iconColor by animateColorAsState(
+                targetValue = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                label = "switch_icon_color"
+            )
+            Box(
+                modifier = Modifier.size(thumbSize),
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedContent(
+                    targetState = checked,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow)))
+                            .togetherWith(
+                                fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                        scaleOut(targetScale = 0.5f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
+                            )
+                    },
+                    label = "switch_icon_anim"
+                ) { isChecked ->
+                    ZenithIcon(
+                        symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
+                        tint = iconColor
+                    )
+                }
+            }
+        }
     )
-}
-
-/**
- * Pages stand in the same landscape, so they dissolve into each other in place and only the light seems to change.
- * The page on top does the fading while the other stays solid below: fading both would flash the empty background.
- */
-private fun pageEnter(forward: Boolean) = if (forward) fadeIn(tween(130)) else fadeIn(tween(1))
-
-private fun pageExit(forward: Boolean) = if (forward) fadeOut(tween(40, delayMillis = 125)) else fadeOut(tween(130))
-
-/** A page with its own solid ground, so nothing of the page below shows through its gaps while they change. */
-private fun androidx.navigation.NavGraphBuilder.page(
-    route: String,
-    arguments: List<androidx.navigation.NamedNavArgument> = emptyList(),
-    content: @Composable androidx.compose.animation.AnimatedContentScope.(androidx.navigation.NavBackStackEntry) -> Unit,
-) = composable(route, arguments) { entry ->
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { this@composable.content(entry) }
 }

@@ -1,11 +1,10 @@
 package com.etrisad.zenith.worker
 
-import androidx.core.net.toUri
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.net.Uri
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.work.CoroutineWorker
@@ -25,7 +24,7 @@ class DatabaseBackupWorker(
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return@withContext Result.success()
         val directoryUriString = inputData.getString("directory_uri") ?: return@withContext Result.failure()
-        val directoryUri = directoryUriString.toUri()
+        val directoryUri = Uri.parse(directoryUriString)
         
         try {
             val formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
@@ -33,16 +32,12 @@ class DatabaseBackupWorker(
             val backupFolder = DocumentFile.fromTreeUri(applicationContext, directoryUri)
             
             if (backupFolder == null || !backupFolder.exists() || !backupFolder.canWrite()) {
-                sendNotification(AppStringsHolder.current.t(StringKey.Text.backupFailed), AppStringsHolder.current.t(StringKey.Text.backupLocationIsNotAccessible))
+                sendNotification("Backup Failed", "Backup location is not accessible.")
                 return@withContext Result.failure()
             }
 
             val fileName = "AutoBackup_$timestamp.zip"
-            val targetFile = backupFolder.createFile("application/zip", fileName)
-            if (targetFile == null) {
-                sendNotification(AppStringsHolder.current.t(StringKey.Text.backupFailed), AppStringsHolder.current.t(StringKey.Text.couldNotCreateTheBackupFile))
-                return@withContext Result.failure()
-            }
+            val targetFile = backupFolder.createFile("application/zip", fileName) ?: return@withContext failed()
 
             val result = BackupUtils.backupDatabase(applicationContext, targetFile.uri)
 
@@ -51,34 +46,41 @@ class DatabaseBackupWorker(
                 app.userPreferencesRepository.setLastBackupTimestamp(System.currentTimeMillis())
 
                 cleanupOldBackups(backupFolder)
-                sendNotification(AppStringsHolder.current.t(StringKey.Text.backupSuccessful), AppStringsHolder.current.t(StringKey.Text.yourDataHasBeenAutomaticallyBacked, fileName))
+                sendNotification("Backup Successful", "Your data has been automatically backed up as $fileName")
                 Result.success()
             } else {
                 targetFile.delete()
-                sendNotification(AppStringsHolder.current.t(StringKey.Text.backupFailed), AppStringsHolder.current.t(StringKey.Text.yourDataCouldNotBeSaved))
-                Result.failure()
+                failed()
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            sendNotification(AppStringsHolder.current.t(StringKey.Text.backupFailed), AppStringsHolder.current.t(StringKey.Text.anErrorOccurredDuringAutomaticBackup))
+            sendNotification("Backup Failed", "An error occurred during automatic backup.")
             Result.retry()
         }
+    }
+
+    private fun failed(): Result {
+        sendNotification("Backup Failed", "Zenith couldn't write to the backup folder. Is there enough space?")
+        return Result.failure()
     }
 
     private fun sendNotification(title: String, message: String) {
         val channelId = "zenith_backup_channel"
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        if (notificationManager.getNotificationChannel(channelId) == null) {
-            val channel = NotificationChannel(
-                channelId,
-                AppStringsHolder.current.t(StringKey.Text.databaseBackups),
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.notificationsAutoDbBackups)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (notificationManager.getNotificationChannel(channelId) == null) {
+                val channel = NotificationChannel(
+                    channelId,
+                    "Database Backups",
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = "Notifications for automatic database backups"
+                }
+                notificationManager.createNotificationChannel(channel)
             }
-            notificationManager.createNotificationChannel(channel)
         }
+
         val notification = NotificationCompat.Builder(applicationContext, channelId)
             .setContentTitle(title)
             .setContentText(message)
@@ -104,6 +106,6 @@ class DatabaseBackupWorker(
     }
 
     companion object {
-        private const val NOTIFICATION_ID = 1005 // 1001-1004 belong to NotificationInsightsWorker
+        private const val NOTIFICATION_ID = 1001
     }
 }

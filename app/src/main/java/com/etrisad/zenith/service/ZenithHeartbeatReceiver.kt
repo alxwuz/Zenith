@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.data.local.database.logFailedWork
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,12 +16,12 @@ class ZenithHeartbeatReceiver : BroadcastReceiver() {
 
         val action = intent.action ?: return
         
-        val validActions = setOf(
-            "com.etrisad.zenith.action.HEARTBEAT",
-            "com.etrisad.zenith.action.REFRESH_SERVICES",
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED
-        )
+        val validActions = buildSet {
+            add("com.etrisad.zenith.action.HEARTBEAT")
+            add("com.etrisad.zenith.action.REFRESH_SERVICES")
+            add(Intent.ACTION_BOOT_COMPLETED)
+            add(Intent.ACTION_MY_PACKAGE_REPLACED)
+        }
 
         if (action in validActions) {
             val needsGate = action == Intent.ACTION_BOOT_COMPLETED ||
@@ -28,13 +29,14 @@ class ZenithHeartbeatReceiver : BroadcastReceiver() {
                 action == "com.etrisad.zenith.action.HEARTBEAT"
             if (needsGate) {
                 val pending = goAsync()
-                CoroutineScope(Dispatchers.IO).launch {
+                CoroutineScope(Dispatchers.IO + logFailedWork).launch {
                     try {
-                        val prefsRepo = com.etrisad.zenith.data.preferences.UserPreferencesRepository(context.applicationContext)
+                        val appContext = context.applicationContext
+                        val app = appContext as com.etrisad.zenith.ZenithApplication
                         val prefs = withTimeoutOrNull(3000) {
-                            prefsRepo.userPreferencesFlow.first()
+                            app.userPreferencesRepository.userPreferencesFlow.first()
                         }
-                        val needsService = prefs == null || AppUsageMonitorService.isNeeded(context, prefs)
+                        val needsService = prefs == null || needsMonitor(prefs, app.shieldRepository)
                         if (needsService) startMonitorLocked(context, action)
                     } catch (e: Exception) {
                         try { startMonitorLocked(context, action) } catch (_: Exception) {}

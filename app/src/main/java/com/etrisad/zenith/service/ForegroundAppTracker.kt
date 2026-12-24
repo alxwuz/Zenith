@@ -171,6 +171,16 @@ class ForegroundAppTracker(
         ) {
             return
         }
+        // The curtain stands for the app it hides.
+        if (className == MediaCurtain::class.java.name) {
+            val covered = MediaCurtain.coveredPackage
+            if (eventType == EVENT_ACTIVITY_RESUMED && covered != null && timeStamp >= lastEventTimestamp) {
+                lastEventTimestamp = timeStamp
+                lastResumedPackage = covered
+                lastEventWasLauncherPause = false
+            }
+            return
+        }
         if (isIgnoredPackage(packageName)) return
         if (isTransientWindowClass(className)) return
 

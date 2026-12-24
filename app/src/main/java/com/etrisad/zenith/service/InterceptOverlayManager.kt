@@ -1,11 +1,9 @@
 package com.etrisad.zenith.service
 
-import com.etrisad.zenith.ui.components.overlay.OverlayLifecycleOwner
 import android.content.Context
 import android.graphics.PixelFormat
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
+import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -19,10 +17,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.*
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.etrisad.zenith.ui.components.overlay.BedtimeOverlayContent
 import com.etrisad.zenith.ui.components.overlay.PomodoroAfterType
-import com.etrisad.zenith.ui.components.overlay.PomodoroPuzzleContent
+import com.etrisad.zenith.ui.components.overlay.PomodoroBreakContent
 import com.etrisad.zenith.ui.components.overlay.InterceptOverlayContent
 import com.etrisad.zenith.ui.components.overlay.ScheduleOverlayContent
 import com.etrisad.zenith.ui.components.overlay.WindDownOverlayContent
@@ -42,9 +43,9 @@ class InterceptOverlayManager(
 ) {
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val mainHandler = Handler(Looper.getMainLooper())
     private val managerScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var overlayUsageState: androidx.compose.runtime.MutableState<Pair<Long, Long>>? = null
     private val sharedPrefs = MutableStateFlow<com.etrisad.zenith.data.preferences.UserPreferences?>(null)
     private var recreateOverlay: (() -> Unit)? = null
     private var overlayWindowParams: WindowManager.LayoutParams? = null
@@ -61,47 +62,14 @@ class InterceptOverlayManager(
         @Volatile
         var isShowing = false
         private var overlayView: ComposeView? = null
-        private var lifecycleOwner: OverlayLifecycleOwner? = null
+        private var lifecycleOwner: MyLifecycleOwner? = null
         private var viewModelStore: ViewModelStore? = null
         @Volatile
         var currentPackage: String? = null
         @Volatile
         var isScheduleOverlayShowing: Boolean = false
         @Volatile
-        var lastKickedPackage: String? = null
-        @Volatile
-        var lastKickTime: Long = 0L
-        @Volatile
-        var lastClosedPackage: String? = null
-        @Volatile
-        var lastClosedTime: Long = 0L
-        @Volatile
-        var lastHiddenPackage: String? = null
-        @Volatile
-        var lastHiddenTime: Long = 0L
-
-        /** Milliseconds until a recent kick/close/hide of [packageName] stops suppressing checks. */
-        fun suppressionRemainingMs(packageName: String, now: Long = System.currentTimeMillis()): Long =
-            ShieldEnforcementPolicy.suppressionRemainingMs(
-                packageName,
-                now,
-                ShieldEnforcementPolicy.RecentDismissals(
-                    kickedPackage = lastKickedPackage,
-                    kickTime = lastKickTime,
-                    closedPackage = lastClosedPackage,
-                    closedTime = lastClosedTime,
-                    hiddenPackage = lastHiddenPackage,
-                    hiddenTime = lastHiddenTime,
-                )
-            )
-
-        /** True when an overlay is currently covering [packageName]. */
-        fun isShowingFor(packageName: String): Boolean = isShowing && currentPackage == packageName
-        private var audioFocusRequest: AudioFocusRequest? = null
-        private var focusRequestJob: kotlinx.coroutines.Job? = null
-        @Volatile
         private var launcherHideJob: kotlinx.coroutines.Job? = null
-        private val afChangeListener = AudioManager.OnAudioFocusChangeListener { }
 
         val SYSTEM_UI_PACKAGES = setOf(
             "com.android.systemui",
@@ -125,32 +93,31 @@ class InterceptOverlayManager(
         @Volatile
         var activeInstance: InterceptOverlayManager? = null
             private set
+
     }
 
     fun showOverlay(
         packageName: String,
         appName: String,
-        shield: com.etrisad.zenith.data.local.entity.ShieldEntity?,
+        shield: com.etrisad.zenith.data.local.entity.ShieldEntity,
         totalUsageToday: Long,
         totalGlobalUsageToday: Long,
-        delayDurationSeconds: Int = 0,
         onAllowUse: (Int, Boolean) -> Unit,
-        onCloseApp: () -> Unit,
-        onGoalDismiss: () -> Unit
+        onCloseApp: () -> Unit
     ) {
         synchronized(this) {
             cancelPendingLauncherHide()
             if (isShowing && currentPackage == packageName) return
             if (isShowing && isScheduleOverlayShowing) return
-
+            
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
-                    showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp, onGoalDismiss)
+                    showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, onAllowUse, onCloseApp)
                 }
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
+            if (overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
             isShowing = true
             isScheduleOverlayShowing = false
@@ -160,13 +127,16 @@ class InterceptOverlayManager(
         OverlayLogBuffer.d("OverlayMgr", "showOverlay: $packageName (shield=$shield)")
 
         recreateOverlay = {
-            showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, onAllowUse, onCloseApp, onGoalDismiss)
+            showOverlay(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, onAllowUse, onCloseApp)
         }
+
+        val usageState = androidx.compose.runtime.mutableStateOf(Pair(totalUsageToday, totalGlobalUsageToday))
+        overlayUsageState = usageState
 
         val vStore = ViewModelStore()
         viewModelStore = vStore
         
-        val lOwner = OverlayLifecycleOwner()
+        val lOwner = MyLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -180,25 +150,32 @@ class InterceptOverlayManager(
             
             setContent {
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
-                ZenithTheme(userPrefs) {
+                val darkTheme = when (userPrefs?.themeConfig) {
+                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+                    else -> androidx.compose.foundation.isSystemInDarkTheme()
+                }
+
+                ZenithTheme(
+                    darkTheme = darkTheme,
+                    dynamicColor = userPrefs?.dynamicColor ?: false,
+                ) {
+                    val (usage, globalUsage) = usageState.value
                     Box(modifier = Modifier.fillMaxSize()) {
                         InterceptOverlayContent(
                             packageName = packageName,
                             appName = appName,
                             shield = shield,
-                            totalUsageToday = totalUsageToday,
-                            totalGlobalUsageToday = totalGlobalUsageToday,
-                            delayDurationSeconds = delayDurationSeconds,
-                            onAllowUse = { minutes, isEmergency ->
+                            totalUsageToday = usage,
+                            totalGlobalUsageToday = globalUsage,
+                            preferences = userPrefs,
+                            onAllowUse = allow@{ minutes, isEmergency ->
+                                if (isAnswered(packageName)) return@allow
                                 onAllowUse(minutes, isEmergency)
                                 hideOverlay()
                             },
                             onCloseApp = {
-                                hideOverlay(animated = false)
                                 onCloseApp()
-                            },
-                            onGoalDismiss = {
-                                onGoalDismiss()
                                 hideOverlay()
                             },
                         )
@@ -208,7 +185,7 @@ class InterceptOverlayManager(
         }
         setupAndAddView(composeView, lOwner)
         OverlayLogBuffer.d("OverlayMgr", "showOverlay SUCCESS: $packageName")
-        ShieldLatencyTracker.onShown(packageName, shield?.type?.name)
+        ShieldLatencyTracker.onShown(packageName, shield.type.name)
     }
 
     fun showScheduleOverlay(
@@ -240,10 +217,13 @@ class InterceptOverlayManager(
             showScheduleOverlay(packageName, appName, schedule, totalGlobalUsageToday, onAllowUse, onCloseApp)
         }
 
+        val usageState = androidx.compose.runtime.mutableStateOf(Pair(0L, totalGlobalUsageToday))
+        overlayUsageState = usageState
+
         val vStore = ViewModelStore()
         viewModelStore = vStore
         
-        val lOwner = OverlayLifecycleOwner()
+        val lOwner = MyLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -257,20 +237,32 @@ class InterceptOverlayManager(
 
             setContent {
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
-                ZenithTheme(userPrefs) {
+                val darkTheme = when (userPrefs?.themeConfig) {
+                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+                    else -> androidx.compose.foundation.isSystemInDarkTheme()
+                }
+
+                ZenithTheme(
+                    darkTheme = darkTheme,
+                    dynamicColor = userPrefs?.dynamicColor ?: false,
+                ) {
+                    val (_, globalUsage) = usageState.value
                     Box(modifier = Modifier.fillMaxSize()) {
                         ScheduleOverlayContent(
                             packageName = packageName,
                             appName = appName,
                             schedule = schedule,
-                            totalGlobalUsageToday = totalGlobalUsageToday,
-                            onAllowUse = { minutes, isEmergency ->
+                            totalGlobalUsageToday = globalUsage,
+                            preferences = userPrefs,
+                            onAllowUse = allow@{ minutes, isEmergency ->
+                                if (isAnswered(packageName)) return@allow
                                 onAllowUse(minutes, isEmergency)
                                 hideOverlay()
                             },
                             onCloseApp = {
-                                hideOverlay(animated = false)
                                 onCloseApp()
+                                hideOverlay()
                             },
                         )
                     }
@@ -297,6 +289,7 @@ class InterceptOverlayManager(
             
             if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
             
+            isNightScreen = true
             isShowing = true
             currentPackage = packageName
         }
@@ -308,7 +301,7 @@ class InterceptOverlayManager(
         val vStore = ViewModelStore()
         viewModelStore = vStore
         
-        val lOwner = OverlayLifecycleOwner()
+        val lOwner = MyLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -316,7 +309,16 @@ class InterceptOverlayManager(
         val composeView = ComposeView(context).apply {
             setContent {
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
-                ZenithTheme(userPrefs) {
+                val darkTheme = when (userPrefs?.themeConfig) {
+                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+                    else -> androidx.compose.foundation.isSystemInDarkTheme()
+                }
+
+                ZenithTheme(
+                    darkTheme = darkTheme,
+                    dynamicColor = userPrefs?.dynamicColor ?: false,
+                ) {
                     val prefs = userPrefs
                     if (prefs != null) {
                         Box(modifier = Modifier.fillMaxSize()) {
@@ -356,6 +358,7 @@ class InterceptOverlayManager(
 
             if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
+            isNightScreen = true
             isShowing = true
             currentPackage = packageName
         }
@@ -367,7 +370,7 @@ class InterceptOverlayManager(
         val vStore = ViewModelStore()
         viewModelStore = vStore
         
-        val lOwner = OverlayLifecycleOwner()
+        val lOwner = MyLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -375,14 +378,24 @@ class InterceptOverlayManager(
         val composeView = ComposeView(context).apply {
             setContent {
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
-                ZenithTheme(userPrefs) {
+                val darkTheme = when (userPrefs?.themeConfig) {
+                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+                    else -> androidx.compose.foundation.isSystemInDarkTheme()
+                }
+
+                ZenithTheme(
+                    darkTheme = darkTheme,
+                    dynamicColor = userPrefs?.dynamicColor ?: false,
+                ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         WindDownOverlayContent(
                             packageName = packageName,
                             appName = appName,
                             sessionUsed = sessionUsed,
                             userPreferences = userPrefs ?: com.etrisad.zenith.data.preferences.UserPreferences(),
-                            onAllowUse = { minutes ->
+                            onAllowUse = allow@{ minutes ->
+                                if (isAnswered(packageName)) return@allow
                                 onAllowUse(minutes)
                                 hideOverlay()
                             },
@@ -398,10 +411,13 @@ class InterceptOverlayManager(
         setupAndAddView(composeView, lOwner)
     }
 
+    /** A second quick tap on "allow" lands after the screen was hidden; it must not cost another use. */
+    private fun isAnswered(packageName: String) = !isShowing || currentPackage != packageName
+
     private var lastOverlayError: String? = null
     private var lastOverlayErrorTime = 0L
 
-    private fun setupAndAddView(composeView: ComposeView, lOwner: OverlayLifecycleOwner) {
+    private fun setupAndAddView(composeView: ComposeView, lOwner: MyLifecycleOwner) {
         val vStore = viewModelStore ?: return
 
         @Suppress("DEPRECATION")
@@ -429,12 +445,14 @@ class InterceptOverlayManager(
         ).apply {
             gravity = Gravity.FILL
             
-            setFitInsetsTypes(0)
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                setFitInsetsTypes(0)
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
         }
 
         try {
-            requestMediaPause()
+            currentPackage?.let { if (sharedPrefs.value?.interceptAudioFocusEnabled != false) MediaPauser.start(context, this, it) }
             
             synchronized(this) {
                 if (!isShowing) {
@@ -450,11 +468,11 @@ class InterceptOverlayManager(
                                 savedPkg = currentPackage
                                 savedRecreate = if (isShowing) recreateOverlay else null
                                 isShowing = false
-                                isScheduleOverlayShowing = false
                                 currentPackage = null
                                 overlayView = null
                                 lifecycleOwner = null
                                 viewModelStore = null
+                                overlayUsageState = null
                             } else {
                                 savedPkg = null
                                 savedRecreate = null
@@ -476,15 +494,18 @@ class InterceptOverlayManager(
                 activeInstance = this@InterceptOverlayManager
             }
 
-            composeView.post {
-                try {
-                    composeView.windowInsetsController?.setSystemBarsAppearance(
-                        0,
-                        android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                    )
-                } catch (_: Exception) {}
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                composeView.post {
+                    try {
+                        composeView.windowInsetsController?.setSystemBarsAppearance(
+                            0,
+                            android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                                    android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                        )
+                    } catch (_: Exception) {}
+                }
             }
+
             lOwner.handleLifecycleEvent(Lifecycle.Event.ON_START)
             lOwner.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         } catch (e: Exception) {
@@ -492,15 +513,33 @@ class InterceptOverlayManager(
             if (e.message != lastOverlayError || currentTime - lastOverlayErrorTime > 30000) {
                 lastOverlayError = e.message
                 lastOverlayErrorTime = currentTime
-                OverlayLogBuffer.e("OverlayMgr", "OVERLAY_FAILED: $e")
             }
             synchronized(this) {
                 isShowing = false
-                isScheduleOverlayShowing = false
                 currentPackage = null
                 overlayView = null
             }
         }
+    }
+
+    fun setOverlayFocusable(focusable: Boolean) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { setOverlayFocusable(focusable) }
+            return
+        }
+        val view = overlayView ?: return
+        val p = overlayWindowParams ?: return
+        try {
+            if (focusable) {
+                p.flags = p.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+                p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            } else {
+                p.flags = p.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED
+            }
+            windowManager.updateViewLayout(view, p)
+            if (focusable) view.requestFocus()
+        } catch (_: Exception) {}
     }
 
     private fun isKeyboardApp(packageName: String): Boolean {
@@ -576,6 +615,7 @@ class InterceptOverlayManager(
             OverlayLogBuffer.d("OverlayMgr", "checkAndHide SKIP (not showing): $newPackage")
             return
         }
+
         
         val target = currentPackage ?: return
 
@@ -603,9 +643,19 @@ class InterceptOverlayManager(
         hideOverlay(recordCooldown = false)
     }
 
+    fun letAppBack() = MediaPauser.letAppBack(context)
+
+    /** Bedtime or wind down is on this screen. Only the manager that shows a screen can take it away. */
+    @Volatile private var isNightScreen = false
+
+    /** The night began or ended: this screen is out of date. */
+    fun hideNightScreen() {
+        if (isNightScreen) hideOverlay(recordCooldown = false)
+    }
+
     fun hideOverlay(animated: Boolean = true, recordCooldown: Boolean = true) {
         val viewToRemove: ComposeView?
-        val lOwnerToDestroy: OverlayLifecycleOwner?
+        val lOwnerToDestroy: MyLifecycleOwner?
         val vStoreToClear: ViewModelStore?
 
         synchronized(this) {
@@ -618,16 +668,13 @@ class InterceptOverlayManager(
             val hiddenPkg = currentPackage
             isShowing = false
             isScheduleOverlayShowing = false
-            // A launcher-driven hide must not suppress re-checks: a cancelled swipe returns straight to the app.
-            lastHiddenPackage = if (recordCooldown) hiddenPkg else null
-            lastHiddenTime = if (recordCooldown) System.currentTimeMillis() else 0L
+            isNightScreen = false
+            if (recordCooldown) JustClosed.onClosed(hiddenPkg)
             currentPackage = null
 
-            // Names the caller (no package names) so a diagnostic report shows what closed an overlay.
-            val caller = Throwable().stackTrace.firstOrNull { it.className != javaClass.name && !it.className.startsWith("java.") }
-            OverlayLogBuffer.d("OverlayMgr", "hideOverlay: $hiddenPkg (by ${caller?.className?.substringAfterLast('.')}.${caller?.methodName}:${caller?.lineNumber})")
+            OverlayLogBuffer.d("OverlayMgr", "hideOverlay: $hiddenPkg")
 
-            resumeMedia()
+            MediaPauser.stop(context, this)
 
             viewToRemove = overlayView
             lOwnerToDestroy = lifecycleOwner
@@ -635,6 +682,7 @@ class InterceptOverlayManager(
             overlayView = null
             lifecycleOwner = null
             viewModelStore = null
+            overlayUsageState = null
             recreateOverlay = null
         }
 
@@ -653,7 +701,7 @@ class InterceptOverlayManager(
     }
     private fun animateOutAndRemove(
         view: ComposeView,
-        lOwner: OverlayLifecycleOwner?,
+        lOwner: MyLifecycleOwner?,
         vStore: ViewModelStore?
     ) {
         try {
@@ -680,7 +728,7 @@ class InterceptOverlayManager(
 
     private fun removeOverlayViewImmediate(
         view: ComposeView,
-        lOwner: OverlayLifecycleOwner?,
+        lOwner: MyLifecycleOwner?,
         vStore: ViewModelStore?
     ) {
         try {
@@ -699,104 +747,50 @@ class InterceptOverlayManager(
         }
     }
 
-    private fun requestMediaPause() {
-        val pkg = currentPackage ?: return
-        if (!shouldRequestMediaFocus(pkg)) return
+    fun resetState() {
+        val viewToRemove: ComposeView?
+        val lOwnerToDestroy: MyLifecycleOwner?
+        val vStoreToClear: ViewModelStore?
 
-        focusRequestJob?.cancel()
-        focusRequestJob = managerScope.launch {
-            val enabled = sharedPrefs.value?.interceptAudioFocusEnabled ?: false
-            if (!enabled) return@launch
+        synchronized(this) {
+            cancelPendingLauncherHide()
+            if (!isShowing && overlayView == null) return
 
-            if (!isShowing || currentPackage != pkg) return@launch
+            viewToRemove = overlayView
+            lOwnerToDestroy = lifecycleOwner
+            vStoreToClear = viewModelStore
+            MediaPauser.stop(context, this)
+            isShowing = false
+            currentPackage = null
+            overlayView = null
+            lifecycleOwner = null
+            viewModelStore = null
+            overlayUsageState = null
+            recreateOverlay = null
+        }
 
-            val focusType = if (isVideoApp(pkg)) {
-                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
-            } else {
-                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+        if (viewToRemove != null) {
+            try {
+                lOwnerToDestroy?.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+                lOwnerToDestroy?.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+                lOwnerToDestroy?.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+                viewToRemove.disposeComposition()
+                windowManager.removeViewImmediate(viewToRemove)
+                vStoreToClear?.clear()
+            } catch (_: Exception) {
             }
-
-            val playbackAttributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-            val focusRequest = AudioFocusRequest.Builder(focusType)
-                .setAudioAttributes(playbackAttributes)
-                .setAcceptsDelayedFocusGain(false)
-                .setOnAudioFocusChangeListener(afChangeListener)
-                .build()
-            audioFocusRequest = focusRequest
-            audioManager.requestAudioFocus(focusRequest)
         }
     }
 
-    private fun isVideoApp(packageName: String): Boolean {
-        val strictVideoApps = setOf(
-            "com.google.android.youtube",
-            "com.netflix.mediaclient",
-            "com.disney.disneyplus",
-            "tv.twitch.android.app",
-            "com.ss.android.ugc.aweme",
-            "com.zhiliaoapp.musically",
-            "com.instagram.android",
-            "com.facebook.katana"
-        )
-        if (strictVideoApps.contains(packageName)) return true
-
-        return try {
-            val appInfo = context.packageManager.getApplicationInfo(packageName, 0)
-            appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_VIDEO
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun shouldRequestMediaFocus(packageName: String): Boolean {
-        val mediaApps = setOf(
-            "com.google.android.youtube",
-            "com.zhiliaoapp.musically",
-            "com.ss.android.ugc.aweme",
-            "com.instagram.android",
-            "com.facebook.katana",
-            "com.netflix.mediaclient",
-            "com.disney.disneyplus",
-            "tv.twitch.android.app",
-            "com.twitter.android",
-            "com.snapchat.android",
-            "com.google.android.apps.youtube.music",
-            "com.spotify.music"
-        )
-        if (mediaApps.contains(packageName)) return true
-
-        return try {
-            val appInfo = context.packageManager.getApplicationInfo(packageName, 0)
-            appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_VIDEO ||
-                appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_GAME ||
-                appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_SOCIAL ||
-                appInfo.category == android.content.pm.ApplicationInfo.CATEGORY_AUDIO
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun resumeMedia() {
-        focusRequestJob?.cancel()
-        audioFocusRequest?.let {
-            audioManager.abandonAudioFocusRequest(it)
-            audioFocusRequest = null
-        }
-    }
-
-    fun showPomodoroPuzzleOverlay(
+    fun showPomodoroOverlay(
         packageName: String,
         appName: String,
         afterContentType: PomodoroAfterType = PomodoroAfterType.BREAK_STARTED,
-        skipPuzzle: Boolean = false,
+        skipWait: Boolean = false,
         shield: ShieldEntity? = null,
         totalUsageToday: Long = 0,
         totalGlobalUsageToday: Long = 0,
         onAllowUse: (Int, Boolean) -> Unit = { _, _ -> },
-        onGoalDismiss: () -> Unit = {},
         onComplete: () -> Unit,
         onCloseApp: () -> Unit
     ) {
@@ -805,7 +799,7 @@ class InterceptOverlayManager(
 
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
-                    showPomodoroPuzzleOverlay(packageName, appName, afterContentType, skipPuzzle, shield, totalUsageToday, totalGlobalUsageToday, onAllowUse, onGoalDismiss, onComplete, onCloseApp)
+                    showPomodoroOverlay(packageName, appName, afterContentType, skipWait, shield, totalUsageToday, totalGlobalUsageToday, onAllowUse, onComplete, onCloseApp)
                 }
                 return
             }
@@ -819,7 +813,7 @@ class InterceptOverlayManager(
         val vStore = ViewModelStore()
         viewModelStore = vStore
 
-        val lOwner = OverlayLifecycleOwner()
+        val lOwner = MyLifecycleOwner()
         lOwner.performRestore(null)
         lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleOwner = lOwner
@@ -827,23 +821,29 @@ class InterceptOverlayManager(
         val composeView = ComposeView(context).apply {
             setContent {
                 val userPrefs by sharedPrefs.collectAsState(initial = null)
-                ZenithTheme(userPrefs) {
+                val darkTheme = when (userPrefs?.themeConfig) {
+                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+                    else -> androidx.compose.foundation.isSystemInDarkTheme()
+                }
+
+                ZenithTheme(
+                    darkTheme = darkTheme,
+                    dynamicColor = userPrefs?.dynamicColor ?: false,
+                ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        PomodoroPuzzleContent(
+                        PomodoroBreakContent(
                             userPreferences = userPrefs,
                             afterContentType = afterContentType,
-                            skipPuzzle = skipPuzzle,
+                            skipWait = skipWait,
                             packageName = packageName,
                             appName = appName,
                             shield = shield,
                             totalUsageToday = totalUsageToday,
                             totalGlobalUsageToday = totalGlobalUsageToday,
-                            onAllowUse = { minutes, isEmergency ->
+                            onAllowUse = allow@{ minutes, isEmergency ->
+                                if (isAnswered(packageName)) return@allow
                                 onAllowUse(minutes, isEmergency)
-                                hideOverlay()
-                            },
-                            onGoalDismiss = {
-                                onGoalDismiss()
                                 hideOverlay()
                             },
                             onComplete = {
@@ -853,6 +853,12 @@ class InterceptOverlayManager(
                             onCloseApp = {
                                 onCloseApp()
                                 hideOverlay()
+                            },
+                            onFree = {
+                                if (!isAnswered(packageName)) {
+                                    letAppBack()
+                                    hideOverlay(recordCooldown = false)
+                                }
                             }
                         )
                     }
@@ -867,6 +873,22 @@ class InterceptOverlayManager(
         managerScope.cancel()
         synchronized(this) {
             if (activeInstance === this) activeInstance = null
+        }
+    }
+
+    private class MyLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
+        private val lifecycleRegistry = LifecycleRegistry(this)
+        private val savedStateRegistryController = SavedStateRegistryController.create(this)
+
+        override val lifecycle: Lifecycle = lifecycleRegistry
+        override val savedStateRegistry: SavedStateRegistry = savedStateRegistryController.savedStateRegistry
+
+        fun handleLifecycleEvent(event: Lifecycle.Event) {
+            lifecycleRegistry.handleLifecycleEvent(event)
+        }
+
+        fun performRestore(savedState: Bundle?) {
+            savedStateRegistryController.performRestore(savedState)
         }
     }
 }

@@ -1,58 +1,54 @@
 package com.etrisad.zenith.ui.navigation
 
-import com.etrisad.zenith.i18n.StringKey
-import com.etrisad.zenith.i18n.AppStringsHolder
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.FreeBreakfast
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.FreeBreakfast
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.ui.graphics.vector.ImageVector
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 sealed class Screen(
     val route: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    val title: String,
+    val icon: MaterialSymbol
 ) {
-    object Home : Screen("home", Icons.Filled.Home, Icons.Outlined.Home)
-    object Focus : Screen("focus", Icons.Filled.Shield, Icons.Outlined.Shield)
-    object Settings : Screen("settings", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object Home : Screen("home", "Home", ZenithIcons.Home)
+    object Focus : Screen("focus", "Focus", ZenithIcons.Shield)
+    object Settings : Screen("settings", "Settings", ZenithIcons.Settings)
     object UsageStats :
-        Screen("usage_stats", Icons.AutoMirrored.Filled.List, Icons.AutoMirrored.Outlined.List)
-
-    object Bedtime : Screen("bedtime", Icons.Filled.Bedtime, Icons.Outlined.Bedtime)
-
-
-    object GracePeriod : Screen("grace_period", Icons.Filled.FreeBreakfast, Icons.Outlined.FreeBreakfast)
-
-    object ReelsShield : Screen("reels_shield", Icons.Filled.Shield, Icons.Outlined.Shield)
-
-    object AppCategories : Screen("app_categories", Icons.Filled.Settings, Icons.Outlined.Settings)
-
-    object CategoryDetail : Screen("category_detail/{category}", Icons.Filled.Settings, Icons.Outlined.Settings) {
-        fun createRoute(category: String) = "category_detail/$category"
+        Screen("usage_stats?origin={origin}", "Usage Stats", ZenithIcons.List) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "usage_stats"
+            else "usage_stats?origin=${android.net.Uri.encode(sharedOrigin)}"
     }
 
+    object Bedtime : Screen("bedtime?origin={origin}", "Bedtime", ZenithIcons.Bedtime) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "bedtime"
+            else "bedtime?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
+    object AppCategories : Screen("app_categories?origin={origin}", "App Categories", ZenithIcons.Settings) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "app_categories"
+            else "app_categories?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
+
+    object CategoryDetail : Screen("category_detail/{category}?origin={origin}", "Category", ZenithIcons.Settings) {
+        fun createRoute(category: String, sharedOrigin: String? = null): String {
+            return if (sharedOrigin.isNullOrBlank()) {
+                "category_detail/$category"
+            } else {
+                "category_detail/$category?origin=${android.net.Uri.encode(sharedOrigin)}"
+            }
+        }
+    }
 
     object AppDetail : Screen(
-        "app_detail/{packageName}?origin={origin}&appName={appName}&streak={streak}",
-        Icons.Filled.Home,
-        Icons.Outlined.Home
+        "app_detail/{packageName}?origin={origin}&appName={appName}",
+        "App Detail",
+        ZenithIcons.Home
     ) {
         fun createRoute(
             packageName: String,
             sharedOrigin: String? = null,
-            appName: String? = null,
-            streak: Int = 0
+            appName: String? = null
         ): String {
             val query = buildList {
                 if (!sharedOrigin.isNullOrBlank()) {
@@ -60,9 +56,6 @@ sealed class Screen(
                 }
                 if (!appName.isNullOrBlank()) {
                     add("appName=${android.net.Uri.encode(appName)}")
-                }
-                if (streak > 0) {
-                    add("streak=$streak")
                 }
             }
             return if (query.isEmpty()) {
@@ -73,33 +66,34 @@ sealed class Screen(
         }
     }
 
-    object SettingsCategory : Screen("settings_category/{category}", Icons.Filled.Settings, Icons.Outlined.Settings) {
+    object SettingsCategory : Screen("settings_category/{category}", "Settings", ZenithIcons.Settings) {
         fun createRoute(category: String) = "settings_category/$category"
     }
 
-    object Lockdown : Screen("lockdown", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object Lockdown : Screen("lockdown?origin={origin}", "Lockdown", ZenithIcons.Settings) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "lockdown"
+            else "lockdown?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object TamperProtection :
-        Screen("tamper_protection", Icons.Filled.Settings, Icons.Outlined.Settings)
+        Screen("tamper_protection?origin={origin}", "Tamper Protection", ZenithIcons.Settings) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "tamper_protection"
+            else "tamper_protection?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object Pomodoro :
-        Screen("pomodoro", Icons.Filled.Settings, Icons.Outlined.Settings)
-}
-
-/** Name under a tab in the bottom bar. */
-fun Screen.tabLabel(): String = AppStringsHolder.current.t(
-    when (this) {
-        Screen.Home -> StringKey.General.home
-        Screen.Focus -> StringKey.General.focus
-        else -> StringKey.General.settings
+        Screen("pomodoro?origin={origin}", "Pomodoro", ZenithIcons.Settings) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "pomodoro"
+            else "pomodoro?origin=${android.net.Uri.encode(sharedOrigin)}"
     }
-)
+
+}
 
 val navItems = listOf(
     Screen.Home,
     Screen.Focus,
     Screen.Settings
 )
-
-/** True for every screen that opens on top of the three tabs. */
-fun isDeepRoute(route: String?): Boolean = route != null && navItems.none { it.route == route }

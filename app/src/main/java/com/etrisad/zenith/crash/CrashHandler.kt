@@ -1,7 +1,6 @@
 package com.etrisad.zenith.crash
 
 import android.app.AlarmManager
-import com.etrisad.zenith.i18n.AppStringsHolder
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -22,7 +21,6 @@ object CrashHandler {
         val app = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            throwable.printStackTrace() // to the log; the crash screen alone leaves no trace there
             var handled = false
             try {
                 val record = CrashStore.record(app, thread, throwable)
@@ -111,10 +109,10 @@ object CrashHandler {
             try {
                 val channel = NotificationChannel(
                     CRASH_CHANNEL_ID,
-                    com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.crashReports),
+                    "Crash reports",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.shownWhenZenithStopsUnexpectedly)
+                    description = "Shown when Zenith stops unexpectedly"
                 }
                 manager.createNotificationChannel(channel)
             } catch (_: Throwable) {
@@ -127,8 +125,8 @@ object CrashHandler {
             )
             val notification = NotificationCompat.Builder(context, CRASH_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_zenith)
-                .setContentTitle(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.zenithStoppedUnexpectedly))
-                .setContentText(com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.tapToViewErrorDetails))
+                .setContentTitle("Zenith stopped unexpectedly")
+                .setContentText("Tap to view the error details and send a report")
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pending)

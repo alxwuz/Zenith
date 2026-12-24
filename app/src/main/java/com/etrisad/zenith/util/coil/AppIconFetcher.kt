@@ -9,7 +9,6 @@ import coil.fetch.FetchResult
 import coil.fetch.Fetcher
 import coil.map.Mapper
 import coil.request.Options
-import com.etrisad.zenith.data.website.WebsiteRepository
 
 data class AppIconData(val packageName: String)
 
@@ -19,18 +18,6 @@ class AppIconFetcher(
 ) : Fetcher {
 
     override suspend fun fetch(): FetchResult? {
-        if (WebsiteRepository.isWebsitePackageName(data.packageName)) {
-            val domain = WebsiteRepository.extractDomainFromPackageName(data.packageName)
-            val favicon = FaviconLoader.load(context, domain)
-            if (favicon != null) {
-                return DrawableResult(
-                    drawable = favicon,
-                    isSampled = false,
-                    dataSource = DataSource.NETWORK
-                )
-            }
-            return null
-        }
 
         val icon: Drawable = try {
             context.packageManager.getApplicationIcon(data.packageName)
@@ -50,11 +37,6 @@ class AppIconFetcher(
             return AppIconFetcher(data, context)
         }
     }
-}
-
-/** Without a key Coil never keeps the icon in memory, and a site's icon is downloaded again on every scroll. */
-class AppIconKeyer : coil.key.Keyer<AppIconData> {
-    override fun key(data: AppIconData, options: Options): String = "app-icon:${data.packageName}"
 }
 
 class AppIconMapper : Mapper<String, AppIconData> {

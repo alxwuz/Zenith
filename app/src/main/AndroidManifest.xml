@@ -12,10 +12,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
@@ -25,8 +26,6 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:localeConfig="@xml/locales_config"
-        tools:targetApi="33"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Zenith"
@@ -64,16 +63,6 @@
             </intent-filter>
         </service>
 
-        <activity
-            android:name=".service.PomodoroAodActivity"
-            android:exported="false"
-            android:launchMode="singleInstance"
-            android:excludeFromRecents="true"
-            android:showWhenLocked="true"
-            android:turnScreenOn="true"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
-            android:theme="@style/Theme.Zenith" />
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -94,8 +83,30 @@
             android:theme="@style/Theme.Zenith" />
 
         <activity
+            android:name=".service.MediaCurtain"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.etrisad.zenith.curtain"
+            android:excludeFromRecents="true"
+            android:screenOrientation="behind"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|locale|density|fontScale"
+            android:theme="@style/Theme.Zenith" />
+
+        <activity
+            android:name=".service.AodActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.etrisad.zenith.aod"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|locale|density|fontScale"
+            android:theme="@style/Theme.Zenith" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:label="@string/app_name"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|locale|density|fontScale"
             android:theme="@style/Theme.App.Starting">
@@ -158,44 +169,7 @@
             <intent-filter>
                 <action android:name="com.etrisad.zenith.action.HEARTBEAT" />
                 <action android:name="com.etrisad.zenith.action.REFRESH_SERVICES" />
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
-        </receiver>
-
-
-        <activity
-            android:name=".ui.widget.AppStreakWidgetConfigurationActivity"
-            android:exported="true"
-            android:theme="@style/Theme.Zenith">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
-
-        <receiver
-            android:name=".ui.widget.GlobalStreakWidgetReceiver"
-            android:label="Global Streak"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/global_streak_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".ui.widget.AppStreakWidgetReceiver"
-            android:label="App Streak"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/app_streak_widget_info" />
         </receiver>
 
         <receiver

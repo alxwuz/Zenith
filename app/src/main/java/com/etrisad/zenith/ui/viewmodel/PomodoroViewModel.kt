@@ -1,18 +1,12 @@
 package com.etrisad.zenith.ui.viewmodel
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.PomodoroNotificationHelper
 import com.etrisad.zenith.service.PomodoroRunner
-import com.etrisad.zenith.service.ModeStatus
-import com.etrisad.zenith.service.isOnLongBreak
-import com.etrisad.zenith.service.pomodoroNow
 import com.etrisad.zenith.service.SharedMonitoringState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +27,6 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 data class PomodoroUiState(
     val isSessionActive: Boolean = false,
     val isBreakActive: Boolean = false,
-    val isLongBreak: Boolean = false,
     val isPaused: Boolean = false,
     val sessionEndTimestamp: Long = 0L,
     val breakEndTimestamp: Long = 0L,
@@ -46,11 +39,12 @@ data class PomodoroUiState(
     val sessionsBeforeLongBreak: Int = 4,
     val currentSessionNumber: Int = 1,
     val maxSelection: Int = 7,
+    val isOptionalAsked: Boolean = false,
     val pauseable: Boolean = true,
     val relaxedMode: Boolean = false,
-    val aodEnabled: Boolean = false,
     val presetsJson: String = "{}",
     val installedApps: List<AppInfo> = emptyList(),
+    val searchQuery: String = "",
     val isLoadingApps: Boolean = false,
     val remainingBreakMillis: Long = 0L,
     val remainingSessionMillis: Long = 0L
@@ -62,8 +56,9 @@ class PomodoroViewModel(
     private val shieldRepository: com.etrisad.zenith.data.repository.ShieldRepository
 ) : ViewModel() {
 
-    @SuppressLint("StaticFieldLeak") // the application context lives as long as the app
-    private val context = context.applicationContext
+    private val context: Context = context.applicationContext
+    private val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
+    private var allCachedApps: List<AppInfo> = emptyList()
 
     private val _uiState = MutableStateFlow(PomodoroUiState())
     val uiState: StateFlow<PomodoroUiState> = _uiState.asStateFlow()
@@ -72,7 +67,7 @@ class PomodoroViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = userPreferencesRepository.lastKnown
+            initialValue = UserPreferences()
         )
 
     private val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
@@ -83,16 +78,15 @@ class PomodoroViewModel(
     init {
         viewModelScope.launch {
             userPreferencesRepository.userPreferencesFlow.collect { prefs ->
-                ModeStatus.updatePomodoro(prefs)
-                val now = prefs.pomodoroNow()
-                val isActive = SharedMonitoringState.isPomodoroActive
-                val isBreak = SharedMonitoringState.isPomodoroBreakActive
-                val isPaused = SharedMonitoringState.isPomodoroPaused
+                PomodoroRunner.restorePause(prefs)
+                val now = PomodoroRunner.clock()
+                val isActive = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
+                val isBreak = isActive && prefs.pomodoroBreakEndTimestamp > now
+                val isPaused = isActive && SharedMonitoringState.isPomodoroPaused
                 _uiState.update {
                     it.copy(
                         isSessionActive = isActive,
                         isBreakActive = isBreak,
-                        isLongBreak = prefs.isOnLongBreak(now),
                         isPaused = isPaused,
                         sessionEndTimestamp = prefs.pomodoroSessionEndTimestamp,
                         breakEndTimestamp = prefs.pomodoroBreakEndTimestamp,
@@ -104,20 +98,27 @@ class PomodoroViewModel(
                         sessionCount = prefs.pomodoroSessionCount,
                         sessionsBeforeLongBreak = prefs.pomodoroSessionsBeforeLongBreak,
                         currentSessionNumber = prefs.pomodoroCurrentSessionNumber,
+                        isOptionalAsked = prefs.pomodoroOptionalAsked,
                         maxSelection = prefs.pomodoroMaxAllowedApps,
                         pauseable = prefs.pomodoroPauseable,
                         relaxedMode = prefs.pomodoroRelaxedMode,
-                        aodEnabled = prefs.pomodoroAod,
                         presetsJson = prefs.pomodoroPresets,
                         remainingBreakMillis = (prefs.pomodoroBreakEndTimestamp - now).coerceAtLeast(0L),
                         remainingSessionMillis = (prefs.pomodoroSessionEndTimestamp - now).coerceAtLeast(0L)
                     )
                 }
+                SharedMonitoringState.isPomodoroActive = isActive
+                SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused && !prefs.pomodoroRelaxedMode
+                SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
+                SharedMonitoringState.pomodoroSessionEndTimestamp = if (isActive) prefs.pomodoroSessionEndTimestamp else 0L
+                SharedMonitoringState.isPomodoroBreakActive = isBreak
+                SharedMonitoringState.pomodoroRestUntil = PomodoroRunner.restUntil(prefs.pomodoroBreakEndTimestamp, prefs.pomodoroSessionEndTimestamp, prefs.pomodoroSessionDurationMinutes, now)
+                SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
+                SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
                 if (!installedAppsLoaded) {
                     installedAppsLoaded = true
                     loadInstalledApps()
                 }
-                PomodoroRunner.schedule(context, prefs)
                 if (isActive) startTimer()
             }
         }
@@ -131,6 +132,7 @@ class PomodoroViewModel(
     override fun onCleared() {
         timerJob?.cancel()
         timerJob = null
+        super.onCleared()
     }
 
     private fun startTimer() {
@@ -138,26 +140,25 @@ class PomodoroViewModel(
         timerJob = viewModelScope.launch {
             while (true) {
                 kotlinx.coroutines.delay(1000)
+                PomodoroRunner.tick(app)
+                val now = PomodoroRunner.clock()
                 val state = _uiState.value
-                if (state.isPaused) continue // nothing moves until the run is resumed, which changes the saved times
-                val now = System.currentTimeMillis()
                 val isActive = state.sessionEndTimestamp > now
                 val isBreak = isActive && state.breakEndTimestamp > now
-                val wasActive = state.isSessionActive
+                val isPaused = isActive && SharedMonitoringState.isPomodoroPaused
+                val newFocusRemaining = (state.sessionEndTimestamp - now).coerceAtLeast(0L)
                 _uiState.update {
                     it.copy(
                         remainingBreakMillis = (state.breakEndTimestamp - now).coerceAtLeast(0L),
-                        remainingSessionMillis = (state.sessionEndTimestamp - now).coerceAtLeast(0L),
+                        remainingSessionMillis = newFocusRemaining,
                         isSessionActive = isActive,
-                        isBreakActive = isBreak
+                        isBreakActive = isBreak,
+                        isPaused = isPaused
                     )
                 }
-                if (wasActive && !isActive && !isBreak) {
-                    PomodoroRunner.advance(context)
-                    continue
-                }
-                val newBlockingActive = isActive && !state.relaxedMode
+                val newBlockingActive = isActive && !isPaused && !state.relaxedMode
                 val relaxedNow = isActive && state.relaxedMode
+                SharedMonitoringState.pomodoroRestUntil = PomodoroRunner.restUntil(state.breakEndTimestamp, state.sessionEndTimestamp, state.sessionDurationMinutes, now)
                 if (isActive != SharedMonitoringState.isPomodoroActive ||
                     newBlockingActive != SharedMonitoringState.isPomodoroBlockingActive ||
                     relaxedNow != SharedMonitoringState.isPomodoroRelaxedMode ||
@@ -214,11 +215,35 @@ class PomodoroViewModel(
     }
 
     fun pauseSession() {
-        viewModelScope.launch { PomodoroRunner.pause(context) }
+        val state = _uiState.value
+        if (!state.isSessionActive || !state.pauseable || state.isPaused) return
+        viewModelScope.launch { PomodoroRunner.pause(userPreferencesRepository) }
+        _uiState.update { it.copy(isPaused = true) }
+        syncPomodoroNotification(_uiState.value)
     }
 
     fun resumeSession() {
-        viewModelScope.launch { PomodoroRunner.resume(context) }
+        val state = _uiState.value
+        if (!state.isSessionActive || !state.isPaused) return
+        viewModelScope.launch {
+            PomodoroRunner.resume(userPreferencesRepository)
+            val now = System.currentTimeMillis()
+            val prefs = userPreferencesRepository.userPreferencesFlow.first()
+            _uiState.update {
+                it.copy(
+                    isPaused = false,
+                    sessionEndTimestamp = prefs.pomodoroSessionEndTimestamp,
+                    breakEndTimestamp = prefs.pomodoroBreakEndTimestamp,
+                    remainingSessionMillis = (prefs.pomodoroSessionEndTimestamp - now).coerceAtLeast(0L),
+                    remainingBreakMillis = (prefs.pomodoroBreakEndTimestamp - now).coerceAtLeast(0L)
+                )
+            }
+            syncPomodoroNotification(_uiState.value)
+        }
+    }
+
+    fun rememberOptionalAsked() {
+        viewModelScope.launch { userPreferencesRepository.setPomodoroOptionalAsked() }
     }
 
     fun setPauseable(pauseable: Boolean) {
@@ -266,21 +291,37 @@ class PomodoroViewModel(
     fun startSession() {
         viewModelScope.launch {
             val prefs = userPreferencesRepository.userPreferencesFlow.first()
+            userPreferencesRepository.setPomodoroCurrentSessionNumber(1)
+            userPreferencesRepository.setPomodoroPausedAt(0L)
             val sessionEnd = System.currentTimeMillis() + (prefs.pomodoroSessionDurationMinutes * 60 * 1000L)
-            userPreferencesRepository.setPomodoroStep(session = 1, breakEnd = 0L, sessionEnd = sessionEnd)
             userPreferencesRepository.setPomodoroEnabled(true)
-            ModeStatus.updatePomodoro(userPreferencesRepository.userPreferencesFlow.first())
+            userPreferencesRepository.setPomodoroSessionEndTimestamp(sessionEnd)
+            userPreferencesRepository.setPomodoroBreakEndTimestamp(0L)
+            // A new Pomodoro may have its own early break.
+            userPreferencesRepository.setPomodoroNextBreakAllowedTimestamp(0L)
+            SharedMonitoringState.pomodoroNextBreakAllowedTimestamp = 0L
+            SharedMonitoringState.isPomodoroActive = true
+            SharedMonitoringState.isPomodoroBlockingActive = !prefs.pomodoroRelaxedMode
+            SharedMonitoringState.isPomodoroRelaxedMode = prefs.pomodoroRelaxedMode
+            SharedMonitoringState.pomodoroSessionEndTimestamp = sessionEnd
+            SharedMonitoringState.isPomodoroBreakActive = false
+            SharedMonitoringState.pomodoroRestUntil = 0L
+            SharedMonitoringState.isPomodoroPaused = false
+            SharedMonitoringState.pomodoroPauseTimestamp = 0L
+            SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
+            SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
             startTimer()
         }
     }
 
     fun endSession() {
-        viewModelScope.launch { PomodoroRunner.end(context) }
+        viewModelScope.launch { PomodoroRunner.stop(app) }
     }
 
-    fun skipBreak() {
-        viewModelScope.launch { PomodoroRunner.skipBreak(context) }
+    fun skipToNextSession() {
+        viewModelScope.launch { PomodoroRunner.skipBreak(app) }
     }
+
 
     fun setAllowedPackages(packages: Set<String>) {
         viewModelScope.launch {
@@ -293,10 +334,6 @@ class PomodoroViewModel(
             userPreferencesRepository.setPomodoroBlockAllowedApps(block)
             SharedMonitoringState.pomodoroBlockAllowedApps = block
         }
-    }
-
-    fun setAod(enabled: Boolean) {
-        viewModelScope.launch { userPreferencesRepository.setPomodoroAod(enabled) }
     }
 
     fun setRelaxedMode(enabled: Boolean) {
@@ -346,6 +383,35 @@ class PomodoroViewModel(
         }
     }
 
+    fun toggleAppSelection(packageName: String) {
+        val current = _uiState.value.allowedPackages
+        val max = _uiState.value.maxSelection
+        val newSelection = if (packageName in current) {
+            current - packageName
+        } else {
+            if (current.size >= max) return
+            current + packageName
+        }
+        setAllowedPackages(newSelection)
+    }
+
+    fun onSearchQueryChange(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+        if (allCachedApps.isEmpty()) {
+            loadInstalledApps()
+        } else {
+            val filtered = if (query.isBlank()) {
+                allCachedApps
+            } else {
+                allCachedApps.filter {
+                    it.appName.contains(query, ignoreCase = true) ||
+                        it.packageName.contains(query, ignoreCase = true)
+                }
+            }
+            _uiState.update { it.copy(installedApps = filtered) }
+        }
+    }
+
     data class PomodoroDayStat(
         val dateMillis: Long,
         val sessions: Int,
@@ -367,12 +433,87 @@ class PomodoroViewModel(
         if (_pomodoroPeriodOffset.value > 0) _pomodoroPeriodOffset.value = _pomodoroPeriodOffset.value - 1
     }
 
-    fun getPomodoroPeriodRangeLabel(range: StatsRange, offset: Int): String = range.label(offset)
+    private fun getPomodoroDateRange(range: StatsRange, offset: Int): Pair<String, String> {
+        val cal = java.util.Calendar.getInstance()
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        return when (range) {
+            StatsRange.MONTHLY -> {
+                cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
+                cal.add(java.util.Calendar.MONTH, -offset)
+                val start = fmt.format(cal.time)
+                cal.set(java.util.Calendar.DAY_OF_MONTH, cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+                val end = fmt.format(cal.time)
+                start to end
+            }
+            else -> {
+                cal.set(java.util.Calendar.DAY_OF_YEAR, 1)
+                cal.add(java.util.Calendar.YEAR, -offset)
+                val start = fmt.format(cal.time)
+                cal.set(java.util.Calendar.MONTH, 11)
+                cal.set(java.util.Calendar.DAY_OF_MONTH, 31)
+                val end = fmt.format(cal.time)
+                start to end
+            }
+        }
+    }
 
-    fun getPomodoroPeriodDayMillis(range: StatsRange, offset: Int): List<Long> = range.dayMillis(offset)
+    fun getPomodoroPeriodLabel(range: StatsRange, offset: Int): String {
+        val cal = java.util.Calendar.getInstance()
+        return when (range) {
+            StatsRange.MONTHLY -> {
+                cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
+                cal.add(java.util.Calendar.MONTH, -offset)
+                val fmt = java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault())
+                if (offset == 0) "This month" else fmt.format(cal.time)
+            }
+            else -> {
+                cal.set(java.util.Calendar.DAY_OF_YEAR, 1)
+                cal.add(java.util.Calendar.YEAR, -offset)
+                val fmt = java.text.SimpleDateFormat("yyyy", java.util.Locale.getDefault())
+                fmt.format(cal.time)
+            }
+        }
+    }
+
+    fun getPomodoroPeriodRangeLabel(range: StatsRange, offset: Int): String {
+        val (startStr, endStr) = getPomodoroDateRange(range, offset)
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val start = try { parser.parse(startStr)?.time ?: 0L } catch (_: Exception) { 0L }
+        val end = try { parser.parse(endStr)?.time ?: 0L } catch (_: Exception) { 0L }
+        if (start == 0L || end == 0L) return getPomodoroPeriodLabel(range, offset)
+        return com.etrisad.zenith.util.DateTimeUtils.formatDateRange(start, end)
+    }
+
+    fun getPomodoroPeriodDayMillis(range: StatsRange, offset: Int): List<Long> {
+        val (startStr, endStr) = getPomodoroDateRange(range, offset)
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val startDate = try { parser.parse(startStr) } catch (_: Exception) { null } ?: return emptyList()
+        val endDate = try { parser.parse(endStr) } catch (_: Exception) { null } ?: return emptyList()
+        if (endDate.before(startDate)) return emptyList()
+        val cal = java.util.Calendar.getInstance().apply {
+            time = startDate
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val endCal = java.util.Calendar.getInstance().apply {
+            time = endDate
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        return buildList {
+            while (!cal.time.after(endCal.time)) {
+                add(cal.timeInMillis)
+                cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+            }
+        }
+    }
 
     fun getPomodoroDailyStats(range: StatsRange, offset: Int): kotlinx.coroutines.flow.Flow<List<PomodoroDayStat>> {
-        val (startStr, endStr) = range.dateKeys(offset)
+        val (startStr, endStr) = getPomodoroDateRange(range, offset)
         val keyFmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ENGLISH)
         val dayKeys = getPomodoroPeriodDayMillis(range, offset).associateBy { keyFmt.format(java.util.Date(it)) }
         return shieldRepository.getPomodoroSessionsBetween(startStr, endStr).map { sessions ->
@@ -389,7 +530,7 @@ class PomodoroViewModel(
     }
 
     fun getPomodoroPeriodTotal(range: StatsRange, offset: Int): kotlinx.coroutines.flow.Flow<Long> {
-        val (startStr, endStr) = range.dateKeys(offset)
+        val (startStr, endStr) = getPomodoroDateRange(range, offset)
         return shieldRepository.getPomodoroSessionsBetween(startStr, endStr).map { sessions ->
             sessions.sumOf { it.focusMillis }
         }
@@ -399,38 +540,39 @@ class PomodoroViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingApps = true) }
             try {
-                val apps = withContext(Dispatchers.IO) {
-                    val pm = context.packageManager
-                    val installedApps = try {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                        } else {
-                            @Suppress("DEPRECATION")
-                            pm.getInstalledApplications(0)
-                        }
-                    } catch (e: Exception) {
-                        emptyList()
-                    }
-
-                    installedApps
+                val query = _uiState.value.searchQuery
+                val allApps = withContext(Dispatchers.IO) {
+                    com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(context)
+                        .asSequence()
                         .filter { app ->
                             val pkg = app.packageName
-                            val hasLauncher = pm.getLaunchIntentForPackage(pkg) != null
-                            if (!hasLauncher) return@filter false
-                            val isSystemFlag = (app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                            val isCoreComponent = com.etrisad.zenith.util.isCoreSystemPackage(pkg)
-                            !(isSystemFlag && isCoreComponent)
+                            val isCoreComponent = pkg == "android" ||
+                                pkg.startsWith("com.android.settings") ||
+                                pkg.startsWith("com.android.systemui") ||
+                                pkg.startsWith("com.android.shell") ||
+                                pkg.startsWith("com.android.phone") ||
+                                pkg.startsWith("com.android.angle") ||
+                                pkg.startsWith("com.android.providers") ||
+                                pkg.startsWith("com.google.android.angle") ||
+                                pkg.startsWith("com.google.android.setupwizard") ||
+                                pkg.contains("restore") ||
+                                pkg.contains("overlay") ||
+                                pkg.contains("documentsui")
+                            !(app.isSystemApp && isCoreComponent)
                         }
-                        .filter { it.packageName != context.packageName }
-                        .map {
-                            AppInfo(
-                                packageName = it.packageName,
-                                appName = pm.getApplicationLabel(it).toString()
-                            )
-                        }
-                        .sortedBy { it.appName.lowercase() }
+                        .map { AppInfo(packageName = it.packageName, appName = it.label) }
+                        .toList()
                 }
-                _uiState.update { it.copy(installedApps = apps, isLoadingApps = false) }
+                allCachedApps = allApps
+                val filtered = if (query.isBlank()) {
+                    allApps
+                } else {
+                    allApps.filter {
+                        it.appName.contains(query, ignoreCase = true) ||
+                            it.packageName.contains(query, ignoreCase = true)
+                    }
+                }
+                _uiState.update { it.copy(installedApps = filtered, isLoadingApps = false) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoadingApps = false) }
             }

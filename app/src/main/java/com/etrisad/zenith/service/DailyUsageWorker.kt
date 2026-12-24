@@ -1,199 +1,80 @@
 package com.etrisad.zenith.service
 
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.usage.UsageStatsManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.work.*
 import com.etrisad.zenith.R
-import com.etrisad.zenith.data.local.database.ZenithDatabase
+import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.local.database.DbLogBuffer
-import com.etrisad.zenith.data.local.entity.DailyUsageEntity
-import com.etrisad.zenith.data.local.entity.FocusType
+import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.util.DateTimeUtils
+import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.flow.first
-import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return Result.success()
-        schedule(applicationContext) // back to 23:58; a plain period creeps later every day
-        val prefsRepo = UserPreferencesRepository(applicationContext)
+
+        val app = applicationContext as? ZenithApplication
+        val prefsRepo = app?.userPreferencesRepository ?: UserPreferencesRepository(applicationContext)
         val prefs = prefsRepo.userPreferencesFlow.first()
         val dayStartHour = prefs.dayStartHour
         val dayStartMinute = prefs.dayStartMinute
 
+        val isBackup = inputData.getBoolean("is_backup", false)
         val nowCal = Calendar.getInstance()
         val currentHour = nowCal.get(Calendar.HOUR_OF_DAY)
         val currentMinute = nowCal.get(Calendar.MINUTE)
 
-        val database = ZenithDatabase.getDatabase(applicationContext)
-        val dailyUsageDao = database.dailyUsageDao()
-        val hourlyUsageDao = database.hourlyUsageDao()
-        val usm = applicationContext.getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
-        val pm = applicationContext.packageManager
+        if (isBackup) {
+            val isLateNight = currentHour == 23
+            val isEarlyMorning = currentHour == 0 && currentMinute <= 30
+            if (!isLateNight && !isEarlyMorning) return Result.success()
+        }
 
-        val now = System.currentTimeMillis()
+        val database = ZenithDatabase.getDatabase(applicationContext)
         val dayStartMinutes = dayStartHour * 60 + dayStartMinute
         val nowMinutes = currentHour * 60 + currentMinute
-        val minutesSinceDayStart = if (nowMinutes >= dayStartMinutes) nowMinutes - dayStartMinutes else nowMinutes + (1440 - dayStartMinutes)
+        val minutesSinceDayStart = if (nowMinutes >= dayStartMinutes) {
+            nowMinutes - dayStartMinutes
+        } else {
+            nowMinutes + (1440 - dayStartMinutes)
+        }
+
         if (minutesSinceDayStart in 0..14) {
             try {
                 database.shieldDao().resetDailyRemainingTimes()
-                database.scheduleDao().refillEmergencyUses()
-                val cal = Calendar.getInstance()
-                if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.MONDAY) {
+                if (nowCal.get(Calendar.DAY_OF_WEEK) == Calendar.MONDAY) {
                     database.shieldDao().resetWeeklyRemainingTimes()
                 }
-            } catch (_: Exception) {}
+                ScreenUsageHelper.clearCache()
+            } catch (_: Exception) {
+            }
         }
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+        val now = System.currentTimeMillis()
         val dateString = DateTimeUtils.getDayStartDateString(now, dayStartHour, dayStartMinute)
-        DbLogBuffer.d("ZenithDB", "DAILY_WORKER_START: date=$dateString")
+        DbLogBuffer.d("ZenithDB", "DAILY_WORKER_START: isBackup=$isBackup date=$dateString")
 
-        // dateString is always the app day in progress, so count from its start (not 00:00) up to now.
-        val startTime = DateTimeUtils.getDayStartTime(now, dayStartHour, dayStartMinute)
-        val endTime = now
-
-        val existingDaily = dailyUsageDao.getUsagesForDate(dateString).associateBy { it.packageName }
-        val existingTotalVal = existingDaily["TOTAL"]?.usageTimeMillis ?: 0L
-
-        val allShields = database.shieldDao().getAllShields().first()
-        val finalAppUsages = mutableMapOf<String, Long>()
-
-        val launcherInfo = com.etrisad.zenith.util.LauncherAppsRegistry.get(applicationContext)
-        val launcherApps = launcherInfo.launchableApps
-        val launcherPackage = launcherInfo.defaultHomePackage
-        val excludePackages = setOfNotNull(applicationContext.packageName, launcherPackage) + prefs.excludedFromTrackingPackages + prefs.privatePackages
-
-        val timeSinceMidnight = (now - startTime).coerceAtLeast(0L)
-
-        val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usm, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute)
-        detailedUsage.appUsageMap.forEach { (pkg, time) ->
-            if (pkg !in excludePackages && pkg in launcherApps && time > 0) {
-                finalAppUsages[pkg] = time.coerceAtMost(timeSinceMidnight)
-            }
-        }
-
-        val events = try {
-            usm.queryEvents(startTime - 1800000L, System.currentTimeMillis().coerceAtMost(endTime))
+        val repository = app?.shieldRepository ?: return Result.success()
+        try {
+            val syncManager = UsageSyncManager(applicationContext, repository, prefsRepo)
+            syncManager.syncUsageData(force = true)
+            DbLogBuffer.d("ZenithDB", "DAILY_WORKER_SAVE: completed idempotent usage sync for date=$dateString")
         } catch (e: Exception) {
-            null
-        }
-        val event = android.app.usage.UsageEvents.Event()
-        val androidTotals = mutableMapOf<String, Long>()
-        var activePkg: String? = null
-        var activeStartTime = 0L
-        var isScreenOn = true
-
-        while (events?.hasNextEvent() == true) {
-            events.getNextEvent(event)
-            val time = event.timeStamp
-            when (event.eventType) {
-                android.app.usage.UsageEvents.Event.SCREEN_INTERACTIVE -> isScreenOn = true
-                android.app.usage.UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
-                    isScreenOn = false
-                    activePkg?.let { pkg ->
-                        val segmentStart = maxOf(activeStartTime, startTime)
-                        val segmentEnd = minOf(time, endTime)
-                        if (segmentStart < segmentEnd) {
-                            val duration = segmentEnd - segmentStart
-                            if (duration > 1500) androidTotals[pkg] = (androidTotals[pkg] ?: 0L) + duration
-                        }
-                    }
-                    activePkg = null
-                }
-                android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    if (isScreenOn) {
-                        activePkg?.let { pkg ->
-                            val segmentStart = maxOf(activeStartTime, startTime)
-                            val segmentEnd = minOf(time, endTime)
-                            if (segmentStart < segmentEnd) {
-                                val duration = segmentEnd - segmentStart
-                                if (duration > 1500) androidTotals[pkg] = (androidTotals[pkg] ?: 0L) + duration
-                            }
-                        }
-                        activePkg = event.packageName
-                        activeStartTime = time
-                    }
-                }
-                android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED -> {
-                    activePkg?.let { pkg ->
-                        if (pkg == event.packageName) {
-                            val segmentStart = maxOf(activeStartTime, startTime)
-                            val segmentEnd = minOf(time, endTime)
-                            if (segmentStart < segmentEnd) {
-                                val duration = segmentEnd - segmentStart
-                                if (duration > 1500) androidTotals[pkg] = (androidTotals[pkg] ?: 0L) + duration
-                            }
-                            activePkg = null
-                        }
-                    }
-                }
-            }
+            DbLogBuffer.e("ZenithDB", "DAILY_WORKER_FAILED: ${e::class.simpleName}: ${e.message}")
+            return Result.retry()
         }
 
-        activePkg?.let { pkg ->
-            val segmentStart = maxOf(activeStartTime, startTime)
-            val segmentEnd = minOf(System.currentTimeMillis(), endTime)
-            if (segmentStart < segmentEnd) {
-                val duration = segmentEnd - segmentStart
-                if (duration > 1500) androidTotals[pkg] = (androidTotals[pkg] ?: 0L) + duration
-            }
+        if (!isBackup) {
+            sendDataSavedNotification()
         }
-
-        androidTotals.forEach { (pkg, time) ->
-            if (pkg !in excludePackages && pkg in launcherApps) {
-                finalAppUsages[pkg] = maxOf(finalAppUsages[pkg] ?: 0L, time)
-            }
-        }
-
-        finalAppUsages.keys.forEach { pkg ->
-            finalAppUsages[pkg] = (finalAppUsages[pkg] ?: 0L).coerceAtMost(timeSinceMidnight)
-        }
-
-        if (finalAppUsages.isEmpty()) {
-            DbLogBuffer.w("ZenithDB", "DAILY_WORKER_NO_DATA: date=$dateString no usage stats found, keeping existing rows untouched")
-            return Result.success()
-        }
-        finalAppUsages.forEach { (pkg, time) ->
-            val existing = existingDaily[pkg]?.usageTimeMillis ?: 0L
-            if (existing > time) finalAppUsages[pkg] = existing
-        }
-
-        val calculatedSum = finalAppUsages.values.sum()
-
-        var totalUsage = maxOf(calculatedSum, existingTotalVal).coerceAtMost(timeSinceMidnight)
-
-        val usagesToInsert = mutableListOf<DailyUsageEntity>()
-        finalAppUsages.forEach { (pkg, time) ->
-            usagesToInsert.add(DailyUsageEntity(date = dateString, packageName = pkg, usageTimeMillis = time.coerceAtMost(timeSinceMidnight)))
-        }
-
-        usagesToInsert.add(DailyUsageEntity(date = dateString, packageName = "TOTAL", usageTimeMillis = totalUsage))
-
-        val shieldPkgs = allShields.asSequence().filter { it.type == FocusType.SHIELD }.map { it.packageName }.toSet()
-        val goalPkgs = allShields.asSequence().filter { it.type == FocusType.GOAL }.map { it.packageName }.toSet()
-        var sUsage = 0L; var gUsage = 0L
-        finalAppUsages.forEach { (pkg, time) ->
-            if (pkg in shieldPkgs) sUsage += time else if (pkg in goalPkgs) gUsage += time
-        }
-
-        usagesToInsert.add(DailyUsageEntity(date = dateString, packageName = "SHIELD_TOTAL", usageTimeMillis = maxOf(sUsage, existingDaily["SHIELD_TOTAL"]?.usageTimeMillis ?: 0L)))
-        usagesToInsert.add(DailyUsageEntity(date = dateString, packageName = "GOAL_TOTAL", usageTimeMillis = maxOf(gUsage, existingDaily["GOAL_TOTAL"]?.usageTimeMillis ?: 0L)))
-        usagesToInsert.add(DailyUsageEntity(date = dateString, packageName = "OTHER_TOTAL", usageTimeMillis = (totalUsage - (sUsage + gUsage)).coerceAtLeast(0L)))
-
-        dailyUsageDao.insertAll(usagesToInsert)
-        DbLogBuffer.d("ZenithDB", "DAILY_WORKER_SAVE: date=$dateString saved ${usagesToInsert.size} records totalUsage=${totalUsage}ms (apps=${finalAppUsages.size})")
-
-        sendDataSavedNotification()
 
         return Result.success()
     }
@@ -202,14 +83,22 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val channelId = "zenith_usage_sync"
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel(channelId) == null) {
-            val channel = NotificationChannel(channelId, AppStringsHolder.current.t(StringKey.Text.usageSync), NotificationManager.IMPORTANCE_LOW).apply {
+            val channel = NotificationChannel(channelId, "Usage Sync", NotificationManager.IMPORTANCE_LOW).apply {
                 setShowBadge(false)
             }
             manager.createNotificationChannel(channel)
         }
-        manager.notify(999, NotificationCompat.Builder(applicationContext, channelId)
-            .setContentTitle(AppStringsHolder.current.t(StringKey.Text.dailyReportPrepared)).setContentText(AppStringsHolder.current.t(StringKey.Text.yourUsageHasBeenSafelySaved))
-            .setSmallIcon(R.drawable.ic_calendar).setPriority(NotificationCompat.PRIORITY_LOW).setAutoCancel(true).setGroup("zenith_system").build())
+        manager.notify(
+            999,
+            NotificationCompat.Builder(applicationContext, channelId)
+                .setContentTitle("Daily Report Prepared")
+                .setContentText("Your usage has been safely saved.")
+                .setSmallIcon(R.drawable.ic_calendar)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setAutoCancel(true)
+                .setGroup("zenith_system")
+                .build()
+        )
     }
 
     companion object {
@@ -217,11 +106,21 @@ class DailyUsageWorker(context: Context, params: WorkerParameters) : CoroutineWo
             val constraints = Constraints.Builder().setRequiresBatteryNotLow(true).build()
             val calendar = Calendar.getInstance()
             val now = calendar.timeInMillis
-            calendar.set(Calendar.HOUR_OF_DAY, 23); calendar.set(Calendar.MINUTE, 58); calendar.set(Calendar.SECOND, 0)
+            calendar.set(Calendar.HOUR_OF_DAY, 23)
+            calendar.set(Calendar.MINUTE, 58)
+            calendar.set(Calendar.SECOND, 0)
+            calendar.set(Calendar.MILLISECOND, 0)
             if (calendar.timeInMillis <= now) calendar.add(Calendar.DAY_OF_YEAR, 1)
 
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork("DailyUsageSyncWorker", ExistingPeriodicWorkPolicy.UPDATE,
-                PeriodicWorkRequestBuilder<DailyUsageWorker>(1, TimeUnit.DAYS).setNextScheduleTimeOverride(calendar.timeInMillis).setConstraints(constraints).build())
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                "DailyUsageSyncWorker",
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<DailyUsageWorker>(1, TimeUnit.DAYS)
+                    .setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS)
+                    .setConstraints(constraints)
+                    .setInputData(workDataOf("is_backup" to false))
+                    .build()
+            )
         }
     }
 }

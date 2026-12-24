@@ -10,7 +10,7 @@ class NotificationStatusFormatterTest {
         val text = NotificationStatusFormatter.format(
             mode = ForegroundNotificationStatusMode.DAILY_USAGE,
             dailyUsageMillis = 2 * 60 * 60 * 1000L + 15 * 60 * 1000L,
-            activeFocusSummary = ActiveFocusSummary(goals = 0, shields = 0, schedules = 0)
+            activeFocusSummary = ActiveFocusSummary(shields = 0, schedules = 0)
         )
 
         assertEquals("Usage today: 2h 15m", text)
@@ -21,10 +21,10 @@ class NotificationStatusFormatterTest {
         val text = NotificationStatusFormatter.format(
             mode = ForegroundNotificationStatusMode.ACTIVE_FOCUS,
             dailyUsageMillis = 0L,
-            activeFocusSummary = ActiveFocusSummary(goals = 1, shields = 2, schedules = 1)
+            activeFocusSummary = ActiveFocusSummary(shields = 2, schedules = 1)
         )
 
-        assertEquals("Active focus: 1 goal, 2 shields, 1 schedule", text)
+        assertEquals("Active focus: 2 limits, 1 schedule", text)
     }
 
     @Test
@@ -32,7 +32,7 @@ class NotificationStatusFormatterTest {
         val text = NotificationStatusFormatter.format(
             mode = ForegroundNotificationStatusMode.DEFAULT,
             dailyUsageMillis = 0L,
-            activeFocusSummary = ActiveFocusSummary(goals = 0, shields = 0, schedules = 0)
+            activeFocusSummary = ActiveFocusSummary(shields = 0, schedules = 0)
         )
 
         assertEquals("Protecting your focus...", text)

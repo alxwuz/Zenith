@@ -1,6 +1,5 @@
 package com.etrisad.zenith
 
-import com.etrisad.zenith.ui.theme.isDark
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
@@ -31,6 +30,7 @@ import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
     private var initialPackageName by mutableStateOf<String?>(null)
+    private var isAskedToEndFocus by mutableStateOf(false)
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,12 +39,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         initialPackageName = intent.getStringExtra("package_name")
+        if (savedInstanceState == null) isAskedToEndFocus = intent.getBooleanExtra(EXTRA_END_FOCUS, false)
 
         val app = application as ZenithApplication
         val shieldRepository = app.shieldRepository
         val userPreferencesRepository = app.userPreferencesRepository
         val safeMode = SafeMode.isEnabled(this)
-
 
         if (!safeMode) {
             DailyUsageWorker.schedule(applicationContext)
@@ -56,8 +56,7 @@ class MainActivity : ComponentActivity() {
         val focusViewModelFactory = FocusViewModelFactory(applicationContext, shieldRepository, userPreferencesRepository)
         val focusViewModel = ViewModelProvider(this, focusViewModelFactory)[FocusViewModel::class.java]
 
-        lifecycle.addObserver(LifecycleEventObserver { source, event ->
-            isInFront = source.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+        lifecycle.addObserver(LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     homeViewModel.setActive(true)
@@ -80,14 +79,21 @@ class MainActivity : ComponentActivity() {
                 initial = com.etrisad.zenith.data.preferences.UserPreferencesRepository.AppearancePrefs()
             )
 
-            val darkTheme = appearance.themeConfig.isDark()
+            val darkTheme = when (appearance.themeConfig) {
+                com.etrisad.zenith.data.preferences.ThemeConfig.FOLLOW_SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
 
             ZenithTheme(
                 darkTheme = darkTheme,
                 dynamicColor = appearance.dynamicColor,
-                expressiveColors = appearance.expressiveColors,
             ) {
                 val windowSizeClass = calculateWindowSizeClass(this)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.etrisad.zenith.i18n.LocalAppStrings provides com.etrisad.zenith.i18n.AppStringsHolder.current
+                ) {
                 MainScreen(
                     homeViewModel = homeViewModel,
                     focusViewModel = focusViewModel,
@@ -95,8 +101,11 @@ class MainActivity : ComponentActivity() {
                     userPreferencesRepository = userPreferencesRepository,
                     windowSizeClass = windowSizeClass,
                     initialPackageName = initialPackageName,
-                    onInitialPackageHandled = { initialPackageName = null }
+                    onInitialPackageHandled = { initialPackageName = null },
+                    isAskedToEndFocus = isAskedToEndFocus,
+                    onEndFocusAsked = { isAskedToEndFocus = false },
                 )
+                }
             }
         }
     }
@@ -108,6 +117,7 @@ class MainActivity : ComponentActivity() {
         if (pkg != null) {
             initialPackageName = pkg
         }
+        if (intent.getBooleanExtra(EXTRA_END_FOCUS, false)) isAskedToEndFocus = true
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -118,11 +128,11 @@ class MainActivity : ComponentActivity() {
             Configuration.UI_MODE_NIGHT_NO -> "LIGHT"
             else -> "UNDEFINED"
         }
-        com.etrisad.zenith.data.local.database.DbLogBuffer.d("ZenithDB", "CONFIG_CHANGED: uiMode=$uiModeStr orientation=${newConfig.orientation} locale=${newConfig.locales[0]} fontScale=${newConfig.fontScale} density=${newConfig.densityDpi}")
+        com.etrisad.zenith.data.local.database.DbLogBuffer.d("ZenithDB", "CONFIG_CHANGED: uiMode=$uiModeStr orientation=${newConfig.orientation} locale=${newConfig.locale} fontScale=${newConfig.fontScale} density=${newConfig.densityDpi}")
     }
 
     companion object {
-        @Volatile var isInFront = false
-            private set
+        /** Opens Pomodoro with the question whether to end the focus early. */
+        const val EXTRA_END_FOCUS = "end_focus"
     }
 }

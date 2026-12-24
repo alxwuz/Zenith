@@ -1,115 +1,83 @@
 package com.etrisad.zenith.ui.components
 
-import androidx.compose.ui.graphics.Color
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.*
-import androidx.compose.ui.window.PopupPositionProvider
-import com.etrisad.zenith.i18n.AppStringsHolder
-import com.etrisad.zenith.i18n.StringKey
-import kotlinx.coroutines.launch
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
-private val Margin = 8.dp
-private val Corner = 16.dp
-private val Tail = 8.dp
-
-/** Puts the bubble under the button (above it when there is no room) and remembers where the tail goes. */
-private class BubblePosition(private val marginPx: Int) : PopupPositionProvider {
-    var tipX by mutableFloatStateOf(0f)
-    var above by mutableStateOf(false)
-
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-        val x = (anchorBounds.center.x - popupContentSize.width / 2)
-            .coerceIn(marginPx, maxOf(marginPx, windowSize.width - popupContentSize.width - marginPx))
-        tipX = (anchorBounds.center.x - x).toFloat()
-        above = anchorBounds.bottom + popupContentSize.height > windowSize.height
-        return IntOffset(x, if (above) anchorBounds.top - popupContentSize.height else anchorBounds.bottom)
-    }
+data class FeatureInfo(val title: String, val lines: List<String>) {
+    constructor(title: String, vararg lines: String) : this(title, lines.toList())
 }
 
-/** A rounded box with a tail; near a screen edge the tail leans toward the button. */
-private class BubbleShape(private val position: BubblePosition) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
-        val tail = Tail.toPx()
-        val corner = Corner.toPx()
-        val base = position.tipX.coerceIn(corner + tail, maxOf(corner + tail, size.width - corner - tail))
-        val edge = if (position.above) size.height - tail else tail
-        Outline.Generic(Path().apply {
-            addRoundRect(RoundRect(0f, tail, size.width, size.height - tail, CornerRadius(corner)))
-            moveTo(base - tail, edge)
-            lineTo(position.tipX, if (position.above) size.height else 0f)
-            lineTo(base + tail, edge)
-            close()
-        })
-    }
-}
-
-/** A small bubble that points at [anchor]; it stays until the user taps elsewhere or goes back. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A small note of frosted glass that grows out of the info button. A tap anywhere, or going back, closes it. */
 @Composable
-fun InfoBubble(title: String, text: String, anchor: @Composable (show: () -> Unit) -> Unit) {
-    val state = rememberTooltipState(isPersistent = true)
-    val scope = rememberCoroutineScope()
-    val marginPx = with(LocalDensity.current) { Margin.roundToPx() }
-    val position = remember(marginPx) { BubblePosition(marginPx) }
-    TooltipBox(
-        positionProvider = position,
-        state = state,
-        focusable = true,
-        enableUserInput = false,
-        tooltip = {
-            Surface(
-                modifier = Modifier.widthIn(max = 280.dp),
-                shape = remember(position) { BubbleShape(position) },
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                shadowElevation = 4.dp
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp + Tail),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                    Text(text, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+fun InfoBubble(info: FeatureInfo?, behind: GraphicsLayer, top: Dp, onClose: () -> Unit) {
+    var last by remember { mutableStateOf(info) }
+    if (info != null) last = info
+    BackHandler(enabled = info != null, onBack = onClose)
+    if (info != null) Box(Modifier.fillMaxSize().pointerInput(onClose) { detectTapGestures(onPress = { onClose() }) })
+    Box(Modifier.fillMaxSize().padding(top = top, end = 16.dp, start = 16.dp), contentAlignment = Alignment.TopEnd) {
+        AnimatedVisibility(
+            visible = info != null,
+            enter = fadeIn(spring(stiffness = 700f)) + scaleIn(spring(dampingRatio = 0.75f, stiffness = 480f), 0.4f, Corner),
+            exit = fadeOut(spring(stiffness = 900f)) + scaleOut(spring(stiffness = 700f), 0.6f, Corner)
+        ) {
+            last?.let { Note(it, behind) }
         }
+    }
+}
+
+private val Corner = TransformOrigin(0.92f, 0f)
+
+@Composable
+private fun Note(info: FeatureInfo, behind: GraphicsLayer) {
+    val colors = MaterialTheme.colorScheme
+    val isNight = colors.background.luminance() < 0.5f
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        Modifier
+            // Room for the shadow while the note grows.
+            .padding(bottom = 24.dp)
+            .widthIn(max = 270.dp)
+            .shadow(14.dp, shape, ambientColor = Color(0x59000000), spotColor = Color(0x59000000))
+            .clip(shape)
+            .frosted(behind, if (isNight) Color(0xFF0A2029) else Color(0xFFFFFFFF))
+            .border(1.dp, if (isNight) Color(0x26FFFFFF) else Color(0x14000000), shape)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        anchor { scope.launch { state.show() } }
-    }
-}
-
-@Composable
-fun InfoButton(
-    title: String,
-    text: String,
-    modifier: Modifier = Modifier,
-    iconSize: Dp = 24.dp,
-    contentDescription: String = AppStringsHolder.current.t(StringKey.General.info)
-) {
-    InfoBubble(title, text) { show ->
-        IconButton(onClick = show, modifier = modifier) {
-            Icon(
-                imageVector = Icons.Outlined.Info,
-                contentDescription = contentDescription,
-                tint = LocalHeaderInk.current.takeIf { it != Color.Unspecified } ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(iconSize)
-            )
-        }
+        Text(info.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colors.onSurface)
+        info.lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurface) }
     }
 }

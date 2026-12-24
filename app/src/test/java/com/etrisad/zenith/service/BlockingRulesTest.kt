@@ -68,6 +68,10 @@ class BlockingRulesTest {
     @Before
     @After
     fun reset() {
+        // A block screen of the test before must be gone.
+        ShadowLooper.idleMainLooper()
+        InterceptOverlayManager.activeInstance?.hideOverlay(animated = false, recordCooldown = false)
+        ShadowLooper.idleMainLooper()
         rechecked.clear()
         JustClosed.forget()
         usedToday = 0L

@@ -662,7 +662,7 @@ fun MainScreen(
                 WaitSheet(
                     seconds = WaitSeconds.DELETE,
                     line = "Delete what you picked?",
-                    keep = "Keep them",
+                    keep = "Keep it all",
                     anyway = "Delete anyway",
                     icon = ZenithIcons.Delete,
                     onDismiss = { showBatchDeleteSheet = false },

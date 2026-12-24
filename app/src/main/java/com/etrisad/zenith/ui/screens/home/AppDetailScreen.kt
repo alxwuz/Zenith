@@ -378,7 +378,7 @@ fun AppDetailScreen(
 
                     item {
                         StaggeredItem(index = 5, staggerStage = staggerStage) {
-                            PerAppLongTermSection(packageName = packageName, viewModel = viewModel)
+                            PerAppLongTermSection(packageName = packageName, usedToday = uiState.todayUsage, viewModel = viewModel)
                         }
                     }
 
@@ -1052,6 +1052,7 @@ fun DeleteShieldCard(
 @Composable
 fun PerAppLongTermSection(
     packageName: String,
+    usedToday: Long,
     viewModel: com.etrisad.zenith.ui.viewmodel.HomeViewModel
 ) {
     val selectedRange by viewModel.perAppStatsRange.collectAsState()
@@ -1059,17 +1060,22 @@ fun PerAppLongTermSection(
     val perAppHistoryFlow = remember(packageName, selectedRange, offset) {
         viewModel.getPerAppDailyHistory(packageName, selectedRange, offset)
     }
-    val dailyHistory by perAppHistoryFlow.collectAsState(initial = emptyList())
+    val savedHistory by perAppHistoryFlow.collectAsState(initial = emptyList())
     val perAppTotalFlow = remember(packageName, selectedRange, offset) {
         viewModel.getPerAppTotalForPeriod(packageName, selectedRange, offset)
     }
-    val totalForPeriod by perAppTotalFlow.collectAsState(initial = 0L)
+    val savedTotal by perAppTotalFlow.collectAsState(initial = 0L)
     val prevPerAppFlow = remember(packageName, selectedRange, offset) {
         viewModel.getPerAppTotalForPeriod(packageName, selectedRange, offset + 1)
     }
     val prevPerApp by prevPerAppFlow.collectAsState(initial = 0L)
     val periodLabel = remember(selectedRange, offset) { viewModel.getPeriodRangeLabel(selectedRange, offset) }
     val periodDays = remember(selectedRange, offset) { viewModel.getPeriodDayMillis(selectedRange, offset) }
+    val dailyHistory = remember(savedHistory, usedToday, periodDays) {
+        val today = com.etrisad.zenith.util.DateTimeUtils.runningDay().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        com.etrisad.zenith.ui.viewmodel.withToday(savedHistory, com.etrisad.zenith.ui.viewmodel.DailyUsage(date = today, totalTime = usedToday), periodDays)
+    }
+    val totalForPeriod = savedTotal + dailyHistory.sumOf { it.totalTime } - savedHistory.sumOf { it.totalTime }
     val earliestTick by viewModel.earliestDataDate.collectAsState()
     val dataNote = remember(earliestTick, periodDays) { viewModel.dataStartNoteFor(periodDays) }
 
@@ -1128,7 +1134,8 @@ private fun LimitPart(shield: ShieldEntity?, now: Long, onAdd: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(colors.surfaceVariant)) {
             Box(Modifier.fillMaxWidth(status.used.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(tone))
         }
-        if (!status.isQuiet) Text(usesLeftLine(shield, now), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+        // Used up, the opens that are left are no use.
+        if (!status.isQuiet && status.used < 1f) Text(usesLeftLine(shield, now), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
     }
 }
 

@@ -113,7 +113,7 @@ fun LongTermSection(
     }
     val periodStatTotals = remember(dayMap, periodDays) { periodDays.map { dayMap[it]?.totalTime ?: 0L } }
     val weekStatTotals = remember(selectedWeek, dayMap) { selectedWeek?.map { dayMap[it]?.totalTime ?: 0L } ?: emptyList() }
-    val eeFmt = remember { java.text.SimpleDateFormat("EEE", java.util.Locale.ENGLISH) }
+    val eeFmt = remember { java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH) }
     val dayDateFmt = remember { java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH) }
 
     val firstRecorded = remember(firstDataDate, dailyHistory) {
@@ -208,7 +208,8 @@ fun LongTermSection(
                 StatTile(
                     caption = "Best day",
                     value = if (bestVal > 0L && bestMillis != null) {
-                        "${eeFmt.format(java.util.Date(bestMillis))} ${formatShortDuration(bestVal)}"
+                        // The time is one tap away; with it the tile was too narrow and cut it off.
+                        eeFmt.format(java.util.Date(bestMillis))
                     } else "-",
                     index = if (twoByTwo) 1 else 1,
                     total = if (twoByTwo) 2 else 4,
@@ -972,14 +973,6 @@ private fun StatTile(
     }
 }
 
-private fun formatShortDuration(millis: Long): String = when {
-    millis <= 0L -> "0"
-    millis >= 3600000L -> {
-        val hours = millis.toFloat() / 3600000f
-        if (hours % 1f == 0f) "${hours.toInt()}h" else String.format(java.util.Locale.ENGLISH, "%.1fh", hours)
-    }
-    else -> "${millis / 60000L}m"
-}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

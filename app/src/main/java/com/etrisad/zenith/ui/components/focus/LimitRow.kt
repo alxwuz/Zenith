@@ -62,7 +62,7 @@ fun LimitStatus.spoken(): String = value + (if (value.first().isDigit() && !note
 fun usesLeftLine(shield: ShieldEntity, now: Long): String {
     val opens = (shield.maxUsesPerPeriod - effectivePeriodUses(shield.currentPeriodUses, shield.lastPeriodResetTimestamp, shield.refreshPeriodMinutes, now)).coerceAtLeast(0)
     val emergencies = shield.emergencyUseCount
-    return "$opens of ${shield.maxUsesPerPeriod} opens left" + if (shield.maxEmergencyUses > 0) ", $emergencies ${if (emergencies == 1) "emergency" else "emergencies"}" else ""
+    return "$opens of ${shield.maxUsesPerPeriod} ${if (shield.maxUsesPerPeriod == 1) "open" else "opens"} left" + if (shield.maxEmergencyUses > 0) ", $emergencies ${if (emergencies == 1) "emergency" else "emergencies"}" else ""
 }
 
 /** What counts for the limit: [usedToday], and for a weekly one the days since Monday too. */
@@ -90,7 +90,7 @@ fun limitStatus(shield: ShieldEntity, now: Long, dayOfWeek: Int): LimitStatus {
         val wait = shield.lastPeriodResetTimestamp + shield.refreshPeriodMinutes * 60_000L - now
         return LimitStatus("Break", "for ${readableTime(wait.coerceAtLeast(0L), roundUp = true)}", used, isLow = true)
     }
-    if (limit <= 0) return LimitStatus("${shield.maxUsesPerPeriod - uses}", "of ${shield.maxUsesPerPeriod} opens left", uses.toFloat() / shield.maxUsesPerPeriod.coerceAtLeast(1))
+    if (limit <= 0) return LimitStatus("${shield.maxUsesPerPeriod - uses}", "of ${shield.maxUsesPerPeriod} ${if (shield.maxUsesPerPeriod == 1) "open" else "opens"} left", uses.toFloat() / shield.maxUsesPerPeriod.coerceAtLeast(1))
     return LimitStatus(
         readableTime(left, roundUp = true), "of ${readableMinutes(shield.timeLimitMinutes)}${if (weekly) " a week" else ""}",
         used, isLow = used >= 0.8f

@@ -146,8 +146,8 @@ fun ZenithHeader(
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { "Settings" }
                 }
-                currentRoute?.startsWith("app_detail") == true -> "App Detail"
-                currentRoute?.startsWith("category_detail") == true -> "Category Detail"
+                currentRoute?.startsWith("app_detail") == true -> "App details"
+                currentRoute?.startsWith("category_detail") == true -> "Category"
                 else -> "Zenith"
             }
 

@@ -162,7 +162,7 @@ fun BankingWarningBottomSheet(
                         Text(
                             text = buildAnnotatedString {
                                 append("After enabling Zenith, ")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("disable it before opening any mobile banking app") }
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("turn it off if your banking app doesn't open") }
                                 append(".")
                             },
                             style = MaterialTheme.typography.bodyMedium,

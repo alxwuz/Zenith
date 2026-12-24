@@ -64,7 +64,7 @@
     <string name="i18n_general_bypass_empty">You have not picked any app</string>
     <string name="i18n_general_bypass_count">Apps you picked to never close: %1$d</string>
     <string name="i18n_general_private_hidden_apps">Private &amp; Hidden Apps</string>
-    <string name="i18n_general_blocking_mode_subtitle">Choose which apps Zenith is allowed to interrupt</string>
+    <string name="i18n_general_blocking_mode_subtitle">Choose which apps Zenith may close</string>
     <string name="i18n_general_whitelist">Whitelist</string>
     <string name="i18n_general_blacklist">Blacklist</string>
     <string name="i18n_general_whitelist_body">Limits and schedules close their apps. Bedtime, Pomodoro, Allow schedules and the daily target can close almost every app. The apps you pick here are never closed.</string>
@@ -73,7 +73,7 @@
     <string name="i18n_general_blacklist_footer">Your limits and Block schedules keep working after you switch.</string>
     <string name="i18n_general_save_mode">Save Mode</string>
     <string name="i18n_general_emergency_recharge_title">Emergency Recharge</string>
-    <string name="i18n_general_emergency_recharge_subtitle">Set how long it takes to recover one emergency use count</string>
+    <string name="i18n_general_emergency_recharge_subtitle">How long until you get one emergency use back?</string>
     <string name="i18n_general_recharge_duration">Recharge Duration</string>
     <string name="i18n_general_save_duration">Save Duration</string>
     <string name="i18n_general_day_start_subtitle">Set when a new day begins</string>
@@ -125,7 +125,7 @@
     <string name="i18n_about_title">About</string>
     <string name="i18n_about_check_for_update">Check for Update</string>
     <string name="i18n_about_checking_for_update">Checking for update...</string>
-    <string name="i18n_about_check_update_on_start">Check update on start</string>
+    <string name="i18n_about_check_update_on_start">Check for updates at start</string>
     <string name="i18n_about_check_update_on_start_desc">Automatically check for updates when the app starts</string>
     <string name="i18n_about_view_changelog">Update Notes</string>
     <string name="i18n_about_report_bug">Report a Bug</string>
@@ -134,7 +134,7 @@
     <string name="i18n_home_active_shields">Active Limits</string>
     <string name="i18n_home_shields">Limits</string>
     <string name="i18n_home_daily_target_title">Daily Screen Time Target</string>
-    <string name="i18n_home_daily_target_subtitle">Set a target to help you stay mindful of your device usage</string>
+    <string name="i18n_home_daily_target_subtitle">How long do you want to use your phone each day?</string>
     <string name="i18n_home_hours">Hours</string>
     <string name="i18n_home_minutes">Minutes</string>
     <string name="i18n_home_settings">Settings</string>
@@ -151,10 +151,10 @@
     <string name="i18n_focus_active_shields">Active Limits</string>
     <string name="i18n_focus_editing_restricted">Editing is currently restricted</string>
     <string name="i18n_focus_editing_restricted_desc">You can change limits and schedules again when the Lockdown hours are over.</string>
-    <string name="i18n_focus_add_shield">Add Limit</string>
-    <string name="i18n_focus_add_schedule">Add Schedule</string>
+    <string name="i18n_focus_add_shield">Add limit</string>
+    <string name="i18n_focus_add_schedule">Add schedule</string>
     <string name="i18n_pomodoro_statistics">Statistics</string>
-    <string name="i18n_pomodoro_start_focus">Start Focus</string>
+    <string name="i18n_pomodoro_start_focus">Start focus</string>
     <string name="i18n_pomodoro_resume_session">Resume</string>
     <string name="i18n_pomodoro_pause_session">Pause</string>
     <string name="i18n_pomodoro_skip_break">Skip Break</string>
@@ -229,7 +229,7 @@
     <string name="i18n_bedtime_dnd_desc">Silence notifications during bedtime</string>
     <string name="i18n_bedtime_dnd_permission_toast">Allow Do Not Disturb access in settings</string>
     <string name="i18n_bedtime_wind_down_restrictions">Wind Down Restrictions</string>
-    <string name="i18n_bedtime_wind_down_restrictions_desc">Restrict app usage 30-min before bedtime</string>
+    <string name="i18n_bedtime_wind_down_restrictions_desc">Asks before every app in the 30 minutes before bedtime</string>
     <string name="i18n_bedtime_activity">Bedtime Activity</string>
     <string name="i18n_bedtime_time_distribution">Time distribution</string>
     <string name="i18n_bedtime_usage_efficiency">Phone use at night</string>

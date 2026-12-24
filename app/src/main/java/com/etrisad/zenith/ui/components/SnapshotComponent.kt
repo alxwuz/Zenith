@@ -247,7 +247,7 @@ fun SnapshotInsightCard(
         } else {
             Triple(
                 ZenithIcons.Camera,
-                "Not enough data yet for a snapshot insight. Keep using Zenith!",
+                "Not enough data yet.",
                 MaterialTheme.colorScheme.outline
             )
         }

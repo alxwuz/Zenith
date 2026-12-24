@@ -246,7 +246,7 @@ fun AppCategoriesScreen(
                         Column(modifier = Modifier.padding(top = 8.dp)) {
                             ZenithButton(
                                 onClick = { startCategoryWizard() },
-                                text = "Start Setup Wizard",
+                                text = "Sort my apps",
                                 icon = ZenithIcons.AutoAwesome,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Medium,

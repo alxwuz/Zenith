@@ -72,7 +72,7 @@ fun OnboardingUpdateBottomSheet(
             Spacer(modifier = Modifier.height(24.dp))
 
             ToggleItemRow(
-                title = "Check update on start",
+                title = "Check for updates at start",
                 description = "Automatically check for updates when the app starts",
                 checked = checkUpdateEnabled,
                 onCheckedChange = { checkUpdateEnabled = it },

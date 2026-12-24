@@ -407,7 +407,7 @@ fun BedtimeScreen(
                         targetMillis = bedtimeTargetMillis,
                         focusType = FocusType.SHIELD,
                         formatDuration = { viewModel.formatDuration(it) },
-                        title = "${strings.t(StringKey.Bedtime.history)} (limit ${viewModel.formatDuration(bedtimeTargetMillis)})",
+                        title = "${strings.t(StringKey.Bedtime.history)} (line at ${viewModel.formatDuration(bedtimeTargetMillis)})",
                         containerColor = containerColor,
                         shape = RoundedCornerShape(8.dp)
                     )

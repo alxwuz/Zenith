@@ -29,7 +29,7 @@ object FeatureInfoRegistry {
         "Home",
         "The sun sinks as you use your phone. Every ray is one hour.",
         "The water in a glass is the time a limit has left.",
-        "Tap the line below the sun to set a daily target."
+        "Tap the line below the sun to change your daily target."
     )
 
     private val focus = FeatureInfo(
@@ -58,7 +58,7 @@ object FeatureInfoRegistry {
     )
 
     private val appDetail = FeatureInfo(
-        "App Detail",
+        "App details",
         "The day of this app: every ray is one hour.",
         "Change its limit with the pencil. Pause or remove it at the bottom."
     )

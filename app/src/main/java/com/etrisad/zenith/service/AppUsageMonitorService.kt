@@ -1489,6 +1489,7 @@ class AppUsageMonitorService : Service() {
         if (SharedMonitoringState.isClosedByPomodoro(pkg)) return true
 
         if (prefs != null && prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&
+            pkg !in SharedMonitoringState.excludedFromTrackingPackages &&
             getTotalGlobalUsageToday() >= prefs.screenTimeTargetMinutes * 60_000L
         ) {
             return true

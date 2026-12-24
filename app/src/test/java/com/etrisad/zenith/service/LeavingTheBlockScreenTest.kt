@@ -84,6 +84,7 @@ class LeavingTheBlockScreenTest {
         opens("com.phone.home")
         assertTrue("and goes", waitFor(3) { !InterceptOverlayManager.isShowing })
 
+        happens("com.video", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
         opens("com.video")
         assertTrue("and is there again with the app", waitFor(5) { InterceptOverlayManager.isShowing })
         opens("com.video")
@@ -150,5 +151,42 @@ class LeavingTheBlockScreenTest {
         assertTrue(waitFor(3) { !InterceptOverlayManager.isShowing })
         val took = System.currentTimeMillis() - start
         assertTrue("took $took ms", took < 700)
+
+        // Now Android tells about the home screen, and the closing app still has a window for a moment.
+        shadowOf(service).setWindows(listOf(window("com.video")))
+        opens("com.phone.home")
+        assertFalse("it must not come back over the home screen", waitFor(1) { InterceptOverlayManager.isShowing })
+        shadowOf(service).setWindows(emptyList())
+        assertFalse(waitFor(2) { InterceptOverlayManager.isShowing })
+    }
+
+    /** Swiped up, held, and back into the app: it must not be open then. */
+    @Test
+    fun aSwipeBackIntoTheAppIsBlockedAgain() {
+        ShadowSettings.setCanDrawOverlays(true)
+        install("com.phone.home", Intent.CATEGORY_HOME)
+        install("com.video", Intent.CATEGORY_LAUNCHER)
+        runBlocking { app.shieldRepository.insertShield(limit) }
+        ZenithService::class.java.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service)
+        assertTrue(waitFor(5) { "com.video" in SharedMonitoringState.allShieldsCache })
+        SharedMonitoringState.launcherPackages = setOf("com.phone.home")
+        happens("com.video", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        opens("com.video")
+        assertTrue(waitFor(5) { InterceptOverlayManager.isShowing })
+        assertFalse(waitFor(1) { !InterceptOverlayManager.isShowing })
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        assertTrue(waitFor(3) { !InterceptOverlayManager.isShowing })
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_PAUSED)
+        val start = System.currentTimeMillis()
+        assertTrue(waitFor(3) { InterceptOverlayManager.isShowing })
+        val took = System.currentTimeMillis() - start
+        assertTrue("took $took ms", took < 900)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun window(name: String) = android.view.accessibility.AccessibilityWindowInfo.obtain().also {
+        shadowOf(it).setType(android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION)
+        shadowOf(it).setBoundsInScreen(android.graphics.Rect(0, 0, 400, 800))
+        shadowOf(it).setRoot(android.view.accessibility.AccessibilityNodeInfo.obtain().apply { packageName = name })
     }
 }

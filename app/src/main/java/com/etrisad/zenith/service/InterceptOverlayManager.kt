@@ -584,6 +584,8 @@ class InterceptOverlayManager(
         delayMs: Long = 100L,
         shouldStillHide: suspend () -> Boolean,
         onStillBlocked: ((String) -> Unit)? = null,
+        /** The closing app is left alone for a moment. Only for who looks soon whether it really went away. */
+        recordCooldown: Boolean = false,
         onHidden: () -> Unit = {}
     ) {
         if (!isShowing) return
@@ -609,7 +611,7 @@ class InterceptOverlayManager(
             }
             if (confirmedLauncher) {
                 OverlayLogBuffer.d("OverlayMgr", "scheduleHideForLauncher confirmed: $expectedPackage")
-                hideOverlay(recordCooldown = false)
+                hideOverlay(recordCooldown = recordCooldown)
                 onHidden()
             } else {
                 OverlayLogBuffer.d("OverlayMgr", "scheduleHideForLauncher cancelled: still on $expectedPackage")

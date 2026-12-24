@@ -344,8 +344,8 @@ class ZenithService : AccessibilityService() {
             service = this,
             isClosed = { app ->
                 val hasMinutes = System.currentTimeMillis() < (allowedApps[app] ?: 0L)
-                // Bedtime ends the minutes too.
-                if (hasMinutes) SharedMonitoringState.isBedtimeActive && app !in SharedMonitoringState.bedtimeWhitelistedPackages && isBlockingCandidate(app)
+                // Bedtime, a Pomodoro and the daily target end the minutes too, but wind down gives them itself.
+                if (hasMinutes && SharedMonitoringState.isWindDownActive && !SharedMonitoringState.isBedtimeActive) SharedMonitoringState.isClosedByPomodoro(app)
                 else isBlockingCandidate(app)
             },
             openApp = { app -> packageManager.getLaunchIntentForPackage(app)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
@@ -470,6 +470,8 @@ class ZenithService : AccessibilityService() {
         val isLauncher = isHomeLauncherPackage(packageName)
         if (!isLauncher && !InterceptOverlayManager.isSystemUiPackage(packageName) && !isKeyboardApp(packageName)) {
             bypassRecheckJob?.cancel()
+            // The same app again: then its look goes on, whether it is really back or only closing late.
+            if (packageName != swipedAway) afterSwipeJob?.cancel()
             overlayManager.cancelPendingLauncherHide()
         }
 
@@ -547,7 +549,7 @@ class ZenithService : AccessibilityService() {
             )
             // On the way home the closed app is still seen for a moment. That is no split screen.
             val isOnlyClosing = isHomeLauncherPackage(currentApp) && InterceptOverlayManager.isShowing && multiWindowBlocked == InterceptOverlayManager.currentPackage
-            if (multiWindowBlocked != null && multiWindowBlocked != currentApp && !isOnlyClosing && !shouldBypassBlocking(multiWindowBlocked)) {
+            if (multiWindowBlocked != null && multiWindowBlocked != currentApp && !isOnlyClosing && !JustClosed.isClosing(multiWindowBlocked) && !shouldBypassBlocking(multiWindowBlocked)) {
                 OverlayLogBuffer.d("Zenith_HPC", "Multi-window blocked app still visible alongside $currentApp: $multiWindowBlocked")
                 bypassRecheckJob?.cancel()
                 overlayManager.cancelPendingLauncherHide()
@@ -850,6 +852,7 @@ class ZenithService : AccessibilityService() {
 
     private fun hideForHome(launcher: String) {
         if (!InterceptOverlayManager.isShowing) return
+        val blocked = InterceptOverlayManager.currentPackage ?: return
         val since = System.currentTimeMillis()
         overlayManager.scheduleHideForLauncher(
             shouldStillHide = { isStillOnLauncher(since) },
@@ -857,12 +860,36 @@ class ZenithService : AccessibilityService() {
                 lastForegroundApp = blockedPkg
                 AppStateHolder.foregroundApp.value = blockedPkg
             },
-            // A swipe that was held for a moment can still go back into the app, and a floating app is still there.
-            onHidden = { scheduleBypassRecheck(launcher) }
+            recordCooldown = true,
+            onHidden = { lookAfterSwipe(blocked) }
         )
     }
 
+    /** The closing app still looks visible for a moment, so nothing may show its block screen again over the home screen. But a swipe can also go back into the app. */
+    private fun lookAfterSwipe(blockedPackage: String) {
+        afterSwipeJob?.cancel()
+        swipedAway = blockedPackage
+        afterSwipeJob = serviceScope.launch {
+            repeat(10) {
+                delay(200L)
+                if (!AppStateHolder.isScreenOn.value || InterceptOverlayManager.isShowing) return@launch
+                // Only the usage events count here: after a swipe back they name the app again.
+                if (queryCurrentForegroundApp() == blockedPackage) {
+                    JustClosed.forget()
+                    lastForegroundApp = blockedPackage
+                    AppStateHolder.foregroundApp.value = blockedPackage
+                    packageChangeFlow.tryEmit(blockedPackage)
+                    return@launch
+                }
+            }
+        }
+        // One that floats is still there after two seconds.
+        schedulePostCloseMultiWindowRecheck(blockedPackage)
+    }
+
     private var swipeHomeJob: kotlinx.coroutines.Job? = null
+    private var afterSwipeJob: kotlinx.coroutines.Job? = null
+    private var swipedAway: String? = null
 
     /**
      * Android tells the service about the home screen only when its animation is over. The usage events know it earlier,
@@ -877,7 +904,7 @@ class ZenithService : AccessibilityService() {
                 val front = queryCurrentForegroundApp()
                 if (front == blockedPackage) wasInFront = true
                 else if (wasInFront && front != null && isHomeLauncherPackage(front)) hideForHome(front)
-                delay(120L)
+                delay(if (AppStateHolder.isScreenOn.value) 120L else 1_000L)
             }
         }
     }
@@ -976,6 +1003,7 @@ class ZenithService : AccessibilityService() {
         if (SharedMonitoringState.isClosedByPomodoro(pkg)) return true
 
         if (prefs != null && prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&
+            pkg !in SharedMonitoringState.excludedFromTrackingPackages &&
             getTotalGlobalUsageToday() >= prefs.screenTimeTargetMinutes * 60_000L
         ) {
             return true
@@ -1044,6 +1072,7 @@ class ZenithService : AccessibilityService() {
                     return@launch
                 }
                 val actualPkg = resolveCurrentForegroundApp() ?: continue
+                if (JustClosed.isClosing(actualPkg)) continue
                 if (actualPkg != packageName && actualPkg != bypassedPkg &&
                     !isHomeLauncherPackage(actualPkg) && !shouldBypassBlocking(actualPkg)
                 ) {
@@ -1096,10 +1125,8 @@ class ZenithService : AccessibilityService() {
             if (!AppStateHolder.isScreenOn.value || InterceptOverlayManager.isShowing) {
                 return@launch
             }
-            val visibleNow = LinkedHashSet<String>().apply {
-                addAll(getVisibleApplicationPackages())
-                addAll(foregroundTracker.queryActivePackages(usageStatsManager))
-            }
+            // The windows are what can be seen. The usage events keep a closed app for some more seconds, so they only help out.
+            val visibleNow = if (SharedMonitoringState.accessibilityLimitedMode) foregroundTracker.queryActivePackages(usageStatsManager) else getVisibleApplicationPackages()
             if (closedPackage in visibleNow && isBlockingCandidate(closedPackage)) {
                 OverlayLogBuffer.d("Zenith_HPC", "Floating/multi-window app survived HOME: $closedPackage -> re-blocking")
                 JustClosed.forget()

@@ -35,6 +35,8 @@ class NextBlockTest {
     fun bedtimeCountsToo() {
         val preferences = UserPreferences(bedtimeEnabled = true, bedtimeStartTime = "20:00", bedtimeEndTime = "07:00", bedtimeDays = setOf(monday))
         assertEquals("Bedtime 20:00 in 0", next(monday, "19:00", nights, preferences = preferences))
+        assertEquals("the most important one of two", "Bedtime 07:00 now", next(monday, "22:00", nights, preferences = preferences))
+        assertEquals("the longer one", "Nights 06:30 now", next(monday, "22:00", homework.copy(startTime = "20:00", endTime = "23:00"), nights))
     }
 
     @Test

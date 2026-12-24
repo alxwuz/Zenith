@@ -69,9 +69,9 @@ fun limitReason(
     return BlockReason("${readableTime(left, roundUp = true)} left ${if (weekly) "this week" else "today"}", question, TideScene.OPEN, left.toFloat() / limit, opens)
 }
 
-fun scheduleReason(schedule: ScheduleEntity, targetMinutes: Int, dayStartHour: Int = 0, dayStartMinute: Int = 0, minute: Int = minuteOfDay()): BlockReason = when {
+fun scheduleReason(schedule: ScheduleEntity, targetMinutes: Int, dayStartHour: Int = 0, dayStartMinute: Int = 0, minute: Int = minuteOfDay(), nightEnd: String? = null): BlockReason = when {
     schedule.id == DAILY_TARGET_ID -> BlockReason(
-        "Done for today", "You reached ${readableMinutes(targetMinutes)}. Apps open again at ${clock(dayStartHour, dayStartMinute)}", TideScene.SUNK
+        "Done for today", "You reached ${readableMinutes(targetMinutes)}. Apps open again at ${nightEnd?.let(::clock) ?: clock(dayStartHour, dayStartMinute)}", TideScene.SUNK
     )
     schedule.mode == ScheduleMode.ALLOW -> BlockReason(schedule.name, "Only the apps you picked are open until ${clock(schedule.endTime)}", TideScene.SAILING, passed = passedPart(schedule.startTime, schedule.endTime, minute))
     // Not "opens again": the app can have its own limit that is used up.

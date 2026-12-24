@@ -37,7 +37,7 @@ class BedtimeNightsTest {
     @Test
     fun warnsOnlyWhenTurningOnClosesAppsAtOnce() {
         val off = UserPreferences(bedtimeEnabled = false, bedtimeStartTime = "22:00", bedtimeEndTime = "07:00")
-        assertEquals("It is on right now: apps close until 07:00.", closesNowLine(off, Calendar.THURSDAY, 23 * 60))
+        assertEquals("Your apps would close right now, until 07:00.", closesNowLine(off, Calendar.THURSDAY, 23 * 60))
         assertNull(closesNowLine(off, Calendar.THURSDAY, 12 * 60))
     }
 }

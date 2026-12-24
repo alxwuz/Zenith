@@ -46,6 +46,13 @@ private fun rememberLiveUsage(shield: ShieldEntity, start: Long): Long {
     return usage
 }
 
+private fun nightEnd(preferences: UserPreferences?, packageName: String): String? = java.util.Calendar.getInstance().run {
+    BedtimeClock.nightOverNewDay(
+        preferences, packageName, get(java.util.Calendar.DAY_OF_WEEK), get(java.util.Calendar.HOUR_OF_DAY) * 60 + get(java.util.Calendar.MINUTE),
+        SharedMonitoringState.cachedDayStartHour * 60 + SharedMonitoringState.cachedDayStartMinute
+    )
+}
+
 /** The rare way out: a quiet line that turns into minutes, and those need a moment. */
 @Composable
 private fun EmergencyMinutes(light: TideLight, count: Int, loading: Animatable<Float, AnimationVector1D>, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
@@ -77,12 +84,7 @@ fun InterceptOverlayContent(
     val usage = rememberLiveUsage(shield, totalUsageToday)
     val reason = limitReason(
         shield, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute,
-        nightEnd = java.util.Calendar.getInstance().run {
-            BedtimeClock.nightOverNewDay(
-                preferences, packageName, get(java.util.Calendar.DAY_OF_WEEK), get(java.util.Calendar.HOUR_OF_DAY) * 60 + get(java.util.Calendar.MINUTE),
-                SharedMonitoringState.cachedDayStartHour * 60 + SharedMonitoringState.cachedDayStartMinute
-            )
-        }
+        nightEnd = nightEnd(preferences, packageName)
     )
     // Starts again when the time runs out while the question stands here.
     var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
@@ -115,7 +117,7 @@ fun ScheduleOverlayContent(
     val loading = remember { Animatable(0f) }
     val reason = scheduleReason(
         schedule, preferences?.screenTimeTargetMinutes ?: 0, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute,
-        rememberTideMinute()
+        rememberTideMinute(), nightEnd = nightEnd(preferences, packageName)
     )
     BlockScreen(packageName, appName, reason, onCloseApp, closeProgress = rememberAutoClose(3000L, isPaused = isInEmergency, onCloseApp), loading = { loading.value }) { light ->
         EmergencyMinutes(light, schedule.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }

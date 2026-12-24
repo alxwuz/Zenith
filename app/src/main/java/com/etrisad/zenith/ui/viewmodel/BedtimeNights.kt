@@ -49,5 +49,5 @@ fun bedtimeMinutes(start: String, end: String): Int {
 /** What the page says under "Turn on" when turning on would close apps at once. */
 fun closesNowLine(preferences: UserPreferences, dayOfWeek: Int, minuteOfDay: Int): String? =
     if (BedtimeClock.status(preferences.copy(bedtimeEnabled = true), dayOfWeek, minuteOfDay).isBedtime) {
-        "It is on right now: apps close until ${preferences.bedtimeEndTime}."
+        "Your apps would close right now, until ${preferences.bedtimeEndTime}."
     } else null

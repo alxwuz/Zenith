@@ -409,15 +409,9 @@ class OverlayActionHandler(
             if (SharedMonitoringState.isHomeScreen(packageName)) return true
             if (packageName in SharedMonitoringState.restrictedPackages) return false
             if (SharedMonitoringState.isBlacklistMode) return false
-            if (packageName in SharedMonitoringState.pomodoroAllowedPackages) {
-                if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) return false
-                return true
-            }
-            if (SharedMonitoringState.isPomodoroBreakActive) return false
-            val isSystem = isSystemTool(packageName)
-            return if (isSystem) {
-                packageName !in SharedMonitoringState.restrictedPackages
-            } else false
+            if (packageName !in SharedMonitoringState.pomodoroAllowedPackages) return !SharedMonitoringState.isPomodoroBreakActive && isSystemTool(packageName)
+            if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) return false
+            // Allowed in the focus: then it is an app like at any other time, with the same rules.
         }
 
         if (packageName == contextPkg) return true
@@ -524,13 +518,19 @@ class OverlayActionHandler(
                 showPomodoroScreen(packageName, isBlocked = true)
                 return true
             }
+            // Allowed in the focus, but not at bedtime: or a Pomodoro would open every app at night.
+            if (closeByRules(packageName)) return true
             if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) {
                 showPomodoroScreen(packageName)
                 return true
             }
             return false
         }
+        return closeByRules(packageName)
+    }
 
+    /** The daily target, Bedtime, wind down and schedules. */
+    private fun closeByRules(packageName: String): Boolean {
         val prefs = SharedMonitoringState.currentPreferences ?: return false
 
         if (prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&

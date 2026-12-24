@@ -206,6 +206,11 @@ class BlockingRulesTest {
         state.pomodoroAllowedPackages = setOf(pkg)
         state.pomodoroBlockAllowedApps = false
         assertFalse(blocked())
+        state.isBedtimeActive = true
+        assertTrue("an app allowed in the focus is still closed at night", blocked())
+        state.isBedtimeActive = false
+        schedules(allDay(ScheduleMode.BLOCK, pkg))
+        assertTrue(blocked())
         reset()
         state.isPomodoroActive = true
         state.isPomodoroRelaxedMode = true

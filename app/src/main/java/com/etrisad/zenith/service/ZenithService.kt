@@ -870,8 +870,9 @@ class ZenithService : AccessibilityService() {
         afterSwipeJob?.cancel()
         swipedAway = blockedPackage
         afterSwipeJob = serviceScope.launch {
-            repeat(10) {
-                delay(200L)
+            // Often at first. Later for a swipe that is held for long: half a minute, unless another app opens before.
+            repeat(70) { round ->
+                delay(if (round < 10) 200L else 500L)
                 if (!AppStateHolder.isScreenOn.value || InterceptOverlayManager.isShowing) return@launch
                 // Only the usage events count here: after a swipe back they name the app again.
                 if (queryCurrentForegroundApp() == blockedPackage) {

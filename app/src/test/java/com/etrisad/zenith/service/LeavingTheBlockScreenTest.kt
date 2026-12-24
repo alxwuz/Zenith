@@ -181,6 +181,14 @@ class LeavingTheBlockScreenTest {
         assertTrue(waitFor(3) { InterceptOverlayManager.isShowing })
         val took = System.currentTimeMillis() - start
         assertTrue("took $took ms", took < 900)
+
+        // The same, held for three seconds.
+        assertFalse(waitFor(1) { !InterceptOverlayManager.isShowing })
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        assertTrue(waitFor(3) { !InterceptOverlayManager.isShowing })
+        assertFalse(waitFor(3) { InterceptOverlayManager.isShowing })
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_PAUSED)
+        assertTrue("also after a long hold", waitFor(2) { InterceptOverlayManager.isShowing })
     }
 
     @Suppress("DEPRECATION")

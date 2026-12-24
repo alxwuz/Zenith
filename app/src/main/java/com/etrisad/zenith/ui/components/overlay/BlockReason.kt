@@ -95,9 +95,9 @@ fun windDownReason(startTime: String, wasUsed: Boolean) = BlockReason(
 fun effectivePeriodUses(uses: Int, periodStart: Long, periodMinutes: Int, now: Long): Int =
     if (periodMinutes > 0 && now - periodStart > periodMinutes * 60_000L) 0 else uses
 
-/** Null without a time limit. */
+/** Rounded up like "3 min left" above it. Null without a time limit. */
 fun limitMinutesLeft(shield: ShieldEntity, usageMillis: Long): Int? =
-    if (shield.timeLimitMinutes <= 0) null else ((shield.timeLimitMinutes * 60_000L - usageMillis) / 60_000L).toInt().coerceAtLeast(1)
+    if (shield.timeLimitMinutes <= 0) null else ((shield.timeLimitMinutes * 60_000L - usageMillis + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
 
 /** Up to three choices that fit in the time that is left. */
 fun minuteChoices(minutesLeft: Int?, all: List<Int> = listOf(2, 5, 15)): List<Int> {

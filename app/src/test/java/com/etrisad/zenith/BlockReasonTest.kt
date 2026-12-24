@@ -11,6 +11,7 @@ import com.etrisad.zenith.ui.components.focus.usesLeftLine
 import com.etrisad.zenith.ui.components.focus.withUsed
 import com.etrisad.zenith.ui.viewmodel.runningOutFirst
 import com.etrisad.zenith.ui.components.overlay.limitReason
+import com.etrisad.zenith.ui.components.overlay.limitMinutesLeft
 import com.etrisad.zenith.ui.components.overlay.minuteChoices
 import com.etrisad.zenith.ui.components.overlay.scheduleReason
 import com.etrisad.zenith.ui.screens.bedtime.BedtimeSkyState
@@ -67,6 +68,7 @@ class BlockReasonTest {
         assertEquals(listOf(2, 5, 15), minuteChoices(45))
         assertEquals(listOf(2, 5, 6), minuteChoices(6))
         assertEquals(listOf(1), minuteChoices(0))
+        assertEquals("3 min left offers 3", 3, limitMinutesLeft(limit.copy(timeLimitMinutes = 3), 15_000L))
         assertEquals(listOf(2, 3), minuteChoices(3, listOf(2, 5, 10)))
         assertEquals(listOf(2, 5, 10), minuteChoices(null, listOf(2, 5, 10)))
     }

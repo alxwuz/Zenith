@@ -97,7 +97,7 @@ fun InterceptOverlayContent(
         if (reason.isBlocked) {
             EmergencyMinutes(light, shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
         } else {
-            val minutesLeft = if (shield.timeLimitMinutes > 0) ((shield.timeLimitMinutes * 60_000L - usage) / 60_000L).toInt() else null
+            val minutesLeft = limitMinutesLeft(shield, usage)
             MinuteBar("Open it for", remember(minutesLeft) { minuteChoices(minutesLeft) }, light) { onAllowUse(it, false) }
         }
     }

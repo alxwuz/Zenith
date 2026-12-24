@@ -5,8 +5,10 @@
 <h1 align="center">Zenith - A Material Design 3 Expressive Digital Wellbeing App</h1>
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Feature Graphic" width="100%">
+  <a href="docs/zenith.mp4"><img src="docs/zenith.webp" alt="Zenith in 23 seconds: a closed app floats on the sea until its time comes back" width="100%"></a>
 </p>
+
+<p align="center"><a href="docs/zenith.mp4">Watch it with sound</a></p>
 
 <p align="center">
   <img src="https://ziadoua.github.io/m3-Markdown-Badges/badges/Android/android2.svg">&nbsp;&nbsp;

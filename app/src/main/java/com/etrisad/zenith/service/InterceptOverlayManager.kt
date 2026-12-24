@@ -70,6 +70,8 @@ class InterceptOverlayManager(
         var isScheduleOverlayShowing: Boolean = false
         @Volatile
         private var launcherHideJob: kotlinx.coroutines.Job? = null
+        private const val LAUNCHER_CHECKS = 15
+        private const val LAUNCHER_CHECK_MS = 80L
 
         val SYSTEM_UI_PACKAGES = setOf(
             "com.android.systemui",
@@ -495,6 +497,7 @@ class InterceptOverlayManager(
                 overlayWindowParams = params
                 activeInstance = this@InterceptOverlayManager
             }
+            currentPackage?.let(ZenithService::watchForHome)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 composeView.post {
@@ -578,18 +581,20 @@ class InterceptOverlayManager(
      * cancelled bottom-edge swipe-up-and-down gesture cannot dismiss the block screen.
      */
     fun scheduleHideForLauncher(
-        delayMs: Long = 250L,
+        delayMs: Long = 100L,
         shouldStillHide: suspend () -> Boolean,
         onStillBlocked: ((String) -> Unit)? = null,
         onHidden: () -> Unit = {}
     ) {
         if (!isShowing) return
         val expectedPackage = currentPackage ?: return
-        cancelPendingLauncherHide()
+        // The home screen is often reported twice; the second time must not start the waiting again.
+        if (launcherHideJob?.isActive == true) return
         launcherHideJob = managerScope.launch {
             // The closed app can look visible for a moment longer, so ask more than once: nobody may be stuck with this screen at home.
             var confirmedLauncher = false
-            for (wait in longArrayOf(delayMs, 400L, 700L)) {
+            // Often, because every wait can be felt after a swipe.
+            for (wait in listOf(delayMs) + List(LAUNCHER_CHECKS) { LAUNCHER_CHECK_MS }) {
                 kotlinx.coroutines.delay(wait)
                 if (!isShowing || currentPackage != expectedPackage) return@launch
                 confirmedLauncher = kotlinx.coroutines.withContext(Dispatchers.IO) {

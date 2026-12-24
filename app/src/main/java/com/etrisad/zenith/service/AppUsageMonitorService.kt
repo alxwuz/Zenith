@@ -631,7 +631,6 @@ class AppUsageMonitorService : Service() {
                 } else {
                     if (InterceptOverlayManager.isShowing) {
                         overlayManager.scheduleHideForLauncher(
-                            delayMs = 250L,
                             shouldStillHide = {
                                 if (!isScreenOn || ZenithService.isServiceRunning) return@scheduleHideForLauncher false
                                 val fresh = getForegroundApp(forceFresh = true)

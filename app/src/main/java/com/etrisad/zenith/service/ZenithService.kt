@@ -97,6 +97,13 @@ class ZenithService : AccessibilityService() {
 
         const val BEDTIME_CHANNEL_ID = "zenith_bedtime_channel"
         const val WIND_DOWN_NOTIFICATION_ID = 2006
+
+        /** A swipe home is over by then, one way or the other. */
+        private const val SWIPE_MS = 300L
+
+        fun watchForHome(blockedPackage: String) {
+            instance?.watchForHome(blockedPackage)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -332,7 +339,43 @@ class ZenithService : AccessibilityService() {
         setServiceInfo(info)
     }
 
+    private val floatingVideo by lazy {
+        FloatingVideo(
+            service = this,
+            isClosed = { app ->
+                val hasMinutes = System.currentTimeMillis() < (allowedApps[app] ?: 0L)
+                // Bedtime ends the minutes too.
+                if (hasMinutes) SharedMonitoringState.isBedtimeActive && app !in SharedMonitoringState.bedtimeWhitelistedPackages && isBlockingCandidate(app)
+                else isBlockingCandidate(app)
+            },
+            openApp = { app -> packageManager.getLaunchIntentForPackage(app)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        )
+    }
+
+    /** Whether something plays is a cheap question, so the windows are only looked at when something can be heard, or right after "Close". */
+    private suspend fun closeFloatingVideo(isJustClosed: Boolean = false) {
+        if (SharedMonitoringState.accessibilityLimitedMode) return
+        val audio = getSystemService(android.media.AudioManager::class.java) ?: return
+        // The small window of a call stays.
+        if (audio.mode == android.media.AudioManager.MODE_IN_CALL || audio.mode == android.media.AudioManager.MODE_IN_COMMUNICATION) return
+        if (!isJustClosed && !audio.isMusicActive) return
+        withContext(Dispatchers.Main) {
+            val app = floatingVideo.closeBlocked() ?: return@withContext
+            android.widget.Toast.makeText(this@ZenithService, "${overlayActionHandler.getAppName(app)} is closed right now", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun watchFloatingVideos() {
+        serviceScope.launch {
+            while (true) {
+                delay(if (AppStateHolder.isScreenOn.value) 2_000L else 15_000L)
+                if (AppStateHolder.isScreenOn.value) try { closeFloatingVideo() } catch (_: Exception) {}
+            }
+        }
+    }
+
     private fun startEventDrivenMonitoring() {
+        watchFloatingVideos()
         monitoringJob = serviceScope.launch {
             while (true) {
                 if (!AppStateHolder.isScreenOn.value) {
@@ -430,6 +473,9 @@ class ZenithService : AccessibilityService() {
             overlayManager.cancelPendingLauncherHide()
         }
 
+        // Before anything else looks at windows: that takes time while the app is closing.
+        if (isLauncher) hideForHome(packageName)
+
         val isRealPage = activityWindows.isActivity(packageName, event.className?.toString().orEmpty())
         if (isRealPage) {
             openedApp = packageName
@@ -519,18 +565,7 @@ class ZenithService : AccessibilityService() {
             currentShieldCache = null
             val bypassedPkg = currentApp
             if (isLauncher) {
-                if (InterceptOverlayManager.isShowing) {
-                    overlayManager.scheduleHideForLauncher(
-                        delayMs = 250L,
-                        shouldStillHide = { isStillOnLauncher(bypassedPkg) },
-                        onStillBlocked = { blockedPkg ->
-                            lastForegroundApp = blockedPkg
-                            AppStateHolder.foregroundApp.value = blockedPkg
-                        },
-                        // A swipe that was held for a moment can still go back into the app.
-                        onHidden = { scheduleBypassRecheck(bypassedPkg) }
-                    )
-                }
+                hideForHome(bypassedPkg)
             } else {
                 serviceScope.launch(Dispatchers.Main) {
                     if (lastForegroundApp == bypassedPkg) {
@@ -813,13 +848,51 @@ class ZenithService : AccessibilityService() {
 
     private fun isHomeLauncherPackage(pkg: String): Boolean = SharedMonitoringState.isHomeScreen(pkg)
 
-    private suspend fun isStillOnLauncher(expectedLauncher: String): Boolean {
-        if (!AppStateHolder.isScreenOn.value) return false
-        val current = resolveCurrentForegroundApp()
-        if (current != null) {
-            return current == expectedLauncher || isHomeLauncherPackage(current) || current == packageName
+    private fun hideForHome(launcher: String) {
+        if (!InterceptOverlayManager.isShowing) return
+        val since = System.currentTimeMillis()
+        overlayManager.scheduleHideForLauncher(
+            shouldStillHide = { isStillOnLauncher(since) },
+            onStillBlocked = { blockedPkg ->
+                lastForegroundApp = blockedPkg
+                AppStateHolder.foregroundApp.value = blockedPkg
+            },
+            // A swipe that was held for a moment can still go back into the app, and a floating app is still there.
+            onHidden = { scheduleBypassRecheck(launcher) }
+        )
+    }
+
+    private var swipeHomeJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Android tells the service about the home screen only when its animation is over. The usage events know it earlier,
+     * so they are asked while a block screen stands there.
+     */
+    fun watchForHome(blockedPackage: String) {
+        swipeHomeJob?.cancel()
+        swipeHomeJob = serviceScope.launch {
+            // First the app has to be seen in front: right after it opened, the events still end with the home screen it was opened from.
+            var wasInFront = false
+            while (InterceptOverlayManager.isShowing && InterceptOverlayManager.currentPackage == blockedPackage) {
+                val front = queryCurrentForegroundApp()
+                if (front == blockedPackage) wasInFront = true
+                else if (wasInFront && front != null && isHomeLauncherPackage(front)) hideForHome(front)
+                delay(120L)
+            }
         }
-        return lastForegroundApp == expectedLauncher || (lastForegroundApp?.let(::isHomeLauncherPackage) == true)
+    }
+
+    /**
+     * The usage events know who opened last, the active window who really has the screen: in a swipe that is not over yet that is still the app.
+     * That the closing app looks visible for a second longer doesn't count. That second was felt after every swipe.
+     */
+    private suspend fun isStillOnLauncher(since: Long): Boolean {
+        if (!AppStateHolder.isScreenOn.value) return false
+        val opened = queryCurrentForegroundApp()
+        if (opened != null && opened != packageName && !isHomeLauncherPackage(opened)) return false
+        if (SharedMonitoringState.accessibilityLimitedMode || System.currentTimeMillis() - since > SWIPE_MS) return true
+        val active = withContext(Dispatchers.Main) { rootInActiveWindow?.packageName?.toString() } ?: return true
+        return active == packageName || InterceptOverlayManager.isSystemUiPackage(active) || isKeyboardApp(active) || isHomeLauncherPackage(active)
     }
 
     private fun getVisibleApplicationPackagesOnMain(): List<String> {
@@ -1017,7 +1090,9 @@ class ZenithService : AccessibilityService() {
     private fun schedulePostCloseMultiWindowRecheck(closedPackage: String) {
         postCloseRecheckJob?.cancel()
         postCloseRecheckJob = serviceScope.launch {
-            delay(2_150L)
+            delay(900L)
+            closeFloatingVideo(isJustClosed = true)
+            delay(1_250L)
             if (!AppStateHolder.isScreenOn.value || InterceptOverlayManager.isShowing) {
                 return@launch
             }

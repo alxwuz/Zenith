@@ -120,4 +120,35 @@ class LeavingTheBlockScreenTest {
         assertEquals(0, notes())
         update.invoke(service, com.etrisad.zenith.data.preferences.UserPreferences())
     }
+
+    private fun happens(name: String, type: Int) = shadowOf(app.getSystemService(android.app.usage.UsageStatsManager::class.java)).addEvent(
+        org.robolectric.shadows.ShadowUsageStatsManager.EventBuilder.buildEvent().setPackage(name).setClass("$name.Main").setTimeStamp(System.currentTimeMillis()).setEventType(type).build()
+    )
+
+    /** It took a second: the closing app still counted as visible, and only the accessibility event told about the home screen. */
+    @Test
+    fun aSwipeHomeIsQuick() {
+        ShadowSettings.setCanDrawOverlays(true)
+        install("com.phone.home", Intent.CATEGORY_HOME)
+        install("com.video", Intent.CATEGORY_LAUNCHER)
+        runBlocking { app.shieldRepository.insertShield(limit) }
+        ZenithService::class.java.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service)
+        assertTrue(waitFor(5) { "com.video" in SharedMonitoringState.allShieldsCache })
+        SharedMonitoringState.launcherPackages = setOf("com.phone.home")
+
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        opens("com.video")
+        assertTrue(waitFor(5) { InterceptOverlayManager.isShowing })
+        assertFalse("the home screen the app was opened from doesn't count", waitFor(1) { !InterceptOverlayManager.isShowing })
+        happens("com.video", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        assertFalse(waitFor(1) { !InterceptOverlayManager.isShowing })
+
+        // Paused, but not stopped yet, and no accessibility event.
+        happens("com.video", ForegroundAppTracker.EVENT_ACTIVITY_PAUSED)
+        happens("com.phone.home", ForegroundAppTracker.EVENT_ACTIVITY_RESUMED)
+        val start = System.currentTimeMillis()
+        assertTrue(waitFor(3) { !InterceptOverlayManager.isShowing })
+        val took = System.currentTimeMillis() - start
+        assertTrue("took $took ms", took < 700)
+    }
 }

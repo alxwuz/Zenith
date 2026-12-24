@@ -24,7 +24,7 @@ import kotlin.random.Random
 
 /** What the boat with the app does tells why the app is closed. */
 enum class TideScene {
-    /** The app may still be opened: what is behind is seen over the water, and the sun is as high as there is time left. */
+    /** The app may still be opened: the sun is as high as there is time left. */
     OPEN,
 
     /** The time is used up: the sun has set and a gull sleeps on the app. */
@@ -191,22 +191,13 @@ private class Star(val x: Float, val y: Float, val size: Float, val alpha: Float
 private val STARS = Random(11).run { List(46) { Star(nextFloat(), nextFloat(), 0.8f + nextFloat() * 0.9f, 0.4f + nextFloat() * 0.5f) } }
 
 /**
- * The sky, with the horizon at the lower edge. With [isAppSeen] only the last part over the water is painted.
+ * The sky, with the horizon at the lower edge. [hasSun] leaves room for the sun beside the boat.
  * Nothing of the hour is drawn above [free], where the words stand.
  */
-fun DrawScope.drawTideSky(light: TideLight, minute: Int, isAppSeen: Boolean, free: Float) {
+fun DrawScope.drawTideSky(light: TideLight, minute: Int, hasSun: Boolean, free: Float) {
     val u = 1.dp.toPx()
     val horizon = size.height
-    if (isAppSeen) {
-        val glow = minOf(210 * u, horizon)
-        drawRect(
-            Brush.verticalGradient(
-                0f to light.top.copy(alpha = 0f), 0.4f to light.top.copy(alpha = 0.62f), 0.72f to light.middle.copy(alpha = 0.95f), 1f to light.horizon,
-                startY = horizon - glow, endY = horizon
-            ),
-            Offset(0f, horizon - glow), Size(size.width, glow)
-        )
-    } else drawRect(Brush.verticalGradient(0f to light.top, 0.6f to light.middle, 1f to light.horizon, endY = horizon))
+    drawRect(Brush.verticalGradient(0f to light.top, 0.6f to light.middle, 1f to light.horizon, endY = horizon))
 
     // Distances to the horizon in dp; what would touch the words is left out.
     fun fits(up: Float) = horizon - up * u > free
@@ -220,7 +211,7 @@ fun DrawScope.drawTideSky(light: TideLight, minute: Int, isAppSeen: Boolean, fre
 
     val stars = presence(minute, 1210, 360)
     if (stars > 0f) STARS.forEach { star ->
-        val y = (if (isAppSeen) horizon - 190 * u else 14 * u).let { it + star.y * (horizon - 26 * u - it) }
+        val y = 14 * u + star.y * (horizon - 40 * u)
         val isBesideTheWords = star.x < 0.09f || star.x > 0.91f
         if (y > free || isBesideTheWords) drawCircle(Color(0xFFE8EFFF), star.size * u, Offset(star.x * size.width, y), alpha = star.alpha * stars)
     }
@@ -233,7 +224,7 @@ fun DrawScope.drawTideSky(light: TideLight, minute: Int, isAppSeen: Boolean, fre
     }
     presence(minute, 600, 1075).takeIf { it > 0f }?.let {
         // Between the boat, the sun and the lighthouse.
-        val (left, right) = if (isAppSeen) (16f to 176f) to (166f to 142f) else (26f to 226f) to (196f to 262f)
+        val (left, right) = if (hasSun) (16f to 176f) to (166f to 142f) else (26f to 226f) to (196f to 262f)
         if (fits(left.second)) at(x(left.first), horizon - left.second * u, 1.1f) { drawPath(CLOUD, light.foam, 0.92f * it) }
         if (fits(right.second)) at(x(right.first), horizon - right.second * u, 0.72f) { drawPath(CLOUD, light.foam, 0.85f * it) }
     }

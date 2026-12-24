@@ -177,6 +177,12 @@ class ForegroundAppTracker(
             if (eventType == EVENT_ACTIVITY_RESUMED && covered != null && timeStamp >= lastEventTimestamp) {
                 lastEventTimestamp = timeStamp
                 lastResumedPackage = covered
+                // It covers the whole screen. The app under it stops only later, and until then it looked like the other half of a split screen, also on the home screen.
+                // One that is not even paused floats over the curtain.
+                visibleActivities.filter { it.value == covered && it.key !in resumedActivities }.keys.forEach {
+                    visibleActivities.remove(it)
+                    pausedAtByActivity.remove(it)
+                }
                 lastEventWasLauncherPause = false
             }
             return

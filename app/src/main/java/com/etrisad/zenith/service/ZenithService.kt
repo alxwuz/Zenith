@@ -486,7 +486,8 @@ class ZenithService : AccessibilityService() {
             }
             return
         }
-        if (currentApp == lastForegroundApp && InterceptOverlayManager.isShowing) return
+        // Another page of the closed app changes nothing. The home screen does: then the block screen has to go.
+        if (currentApp == lastForegroundApp && InterceptOverlayManager.isShowing && !isHomeLauncherPackage(currentApp)) return
 
         if (shouldBypassBlocking(currentApp)) {
             if (InterceptOverlayManager.isShowing && (InterceptOverlayManager.isSystemUiPackage(currentApp) || isKeyboardApp(currentApp))) {
@@ -498,7 +499,9 @@ class ZenithService : AccessibilityService() {
                 visiblePackages = visiblePkgs,
                 isBlockingCandidate = ::isBlockingCandidate
             )
-            if (multiWindowBlocked != null && multiWindowBlocked != currentApp && !shouldBypassBlocking(multiWindowBlocked)) {
+            // On the way home the closed app is still seen for a moment. That is no split screen.
+            val isOnlyClosing = isHomeLauncherPackage(currentApp) && InterceptOverlayManager.isShowing && multiWindowBlocked == InterceptOverlayManager.currentPackage
+            if (multiWindowBlocked != null && multiWindowBlocked != currentApp && !isOnlyClosing && !shouldBypassBlocking(multiWindowBlocked)) {
                 OverlayLogBuffer.d("Zenith_HPC", "Multi-window blocked app still visible alongside $currentApp: $multiWindowBlocked")
                 bypassRecheckJob?.cancel()
                 overlayManager.cancelPendingLauncherHide()
@@ -523,7 +526,9 @@ class ZenithService : AccessibilityService() {
                         onStillBlocked = { blockedPkg ->
                             lastForegroundApp = blockedPkg
                             AppStateHolder.foregroundApp.value = blockedPkg
-                        }
+                        },
+                        // A swipe that was held for a moment can still go back into the app.
+                        onHidden = { scheduleBypassRecheck(bypassedPkg) }
                     )
                 }
             } else {

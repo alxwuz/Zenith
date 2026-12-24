@@ -167,7 +167,6 @@ object StringKey {
         const val startFocus = "pomodoro.start_focus"
         const val resumeSession = "pomodoro.resume_session"
         const val pauseSession = "pomodoro.pause_session"
-        const val skipToEnd = "pomodoro.skip_to_end"
         const val skipBreak = "pomodoro.skip_break"
         const val endPomodoroSession = "pomodoro.end_pomodoro_session"
         const val endSession = "pomodoro.end_session"

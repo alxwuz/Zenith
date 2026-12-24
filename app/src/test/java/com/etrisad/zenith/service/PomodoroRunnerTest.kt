@@ -43,4 +43,13 @@ class PomodoroRunnerTest {
         assertEquals(listOf(1, 2, 3, 4), PomodoroRunner.progress(running, end * 2)!!.finishedSessions)
         assertFalse(PomodoroRunner.progress(running, end)!!.isOver)
     }
+
+    /** A break taken early in the first focus was called a long one. */
+    @Test
+    fun onlyTheBreakAfterTheRightFocusIsLong() {
+        assertTrue(PomodoroRunner.isLongBreak(3, 2, isResting = true))
+        assertFalse(PomodoroRunner.isLongBreak(2, 2, isResting = true))
+        assertFalse(PomodoroRunner.isLongBreak(1, 4, isResting = false))
+        assertFalse(PomodoroRunner.isLongBreak(5, 4, isResting = false))
+    }
 }

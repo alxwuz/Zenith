@@ -460,7 +460,8 @@ class OverlayActionHandler(
 
             val startBreak: () -> Unit = {
                 val prefs = SharedMonitoringState.currentPreferences
-                if (preferencesRepository != null && prefs != null) {
+                // The focus may have ended while the question stood there. Then there is a break already.
+                if (preferencesRepository != null && prefs != null && SharedMonitoringState.isPomodoroInCharge && !SharedMonitoringState.isPomodoroBreakActive) {
                     val breakDuration = prefs.pomodoroBreakDurationMinutes.coerceAtLeast(1)
                     val breakEnd = System.currentTimeMillis() + (breakDuration * 60 * 1000L)
                     scope.launch {

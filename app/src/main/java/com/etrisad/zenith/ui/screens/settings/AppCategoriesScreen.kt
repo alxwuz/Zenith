@@ -251,7 +251,7 @@ fun AppCategoriesScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "$uncategorizedCount apps still need a category",
+                                text = if (uncategorizedCount == 1) "1 app still needs a category" else "$uncategorizedCount apps still need a category",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 8.dp)
@@ -423,6 +423,7 @@ fun AppCategoriesScreen(
         val sheetCategory = editingCategory
         CategorySettingsBottomSheet(
             existingCategory = sheetCategory,
+            categories = CategoryCatalog(preferences).categories,
             apps = appOptions,
             assignedApps = sheetCategory?.let { assignedPackages(it) } ?: emptySet(),
             onAppsChange = { selected ->
@@ -585,7 +586,7 @@ private fun CategoryStatusProgress(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CategoryMiniPill(icon = ZenithIcons.Apps, label = "$installCount apps")
+            CategoryMiniPill(icon = ZenithIcons.Apps, label = "$installCount ${if (installCount == 1) "app" else "apps"}")
             CategoryMiniPill(icon = ZenithIcons.Add, label = "$customCount custom")
         }
     }

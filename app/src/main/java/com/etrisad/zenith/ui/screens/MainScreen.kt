@@ -542,16 +542,19 @@ fun MainScreen(
                                             modifier = Modifier.padding(end = 4.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            IconButton(
-                                                onClick = { showBatchPauseSheet = true },
-                                                enabled = focusUiState.selectedShields.isNotEmpty(),
-                                                modifier = Modifier.size(48.dp).clip(CircleShape)
-                                            ) {
-                                                ZenithIcon(
-                                                    symbol = ZenithIcons.PauseCircle,
-                                                    contentDescription = "Pause Selected",
-                                                    tint = if (focusUiState.selectedShields.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                                                )
+                                            // Schedules have no pause.
+                                            if (focusUiState.selectedShields.isNotEmpty()) {
+                                                val arePaused = focusUiState.activeShields.filter { it.packageName in focusUiState.selectedShields }.all { it.isPaused && (it.pauseEndTimestamp == 0L || it.pauseEndTimestamp > System.currentTimeMillis()) }
+                                                IconButton(
+                                                    onClick = { if (arePaused) focusViewModel.resumeSelected() else showBatchPauseSheet = true },
+                                                    modifier = Modifier.size(48.dp).clip(CircleShape)
+                                                ) {
+                                                    ZenithIcon(
+                                                        symbol = if (arePaused) ZenithIcons.PlayArrow else ZenithIcons.PauseCircle,
+                                                        contentDescription = if (arePaused) "Resume Selected" else "Pause Selected",
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
                                             }
                                             IconButton(
                                                 onClick = { showBatchDeleteSheet = true },

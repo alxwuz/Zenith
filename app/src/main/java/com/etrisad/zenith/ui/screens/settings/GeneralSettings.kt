@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +64,13 @@ fun GeneralSettings(
     var showBlockingModeSheet by remember { mutableStateOf(false) }
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val isBlacklist = preferences.blockingMode == BlockingMode.BLACKLIST
+    val context = LocalContext.current
+    // Only picks the list shows: not apps that are gone, and not the system tools it keeps folded away.
+    val shownBypassCount by produceState(0, preferences.whitelistedPackages) {
+        value = withContext(Dispatchers.IO) {
+            countShownPicks(com.etrisad.zenith.util.InstalledAppsCache.getAllInstalledApps(context), preferences.whitelistedPackages)
+        }
+    }
     val exclusionSummary = appExclusionSummary(
         preferences.privatePackages,
         preferences.excludedFromTrackingPackages
@@ -163,10 +172,10 @@ fun GeneralSettings(
                         com.etrisad.zenith.i18n.StringKey.General.blockedCount,
                         preferences.blacklistedPackages.size
                     )
-                } else if (preferences.whitelistedPackages.isEmpty()) strings.t(com.etrisad.zenith.i18n.StringKey.General.bypassEmpty)
+                } else if (shownBypassCount == 0) strings.t(com.etrisad.zenith.i18n.StringKey.General.bypassEmpty)
                 else strings.t(
                     com.etrisad.zenith.i18n.StringKey.General.bypassCount,
-                    preferences.whitelistedPackages.size
+                    shownBypassCount
                 ),
                 onClick = { onShowWhitelistSheetChange(true) },
                 icon = if (blacklisted) ZenithIcons.Block else ZenithIcons.VerifiedUser,

@@ -6,11 +6,14 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
+import androidx.compose.ui.graphics.toArgb
 import com.etrisad.zenith.data.local.database.OverlayLogBuffer
+import com.etrisad.zenith.ui.components.overlay.minuteOfDay
+import com.etrisad.zenith.ui.components.overlay.tideLight
 import java.lang.ref.WeakReference
 
 /**
- * A black page between a block screen and the app behind it. The block screen only floats over the app, which goes on playing;
+ * A page in the colour of the sky between a block screen and the app behind it. The block screen only floats over the app, which goes on playing;
  * this page really sends the app to the background, so videos and games stop. It also makes Zenith a visible app,
  * and since Android 17 only those may change the sound.
  */
@@ -22,7 +25,7 @@ class MediaCurtain : ComponentActivity() {
             finish()
             return
         }
-        setContentView(View(this).apply { setBackgroundColor(android.graphics.Color.BLACK) })
+        setContentView(View(this).apply { setBackgroundColor(tideLight(minuteOfDay()).top.toArgb()) })
         // Back would bring up the blocked app; the block screen goes away with it.
         onBackPressedDispatcher.addCallback(this) {
             startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

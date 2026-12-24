@@ -58,7 +58,7 @@ fun PrivacyInfoBottomSheet(
                     "Zenith only asks for app-switch events. It does not ask for screen content, typed text or scrolling.",
                     "Standard mode can also see which apps are visible side by side, so split screen is covered, and it closes the block screen with the back key. Limited mode turns both off.",
                     "No keylogging: Zenith never listens to or records keystrokes in either mode.",
-                    "If access is revoked, instant app-launch detection and the back-key shortcut stop. With Usage Stats access, Zenith falls back to polling, so limits may arrive with a delay.",
+                    "If access is revoked, instant app-launch detection and the back-key shortcut stop. With Usage Stats access, Zenith checks every few moments instead, so limits may arrive late.",
                     "Limited mode reduces what Android sends to Zenith. The Accessibility permission itself stays granted until you revoke it in Android Settings."
                 )
             ),
@@ -84,22 +84,22 @@ fun PrivacyInfoBottomSheet(
                     "Local database: your usage history and notification logs live only in Zenith's local database on this device.",
                     "Android Cloud Backup: the system backup rules allow only two local preference files, so zenith_database is never included in Android Auto Backup or device-to-device transfers.",
                     "What Android may back up: Zenith preferences (theme, targets, private and hidden apps) and lightweight app state such as timers, and the last known daily total. Usage history and notification logs are not included.",
-                    "Local backups: Manual Backup and Auto Backup in Data Management write a ZIP with the full local database (including usage history) and the settings preference file. Store those files somewhere private or disable local auto backup.",
+                    "Local backups: Manual Backup and Auto Backup on the Backup page write a ZIP with the full local database (including usage history) and the settings preference file. Store those files somewhere private or disable local auto backup.",
                     "Private apps: marking an app as private deletes its stored usage rows, intercepted notifications, and limit configuration from Zenith.",
                     "Hidden exclusions remove an app from screen-time totals and history without deleting data or stopping monitoring.",
-                    "Data control: you can clear history or reset database logs anytime from Data Management settings."
+                    "To delete everything, clear the storage of Zenith in Android settings."
                 )
             ),
             PrivacySection(
-                title = "Private & Hidden vs Bypass Restrictions",
+                title = "Private & Hidden vs apps that skip limits",
                 icon = ZenithIcons.Security,
-                summary = "Private and Hidden control what Zenith sees or counts. Bypass Restrictions only skips blocking.",
+                summary = "Private and Hidden control what Zenith sees or counts. Apps that skip limits are only never closed.",
                 details = listOf(
                     "Private: fully ignored; stored data is purged.",
                     "Hidden: still monitored, but excluded from usage totals and history.",
-                    "Bypass Restrictions: still tracked, but skips schedules and limits.",
-                    "Blocking Mode flips that list: Whitelist exempts the apps you allow, Blacklist instead blocks only the apps you pick.",
-                    "In short: Private & Hidden Apps control privacy and stats; Blocking Mode and Bypass Restrictions control blocking."
+                    "Apps that skip limits: still counted, but never closed.",
+                    "Blocking Mode changes that list: with Whitelist you pick apps that are never closed, with Blacklist you pick apps that can be closed.",
+                    "In short: Private & Hidden Apps control privacy and stats; Blocking Mode and its list control blocking."
                 )
             )
         )

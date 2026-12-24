@@ -265,7 +265,7 @@ fun NotificationExcludedAppsBottomSheet(
                                                 )
                                             },
                                             supportingContent = {
-                                                Text("${systemApps.size} apps hidden by default")
+                                                Text("Hidden by default: ${systemApps.size}")
                                             },
                                             trailingContent = {
                                                 ZenithIcon(

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.model.AppCategory
+import com.etrisad.zenith.ui.viewmodel.isCategoryNameTaken
 import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.components.focus.MultiAppIconGroup
 import com.etrisad.zenith.ui.components.focus.MultiAppPickerBottomSheet
@@ -64,6 +65,7 @@ fun CategorySettingsBottomSheet(
     apps: List<AppInfo> = emptyList(),
     assignedApps: Set<String> = emptySet(),
     onAppsChange: ((Set<String>) -> Unit)? = null,
+    categories: List<AppCategory> = emptyList()
 ) {
     val configuration = LocalConfiguration.current
     val scope = rememberCoroutineScope()
@@ -85,6 +87,7 @@ fun CategorySettingsBottomSheet(
         mutableStateOf(existingCategory?.colorArgb ?: existingColor?.toArgb() ?: customCategoryColors.first())
     }
 
+    val isTaken = isCategoryNameTaken(name, categories, existingCategory?.id)
     var selectedApps by remember { mutableStateOf(assignedApps) }
     var showAppPicker by remember { mutableStateOf(false) }
     var pickerQuery by remember { mutableStateOf("") }
@@ -181,9 +184,9 @@ fun CategorySettingsBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Category Settings",
+                        text = if (isTaken) "This name is already used" else "Category Settings",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = if (isTaken) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
                     if (description.isNotBlank()) {
                         Spacer(modifier = Modifier.height(4.dp))
@@ -683,7 +686,7 @@ fun CategorySettingsBottomSheet(
                             },
                             text = "Save",
                             type = ZenithButtonType.Filled,
-                            enabled = name.isNotBlank(),
+                            enabled = name.isNotBlank() && !isTaken,
                             weight = 1f,
                             isFirst = false,
                             isLast = true
@@ -701,7 +704,7 @@ fun CategorySettingsBottomSheet(
                             },
                             text = "Save",
                             type = ZenithButtonType.Filled,
-                            enabled = name.isNotBlank(),
+                            enabled = name.isNotBlank() && !isTaken,
                             weight = 1f,
                             isFirst = true,
                             isLast = true

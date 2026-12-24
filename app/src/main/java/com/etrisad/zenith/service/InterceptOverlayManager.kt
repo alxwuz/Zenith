@@ -853,6 +853,12 @@ class InterceptOverlayManager(
                             onCloseApp = {
                                 onCloseApp()
                                 hideOverlay()
+                            },
+                            onFree = {
+                                if (!isAnswered(packageName)) {
+                                    letAppBack()
+                                    hideOverlay(recordCooldown = false)
+                                }
                             }
                         )
                     }

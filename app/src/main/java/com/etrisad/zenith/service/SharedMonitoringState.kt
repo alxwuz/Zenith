@@ -73,6 +73,8 @@ object SharedMonitoringState {
     @Volatile var isPomodoroRelaxedMode = false
     @Volatile var pomodoroSessionEndTimestamp: Long = 0L
     @Volatile var isPomodoroBreakActive = false
+    /** The end of the break between two focus times, or 0. */
+    @Volatile var pomodoroRestUntil = 0L
     @Volatile var isPomodoroPaused = false
     @Volatile var pomodoroPauseTimestamp: Long = 0L
     @Volatile var pomodoroAllowedPackages = emptySet<String>()
@@ -146,9 +148,17 @@ object SharedMonitoringState {
     fun isPrivatePackage(packageName: String): Boolean =
         packageName.isNotEmpty() && packageName in privatePackages
 
-    /** A running Pomodoro decides what is blocked. Paused or in relaxed mode it leaves that to the other rules. */
+    /** A running Pomodoro decides what is blocked. Between two focus times, paused or in relaxed mode it leaves that to the other rules. */
     val isPomodoroInCharge: Boolean
-        get() = isPomodoroActive && !isPomodoroRelaxedMode && !isPomodoroPaused
+        get() = isPomodoroActive && !isPomodoroRelaxedMode && !isPomodoroPaused && !isPomodoroResting
+
+    /** Between two focus times every app is free. A break taken early only opens the allowed apps. Read from the clock, so it ends on time by itself. */
+    val isPomodoroResting: Boolean
+        get() = pomodoroRestUntil > 0L && pomodoroRestUntil > PomodoroRunner.clock()
+
+    /** A running Pomodoro keeps this app closed. */
+    fun isClosedByPomodoro(packageName: String): Boolean =
+        isPomodoroInCharge && (packageName !in pomodoroAllowedPackages || (pomodoroBlockAllowedApps && !isPomodoroBreakActive))
 
     val isBlacklistMode: Boolean
         get() = blockingMode == BlockingMode.BLACKLIST

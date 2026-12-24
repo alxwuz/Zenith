@@ -99,17 +99,3 @@ val ColorScheme.seaColors: SeaColors
 
 /** Only for the sun itself and its path, never for buttons, bars or progress. Always yellow, also with wallpaper colours. */
 val ColorScheme.sun: Color get() = if (onSurface.luminance() < 0.5f) Color(0xFFF5B01C) else Color(0xFFF2C04E)
-
-/** A flat poster of a sunset: the sky, then bands that get lighter towards the sun. */
-data class Poster(val sky: Color, val bands: List<Color>, val sun: Color)
-
-/** Colours of the block screens. */
-object PosterColors {
-    val day = Poster(Color(0xFFE4502A), listOf(Color(0xFFEC6830), Color(0xFFF38436), Color(0xFFFAA23E)), Color(0xFFFFCB52))
-    val dusk = Poster(Color(0xFF9E2F1C), listOf(Color(0xFFB64423), Color(0xFFCD5E2A), Color(0xFFE27E33)), Color(0xFFFFB637))
-    val night = Poster(Color(0xFF0C1128), listOf(Color(0xFF141B3D), Color(0xFF1E2855), Color(0xFF2B376F)), Color(0xFFE9EEFA))
-    val land = Color(0xFF12181D)
-    val landText = Color(0xFFC9C6BF)
-    val button = Color(0xFFF5F4F1)
-    val buttonText = Color(0xFF141414)
-}

@@ -895,14 +895,7 @@ class ZenithService : AccessibilityService() {
             (SharedMonitoringState.isWindDownActive && prefs?.bedtimeWindDownEnabled == true)
         if (isBedtimeBlocking && pkg !in SharedMonitoringState.bedtimeWhitelistedPackages) return true
 
-        if (SharedMonitoringState.isPomodoroActive &&
-            !SharedMonitoringState.isPomodoroBreakActive &&
-            !SharedMonitoringState.isPomodoroPaused
-        ) {
-            val allowedInPomodoro = pkg in SharedMonitoringState.pomodoroAllowedPackages &&
-                !SharedMonitoringState.pomodoroBlockAllowedApps
-            if (!allowedInPomodoro) return true
-        }
+        if (SharedMonitoringState.isClosedByPomodoro(pkg)) return true
 
         if (prefs != null && prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&
             getTotalGlobalUsageToday() >= prefs.screenTimeTargetMinutes * 60_000L
@@ -1060,6 +1053,7 @@ class ZenithService : AccessibilityService() {
         SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
         SharedMonitoringState.pomodoroSessionEndTimestamp = if (isActive) prefs.pomodoroSessionEndTimestamp else 0L
         SharedMonitoringState.isPomodoroBreakActive = isBreak
+        SharedMonitoringState.pomodoroRestUntil = PomodoroRunner.restUntil(prefs.pomodoroBreakEndTimestamp, prefs.pomodoroSessionEndTimestamp, prefs.pomodoroSessionDurationMinutes, now)
         SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
         SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
     }
@@ -1085,7 +1079,7 @@ class ZenithService : AccessibilityService() {
 
         val notification = NotificationCompat.Builder(this, BEDTIME_CHANNEL_ID)
             .setContentTitle("Time for Wind Down")
-            .setContentText("Bedtime is in 30 minutes. Prepare and get ready for bed.")
+            .setContentText(BedtimeClock.windDownLine(SharedMonitoringState.currentPreferences))
             .setSmallIcon(R.drawable.ic_fire_department_outlined)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)

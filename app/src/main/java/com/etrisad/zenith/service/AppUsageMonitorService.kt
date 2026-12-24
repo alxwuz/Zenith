@@ -826,7 +826,8 @@ class AppUsageMonitorService : Service() {
 
         val currentApp = lastForegroundApp
         val allowedUntil = currentApp?.let { allowedApps[it] } ?: 0L
-        if (allowedUntil > currentTime) {
+        // Without the accessibility service this loop is the only one that sees another app come up, also during extra time.
+        if (allowedUntil > currentTime && ZenithService.isServiceRunning) {
             val remaining = allowedUntil - currentTime
             return when {
                 remaining < 10000 -> 1000L
@@ -848,7 +849,8 @@ class AppUsageMonitorService : Service() {
         }
 
         if (ZenithService.isServiceRunning && !InterceptOverlayManager.isShowing) {
-            return cfg.a11yActiveDelay
+            // A break of a Pomodoro has to end on time.
+            return if (SharedMonitoringState.isPomodoroActive) 3_000L else cfg.a11yActiveDelay
         }
 
         if (shield != null) {
@@ -1100,7 +1102,7 @@ class AppUsageMonitorService : Service() {
 
         val notification = NotificationCompat.Builder(this, BEDTIME_CHANNEL_ID)
             .setContentTitle("Time for Wind Down")
-            .setContentText("Bedtime is in 30 minutes. Prepare and get ready for bed.")
+            .setContentText(BedtimeClock.windDownLine(SharedMonitoringState.currentPreferences))
             .setSmallIcon(R.drawable.ic_fire_department_outlined)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
@@ -1407,6 +1409,7 @@ class AppUsageMonitorService : Service() {
         SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
         SharedMonitoringState.pomodoroSessionEndTimestamp = if (isActive) prefs.pomodoroSessionEndTimestamp else 0L
         SharedMonitoringState.isPomodoroBreakActive = isBreak
+        SharedMonitoringState.pomodoroRestUntil = PomodoroRunner.restUntil(prefs.pomodoroBreakEndTimestamp, prefs.pomodoroSessionEndTimestamp, prefs.pomodoroSessionDurationMinutes, now)
         SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
         SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
     }
@@ -1478,14 +1481,7 @@ class AppUsageMonitorService : Service() {
             (SharedMonitoringState.isWindDownActive && prefs?.bedtimeWindDownEnabled == true)
         if (isBedtimeBlocking && pkg !in SharedMonitoringState.bedtimeWhitelistedPackages) return true
 
-        if (SharedMonitoringState.isPomodoroActive &&
-            !SharedMonitoringState.isPomodoroBreakActive &&
-            !SharedMonitoringState.isPomodoroPaused
-        ) {
-            val allowedInPomodoro = pkg in SharedMonitoringState.pomodoroAllowedPackages &&
-                !SharedMonitoringState.pomodoroBlockAllowedApps
-            if (!allowedInPomodoro) return true
-        }
+        if (SharedMonitoringState.isClosedByPomodoro(pkg)) return true
 
         if (prefs != null && prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&
             getTotalGlobalUsageToday() >= prefs.screenTimeTargetMinutes * 60_000L

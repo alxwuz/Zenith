@@ -80,6 +80,7 @@ fun CategoryDetailScreen(
     if (detailUiState.isEditSheetOpen) {
         CategorySettingsBottomSheet(
             existingCategory = category,
+            categories = categoryCatalog.categories,
             onDismiss = { viewModel.closeCategoryEditSheet() },
             onSave = { name, description, iconKey, colorArgb ->
                 viewModel.closeCategoryEditSheet()
@@ -520,6 +521,7 @@ private fun CategoryHourlyChart(
                 } else {
                     Text(
                         text = "Tap a bar for details",
+                        modifier = Modifier.padding(start = 8.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )

@@ -41,8 +41,8 @@ fun WhitelistBottomSheet(
     initialWhitelisted: Set<String>,
     onDismiss: () -> Unit,
     onSave: (Set<String>) -> Unit,
-    title: String = "Bypass Restrictions",
-    subtitle: String = "Still tracked in stats, but skips schedules and limits.",
+    title: String = "Apps that skip limits",
+    subtitle: String = "Still counted in stats, but never closed.",
     allowedPackages: Set<String>? = null,
     priorityPackages: Set<String> = emptySet(),
     autoSelectSystemApps: Boolean = true
@@ -68,23 +68,12 @@ fun WhitelistBottomSheet(
                 .filter { allowedPackages == null || it.packageName in allowedPackages }
                 .map { app ->
                     val pkg = app.packageName
-                    val isCoreComponent = pkg == "android" ||
-                            pkg.startsWith("com.android.settings") ||
-                            pkg.startsWith("com.android.systemui") ||
-                            pkg.startsWith("com.android.shell") ||
-                            pkg.startsWith("com.android.phone") ||
-                            pkg.startsWith("com.android.angle") ||
-                            pkg.startsWith("com.android.providers") ||
-                            pkg.startsWith("com.google.android.angle") ||
-                            pkg.startsWith("com.google.android.setupwizard") ||
-                            pkg.contains("restore") ||
-                            pkg.contains("overlay") ||
-                            pkg.contains("documentsui")
+                    val isCoreComponent = isCoreSystemPackage(pkg)
 
                     WhitelistAppInfo(
                         packageName = pkg,
                         appName = app.label,
-                        isSystemApp = app.isSystemApp && (!app.hasLauncher || isCoreComponent),
+                        isSystemApp = isFoldedSystemApp(app),
                         isPreinstalledApp = app.isSystemApp && app.hasLauncher && !isCoreComponent
                     )
                 }.sortedWith(
@@ -301,7 +290,7 @@ fun WhitelistBottomSheet(
                                                 )
                                             },
                                             supportingContent = {
-                                                Text("${systemApps.size} apps hidden by default")
+                                                Text("Hidden by default: ${systemApps.size}")
                                             },
                                             trailingContent = {
                                                 ZenithIcon(
@@ -454,3 +443,24 @@ fun WhitelistAppItem(
         )
     }
 }
+
+private fun isCoreSystemPackage(pkg: String): Boolean =
+    pkg == "android" ||
+        pkg.startsWith("com.android.settings") ||
+        pkg.startsWith("com.android.systemui") ||
+        pkg.startsWith("com.android.shell") ||
+        pkg.startsWith("com.android.phone") ||
+        pkg.startsWith("com.android.angle") ||
+        pkg.startsWith("com.android.providers") ||
+        pkg.startsWith("com.google.android.angle") ||
+        pkg.startsWith("com.google.android.setupwizard") ||
+        pkg.contains("restore") ||
+        pkg.contains("overlay") ||
+        pkg.contains("documentsui")
+
+/** A system tool that the list keeps folded away under "System Apps". */
+private fun isFoldedSystemApp(app: com.etrisad.zenith.util.InstalledAppsCache.CachedAppInfo) =
+    app.isSystemApp && (!app.hasLauncher || isCoreSystemPackage(app.packageName))
+
+internal fun countShownPicks(installed: List<com.etrisad.zenith.util.InstalledAppsCache.CachedAppInfo>, picked: Set<String>): Int =
+    installed.count { it.packageName in picked && !isFoldedSystemApp(it) }

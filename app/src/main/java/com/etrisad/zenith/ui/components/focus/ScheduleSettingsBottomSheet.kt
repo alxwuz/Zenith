@@ -61,11 +61,12 @@ fun ScheduleSettingsBottomSheet(
         label = "containerColor"
     )
 
-    var name by remember { mutableStateOf(editingSchedule?.name ?: "My Schedule") }
+    var name by remember { mutableStateOf(editingSchedule?.name ?: freeScheduleName(uiState.activeSchedules.map { it.name })) }
     var mode by remember { mutableStateOf(editingSchedule?.mode ?: ScheduleMode.BLOCK) }
-    var maxEmergencyUses by remember { mutableStateOf(editingSchedule?.maxEmergencyUses?.toString() ?: "3") }
+    var maxEmergencyUses by remember { mutableStateOf(editingSchedule?.maxEmergencyUses?.coerceAtMost(MAX_EMERGENCY_USES)?.toString() ?: "3") }
     var interceptNotifications by remember { mutableStateOf(editingSchedule?.interceptNotifications ?: false) }
     var activeDays by remember { mutableStateOf(editingSchedule?.activeDays ?: setOf(1, 2, 3, 4, 5, 6, 7)) }
+    var triedNoDays by remember { mutableStateOf(false) }
 
     fun parseTimeOrDefault(raw: String?, defHour: Int, defMin: Int): List<Int> {
         return try {
@@ -131,16 +132,33 @@ fun ScheduleSettingsBottomSheet(
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
-                ) {
+                val packageNames = uiState.selectedAppsForSchedule.toList()
+                val nameField: @Composable (Modifier, TextAlign) -> Unit = { fieldModifier, align ->
+                    BasicTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        textStyle = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = if (isShortScreen) 18.sp else 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = align
+                        ),
+                        modifier = fieldModifier,
+                        singleLine = true
+                    )
+                }
+                if (isShortScreen) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        nameField(Modifier.weight(1f), TextAlign.Start)
+                        TextButton(onClick = onEditApps) { Text(if (packageNames.size == 1) "1 app" else "${packageNames.size} apps") }
+                    }
+                } else {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        val packageNames = uiState.selectedAppsForSchedule.toList()
                         MultiAppIconGroup(
                             packageNames = packageNames,
                             totalCount = packageNames.size,
@@ -150,18 +168,7 @@ fun ScheduleSettingsBottomSheet(
                                 .clickable { onEditApps() }
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        BasicTextField(
-                            value = name,
-                            onValueChange = { name = it },
-                            textStyle = MaterialTheme.typography.displayLarge.copy(
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
-                        )
+                        nameField(Modifier.fillMaxWidth(), TextAlign.Center)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "Schedule Settings",
@@ -184,7 +191,7 @@ fun ScheduleSettingsBottomSheet(
                         val middleShape = RoundedCornerShape(8.dp)
                         val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(if (isShortScreen) 8.dp else 24.dp))
 
                         ZenithGroupedButton(size = ZenithButtonSize.Medium) {
                             val isBlock = mode == ScheduleMode.BLOCK
@@ -285,6 +292,10 @@ fun ScheduleSettingsBottomSheet(
                             }
                         }
 
+                        if (sameTimes(startTimeState.hour, startTimeState.minute, endTimeState.hour, endTimeState.minute)) {
+                            WhyLine("Start and end can't be the same")
+                        }
+
                         Spacer(modifier = Modifier.height(4.dp))
 
                         val dayNames = listOf("S", "M", "T", "W", "T", "F", "S")
@@ -299,6 +310,7 @@ fun ScheduleSettingsBottomSheet(
                                 }
                                 ZenithButtonWeighted(
                                     onClick = {
+                                        triedNoDays = isSelected && activeDays.size == 1
                                         activeDays = if (isSelected) {
                                             if (activeDays.size > 1) activeDays - dayNum else activeDays
                                         } else {
@@ -316,6 +328,8 @@ fun ScheduleSettingsBottomSheet(
                                 )
                             }
                         }
+
+                        if (triedNoDays) WhyLine("At least one day")
 
                         Spacer(modifier = Modifier.height(24.dp))
 
@@ -361,7 +375,7 @@ fun ScheduleSettingsBottomSheet(
                                     Box(contentAlignment = Alignment.Center) {
                                         BasicTextField(
                                             value = maxEmergencyUses,
-                                            onValueChange = { if (it.all { char -> char.isDigit() }) maxEmergencyUses = it },
+                                            onValueChange = { maxEmergencyUses = typedCount(maxEmergencyUses, it, MAX_EMERGENCY_USES) },
                                             textStyle = MaterialTheme.typography.titleMedium.copy(
                                                 textAlign = TextAlign.Center,
                                                 color = MaterialTheme.colorScheme.onSurface
@@ -406,7 +420,7 @@ fun ScheduleSettingsBottomSheet(
 
                         Spacer(modifier = Modifier.height(120.dp))
                     }
-                    Box(
+                    if (!isShortScreen) Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(24.dp)
@@ -430,10 +444,13 @@ fun ScheduleSettingsBottomSheet(
                             endY = 40f
                         )
                     )
-                    .padding(16.dp)
+                    .padding(horizontal = 16.dp, vertical = if (isShortScreen) 4.dp else 16.dp)
                     .navigationBarsPadding()
             ) {
+                val hasNoApps = uiState.selectedAppsForSchedule.isEmpty()
+                if (hasNoApps) WhyLine("Pick at least one app")
                 ZenithButton(
+                    size = if (isShortScreen) ZenithButtonSize.Medium else ZenithButtonSize.ExtraLarge,
                     onClick = {
                             scope.launch {
                             val startStr = String.format(
@@ -449,12 +466,15 @@ fun ScheduleSettingsBottomSheet(
                                 endTimeState.minute
                             )
                             sheetState.hide()
-                            onSave(name, startStr, endStr, mode, maxEmergencyUses.toIntOrNull() ?: 3, interceptNotifications, activeDays)
+                            onSave(
+                                name.trim().ifEmpty { freeScheduleName(uiState.activeSchedules.filter { it.id != editingSchedule?.id }.map { it.name }) },
+                                startStr, endStr, mode, maxEmergencyUses.toIntOrNull() ?: 3, interceptNotifications, activeDays)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     text = if (editingSchedule != null) "Update Schedule" else "Save Schedule",
-                    enabled = uiState.selectedAppsForSchedule.isNotEmpty()
+                    enabled = !hasNoApps &&
+                        !sameTimes(startTimeState.hour, startTimeState.minute, endTimeState.hour, endTimeState.minute)
                 )
             }
         }

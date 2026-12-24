@@ -2,6 +2,8 @@ package com.etrisad.zenith.ui.components.focus
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -142,6 +144,7 @@ fun scheduleStatus(schedule: ScheduleEntity, dayOfWeek: Int, minuteOfDay: Int): 
 }
 
 /** A schedule as a bar of the whole day: dark is when it blocks, the thin line is now. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ScheduleRow(
     schedule: ScheduleEntity,
@@ -165,17 +168,19 @@ fun ScheduleRow(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (isSelected != null) {
-            Checkbox(checked = isSelected, onCheckedChange = { onClick() }, modifier = Modifier.padding(end = 4.dp))
-        }
         Column(Modifier.weight(1f)) {
+            // The checkbox sits beside the name, so the bar stays above its hours. A status with no room goes under the name.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    schedule.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(status, style = MaterialTheme.typography.bodyMedium, color = if (isOn) colors.primary else colors.onSurfaceVariant, fontWeight = if (isOn) FontWeight.Bold else null)
+                if (isSelected != null) {
+                    Checkbox(checked = isSelected, onCheckedChange = { onClick() }, modifier = Modifier.padding(end = 4.dp))
+                }
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        schedule.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 12.dp)
+                    )
+                    Text(status, style = MaterialTheme.typography.bodyMedium, color = if (isOn) colors.primary else colors.onSurfaceVariant, fontWeight = if (isOn) FontWeight.Bold else null)
+                }
             }
             Spacer(Modifier.height(10.dp))
             Box(

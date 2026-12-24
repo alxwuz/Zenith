@@ -43,20 +43,13 @@ private fun rememberLiveUsage(shield: ShieldEntity, start: Long): Long {
     return usage
 }
 
+/** The rare way out: a quiet line that turns into minutes, and those need a moment. */
 @Composable
-private fun EmergencyMinutes(count: Int, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
-    if (count <= 0) return
-    MoreChoices("Emergency, $count left", isOpen, onOpen) {
-        BlockNote("For how long?")
-        MinuteButtons(EMERGENCY_MINUTES, EMERGENCY_WAIT_MILLIS, onPick)
-    }
-}
-
-@Composable
-private fun OpenMinutes(minutes: List<Int>, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
-    MoreChoices("Open anyway", isOpen, onOpen) {
-        BlockNote("For how long?")
-        MinuteButtons(minutes, onPick = onPick)
+private fun EmergencyMinutes(light: TideLight, count: Int, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
+    when {
+        count <= 0 -> Unit
+        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, onPick)
+        else -> QuietButton("Emergency, $count left", light, onOpen)
     }
 }
 
@@ -79,24 +72,19 @@ fun InterceptOverlayContent(
         }
     }
     val usage = rememberLiveUsage(shield, totalUsageToday)
-    val reason = limitReason(shield, appName, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute)
-    var isChoosing by remember { mutableStateOf(false) }
+    val reason = limitReason(shield, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute)
+    // Starts again when the time runs out while the question stands here.
+    var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
 
     BlockScreen(
-        packageName = packageName,
-        title = reason.title,
-        body = reason.body,
-        timeLeft = reason.timeLeft,
-        opens = reason.opens,
-        onClose = onCloseApp,
-        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else 8000L, isPaused = isChoosing, onCloseApp)
-    ) {
-        when {
-            reason.isBlocked -> EmergencyMinutes(shield.emergencyUseCount, isChoosing, { isChoosing = true }) { onAllowUse(it, true) }
-            else -> {
-                val minutesLeft = if (shield.timeLimitMinutes > 0) ((shield.timeLimitMinutes * 60_000L - usage) / 60_000L).toInt() else null
-                OpenMinutes(remember(minutesLeft) { minuteChoices(minutesLeft) }, isChoosing, { isChoosing = true }) { onAllowUse(it, false) }
-            }
+        packageName, appName, reason, onCloseApp,
+        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else 8000L, isPaused = isInEmergency, onCloseApp)
+    ) { light ->
+        if (reason.isBlocked) {
+            EmergencyMinutes(light, shield.emergencyUseCount, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
+        } else {
+            val minutesLeft = if (shield.timeLimitMinutes > 0) ((shield.timeLimitMinutes * 60_000L - usage) / 60_000L).toInt() else null
+            MinuteBar("Open it for", remember(minutesLeft) { minuteChoices(minutesLeft) }, light) { onAllowUse(it, false) }
         }
     }
 }
@@ -111,28 +99,19 @@ fun ScheduleOverlayContent(
     onAllowUse: (Int, Boolean) -> Unit,
     onCloseApp: () -> Unit
 ) {
-    var isChoosing by remember { mutableStateOf(false) }
+    var isInEmergency by remember { mutableStateOf(false) }
     val reason = scheduleReason(
-        schedule, appName, preferences?.screenTimeTargetMinutes ?: 0, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute
+        schedule, preferences?.screenTimeTargetMinutes ?: 0, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute
     )
-    BlockScreen(
-        packageName = packageName,
-        title = reason.title,
-        body = reason.body,
-        onClose = onCloseApp,
-        closeProgress = rememberAutoClose(3000L, isPaused = isChoosing, onCloseApp)
-    ) {
-        EmergencyMinutes(schedule.emergencyUseCount, isChoosing, { isChoosing = true }) { onAllowUse(it, true) }
+    BlockScreen(packageName, appName, reason, onCloseApp, closeProgress = rememberAutoClose(3000L, isPaused = isInEmergency, onCloseApp)) { light ->
+        EmergencyMinutes(light, schedule.emergencyUseCount, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
     }
 }
 
 @Composable
 fun BedtimeOverlayContent(packageName: String, appName: String, userPreferences: UserPreferences, onCloseApp: () -> Unit) {
-    val reason = bedtimeReason(appName, userPreferences.bedtimeEndTime)
     BlockScreen(
-        packageName, reason.title, reason.body,
-        isNight = true,
-        onClose = onCloseApp,
+        packageName, appName, bedtimeReason(userPreferences.bedtimeEndTime), onCloseApp,
         closeProgress = rememberAutoClose(3000L, isPaused = false, onCloseApp)
     )
 }
@@ -146,8 +125,6 @@ fun WindDownOverlayContent(
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit
 ) {
-    val reason = windDownReason(appName, userPreferences.bedtimeStartTime, sessionUsed)
-    var isChoosing by remember { mutableStateOf(false) }
     var waitSeconds by remember { mutableLongStateOf(if (sessionUsed) 0L else WIND_DOWN_WAIT_SECONDS) }
     LaunchedEffect(Unit) {
         while (waitSeconds > 0) {
@@ -156,24 +133,16 @@ fun WindDownOverlayContent(
         }
     }
     BlockScreen(
-        packageName = packageName,
-        title = reason.title,
-        body = reason.body,
-        timeLeft = reason.timeLeft,
-        onClose = onCloseApp,
-        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else 8000L, isPaused = isChoosing || waitSeconds > 0, onCloseApp)
-    ) {
-        if (!sessionUsed) {
-            if (waitSeconds > 0) {
-                BlockNote("You can open it in ${waitText(waitSeconds)}")
-            } else {
-                OpenMinutes(WIND_DOWN_MINUTES, isChoosing, { isChoosing = true }, onAllowUse)
-            }
+        packageName, appName, windDownReason(userPreferences.bedtimeStartTime, sessionUsed), onCloseApp,
+        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else 8000L, isPaused = waitSeconds > 0, onCloseApp)
+    ) { light ->
+        when {
+            sessionUsed -> Unit
+            waitSeconds > 0 -> TideNote("You can open it in $waitSeconds s", light)
+            else -> MinuteBar("Open it for", WIND_DOWN_MINUTES, light, onPick = onAllowUse)
         }
     }
 }
 
 private const val WIND_DOWN_WAIT_SECONDS = 30L
 private val WIND_DOWN_MINUTES = listOf(2, 5, 10)
-
-private fun waitText(seconds: Long) = if (seconds >= 60) "${seconds / 60} min ${seconds % 60} s" else "$seconds s"

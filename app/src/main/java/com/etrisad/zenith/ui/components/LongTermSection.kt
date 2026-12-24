@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.ui.viewmodel.countedDays
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -61,6 +62,7 @@ fun LongTermSection(
     onAppClick: (String) -> Unit = {},
     getAppType: (String) -> String? = { null },
     dataNote: String? = null,
+    firstDataDate: String? = null,
     detailExtraLine: (@Composable (dayMillis: Long) -> Unit)? = null
 ) {
     val safeMaxDaily = remember(dailyHistory) { (dailyHistory.maxOfOrNull { it.totalTime } ?: 1L).coerceAtLeast(1L) }
@@ -113,6 +115,14 @@ fun LongTermSection(
     val weekStatTotals = remember(selectedWeek, dayMap) { selectedWeek?.map { dayMap[it]?.totalTime ?: 0L } ?: emptyList() }
     val eeFmt = remember { java.text.SimpleDateFormat("EEE", java.util.Locale.ENGLISH) }
     val dayDateFmt = remember { java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH) }
+
+    val firstRecorded = remember(firstDataDate, dailyHistory) {
+        val keys = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        listOfNotNull(
+            firstDataDate?.let { runCatching { keys.parse(it)?.time }.getOrNull() },
+            dailyHistory.firstOrNull { it.totalTime > 0L }?.date
+        ).minOrNull()
+    }
 
     val selectedWeekValue = selectedWeek
     val headerTotal = if (selectedWeekValue != null) {
@@ -168,7 +178,9 @@ fun LongTermSection(
             val weekMode = selectedWeek != null
             val totals = if (weekMode) weekStatTotals else periodStatTotals
             val total = totals.sum()
-            val avg = if (totals.isNotEmpty()) total / totals.size else 0L
+            // Days that have not come yet, or from before there was data, are not part of it.
+            val counted = countedDays(if (weekMode) selectedWeek.orEmpty() else periodDays, firstRecorded, System.currentTimeMillis())
+            val avg = if (counted.isNotEmpty()) total / counted.size else 0L
             val bestIdx = totals.indices.filter { totals[it] > 0L }.let { nonZero ->
                 if (nonZero.isEmpty()) null
                 else if (higherIsBetter) nonZero.maxByOrNull { totals[it] }
@@ -182,24 +194,24 @@ fun LongTermSection(
             else if (prevTotal != null && prevTotal > 0L) {
                 (totalMillis - prevTotal).toFloat() / prevTotal
             } else null
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
+            val twoByTwo = LocalDensity.current.fontScale > 1.15f
+            val tile0: @Composable RowScope.() -> Unit = {
                 StatTile(
                     caption = "Daily avg",
                     value = formatDuration(avg),
-                    index = 0,
-                    total = 4,
+                    index = if (twoByTwo) 0 else 0,
+                    total = if (twoByTwo) 2 else 4,
                     modifier = Modifier.weight(1f)
                 )
+            }
+            val tile1: @Composable RowScope.() -> Unit = {
                 StatTile(
                     caption = "Best day",
                     value = if (bestVal > 0L && bestMillis != null) {
                         "${eeFmt.format(java.util.Date(bestMillis))} ${formatShortDuration(bestVal)}"
                     } else "-",
-                    index = 1,
-                    total = 4,
+                    index = if (twoByTwo) 1 else 1,
+                    total = if (twoByTwo) 2 else 4,
                     modifier = Modifier.weight(1f),
                     onClick = if (bestVal > 0L && bestMillis != null) {
                         {
@@ -215,23 +227,37 @@ fun LongTermSection(
                         }
                     } else null
                 )
+            }
+            val tile2: @Composable RowScope.() -> Unit = {
                 StatTile(
                     caption = "Active",
-                    value = if (totals.isEmpty()) "-" else "${totals.count { it > 0L }}/${totals.size}",
-                    index = 2,
-                    total = 4,
+                    value = if (counted.isEmpty()) "-" else "${totals.count { it > 0L }}/${counted.size}",
+                    index = if (twoByTwo) 0 else 2,
+                    total = if (twoByTwo) 2 else 4,
                     modifier = Modifier.weight(1f)
                 )
+            }
+            val tile3: @Composable RowScope.() -> Unit = {
                 StatTile(
                     caption = "vs last",
                     value = deltaPct?.let {
                         val r = Math.round(it * 100)
-                        if (r > 0) "+$r%" else if (r < 0) "-$r%" else "0%"
+                        if (r > 0) "+$r%" else "$r%"
                     } ?: "-",
-                    index = 3,
-                    total = 4,
+                    index = if (twoByTwo) 1 else 3,
+                    total = if (twoByTwo) 2 else 4,
                     modifier = Modifier.weight(1f)
                 )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(listOf(tile0, tile1, tile2, tile3)).flatMap { if (twoByTwo) it.chunked(2) else listOf(it) }.forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        row.forEach { it() }
+                    }
+                }
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
@@ -257,6 +283,7 @@ fun LongTermSection(
                     val calGap = if (selectedRange == StatsRange.YEARLY) 3.dp else 4.dp
                     val calRadius = if (selectedRange == StatsRange.YEARLY) 4.dp else 5.dp
                     val heatmapShapesList = heatmapShapes()
+                    val monthRow = 20.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
                     val calScroll = rememberScrollState()
                     var calReady by remember(selectedRange, periodDays) { mutableStateOf(false) }
                     LaunchedEffect(selectedRange, periodDays) {
@@ -271,7 +298,7 @@ fun LongTermSection(
                     ) {
                         Row(modifier = Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(calGap)) {
-                            Spacer(modifier = Modifier.height(20.dp))
+                            Spacer(modifier = Modifier.height(monthRow))
                             CalWeekdayLetters.forEach { letter ->
                                 Box(
                                     modifier = Modifier.size(calCell)
@@ -298,15 +325,18 @@ fun LongTermSection(
                                 Row(horizontalArrangement = Arrangement.spacedBy(calGap)) {
                                     weeks.forEach { week ->
                                         Box(
-                                            modifier = Modifier.width(calCell).height(20.dp),
+                                            modifier = Modifier.width(calCell).height(monthRow),
                                             contentAlignment = Alignment.CenterStart
                                         ) {
                                             Text(
                                                 week.monthLabel ?: "",
+                                                // Wider than its column, so that large letters do not cut the month.
+                                                softWrap = false,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Medium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true)
                                             )
                                         }
                                     }
@@ -604,7 +634,7 @@ fun LongTermSection(
                                                     },
                                                     supportingContent = {
                                                         Text(
-                                                            text = "${restApps.size} more apps",
+                                                            text = "${restApps.size} more ${if (restApps.size == 1) "app" else "apps"}",
                                                             style = MaterialTheme.typography.bodyMedium,
                                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                                         )
@@ -777,6 +807,8 @@ private fun DayAppRow(
         appIconSharedKey(app.packageName, AppSharedTransition.ORIGIN_HEATMAP)
     }
 
+    val large = LocalDensity.current.fontScale > 1.25f
+
     Card(
         onClick = { onAppClick(app.packageName) },
         shape = longTermAppRowShape(index, total),
@@ -828,14 +860,8 @@ private fun DayAppRow(
                     }
                 }
             },
-            trailingContent = {
-                Text(
-                    text = timeLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.secondary
-                )
-            },
+            supportingContent = if (large) ({ TimeText(timeLabel) }) else null,
+            trailingContent = if (large) null else ({ TimeText(timeLabel) }),
             leadingContent = {
                 val shape = CircleShape
                 Box(
@@ -868,6 +894,16 @@ private fun DayAppRow(
     }
 }
 
+
+@Composable
+private fun TimeText(timeLabel: String) {
+    Text(
+        text = timeLabel,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.secondary
+    )
+}
 
 @Composable
 private fun StatTile(

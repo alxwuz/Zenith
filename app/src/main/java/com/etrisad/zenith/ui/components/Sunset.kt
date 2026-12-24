@@ -153,7 +153,7 @@ data class SunsetState(
 
 /** Room for the words, more with large letters and less on a phone that lies on its side. */
 @Composable
-private fun sunsetText(): Dp = min(168.dp + 90.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f), (LocalConfiguration.current.screenHeightDp * 0.4f).dp)
+private fun sunsetText(): Dp = min(80.dp + sunWidth() * 0.25f + 90.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f), (LocalConfiguration.current.screenHeightDp * 0.4f).dp)
 
 /** Below the status bar: the top bar, the words, and the whole sun. */
 @Composable

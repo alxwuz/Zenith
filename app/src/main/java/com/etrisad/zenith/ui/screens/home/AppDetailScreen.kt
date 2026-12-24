@@ -168,6 +168,7 @@ fun AppDetailScreen(
     }
     if (showCreateCategoryDialog) {
         CreateCategoryDialog(
+            categories = CategoryCatalog(preferences).categories,
             onDismiss = { showCreateCategoryDialog = false },
             onCreate = { name, iconKey, colorArgb ->
                 showCreateCategoryDialog = false
@@ -441,7 +442,7 @@ fun AppDetailScreen(
                                     if (showDeleteSheet) {
                                         WaitSheet(
                                             seconds = WaitSeconds.DELETE,
-                                            line = "${readableTime(uiState.todayUsage)} on ${uiState.appName} today",
+                                            line = "Delete the limit for ${uiState.appName}?",
                                             keep = "Keep my limit",
                                             anyway = "Delete anyway",
                                             packageName = uiState.packageName,
@@ -509,9 +510,9 @@ private val APP_TOP = 60.dp
 @Composable
 fun appHorizon(): Dp = APP_TOP + 150.dp + 90.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f) + sunWidth() * RAYS_HEIGHT
 
-/** Millis until the app may be opened again, when all its opens are used. */
+/** Millis until the app may be opened again, when all its opens are used. With the time used up too it stays closed longer than that. */
 private fun ShieldEntity.opensAgainIn(now: Long): Long? =
-    (lastPeriodResetTimestamp + refreshPeriodMinutes * 60_000L - now).takeIf { it > 0 && currentPeriodUses >= maxUsesPerPeriod }
+    (lastPeriodResetTimestamp + refreshPeriodMinutes * 60_000L - now).takeIf { it > 0 && currentPeriodUses >= maxUsesPerPeriod && !(timeLimitMinutes > 0 && remainingTimeMillis <= 0L) }
 
 /** The words over the sun: whose day it is, how long, and what that means. */
 @Composable
@@ -921,6 +922,7 @@ fun HourlyUsageChart(
                     } else {
                         Text(
                             text = "Tap a bar for details",
+                            modifier = Modifier.padding(start = 8.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
@@ -1088,7 +1090,8 @@ fun PerAppLongTermSection(
                 heatmapEmptyText = "No daily data for this app in this period",
                 formatDuration = viewModel::formatLongDuration,
                 periodDays = periodDays,
-                dataNote = dataNote
+                dataNote = dataNote,
+                firstDataDate = earliestTick
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
@@ -1130,7 +1133,7 @@ private fun Facts(vararg facts: Pair<String, String>) {
         facts.toList().chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 row.forEach { (name, value) ->
-                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                    Column(Modifier.weight(1f).padding(end = 8.dp).semantics(mergeDescendants = true) {}) {
                         Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
                     }

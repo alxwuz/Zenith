@@ -6,6 +6,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -163,7 +165,16 @@ private fun AodSettings(mode: AodMode, onModeChange: (AodMode) -> Unit) {
             )
             Spacer(Modifier.height(16.dp))
             val options = listOf(AodMode.OFF to "Off", AodMode.POMODORO to "Pomodoro", AodMode.ALWAYS to "Always")
-            ZenithToggleButtonGroup(
+            if (com.etrisad.zenith.ui.components.focus.hasLargeLetters) {
+                // Side by side "Pomodoro" gets cut.
+                options.forEach { (option, label) ->
+                    com.etrisad.zenith.ui.components.ZenithButton(
+                        onClick = { onModeChange(option) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).semantics { selected = option == mode },
+                        type = if (option == mode) com.etrisad.zenith.ui.components.ZenithButtonType.Filled else com.etrisad.zenith.ui.components.ZenithButtonType.Tonal,
+                        size = ZenithButtonSize.Medium, text = label
+                    )
+                }
+            } else ZenithToggleButtonGroup(
                 options = options.map { ZenithToggleOption(text = it.second) },
                 selectedIndices = setOf(options.indexOfFirst { it.first == mode }),
                 onToggle = { index -> onModeChange(options[index].first) },

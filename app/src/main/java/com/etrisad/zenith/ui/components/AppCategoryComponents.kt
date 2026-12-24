@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -52,8 +53,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.model.AppCategory
+import com.etrisad.zenith.ui.viewmodel.isCategoryNameTaken
 import kotlin.math.roundToInt
 import com.etrisad.zenith.ui.icons.MaterialSymbol
 import com.etrisad.zenith.ui.icons.ZenithIcon
@@ -235,7 +238,7 @@ fun CategoryChip(category: AppCategory, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AppCategoryCard(
     category: AppCategory,
@@ -255,6 +258,16 @@ fun AppCategoryCard(
     }
     val titleKey = remember(category.id, sharedOrigin) {
         categoryTitleSharedKey(category.id, sharedOrigin)
+    }
+    // With large letters "Change" stands under the text, which needs the width.
+    val large = LocalDensity.current.fontScale > 1.25f
+    val change: @Composable () -> Unit = {
+        Text(
+            text = "Change",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
     }
     Card(
         onClick = onClick,
@@ -299,14 +312,13 @@ fun AppCategoryCard(
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "Category",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (isSuggested) {
-                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Suggested",
                             style = MaterialTheme.typography.labelSmall,
@@ -330,13 +342,9 @@ fun AppCategoryCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (large) change()
             }
-            Text(
-                text = "Change",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
+            if (!large) change()
             if (onDetailsClick != null) {
                 IconButton(onClick = onDetailsClick) {
                     ZenithIcon(
@@ -654,12 +662,14 @@ private fun CategoryStatRow(
 
 @Composable
 fun CreateCategoryDialog(
+    categories: List<AppCategory>,
     onDismiss: () -> Unit,
     onCreate: (name: String, iconKey: String, colorArgb: Int) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var iconKey by remember { mutableStateOf(customCategoryIcons.first().first) }
     var colorArgb by remember { mutableStateOf(customCategoryColors.first()) }
+    val isTaken = isCategoryNameTaken(name, categories, null)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -675,6 +685,8 @@ fun CreateCategoryDialog(
                     onValueChange = { name = it.take(24) },
                     label = { Text("Name") },
                     singleLine = true,
+                    isError = isTaken,
+                    supportingText = if (isTaken) ({ Text("This name is already used") }) else null,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -752,7 +764,7 @@ fun CreateCategoryDialog(
         confirmButton = {
             TextButton(
                 onClick = { onCreate(name.trim(), iconKey, colorArgb) },
-                enabled = name.isNotBlank()
+                enabled = name.isNotBlank() && !isTaken
             ) {
                 Text("Create")
             }

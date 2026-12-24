@@ -4,6 +4,7 @@ import com.etrisad.zenith.ui.components.sheetCard
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,7 +24,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
+import com.etrisad.zenith.ui.components.focus.hasLargeLetters
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
@@ -49,6 +52,9 @@ fun ScreenTimeTargetBottomSheet(
     var minuteText by remember { mutableStateOf((initialMinutes % 60).toString()) }
     var blockOnTargetReached by remember(initialBlockOnTargetReached) { mutableStateOf(initialBlockOnTargetReached) }
 
+    // With large letters "Remove" has no room beside "Save".
+    val stacked = hasLargeLetters && initialMinutes > 0
+
     val containerColor by animateColorAsState(
         targetValue = MaterialTheme.colorScheme.sheetCard,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -69,7 +75,7 @@ fun ScreenTimeTargetBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, bottom = 100.dp)
+                    .padding(start = 16.dp, end = 16.dp, bottom = if (stacked) 180.dp else 100.dp)
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -226,18 +232,40 @@ fun ScreenTimeTargetBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
+                    .background(MaterialTheme.colorScheme.surface)
                     .padding(16.dp)
                     .navigationBarsPadding()
             ) {
-                ZenithGroupedButton {
+                val remove = {
+                    scope.launch {
+                        sheetState.hide()
+                        onSave(0, blockOnTargetReached)
+                    }
+                    Unit
+                }
+                val save = {
+                    scope.launch {
+                        sheetState.hide()
+                        onSave((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0), blockOnTargetReached)
+                    }
+                    Unit
+                }
+                if (stacked) {
+                    ZenithButton(
+                        onClick = save, modifier = Modifier.fillMaxWidth(), size = ZenithButtonSize.Large,
+                        text = strings.t(StringKey.Home.saveTarget)
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    ZenithButton(
+                        onClick = remove, modifier = Modifier.fillMaxWidth(), size = ZenithButtonSize.Large,
+                        type = ZenithButtonType.Tonal, text = strings.t(StringKey.Home.remove),
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                } else ZenithGroupedButton {
                     if (initialMinutes > 0) {
                         ZenithButtonWeighted(
-                            onClick = {
-                                scope.launch {
-                                    sheetState.hide()
-                                    onSave(0, blockOnTargetReached)
-                                }
-                            },
+                            onClick = remove,
                             text = strings.t(StringKey.Home.remove),
                             type = ZenithButtonType.Tonal,
                             containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -248,12 +276,7 @@ fun ScreenTimeTargetBottomSheet(
                         )
                     }
                     ZenithButtonWeighted(
-                        onClick = {
-                            scope.launch {
-                                sheetState.hide()
-                                onSave((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0), blockOnTargetReached)
-                            }
-                        },
+                        onClick = save,
                         text = strings.t(StringKey.Home.saveTarget),
                         weight = 1.5f,
                         isFirst = initialMinutes <= 0,

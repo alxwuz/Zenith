@@ -229,11 +229,11 @@ fun DiagnosticExportBottomSheet(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            DiagnosticIncludedRow("1.", "Export time, app version and flavor.")
+                            DiagnosticIncludedRow("1.", "Export time, app version and build type.")
                             Spacer(modifier = Modifier.height(12.dp))
                             DiagnosticIncludedRow("2.", "Device model and Android version (no name or personal data).")
                             Spacer(modifier = Modifier.height(12.dp))
-                            DiagnosticIncludedRow("3.", "Sanitized settings (values and counts only).")
+                            DiagnosticIncludedRow("3.", "Your settings: numbers, times and choices, no app names.")
                             Spacer(modifier = Modifier.height(12.dp))
                             DiagnosticIncludedRow("4.", "Database snapshot (row counts, latest date and schema version).")
                             Spacer(modifier = Modifier.height(12.dp))
@@ -257,7 +257,7 @@ fun DiagnosticExportBottomSheet(
                             Text(
                                 text = buildAnnotatedString {
                                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Why does this help? ") }
-                                    append("Version, device and sanitized settings plus recent logs are usually enough to reproduce and fix a bug. App package names in logs are redacted before export.")
+                                    append("Version, device and these settings plus recent logs are usually enough to reproduce and fix a bug. App package names in logs are redacted before export.")
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)

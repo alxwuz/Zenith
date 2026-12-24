@@ -40,10 +40,12 @@ class AodTest {
         assertNull(aodPomodoro(focus.copy(pomodoroEnabled = false), now))
         assertEquals("waits at zero, doesn't vanish", 0L, aodPomodoro(focus, now + 61_000L)!!.remainingMillis)
 
-        val rest = focus.copy(pomodoroBreakEndTimestamp = now + 30_000L)
+        // The next focus follows the break with its full time.
+        val rest = focus.copy(pomodoroBreakEndTimestamp = now + 30_000L, pomodoroSessionEndTimestamp = now + 30_000L + focus.pomodoroSessionDurationMinutes * 60_000L)
         assertTrue(aodPomodoro(rest, now)!!.isBreak)
         assertFalse(aodPomodoro(rest, now)!!.isLongBreak)
         // After session 4 the counter says 5.
         assertTrue(aodPomodoro(rest.copy(pomodoroCurrentSessionNumber = 5), now)!!.isLongBreak)
+        assertFalse("a break taken early is short", aodPomodoro(focus.copy(pomodoroCurrentSessionNumber = 5, pomodoroBreakEndTimestamp = now + 30_000L), now)!!.isLongBreak)
     }
 }

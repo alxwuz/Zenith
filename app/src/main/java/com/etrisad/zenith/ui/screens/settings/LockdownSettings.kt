@@ -30,13 +30,53 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.screens.bedtime.DaysSelectionCard
 import com.etrisad.zenith.ui.screens.bedtime.TimePickerDialog
-import com.etrisad.zenith.ui.screens.bedtime.TimeSelectionRow
+import com.etrisad.zenith.ui.components.ModalBottomSheet
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalTime
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
+
+/** True when [new] closes Lockdown right now although [old] does not. */
+internal fun startsLockdownNow(old: UserPreferences, new: UserPreferences) = new.isInLockdown() && !old.isInLockdown()
+
+/** Minutes until Lockdown next starts, or null when no day is picked. Days are those of [java.util.Calendar], Sunday is 1. */
+internal fun minutesToLockdown(start: Int, days: Set<Int>, today: Int, now: Int): Int? =
+    (0..7).firstOrNull { (today - 1 + it) % 7 + 1 in days && (it > 0 || start > now) }?.let { it * 24 * 60 + start - now }
+
+@Composable
+private fun RowScope.LockdownTimeTile(label: String, time: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        Modifier.weight(1f).clip(shape).frostCard(shape).background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClickLabel = "Change", onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(time, style = MaterialTheme.typography.headlineLarge, maxLines = 1, softWrap = false)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StartLockdownSheet(end: String, onStart: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "Lockdown starts now and ends at $end. You can't change anything until then.",
+                style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(bottom = 24.dp)
+            )
+            ZenithButton(onClick = onStart, text = "Start now", size = ZenithButtonSize.Large, fillMaxWidth = true)
+            ZenithButton(onClick = onDismiss, text = "Not now", type = ZenithButtonType.Text, size = ZenithButtonSize.Large, fillMaxWidth = true)
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -64,6 +104,24 @@ fun LockdownSettings(
         targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
         label = "containerColor"
     )
+
+    // A change that would start Lockdown right now, waiting for a yes.
+    var asked by remember { mutableStateOf<Pair<String, suspend () -> Unit>?>(null) }
+    fun change(new: UserPreferences, apply: suspend () -> Unit) {
+        if (startsLockdownNow(preferences, new)) asked = new.lockdownEndTime to apply
+        else coroutineScope.launch { apply() }
+    }
+
+    asked?.let { (end, apply) ->
+        StartLockdownSheet(
+            end = end,
+            onStart = {
+                asked = null
+                coroutineScope.launch { apply() }
+            },
+            onDismiss = { asked = null }
+        )
+    }
 
     val sharedKey = remember(sharedOrigin) {
         featureContainerSharedKey("lockdown", sharedOrigin)
@@ -99,7 +157,7 @@ fun LockdownSettings(
                             animatedVisibilityScopeOverride = this@AnimatedVisibility
                         ),
                         onToggle = {
-                            coroutineScope.launch {
+                            change(preferences.copy(lockdownEnabled = !preferences.lockdownEnabled)) {
                                 preferencesRepository.setLockdownEnabled(!preferences.lockdownEnabled)
                             }
                         }
@@ -122,32 +180,22 @@ fun LockdownSettings(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                TimeSelectionRow(
-                    startTime = preferences.lockdownStartTime,
-                    endTime = preferences.lockdownEndTime,
-                    onStartTimeClick = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LockdownTimeTile("Starts", preferences.lockdownStartTime) {
                         if (inLockdownNow) {
-                            android.widget.Toast.makeText(
-                                toastContext,
-                                "Cannot change time during lockdown",
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
+                            android.widget.Toast.makeText(toastContext, "Cannot change time during lockdown", android.widget.Toast.LENGTH_SHORT).show()
                         } else {
                             showStartTimePicker = true
                         }
-                    },
-                    onEndTimeClick = {
+                    }
+                    LockdownTimeTile("Ends", preferences.lockdownEndTime) {
                         if (inLockdownNow) {
-                            android.widget.Toast.makeText(
-                                toastContext,
-                                "Cannot change time during lockdown",
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
+                            android.widget.Toast.makeText(toastContext, "Cannot change time during lockdown", android.widget.Toast.LENGTH_SHORT).show()
                         } else {
                             showEndTimePicker = true
                         }
                     }
-                )
+                }
 
                 Spacer(modifier = Modifier.height(4.dp))
 
@@ -161,9 +209,7 @@ fun LockdownSettings(
                                 android.widget.Toast.LENGTH_SHORT
                             ).show()
                         } else {
-                            coroutineScope.launch {
-                                preferencesRepository.setLockdownDays(days)
-                            }
+                            change(preferences.copy(lockdownDays = days)) { preferencesRepository.setLockdownDays(days) }
                         }
                     },
                     containerColor = containerColor,
@@ -219,9 +265,7 @@ fun LockdownSettings(
             initialTime = preferences.lockdownStartTime,
             onDismiss = { showStartTimePicker = false },
             onTimeSelected = {
-                coroutineScope.launch {
-                    preferencesRepository.setLockdownStartTime(it)
-                }
+                change(preferences.copy(lockdownStartTime = it)) { preferencesRepository.setLockdownStartTime(it) }
                 showStartTimePicker = false
             }
         )
@@ -232,9 +276,7 @@ fun LockdownSettings(
             initialTime = preferences.lockdownEndTime,
             onDismiss = { showEndTimePicker = false },
             onTimeSelected = {
-                coroutineScope.launch {
-                    preferencesRepository.setLockdownEndTime(it)
-                }
+                change(preferences.copy(lockdownEndTime = it)) { preferencesRepository.setLockdownEndTime(it) }
                 showEndTimePicker = false
             }
         )
@@ -373,7 +415,7 @@ fun LockdownStatus(
         }
     }
 
-    val (label, remainingText, progressValue) = remember(currentTime, startTime, endTime, isLockdown) {
+    val (label, remainingText, progressValue) = remember(currentTime, startTime, endTime, isLockdown, selectedDays) {
         if (isLockdown) {
             val totalDuration = if (endTime.isAfter(startTime)) {
                 Duration.between(startTime, endTime)
@@ -394,18 +436,17 @@ fun LockdownStatus(
                 (elapsed.toMinutes().toFloat() / totalDuration.toMinutes().toFloat()).coerceIn(0f, 1f)
             )
         } else {
-            val timeToStart = if (currentTime.isBefore(startTime)) {
-                Duration.between(currentTime, startTime)
-            } else {
-                Duration.between(currentTime, LocalTime.MAX).plus(Duration.between(LocalTime.MIDNIGHT, startTime))
+            val wait = minutesToLockdown(startTime.toSecondOfDay() / 60, selectedDays, todayCalDay, currentTime.toSecondOfDay() / 60)
+            if (wait == null) Triple("No day is picked", "Never", 0f)
+            else {
+                val hours = wait / 60
+                val minutes = wait % 60
+                Triple(
+                    "Lockdown starts in",
+                    if (hours >= 24) "${hours / 24}d ${hours % 24}h" else if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
+                    1f - (wait / (24f * 60)).coerceIn(0f, 1f)
+                )
             }
-            val hours = timeToStart.toHours()
-            val minutes = timeToStart.toMinutes() % 60
-            Triple(
-                "Lockdown starts in",
-                if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
-                1f - (timeToStart.toMinutes().toFloat() / (24 * 60).toFloat()).coerceIn(0f, 1f)
-            )
         }
     }
 

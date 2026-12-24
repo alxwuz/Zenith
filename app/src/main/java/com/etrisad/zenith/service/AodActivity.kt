@@ -265,8 +265,10 @@ class AodActivity : ComponentActivity() {
 internal fun aodPomodoro(preferences: UserPreferences, now: Long): AodPomodoro? {
     if (!preferences.pomodoroEnabled || preferences.pomodoroSessionEndTimestamp <= 0L) return null
     val isBreak = preferences.pomodoroBreakEndTimestamp > now
-    // During a break the counter already stands on the next session.
-    val isLongBreak = isBreak && (preferences.pomodoroCurrentSessionNumber - 1) % preferences.pomodoroSessionsBeforeLongBreak.coerceAtLeast(1) == 0
+    val isLongBreak = PomodoroRunner.isLongBreak(
+        preferences.pomodoroCurrentSessionNumber, preferences.pomodoroSessionsBeforeLongBreak,
+        PomodoroRunner.isResting(preferences.pomodoroBreakEndTimestamp, preferences.pomodoroSessionEndTimestamp, preferences.pomodoroSessionDurationMinutes, now)
+    )
     val minutes = when {
         isLongBreak -> preferences.pomodoroLongBreakDurationMinutes
         isBreak -> preferences.pomodoroBreakDurationMinutes

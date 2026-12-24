@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.model.AppCategory
+import com.etrisad.zenith.ui.viewmodel.isCategoryNameTaken
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
 
@@ -250,16 +251,14 @@ fun CategorySetupWizardSheet(
                                     text = category.label,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 if (category.description.isNotBlank()) {
                                     Text(
                                         text = category.description,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -281,8 +280,11 @@ fun CategorySetupWizardSheet(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val isTaken = isCategoryNameTaken(customName, categories, null)
                             OutlinedTextField(
                                 value = customName,
+                                isError = isTaken,
+                                supportingText = if (isTaken) ({ Text("This name is already used") }) else null,
                                 onValueChange = { customName = it.take(24) },
                                 modifier = Modifier
                                     .weight(1f)
@@ -298,7 +300,7 @@ fun CategorySetupWizardSheet(
                                     customName = ""
                                     creatingCustom = false
                                 },
-                                enabled = customName.isNotBlank()
+                                enabled = customName.isNotBlank() && !isTaken
                             ) {
                                 Text("Add")
                             }

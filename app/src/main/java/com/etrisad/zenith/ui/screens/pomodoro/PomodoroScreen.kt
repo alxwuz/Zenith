@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.pomodoro
 
+import com.etrisad.zenith.service.PomodoroRunner
 import com.etrisad.zenith.ui.components.frostCard
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import android.content.Intent
@@ -18,12 +19,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -86,7 +89,8 @@ fun PomodoroScreen(
     val coroutineScope = rememberCoroutineScope()
 
     var showAppPicker by remember { mutableStateOf(false) }
-    var showDisableSheet by remember { mutableStateOf(false) }
+    // Asked for on its side or upright, the question stays when the phone turns.
+    var showDisableSheet by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(isAskedToEnd) {
         if (isAskedToEnd) {
             showDisableSheet = true
@@ -100,7 +104,12 @@ fun PomodoroScreen(
     var pendingDeletePreset by remember { mutableStateOf<String?>(null) }
 
     val pomoContext = LocalContext.current
+    val listState = rememberLazyListState()
+    // "Start Focus" comes up right under "End anyway": a double tap started a new focus.
+    var endedAt by remember { mutableLongStateOf(0L) }
     fun startWithPreflight() {
+        if (android.os.SystemClock.uptimeMillis() - endedAt < 1_200L) return
+        coroutineScope.launch { listState.scrollToItem(0) }
         if (uiState.relaxedMode) {
             viewModel.startSession()
             return
@@ -125,7 +134,6 @@ fun PomodoroScreen(
         featureContainerSharedKey("pomodoro", sharedOrigin)
     }
 
-    val listState = rememberLazyListState()
     val sunset = pomodoroSunset(uiState)
     SharedScreenContainer(key = sharedKey, horizon = sunsetHorizon()) { isExiting ->
         SunsetPage(sunset, listState) {
@@ -238,65 +246,60 @@ fun PomodoroScreen(
                         )
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // On its side there is no room under the clock for a stack of buttons.
+                    val isWide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+                    val quiet = if (isWide) ZenithButtonType.Tonal else ZenithButtonType.Text
+                    val buttons: @Composable (Modifier) -> Unit = { place ->
                         if (uiState.pauseable) {
-                            AnimatedContent(
-                                targetState = uiState.isPaused,
-                                transitionSpec = {
-                                    (fadeIn() + scaleIn(initialScale = 0.95f))
-                                        .togetherWith(fadeOut() + scaleOut(targetScale = 0.95f))
-                                },
-                                label = "PomodoroPauseSwap"
-                            ) { paused ->
-                                ZenithButton(
-                                    onClick = {
-                                        if (paused) viewModel.resumeSession()
-                                        else viewModel.pauseSession()
-                                    },
-                                    text = if (paused) strings.t(StringKey.Pomodoro.resumeSession) else strings.t(StringKey.Pomodoro.pauseSession),
-                                    icon = if (paused) ZenithIcons.PlayArrow else ZenithIcons.Pause,
-                                    type = if (paused) ZenithButtonType.Filled else ZenithButtonType.Outlined,
-                                    containerColor = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = if (paused) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
-                                    size = ZenithButtonSize.Large,
-                                    fillMaxWidth = true
-                                )
-                            }
+                            val paused = uiState.isPaused
+                            ZenithButton(
+                                onClick = { if (paused) viewModel.resumeSession() else viewModel.pauseSession() },
+                                modifier = place,
+                                text = if (paused) strings.t(StringKey.Pomodoro.resumeSession) else strings.t(StringKey.Pomodoro.pauseSession),
+                                icon = if (paused) ZenithIcons.PlayArrow else ZenithIcons.Pause,
+                                type = if (paused) ZenithButtonType.Filled else ZenithButtonType.Outlined,
+                                containerColor = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = if (paused) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
+                                size = ZenithButtonSize.Large,
+                                fillMaxWidth = true
+                            )
                         }
-
-                    if (uiState.isBreakActive) {
+                        if (uiState.isBreakActive) {
+                            ZenithButton(
+                                onClick = { viewModel.skipToNextSession() },
+                                modifier = place,
+                                text = strings.t(StringKey.Pomodoro.skipBreak),
+                                icon = ZenithIcons.SkipNext,
+                                type = quiet,
+                                size = ZenithButtonSize.Large,
+                                fillMaxWidth = true
+                            )
+                        }
                         ZenithButton(
-                            onClick = { viewModel.skipToNextSession() },
-                            text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.skipToEnd) else strings.t(StringKey.Pomodoro.skipBreak),
-                            icon = ZenithIcons.SkipNext,
-                            type = ZenithButtonType.Text,
+                            onClick = { com.etrisad.zenith.service.AodActivity.openByHand(pomoContext) },
+                            modifier = place,
+                            text = if (isWide) "Always-on" else "Always-on screen",
+                            icon = ZenithIcons.Fullscreen,
+                            type = ZenithButtonType.Tonal,
                             size = ZenithButtonSize.Large,
                             fillMaxWidth = true
                         )
+                        ZenithButton(
+                            onClick = { showDisableSheet = true },
+                            modifier = place,
+                            text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.endPomodoroSession) else strings.t(StringKey.Pomodoro.endSession),
+                            icon = ZenithIcons.Stop,
+                            type = quiet,
+                            size = ZenithButtonSize.Large,
+                            contentColor = MaterialTheme.colorScheme.error,
+                            fillMaxWidth = true
+                        )
                     }
-
-                    ZenithButton(
-                        onClick = { com.etrisad.zenith.service.AodActivity.openByHand(pomoContext) },
-                        text = "Always-on screen",
-                        icon = ZenithIcons.Fullscreen,
-                        type = ZenithButtonType.Tonal,
-                        size = ZenithButtonSize.Large,
-                        fillMaxWidth = true
-                    )
-
-                    ZenithButton(
-                        onClick = { showDisableSheet = true },
-                        text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.endPomodoroSession) else strings.t(StringKey.Pomodoro.endSession),
-                        icon = ZenithIcons.Stop,
-                        type = ZenithButtonType.Text,
-                        size = ZenithButtonSize.Large,
-                        contentColor = MaterialTheme.colorScheme.error,
-                        fillMaxWidth = true
-                    )
+                    if (isWide) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier.weight(1f)) }
+                    else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier) }
                 }
             }
         }
-    }
     }
 
     if (showAppPicker) {
@@ -357,11 +360,12 @@ fun PomodoroScreen(
     if (showDisableSheet && uiState.isSessionActive) {
         WaitSheet(
             seconds = WaitSeconds.END_FOCUS,
-            line = "End this focus early?",
-            keep = "Keep focusing",
+            line = if (uiState.isBreakActive) "End the Pomodoro early?" else "End this focus early?",
+            keep = if (uiState.isBreakActive) "Keep going" else "Keep focusing",
             anyway = "End anyway",
             onDismiss = { showDisableSheet = false },
             onConfirm = {
+                endedAt = android.os.SystemClock.uptimeMillis()
                 viewModel.endSession()
                 showDisableSheet = false
             }
@@ -833,7 +837,7 @@ fun AppSelectionCard(
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = strings.t(StringKey.Pomodoro.appsSelected, selectedCount),
+                            text = if (selectedCount == 1) "1 app selected" else strings.t(StringKey.Pomodoro.appsSelected, selectedCount),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -955,8 +959,8 @@ fun AppSelectionCard(
 @Composable
 private fun pomodoroSunset(state: PomodoroUiState): SunsetState {
     val isBreak = state.isBreakActive
-    // The counter is already on the next session during a break.
-    val isLongBreak = isBreak && (state.currentSessionNumber - 1) % state.sessionsBeforeLongBreak.coerceAtLeast(1) == 0
+    val isResting = PomodoroRunner.isResting(state.breakEndTimestamp, state.sessionEndTimestamp, state.sessionDurationMinutes, PomodoroRunner.clock())
+    val isLongBreak = PomodoroRunner.isLongBreak(state.currentSessionNumber, state.sessionsBeforeLongBreak, isResting)
     if (!state.isSessionActive) {
         val sessions = state.sessionCount
         val long = (sessions - 1) / state.sessionsBeforeLongBreak.coerceAtLeast(1)

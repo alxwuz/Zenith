@@ -100,6 +100,15 @@ fun MultiAppPickerBottomSheet(
             }
 
             val canConfirm = allowEmptySelection || selectionCount > 0
+            if (!canConfirm) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 4.dp,
+                    modifier = Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(start = 24.dp, end = 96.dp, bottom = 34.dp)
+                ) {
+                    Text("Pick at least one app", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                }
+            }
             FloatingActionButton(
                 onClick = {
                     if (!canConfirm) return@FloatingActionButton

@@ -55,6 +55,17 @@ object PomodoroRunner {
         SharedMonitoringState.isPomodoroBlockingActive = !SharedMonitoringState.isPomodoroRelaxedMode
     }
 
+    /** In the break between two focus times the next focus still has its full length. In a break taken early it has less. */
+    fun isResting(breakEnd: Long, sessionEnd: Long, focusMinutes: Int, now: Long): Boolean =
+        breakEnd > now && sessionEnd - breakEnd >= focusMinutes * 60_000L
+
+    /** When that break ends, or 0. */
+    fun restUntil(breakEnd: Long, sessionEnd: Long, focusMinutes: Int, now: Long): Long = if (isResting(breakEnd, sessionEnd, focusMinutes, now)) breakEnd else 0L
+
+    /** The counter already stands on the next session then. A break taken early is never a long one. */
+    fun isLongBreak(session: Int, sessionsBeforeLongBreak: Int, isResting: Boolean): Boolean =
+        isResting && (session - 1) % sessionsBeforeLongBreak.coerceAtLeast(1) == 0
+
     /** What changes at [now], or null while the current focus is still running. Catches up when the phone slept through a break. */
     fun progress(preferences: UserPreferences, now: Long): Progress? {
         var sessionEnd = preferences.pomodoroSessionEndTimestamp
@@ -98,13 +109,16 @@ object PomodoroRunner {
         if (!next.isOver) PomodoroNotificationHelper.updateFromPreferences(app, repository.userPreferencesFlow.first())
     }
 
-    /** Ends the break now and starts the next focus with its full time. */
+    /** Ends the break now. After the break between two focus times the next one starts with its full time, after one taken early the same focus goes on. */
     suspend fun skipBreak(app: ZenithApplication) = mutex.withLock {
         val now = clock()
         val preferences = app.userPreferencesRepository.userPreferencesFlow.first()
         if (preferences.pomodoroBreakEndTimestamp <= now) return@withLock
         app.userPreferencesRepository.setPomodoroProgress(
-            preferences.pomodoroCurrentSessionNumber, breakEnd = 0L, sessionEnd = now + preferences.pomodoroSessionDurationMinutes * 60_000L
+            preferences.pomodoroCurrentSessionNumber, breakEnd = 0L,
+            sessionEnd = if (isResting(preferences.pomodoroBreakEndTimestamp, preferences.pomodoroSessionEndTimestamp, preferences.pomodoroSessionDurationMinutes, now)) {
+                now + preferences.pomodoroSessionDurationMinutes * 60_000L
+            } else preferences.pomodoroSessionEndTimestamp
         )
     }
 
@@ -118,6 +132,7 @@ object PomodoroRunner {
             isPomodoroRelaxedMode = false
             pomodoroSessionEndTimestamp = 0L
             isPomodoroBreakActive = false
+            pomodoroRestUntil = 0L
             isPomodoroPaused = false
             pomodoroPauseTimestamp = 0L
         }

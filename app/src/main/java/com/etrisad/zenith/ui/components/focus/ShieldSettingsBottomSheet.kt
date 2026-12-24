@@ -37,6 +37,7 @@ import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Brush
 import kotlinx.coroutines.launch
 import com.etrisad.zenith.service.WeakerRules
@@ -70,8 +71,8 @@ fun ShieldSettingsBottomSheet(
     val initialMinutes = existingShield?.timeLimitMinutes ?: 30
     var hourText by remember { mutableStateOf((initialMinutes / 60).toString()) }
     var minuteText by remember { mutableStateOf((initialMinutes % 60).toString()) }
-    var maxEmergencyUses by remember { mutableStateOf(existingShield?.maxEmergencyUses?.toString() ?: "3") }
-    var maxUses by remember { mutableStateOf(existingShield?.maxUsesPerPeriod?.toString() ?: "5") }
+    var maxEmergencyUses by remember { mutableStateOf(existingShield?.maxEmergencyUses?.coerceAtMost(MAX_EMERGENCY_USES)?.toString() ?: "3") }
+    var maxUses by remember { mutableStateOf(existingShield?.maxUsesPerPeriod?.coerceAtMost(MAX_OPENINGS)?.toString() ?: "5") }
     var refreshPeriodMinutes by remember { mutableIntStateOf(existingShield?.refreshPeriodMinutes ?: 60) }
     var selectedPeriod by remember { mutableStateOf(existingShield?.limitPeriod ?: LimitPeriod.DAILY) }
     var activeDays by remember { mutableStateOf(existingShield?.activeDays ?: setOf(1, 2, 3, 4, 5, 6, 7)) }
@@ -93,6 +94,7 @@ fun ShieldSettingsBottomSheet(
     )
 
     var isLockDetailExpanded by remember { mutableStateOf(false) }
+    var triedNoDays by remember { mutableStateOf(false) }
 
     // A weaker limit waits first. 
     var isWaiting by remember { mutableStateOf(false) }
@@ -138,7 +140,14 @@ fun ShieldSettingsBottomSheet(
                         val middleShape = RoundedCornerShape(8.dp)
                         val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
 
-                        Column(
+                        if (isShortScreen) {
+                            Text(
+                                "${appInfo.appName} \u00b7 ${formatRemainingTime(usageToday)} today",
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                            )
+                        } else Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
@@ -340,6 +349,7 @@ fun ShieldSettingsBottomSheet(
                         }
                         ZenithButtonWeighted(
                             onClick = {
+                                triedNoDays = isSelected && activeDays.size == 1
                                 activeDays = if (isSelected) {
                                     if (activeDays.size > 1) activeDays - dayNum else activeDays
                                 } else {
@@ -357,6 +367,8 @@ fun ShieldSettingsBottomSheet(
                         )
                     }
                 }
+
+                if (triedNoDays) WhyLine("At least one day")
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -402,7 +414,7 @@ fun ShieldSettingsBottomSheet(
                             Box(contentAlignment = Alignment.Center) {
                                 BasicTextField(
                                     value = maxUses,
-                                    onValueChange = { if (it.all { char -> char.isDigit() }) maxUses = it },
+                                    onValueChange = { maxUses = typedCount(maxUses, it, MAX_OPENINGS) },
                                     textStyle = MaterialTheme.typography.titleMedium.copy(
                                         textAlign = TextAlign.Center,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -419,43 +431,50 @@ fun ShieldSettingsBottomSheet(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(26.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ZenithIcon(
-                                symbol = ZenithIcons.Refresh,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(26.dp)
-                            )
+                    val label: @Composable (Modifier) -> Unit = { labelModifier ->
+                        Row(labelModifier, verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+                                ZenithIcon(
+                                    symbol = ZenithIcons.Refresh,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column {
+                                Text(
+                                    text = "Refresh Period",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Usage reset interval",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Refresh Period",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Usage reset interval",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    }
+                    val choice: @Composable () -> Unit = {
                         ZenithDropdown(
                             options = refreshOptions,
                             selectedOption = refreshPeriodMinutes,
                             onOptionSelected = { refreshPeriodMinutes = it },
-                            width = 160.dp
+                            width = if (hasLargeLetters) 220.dp else 160.dp
                         )
+                    }
+                    if (hasLargeLetters) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            label(Modifier)
+                            Spacer(Modifier.height(8.dp))
+                            choice()
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            label(Modifier.weight(1f))
+                            choice()
+                        }
                     }
                 }
 
@@ -501,7 +520,7 @@ fun ShieldSettingsBottomSheet(
                             Box(contentAlignment = Alignment.Center) {
                                 BasicTextField(
                                     value = maxEmergencyUses,
-                                    onValueChange = { if (it.all { char -> char.isDigit() }) maxEmergencyUses = it },
+                                    onValueChange = { maxEmergencyUses = typedCount(maxEmergencyUses, it, MAX_EMERGENCY_USES) },
                                     textStyle = MaterialTheme.typography.titleMedium.copy(
                                         textAlign = TextAlign.Center,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -517,7 +536,7 @@ fun ShieldSettingsBottomSheet(
 
                 Spacer(modifier = Modifier.height(120.dp))
                     }
-                    Box(
+                    if (!isShortScreen) Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(24.dp)
@@ -541,7 +560,9 @@ fun ShieldSettingsBottomSheet(
             val isChanged = existingShield == null || currentLimit != existingShield.timeLimitMinutes || currentMaxUses != existingShield.maxUsesPerPeriod ||
                 currentMaxEmergency != existingShield.maxEmergencyUses || refreshPeriodMinutes != existingShield.refreshPeriodMinutes ||
                 selectedPeriod != existingShield.limitPeriod || activeDays != existingShield.activeDays
-            val canSave = isChanged && !(isPreventEdit && isWeaker) && (currentLimit > 0 || existingShield?.timeLimitMinutes == 0)
+            val problem = limitProblem(currentLimit, currentMaxUses, existingShield?.timeLimitMinutes, existingShield?.maxUsesPerPeriod, isChanged)
+            // The card above the button already says why a weaker change is refused.
+            val canSave = problem == null && !(isPreventEdit && isWeaker)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -553,7 +574,7 @@ fun ShieldSettingsBottomSheet(
                             endY = 40f
                         )
                     )
-                    .padding(16.dp)
+                    .padding(horizontal = 16.dp, vertical = if (isShortScreen) 4.dp else 16.dp)
                     .navigationBarsPadding()
             ) {
                 if (isPreventEdit) {
@@ -602,7 +623,9 @@ fun ShieldSettingsBottomSheet(
                     }
                 }
 
+                if (problem != null) WhyLine(problem)
                 ZenithButton(
+                    size = if (isShortScreen) ZenithButtonSize.Medium else ZenithButtonSize.ExtraLarge,
                     onClick = {
                         scope.launch {
                             sheetState.hide()

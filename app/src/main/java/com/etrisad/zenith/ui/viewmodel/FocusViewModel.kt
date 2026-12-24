@@ -602,6 +602,15 @@ class FocusViewModel(
         }
     }
 
+    fun resumeSelected() {
+        viewModelScope.launch {
+            _uiState.value.selectedShields.forEach { pkg ->
+                allShields.find { it.packageName == pkg }?.let { shieldRepository.updateShield(it.copy(isPaused = false, pauseEndTimestamp = 0L)) }
+            }
+            toggleSelectionMode()
+        }
+    }
+
     fun pauseSelected(durationMinutes: Int) {
         viewModelScope.launch {
             if (preferencesRepository.refusedByLockdown()) return@launch

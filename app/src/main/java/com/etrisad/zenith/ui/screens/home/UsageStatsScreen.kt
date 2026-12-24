@@ -1,5 +1,8 @@
 package com.etrisad.zenith.ui.screens.home
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.border
+import com.etrisad.zenith.ui.viewmodel.weekTrend
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -356,14 +359,14 @@ fun UsageStatsScreen(
                         ListItem(
                             headlineContent = {
                                 Text(
-                                    text = "Other Apps",
+                                    text = "Under a minute",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                             },
                             supportingContent = {
                                 Text(
-                                    text = "${lowUsageApps.size} apps with minimal usage",
+                                    text = "${lowUsageApps.size} ${if (lowUsageApps.size == 1) "app" else "apps"}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -565,14 +568,14 @@ fun UsageStatsScreen(
                             ListItem(
                                 headlineContent = {
                                     Text(
-                                        text = "Other Apps",
+                                        text = "Under a minute",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                 },
                                 supportingContent = {
                                     Text(
-                                        text = "${lowUsageHourApps.size} apps with minimal usage",
+                                        text = "${lowUsageHourApps.size} ${if (lowUsageHourApps.size == 1) "app" else "apps"}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = hourlyAccentColor
                                     )
@@ -770,7 +773,7 @@ fun UsageStatsScreen(
         val aboutYouTotal = if (isMoreInsightsExpanded) 8 else 6
 
         item(key = "insight_time_profile") {
-            val profile = remember(uiState.hourlyUsage) {
+            val profile = remember(uiState.hourlyUsage, uiState.totalScreenTime) {
                 val morningUsage = uiState.hourlyUsage.filter { it.hour in 5..11 }.sumOf { it.usageTimeMillis }
                 val afternoonUsage = uiState.hourlyUsage.filter { it.hour in 12..17 }.sumOf { it.usageTimeMillis }
                 val eveningUsage = uiState.hourlyUsage.filter { it.hour in 18..22 }.sumOf { it.usageTimeMillis }
@@ -778,7 +781,7 @@ fun UsageStatsScreen(
 
                 val max = listOf(morningUsage, afternoonUsage, eveningUsage, nightUsage).maxOrNull() ?: 0L
                 when {
-                    max == 0L -> "No usage yet"
+                    max == 0L -> if (uiState.totalScreenTime > 0L) "Not known" else "No usage yet"
                     max == morningUsage -> "Early Bird"
                     max == afternoonUsage -> "Day Runner"
                     max == eveningUsage -> "Evening Active"
@@ -835,8 +838,12 @@ fun UsageStatsScreen(
 
         item(key = "insight_app_diversity") {
             Column(modifier = Modifier.animateItem()) {
+                val day = Instant.ofEpochMilli(uiState.selectedDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+                val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+                val name = dayName(day, LocalDate.now(), locale)
                 AppDiversityInsightItem(
                     totalAppsCount = regularApps.size,
+                    on = when (name) { "Today" -> "today"; "Yesterday" -> "yesterday"; else -> "on $name" },
                     index = 3,
                     total = aboutYouTotal,
                     onClick = { isOtherAppsExpanded = !isOtherAppsExpanded }
@@ -881,14 +888,7 @@ fun UsageStatsScreen(
         if (isMoreInsightsExpanded) {
             val weeklyAvg = uiState.weeklyAvgTime
             val screenTime = uiState.totalScreenTime
-            val trendStr = if (weeklyAvg > 0L) {
-                val diffPct = (((screenTime - weeklyAvg).toFloat() / weeklyAvg) * 100f).roundToInt()
-                if (diffPct < 0) "${-diffPct}% vs 7d avg"
-                else if (diffPct > 0) "+${diffPct}% vs 7d avg"
-                else "Equal to 7d avg"
-            } else {
-                "No 7d avg"
-            }
+            val trendStr = weekTrend(screenTime, weeklyAvg)
 
             val avgAppFocus = if (regularApps.isNotEmpty()) screenTime / regularApps.size else 0L
             val focusSpanStr = "${viewModel.formatDuration(avgAppFocus)} / app"
@@ -896,20 +896,20 @@ fun UsageStatsScreen(
             item(key = "insight_grid_row1") {
                 Column(modifier = Modifier.animateItem()) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         AnalyticsMiniCard(
-                            title = "Weekly Trend Progress",
+                            title = "Than your 7-day average",
                             value = trendStr,
                             icon = ZenithIcons.TrendingUp,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                         AnalyticsMiniCard(
                             title = "Average App Focus Span",
                             value = focusSpanStr,
                             icon = ZenithIcons.Schedule,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -970,6 +970,12 @@ fun UsageStatsScreen(
 
 private const val APPS_SHOWN = 6
 
+private fun dayName(day: LocalDate, today: LocalDate, locale: java.util.Locale): String = when (day) {
+    today -> "Today"
+    today.minusDays(1) -> "Yesterday"
+    else -> day.format(java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale))
+}
+
 /** The chosen day in one number. A tap on a bar below chooses another day. */
 @Composable
 private fun DayTotal(state: com.etrisad.zenith.ui.viewmodel.HomeUiState) {
@@ -977,11 +983,7 @@ private fun DayTotal(state: com.etrisad.zenith.ui.viewmodel.HomeUiState) {
     val day = Instant.ofEpochMilli(state.selectedDateMillis).atZone(zone).toLocalDate()
     val today = LocalDate.now(zone)
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val name = when (day) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
-        else -> day.format(java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale))
-    }
+    val name = dayName(day, today, locale)
     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
         Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(readableTime(state.totalScreenTime), style = MaterialTheme.typography.displayMedium.copy(letterSpacing = (-1.5).sp), fontWeight = FontWeight.Bold, maxLines = 1)
@@ -1262,7 +1264,7 @@ private fun CategoryZenithDashboard(
                 ) {
                     Text(
                         text = formatDuration(visibleSlices.sumOf { it.second }),
-                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp * minOf(1f, 1.15f / LocalDensity.current.fontScale)),
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -1597,7 +1599,7 @@ fun ZenithDashboard(
                 ) { targetTimeValue ->
                     Text(
                         text = formatDuration(targetTimeValue),
-                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp * minOf(1f, 1.15f / LocalDensity.current.fontScale)),
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -1686,13 +1688,13 @@ fun DashboardSmallCard(
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .width(42.dp)
+                    .width(if (LocalDensity.current.fontScale > 1.25f) 16.dp else 42.dp)
                     .padding(4.dp)
                     .clip(RoundedCornerShape(48.dp))
                     .background(iconSectionColor),
                 contentAlignment = Alignment.Center
             ) {
-                ZenithIcon(
+                if (LocalDensity.current.fontScale <= 1.25f) ZenithIcon(
                     symbol = icon,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
@@ -1724,7 +1726,7 @@ fun DashboardSmallCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = textColor.copy(alpha = 0.7f),
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     AnimatedContent(
@@ -1881,6 +1883,7 @@ fun HourlyStatsContent(
                 } else {
                     Text(
                         text = "Tap a bar for details",
+                        modifier = Modifier.padding(start = 8.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -1955,8 +1958,23 @@ fun TimeProfileItem(
         "Day Runner" -> "You are most active during core working hours. Maintain your momentum throughout the day."
         "Evening Active" -> "Your energy increases as the day gets darker. Perfect for reflection or creative projects."
         "Night Owl" -> "You prefer to be active late at night. Be careful with blue light exposure before bed."
+        "Not known" -> "There are no hour by hour times for this day."
         else -> "Continue using the device to determine your chronotype profile."
     }
+
+    val chip: @Composable () -> Unit = {
+                    SuggestionChip(
+                        onClick = { },
+                        label = { Text(profile) },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        ),
+                        border = null,
+                        shape = CircleShape
+                    )
+    }
+    val large = LocalDensity.current.fontScale > 1.25f
 
     GroupedCard(index = index, total = total, onClick = { 
         isExpanded = !isExpanded
@@ -1972,11 +1990,14 @@ fun TimeProfileItem(
                     )
                 },
                 supportingContent = {
+                    Column {
                     Text(
                         text = "Your peak activity period",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                                        if (large) chip()
+                    }
                 },
                 leadingContent = {
                     Box(
@@ -1993,18 +2014,7 @@ fun TimeProfileItem(
                         )
                     }
                 },
-                trailingContent = {
-                    SuggestionChip(
-                        onClick = { },
-                        label = { Text(profile) },
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            labelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ),
-                        border = null,
-                        shape = CircleShape
-                    )
-                },
+                trailingContent = if (large) null else chip,
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
             )
             AnimatedVisibility(
@@ -2034,6 +2044,23 @@ fun UsagePatternItem(
     total: Int,
     onClick: () -> Unit
 ) {
+    val average: @Composable (Alignment.Horizontal) -> Unit = { side ->
+    Column(horizontalAlignment = side) {
+        Text(
+            text = formatDuration(avgSessionMillis),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Black,
+            color = MaterialTheme.colorScheme.tertiary
+        )
+        Text(
+            text = "avg / session",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold
+        )
+    }
+    }
+    val large = LocalDensity.current.fontScale > 1.25f
     GroupedCard(index = index, total = total, onClick = onClick) {
         Row(
             modifier = Modifier
@@ -2062,25 +2089,13 @@ fun UsagePatternItem(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Total $totalSessions unlocks",
+                    text = "Total $totalSessions ${if (totalSessions == 1) "unlock" else "unlocks"}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (large) average(Alignment.Start)
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = formatDuration(avgSessionMillis),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.tertiary
-                )
-                Text(
-                    text = "avg / session",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            if (!large) average(Alignment.End)
         }
     }
 }
@@ -2096,7 +2111,7 @@ fun TargetHeatmapItem(
     onDayClick: (Long) -> Unit
 ) {
     val last14Days = remember(history) { history.takeLast(14) }
-    val heatmapShapesList = heatmapShapes()
+    val colors = MaterialTheme.colorScheme
     GroupedCard(index = index, total = total) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -2105,63 +2120,48 @@ fun TargetHeatmapItem(
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                last14Days.forEach { day ->
-                    val isMet = day.totalTime > 0 && day.totalTime <= targetMillis
-                    val isSelected = day.date == selectedDateMillis
-                    
-                    val targetMetAlpha = remember(day.totalTime, targetMillis) {
-                        val proximity = if (targetMillis > 0) (day.totalTime.toFloat() / targetMillis).coerceIn(0f, 1f) else 0f
-                        (1f - (proximity * 0.6f)).coerceAtLeast(0.4f)
-                    }
-
-                    val finalTargetColor = when {
-                        day.totalTime == 0L -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                        isMet -> MaterialTheme.colorScheme.tertiary.copy(alpha = targetMetAlpha)
-                        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                    }
-                    
-                    val animatedColor by animateColorAsState(
-                        targetValue = finalTargetColor,
-                        animationSpec = spring(stiffness = Spring.StiffnessLow),
-                        label = "HeatmapColor"
-                    )
-                    
-                    val animatedScale by animateFloatAsState(
-                        targetValue = if (isSelected) 1.2f else 1f,
-                        animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow),
-                        label = "HeatmapScale"
-                    )
-
-                    val dayShape = if (day.totalTime == 0L) {
-                        RoundedCornerShape(4.dp)
-                    } else {
-                        remember(day.date) { heatmapShapesList.random() }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1f)
-                            .graphicsLayer {
-                                scaleX = animatedScale
-                                scaleY = animatedScale
+            // A tick on a full circle is met, an empty ring is over, a dot has no data.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                last14Days.chunked(7).forEach { week ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        week.forEach { day ->
+                            val isMet = day.totalTime > 0 && day.totalTime <= targetMillis
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (day.date == selectedDateMillis) colors.secondaryContainer else Color.Transparent)
+                                    .clickable { onDayClick(day.date) }
+                                    .padding(vertical = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                                    when {
+                                        day.totalTime == 0L -> Box(Modifier.size(6.dp).background(colors.outlineVariant, CircleShape))
+                                        isMet -> Box(Modifier.fillMaxSize().background(colors.tertiary, CircleShape), contentAlignment = Alignment.Center) {
+                                            ZenithIcon(ZenithIcons.Check, contentDescription = "Target met", tint = colors.onTertiary, modifier = Modifier.size(18.dp))
+                                        }
+                                        else -> Box(Modifier.fillMaxSize().border(2.dp, colors.outline, CircleShape))
+                                    }
+                                }
+                                Text(
+                                    com.etrisad.zenith.util.DateTimeUtils.formatNarrowWeekday(day.date),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 1
+                                )
                             }
-                            .clip(dayShape)
-                            .background(animatedColor)
-                            .clickable { onDayClick(day.date) }
-                    )
+                        }
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Last 14 Days", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Last 14 Days", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
+                    ZenithIcon(ZenithIcons.Check, contentDescription = null, tint = colors.tertiary, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Target Met", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Target Met", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
             }
         }
@@ -2332,7 +2332,8 @@ fun LongTermStatsSection(
                 dayAppLoader = viewModel::getDayAppBreakdown,
                 onAppClick = onAppClick,
                 getAppType = getAppType,
-                dataNote = dataNote
+                dataNote = dataNote,
+                firstDataDate = earliestTick
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
@@ -2360,6 +2361,16 @@ fun UsageItem(
     }
     val containerSharedKey = remember(app.packageName, sharedOrigin) {
         appContainerSharedKey(app.packageName, sharedOrigin)
+    }
+
+    val large = LocalDensity.current.fontScale > 1.25f
+    val time: @Composable () -> Unit = {
+        Text(
+            text = formatDuration(app.totalTimeVisible),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = accentColor
+        )
     }
 
     GroupedCard(
@@ -2431,14 +2442,8 @@ fun UsageItem(
                     }
                 }
             },
-            trailingContent = {
-                Text(
-                    text = formatDuration(app.totalTimeVisible),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = accentColor
-                )
-            },
+            supportingContent = if (large) ({ time() }) else null,
+            trailingContent = if (large) null else time,
             leadingContent = {
                 val shape = CircleShape
                 Box(
@@ -2512,6 +2517,22 @@ fun CategoryInsightItem(
         }
     }
 
+    val chip: @Composable () -> Unit = {
+                    if (topCategory != null) {
+                        SuggestionChip(
+                            onClick = { },
+                            label = { Text("${share.roundToInt()}%") },
+                            colors = SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = appCategoryColor(topCategory).copy(alpha = 0.15f),
+                                labelColor = appCategoryColor(topCategory)
+                            ),
+                            border = null,
+                            shape = CircleShape
+                        )
+                    }
+    }
+    val large = LocalDensity.current.fontScale > 1.25f
+
     GroupedCard(
         index = index,
         total = total,
@@ -2531,11 +2552,14 @@ fun CategoryInsightItem(
                     )
                 },
                 supportingContent = {
+                    Column {
                     Text(
                         text = if (topCategory != null) "${topCategory.label} · ${formatDuration(topTime)}" else "No category data",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                                        if (large) chip()
+                    }
                 },
                 leadingContent = {
                     val color = topCategory?.let { appCategoryColor(it) } ?: MaterialTheme.colorScheme.primary
@@ -2560,20 +2584,7 @@ fun CategoryInsightItem(
                         )
                     }
                 },
-                trailingContent = {
-                    if (topCategory != null) {
-                        SuggestionChip(
-                            onClick = { },
-                            label = { Text("${share.roundToInt()}%") },
-                            colors = SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = appCategoryColor(topCategory).copy(alpha = 0.15f),
-                                labelColor = appCategoryColor(topCategory)
-                            ),
-                            border = null,
-                            shape = CircleShape
-                        )
-                    }
-                },
+                trailingContent = if (large) null else chip,
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
             )
             AnimatedVisibility(
@@ -2624,6 +2635,22 @@ fun PeakHourInsightItem(
 
     var isExpanded by remember { mutableStateOf(false) }
 
+    val chip: @Composable () -> Unit = {
+                    if (peakHour != null) {
+                        SuggestionChip(
+                            onClick = { },
+                            label = { Text(String.format(locale, "%02d:00", peakHour)) },
+                            colors = SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                labelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
+                            border = null,
+                            shape = CircleShape
+                        )
+                    }
+    }
+    val large = LocalDensity.current.fontScale > 1.25f
+
     GroupedCard(
         index = index,
         total = total,
@@ -2642,11 +2669,14 @@ fun PeakHourInsightItem(
                     )
                 },
                 supportingContent = {
+                    Column {
                     Text(
                         text = peakHour?.let { String.format(locale, "%02d:00 · %s", it, formatDuration(peakTime)) } ?: "No hourly data",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                                        if (large) chip()
+                    }
                 },
                 leadingContent = {
                     Box(
@@ -2664,20 +2694,7 @@ fun PeakHourInsightItem(
                         )
                     }
                 },
-                trailingContent = {
-                    if (peakHour != null) {
-                        SuggestionChip(
-                            onClick = { },
-                            label = { Text(String.format(locale, "%02d:00", peakHour)) },
-                            colors = SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                labelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            border = null,
-                            shape = CircleShape
-                        )
-                    }
-                },
+                trailingContent = if (large) null else chip,
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
             )
             AnimatedVisibility(
@@ -2706,11 +2723,26 @@ fun PeakHourInsightItem(
 @Composable
 fun AppDiversityInsightItem(
     totalAppsCount: Int,
+    on: String,
     index: Int,
     total: Int,
     onClick: () -> Unit
 ) {
     var isExpanded by remember { mutableStateOf(false) }
+
+    val chip: @Composable () -> Unit = {
+                    SuggestionChip(
+                        onClick = { },
+                        label = { Text("$totalAppsCount total") },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            labelColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        ),
+                        border = null,
+                        shape = CircleShape
+                    )
+    }
+    val large = LocalDensity.current.fontScale > 1.25f
 
     GroupedCard(
         index = index,
@@ -2730,11 +2762,14 @@ fun AppDiversityInsightItem(
                     )
                 },
                 supportingContent = {
+                    Column {
                     Text(
-                        text = "$totalAppsCount apps today",
+                        text = "$totalAppsCount ${if (totalAppsCount == 1) "app" else "apps"} $on",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                                        if (large) chip()
+                    }
                 },
                 leadingContent = {
                     Box(
@@ -2752,18 +2787,7 @@ fun AppDiversityInsightItem(
                         )
                     }
                 },
-                trailingContent = {
-                    SuggestionChip(
-                        onClick = { },
-                        label = { Text("$totalAppsCount total") },
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            labelColor = MaterialTheme.colorScheme.onTertiaryContainer
-                        ),
-                        border = null,
-                        shape = CircleShape
-                    )
-                },
+                trailingContent = if (large) null else chip,
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
             )
             AnimatedVisibility(
@@ -2772,7 +2796,7 @@ fun AppDiversityInsightItem(
                 exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut()
             ) {
                 Text(
-                    text = "You interacted with $totalAppsCount different apps today. Exploring a balanced variety of apps helps maintain mindful screen time.",
+                    text = "You interacted with $totalAppsCount different ${if (totalAppsCount == 1) "app" else "apps"} $on. Exploring a balanced variety of apps helps maintain mindful screen time.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
@@ -2870,7 +2894,7 @@ private fun AnalyticsMiniCard(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -2878,7 +2902,7 @@ private fun AnalyticsMiniCard(
                 text = title,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
         }

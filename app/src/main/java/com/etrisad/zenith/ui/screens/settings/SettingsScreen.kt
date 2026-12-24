@@ -27,6 +27,7 @@ import com.etrisad.zenith.util.DiagnosticReportUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.etrisad.zenith.service.WeakerRules
+import com.etrisad.zenith.ui.components.overlay.minuteOfDay
 import com.etrisad.zenith.ui.components.rememberWeakerGate
 import com.etrisad.zenith.ui.icons.ZenithIcons
 
@@ -164,8 +165,13 @@ fun SettingsScreen(
                         }
                     },
                     onSetDayStartTime = { hour, minute ->
-                        gate.change(hour != preferences.dayStartHour || minute != preferences.dayStartMinute, "Move the start of your day?") {
-                            coroutineScope.launch { preferencesRepository.setDayStartTime(hour, minute) }
+                        gate.refuseOr(
+                            WeakerRules.startsNewDay(preferences.dayStartHour * 60 + preferences.dayStartMinute, hour * 60 + minute, minuteOfDay()),
+                            onRefused = { Toast.makeText(context, "That would start a new day right now. Try again later today.", Toast.LENGTH_LONG).show() }
+                        ) {
+                            gate.change(hour != preferences.dayStartHour || minute != preferences.dayStartMinute, "Move the start of your day?") {
+                                coroutineScope.launch { preferencesRepository.setDayStartTime(hour, minute) }
+                            }
                         }
                     },
                     onSetBlockingMode = { mode ->
@@ -293,9 +299,9 @@ fun SettingsScreen(
         val isBlacklist = preferences.blockingMode == BlockingMode.BLACKLIST
         WhitelistBottomSheet(
             initialWhitelisted = if (isBlacklist) preferences.blacklistedPackages else preferences.whitelistedPackages,
-            title = if (isBlacklist) "Blocked Apps" else "Bypass Restrictions",
-            subtitle = if (isBlacklist) "Only these apps can be interrupted by limits, schedules and Pomodoro. Everything else stays allowed."
-                       else "Still tracked in stats, but skips schedules and limits.",
+            title = if (isBlacklist) "Blocked Apps" else "Apps that skip limits",
+            subtitle = if (isBlacklist) "These apps can be closed, and so can every app with its own limit or schedule."
+                       else "Still counted in stats, but never closed.",
             autoSelectSystemApps = !isBlacklist,
             onDismiss = { showWhitelistSheet = false },
             onSave = { packages ->

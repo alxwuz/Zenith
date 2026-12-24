@@ -153,7 +153,6 @@ object AndroidStringBridge {
         StringKey.Pomodoro.startFocus to R.string.i18n_pomodoro_start_focus,
         StringKey.Pomodoro.resumeSession to R.string.i18n_pomodoro_resume_session,
         StringKey.Pomodoro.pauseSession to R.string.i18n_pomodoro_pause_session,
-        StringKey.Pomodoro.skipToEnd to R.string.i18n_pomodoro_skip_to_end,
         StringKey.Pomodoro.skipBreak to R.string.i18n_pomodoro_skip_break,
         StringKey.Pomodoro.endPomodoroSession to R.string.i18n_pomodoro_end_pomodoro_session,
         StringKey.Pomodoro.endSession to R.string.i18n_pomodoro_end_session,

@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import com.etrisad.zenith.ui.components.AppIcon
-import com.etrisad.zenith.ui.theme.sun
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.Dp
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.service.SharedMonitoringState
 import androidx.compose.animation.AnimatedVisibility
@@ -60,8 +62,14 @@ fun PomodoroBreakContent(
     totalGlobalUsageToday: Long = 0,
     onAllowUse: (Int, Boolean) -> Unit = { _, _ -> },
     onComplete: () -> Unit,
-    onCloseApp: () -> Unit
+    onCloseApp: () -> Unit,
+    onFree: () -> Unit = {}
 ) {
+    // The focus ended or was paused while this stood here: the app is free, or another rule closes it.
+    LaunchedEffect(Unit) {
+        while (SharedMonitoringState.isPomodoroInCharge) delay(500)
+        onFree()
+    }
     if (afterContentType == PomodoroAfterType.BLOCKED) {
         PomodoroBlockedContent(packageName, appName, onCloseApp)
         return
@@ -151,42 +159,64 @@ fun PomodoroBlockedContent(packageName: String, appName: String, onCloseApp: () 
             onCloseApp()
         }
     }
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(1_000)
+            value = System.currentTimeMillis()
+        }
+    }
     val end = remember { SharedMonitoringState.pomodoroSessionEndTimestamp }
-    val left = readableTime((end - System.currentTimeMillis()).coerceAtLeast(0L), roundUp = true)
-    val colors = MaterialTheme.colorScheme
-    BreakSheet(isVisible, onOutside = ::close) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            // The app on the sun, like on its own page.
-            Box(Modifier.size(84.dp).background(colors.sun, CircleShape), contentAlignment = Alignment.Center) { AppIcon(packageName, Modifier.size(50.dp)) }
+    val left = readableTime((end - now).coerceAtLeast(0L), roundUp = true)
+    val minute = rememberTideMinute()
+    val light = remember(minute) { tideLight(minute) }
+    BreakSheet(isVisible, onOutside = ::close, color = light.sand, topSpace = 0.dp) {
+        // Low tide: the water is far out, so the app is seen over it.
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 112.dp)
+                .drawBehind {
+                    drawRect(Brush.verticalGradient(0f to light.top, 0.85f to light.middle, 1f to light.horizon))
+                    drawHeadland(light, 0.9f)
+                }
+                .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 24.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            AppIcon(packageName, Modifier.size(60.dp))
             Column(Modifier.weight(1f)) {
-                Text("It's focus time", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.onSurface)
+                Text("Focus: $left to go", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = light.onSky)
+                // An allowed app that had its early break a moment ago.
+                val nextBreak = SharedMonitoringState.pomodoroNextBreakAllowedTimestamp - now
                 Text(
-                    if (SharedMonitoringState.isPomodoroBreakActive) "$appName stays closed until the Pomodoro is over." else "$left to go. $appName stays closed.",
-                    style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant
+                    when {
+                        SharedMonitoringState.isPomodoroBreakActive -> "Only your allowed apps are open in this break."
+                        nextBreak > 0L && packageName in SharedMonitoringState.pomodoroAllowedPackages -> "You can take another break in ${readableTime(nextBreak, roundUp = true)}."
+                        else -> "$appName stays closed."
+                    },
+                    style = MaterialTheme.typography.bodyLarge, color = light.onSky
                 )
             }
         }
+        Box(Modifier.fillMaxWidth().height(48.dp).drawBehind { drawLowTide(light) })
         Box(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 16.dp).heightIn(min = 56.dp).clip(CircleShape)
-                .background(colors.primary).clickable(role = Role.Button, onClick = ::close),
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 20.dp).heightIn(min = 62.dp).clip(CircleShape)
+                .background(light.button).clickable(role = Role.Button, onClick = ::close),
             contentAlignment = Alignment.Center
-        ) { Text("Close", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onPrimary) }
+        ) { Text("Close", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = light.onButton) }
     }
 }
 
 /** The small sheet over an app. */
 @Composable
-private fun BreakSheet(visible: Boolean, onOutside: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+private fun BreakSheet(visible: Boolean, onOutside: () -> Unit = {}, color: Color = MaterialTheme.colorScheme.surface, topSpace: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
     val dim by animateFloatAsState(if (visible) 0.6f else 0f, tween(250), label = "dim")
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = dim }.background(Color.Black).pointerInput(Unit) { detectTapGestures { onOutside() } })
         AnimatedVisibility(visible, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             Surface(
                 modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
+                color = color,
                 shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
             ) {
-                Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = 24.dp), content = content)
+                Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = topSpace), content = content)
             }
         }
     }

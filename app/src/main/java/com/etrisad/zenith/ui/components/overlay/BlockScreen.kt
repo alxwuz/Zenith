@@ -1,25 +1,12 @@
 package com.etrisad.zenith.ui.components.overlay
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.IntOffset
-import com.etrisad.zenith.ui.theme.Poster
-import kotlin.math.roundToInt
 import android.content.res.Configuration
 import android.os.SystemClock
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,10 +14,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -44,42 +32,49 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.ui.components.AppIcon
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
-import com.etrisad.zenith.ui.theme.PosterColors
 import kotlinx.coroutines.delay
 
 /** Emergency minutes come after one short wait, so they are never a reflex. */
 const val EMERGENCY_WAIT_MILLIS = 5000L
+
+/** A tap that was meant for the app must not land on the minutes that just came up. */
+private const val SETTLE_MILLIS = 500L
 
 /** Runs from 0 to 1 in real time. A normal animation is skipped when the phone's animations are off, and the wait with it. */
 private suspend fun Animatable<Float, AnimationVector1D>.fillIn(millis: Long) {
@@ -91,205 +86,217 @@ private suspend fun Animatable<Float, AnimationVector1D>.fillIn(millis: Long) {
     }
 }
 
+/** The light of now. In tests and pictures another [LocalTideMinute] can be set. */
+val LocalTideMinute = androidx.compose.runtime.staticCompositionLocalOf<Int?> { null }
+
+@Composable
+fun rememberTideMinute(): Int {
+    val fixed = LocalTideMinute.current
+    val minute by produceState(fixed ?: minuteOfDay(), fixed) {
+        while (fixed == null) {
+            delay(30_000)
+            value = minuteOfDay()
+        }
+    }
+    return minute
+}
+
 /**
- * The one look of every block: a flat sunset poster with the app on the sun, one sentence and one button.
- * [timeLeft] is how high the sun stands and how full its ring is; at 0 it sets. [opens] are the dots: how often it was opened, of how many.
+ * The one look of every block: the sea rises over the app. While it may still be opened the app is seen over the water, otherwise the sky covers it.
+ * What stands at the horizon is the reason, the height of the sun is the time that is left, and the colours are the time of the day.
  */
 @Composable
 fun BlockScreen(
     packageName: String,
-    title: String,
-    body: String,
+    appName: String,
+    reason: BlockReason,
     onClose: () -> Unit,
-    timeLeft: Float = 0f,
-    opens: Pair<Int, Int>? = null,
-    isNight: Boolean = false,
     closeProgress: () -> Float = { 0f },
-    actions: @Composable ColumnScope.() -> Unit = {}
+    actions: @Composable ColumnScope.(TideLight) -> Unit = {}
 ) {
     val still = LocalReduceMotion.current
-    val height = timeLeft.coerceIn(0f, 1f)
+    val minute = rememberTideMinute()
+    val light = remember(minute) { tideLight(minute) }
+    val left = reason.timeLeft.coerceIn(0f, 1f)
     val shown = remember { Animatable(if (still) 1f else 0f) }
-    val sun = remember { Animatable(if (still) height else (height + 0.6f).coerceAtMost(1.2f)) }
-    val bands = remember { Animatable(if (still) 1f else 0.55f) }
+    val tide = remember { Animatable(if (still) 1f else 0f) }
+    val sun = remember { Animatable(if (still) left else (left + 0.35f).coerceAtMost(1f)) }
+    val rock = remember { Animatable(0f) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(80)) }
-    LaunchedEffect(Unit) { if (!still) bands.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 90f)) }
-    LaunchedEffect(height) { if (still) sun.snapTo(height) else sun.animateTo(height, spring(dampingRatio = 0.85f, stiffness = 60f)) }
-
-    val poster = when {
-        isNight -> PosterColors.night
-        MaterialTheme.colorScheme.surface.luminance() < 0.5f -> PosterColors.dusk
-        else -> PosterColors.day
+    LaunchedEffect(Unit) { tide.animateTo(1f, tween(if (still) 0 else 420, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(left) { if (still) sun.snapTo(left) else sun.animateTo(left, tween(900, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(reason.scene) {
+        if (!still && reason.scene == TideScene.BOAT) listOf(1.5f, -1.5f, 1f, 0f).forEach { rock.animateTo(it, tween(1_600)) }
     }
+
+    val isWide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Taps must never reach the blocked app behind.
-    val screen = Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.pointerInput(Unit) { detectTapGestures { } }.background(PosterColors.land)
-    val words: @Composable (Color) -> Unit = { color ->
-        Text(
-            title, color = color, fontSize = 32.sp, lineHeight = 37.sp, letterSpacing = (-0.7).sp, fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis
-        )
-    }
-    val land: @Composable ColumnScope.() -> Unit = {
-        Text(body, color = PosterColors.landText, fontSize = 18.sp, lineHeight = 25.sp, textAlign = TextAlign.Center)
-        opens?.let { (used, most) -> Opens(used, most) }
-        Spacer(Modifier.height(24.dp))
-        CloseButton(closeProgress, onClose)
-        actions()
+    val screen = Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.pointerInput(Unit) { detectTapGestures { } }
+    val isOpen = reason.scene == TideScene.OPEN
+
+    @Composable
+    fun Sky(free: Float, modifier: Modifier) = Box(
+        modifier.clipToBounds().drawBehind {
+            drawTideSky(light, minute, isOpen, free)
+            if (isOpen) drawTideSun(light, sun.value)
+        }
+    )
+
+    /** The water, with what stands at its edge. It gets the room it needs for the buttons, the sky gets the rest: the way out is never squeezed. */
+    fun Modifier.sea(buttons: Dp, room: () -> Float) = drawBehind {
+        drawTideSea(light)
+        if (isOpen) drawTideGlitter(light, sun.value) else drawTideScene(reason.scene, light, room(), depth = size.height - buttons.toPx(), rock.value)
     }
 
-    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+    @Composable
+    fun Buttons() = Column(Modifier.fillMaxWidth().widthIn(max = 520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        actions(light)
+        CloseButton(light, closeProgress, onClose)
+    }
+
+    if (isWide) {
         Row(screen) {
-            Sunset(packageName, poster, isNight, sun.value, bands.value, topSpace = 0f, Modifier.weight(1f).fillMaxHeight())
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                var skyHeight by remember { mutableFloatStateOf(0f) }
+                Sky(0f, Modifier.fillMaxWidth().weight(1.6f).onSizeChanged { skyHeight = it.height.toFloat() })
+                Box(Modifier.fillMaxWidth().weight(1f).sea(buttons = 20.dp) { skyHeight * 0.9f })
+            }
             Column(
-                Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()).navigationBarsPadding().displayCutoutPadding().padding(24.dp),
+                Modifier.weight(1.3f).fillMaxHeight().background(light.near).navigationBarsPadding().displayCutoutPadding().padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                words(Color.White)
-                Spacer(Modifier.height(10.dp))
-                land()
+                // The words can be moved, the way out always stays in sight.
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Words(packageName, appName, reason, light.onSea, icon = 40.dp, title = 26.sp)
+                }
+                Spacer(Modifier.height(12.dp))
+                Buttons()
             }
         }
-    } else {
+        return
+    }
+
+    BoxWithConstraints(screen) {
+        val full = maxHeight
+        val isTight = full / LocalConfiguration.current.fontScale < 600.dp
+        var skyHeight by remember { mutableFloatStateOf(0f) }
         var wordsHeight by remember { mutableFloatStateOf(0f) }
-        Column(screen, horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                Sunset(packageName, poster, isNight, sun.value, bands.value, topSpace = wordsHeight, Modifier.fillMaxSize())
-                Box(
-                    Modifier.onSizeChanged { wordsHeight = it.height.toFloat() }.verticalScroll(rememberScrollState()).statusBarsPadding()
-                        .padding(start = 32.dp, end = 32.dp, top = 40.dp, bottom = 16.dp)
-                ) { words(Color.White) }
+        Column(Modifier.fillMaxSize().graphicsLayer { if (isOpen) translationY = (1f - tide.value) * size.height * 0.3f }) {
+            Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { skyHeight = it.height.toFloat() }, contentAlignment = Alignment.TopCenter) {
+                Sky(if (isOpen) 0f else wordsHeight, Modifier.fillMaxSize())
+                if (!isOpen) {
+                    Column(
+                        Modifier.onSizeChanged { wordsHeight = it.height.toFloat() }.verticalScroll(rememberScrollState()).statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) { Words(packageName, appName, reason, light.onSky, icon = if (isTight) 48.dp else 72.dp, title = if (isTight) 28.sp else 38.sp) }
+                }
             }
             Column(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 18.dp).widthIn(max = 520.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, content = land
-            )
+                Modifier.fillMaxWidth().heightIn(min = full * (if (isOpen) 0.5f else 0.36f), max = if (isOpen) full * 0.85f else full).sea(buttons = 190.dp) { skyHeight - wordsHeight },
+                verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (isOpen) {
+                    Column(
+                        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = if (isTight) 48.dp else 62.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) { Words(packageName, appName, reason, light.onSea, icon = if (isTight) 36.dp else 56.dp, title = if (isTight) 24.sp else 32.sp) }
+                }
+                else Spacer(Modifier.height(if (isTight) 12.dp else 40.dp))
+                Box(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp)) { Buttons() }
+            }
         }
     }
 }
 
-/** The picture. The sun carries the icon and never sinks deeper than that; without room for it only the bands stay. */
 @Composable
-private fun Sunset(packageName: String, poster: Poster, isNight: Boolean, height: Float, spread: Float, topSpace: Float, modifier: Modifier) {
-    BoxWithConstraints(modifier.clipToBounds().background(poster.sky)) {
-        val density = LocalDensity.current
-        val width = constraints.maxWidth.toFloat()
-        val horizon = constraints.maxHeight.toFloat()
-        val gap = with(density) { 14.dp.toPx() }
-        val radius = minOf(width * 0.27f, (horizon - topSpace) * 0.36f, with(density) { 118.dp.toPx() })
-        val hasRoom = radius >= with(density) { 42.dp.toPx() }
-        val icon = radius * 0.72f
-        val lowest = icon / 2 + gap * 0.6f
-        val centerY = horizon - lowest - (radius + gap * 1.8f - lowest) * height
-        Canvas(Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2, centerY)
-            poster.bands.forEachIndexed { index, color -> drawCircle(color, radius + size.width * 0.17f * (poster.bands.size - index) * spread, center) }
-            if (isNight) listOf(0.1f to 0.12f, 0.27f to 0.05f, 0.86f to 0.09f, 0.72f to 0.2f, 0.07f to 0.42f, 0.93f to 0.38f).forEach { (x, y) ->
-                drawCircle(poster.sun, 1.7.dp.toPx(), Offset(size.width * x, size.height * y))
-            }
-            if (!hasRoom) return@Canvas
-            drawCircle(poster.sun, radius, center)
-            if (height > 0.01f) {
-                val at = radius + gap
-                val stroke = Stroke(5.dp.toPx(), cap = StrokeCap.Round)
-                val corner = Offset(center.x - at, center.y - at)
-                drawArc(Color.White.copy(alpha = 0.3f), 0f, 360f, false, corner, Size(at * 2, at * 2), style = stroke)
-                drawArc(Color.White, -90f, -360f * height.coerceAtMost(1f), false, corner, Size(at * 2, at * 2), style = stroke)
-            }
-        }
-        if (hasRoom) {
-            AppIcon(
-                packageName,
-                Modifier.size(with(density) { icon.toDp() }).offset { IntOffset(((width - icon) / 2).roundToInt(), (centerY - icon / 2).roundToInt()) }
-            )
-        }
-    }
+private fun ColumnScope.Words(packageName: String, appName: String, reason: BlockReason, ink: Color, icon: Dp, title: TextUnit) {
+    AppIcon(packageName, Modifier.size(icon))
+    Text(
+        appName, Modifier.padding(top = 8.dp), color = ink, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium,
+        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis
+    )
+    Text(
+        reason.title, Modifier.padding(top = 6.dp), color = ink, fontSize = title, lineHeight = title * 1.12f, letterSpacing = title * -0.02f, fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis
+    )
+    Text(reason.body, Modifier.padding(top = 6.dp), color = ink, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    reason.opens?.takeIf { !reason.isBlocked }?.let { (used, most) -> Opens(used, most, ink) }
 }
 
 /** One dot for every time the app may be opened; the full ones are used. */
 @Composable
-private fun Opens(used: Int, most: Int) {
-    if (most !in 2..10) return
+private fun Opens(used: Int, most: Int, ink: Color) {
+    if (most !in 2..99) return
     Row(
-        Modifier.padding(top = 16.dp).semantics(mergeDescendants = true) { contentDescription = "Opened $used of $most times" },
-        horizontalArrangement = Arrangement.spacedBy(9.dp)
+        Modifier.padding(top = 10.dp).clearAndSetSemantics { contentDescription = "Opened $used of $most times" },
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        repeat(most) { Box(Modifier.size(11.dp).clip(CircleShape).background(if (it < used) Color.White else Color.White.copy(alpha = 0.22f))) }
-    }
-}
-
-/** The quiet way out of a block: one line that turns into [choices] when it is tapped. */
-@Composable
-fun MoreChoices(label: String, isOpen: Boolean, onOpen: () -> Unit, choices: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.85f, stiffness = 380f)), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (isOpen) choices() else {
-            Box(
-                Modifier.padding(top = 6.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onOpen).heightIn(min = 52.dp).padding(horizontal = 24.dp),
-                contentAlignment = Alignment.Center
-            ) { Text(label, color = PosterColors.landText, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
-        }
+        if (most <= 8) repeat(most) { Box(Modifier.size(9.dp).clip(CircleShape).then(if (it < used) Modifier.background(ink) else Modifier.border(1.5.dp, ink, CircleShape))) }
+        Text("opened $used of $most", color = ink, fontSize = 14.sp, modifier = Modifier.padding(start = 2.dp))
     }
 }
 
 @Composable
-private fun CloseButton(progress: () -> Float, onClick: () -> Unit) {
+private fun CloseButton(light: TideLight, progress: () -> Float, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clip(RoundedCornerShape(32.dp))
-            .background(PosterColors.button)
+            .heightIn(min = 66.dp)
+            .clip(CircleShape)
+            .background(light.button)
             // Fills up while the app is about to close by itself.
-            .drawBehind { drawRect(Color.Black.copy(alpha = 0.14f), size = Size(size.width * progress(), size.height)) }
+            .drawBehind { drawRect(light.onButton.copy(alpha = 0.16f), size = Size(size.width * progress(), size.height)) }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text("Close", color = PosterColors.buttonText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("Close", color = light.onButton, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-fun BlockNote(text: String) {
-    Text(
-        text, color = PosterColors.landText, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = 20.dp, bottom = 12.dp)
-    )
-}
-
-/** One row, or rows of two when the text is too large for that. */
-@Composable
-private fun MinuteGrid(minutes: List<Int>, box: @Composable RowScope.(index: Int, minutes: Int) -> Unit) {
-    val perRow = if (minutes.size > 3 && LocalConfiguration.current.fontScale > 1.15f) 2 else 4
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        minutes.withIndex().chunked(perRow).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { box(it.index, it.value) } }
-        }
-    }
-}
-
-/** Minutes to open the app for. With [waitMillis] they all fill up together first and can be tapped once they are full. */
-@Composable
-fun MinuteButtons(minutes: List<Int>, waitMillis: Long = 0L, onPick: (Int) -> Unit) {
-    val ready = remember { Animatable(if (waitMillis > 0L) 0f else 1f) }
-    LaunchedEffect(Unit) { ready.fillIn(waitMillis) }
-    val isReady = ready.value >= 1f
-    MinuteGrid(minutes) { _, value ->
-        MinuteBox(value, { if (ready.value < 1f) ready.value else 0f }, isReady, Modifier.weight(1f).clickable(enabled = isReady, role = Role.Button) { onPick(value) })
-    }
-}
-
-@Composable
-private fun MinuteBox(minutes: Int, fill: () -> Float, isReady: Boolean, modifier: Modifier) {
+fun QuietButton(label: String, light: TideLight, onClick: () -> Unit) {
     Box(
-        Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .then(modifier)
-            .drawBehind { drawRect(Color.White.copy(alpha = 0.22f), size = Size(size.width * fill(), size.height)) }
-            .border(1.5.dp, Color.White.copy(alpha = if (isReady) 0.45f else 0.2f), RoundedCornerShape(16.dp))
-            .heightIn(min = 54.dp),
+        Modifier.padding(bottom = 8.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center
-    ) {
-        Text("$minutes min", color = Color.White.copy(alpha = if (isReady) 1f else 0.6f), fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+    ) { Text(label, color = light.onSea, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline) }
+}
+
+@Composable
+fun TideNote(text: String, light: TideLight) {
+    Text(text, Modifier.padding(bottom = 18.dp), color = light.onSea, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+}
+
+/** Minutes to open the app for, all in one bar of glass. With [waitMillis] it fills up first and can be tapped once it is full. */
+@Composable
+fun MinuteBar(label: String, minutes: List<Int>, light: TideLight, waitMillis: Long = 0L, onPick: (Int) -> Unit) {
+    val ready = remember(waitMillis) { Animatable(0f) }
+    LaunchedEffect(waitMillis) { ready.fillIn(waitMillis.coerceAtLeast(SETTLE_MILLIS)) }
+    val isReady = ready.value >= 1f
+    val isLarge = LocalConfiguration.current.fontScale > 1.25f
+    Column(Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.9f, stiffness = 500f)).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, Modifier.padding(bottom = 8.dp), color = light.onSea, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        val shape = if (isLarge) RoundedCornerShape(28.dp) else CircleShape
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 60.dp).clip(shape).background(light.glass)
+                .drawBehind { if (waitMillis > 0L && ready.value < 1f) drawRect(light.onSea.copy(alpha = 0.14f), size = Size(size.width * ready.value, size.height)) }
+                .border(1.dp, light.onSea.copy(alpha = 0.22f), shape),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            minutes.forEachIndexed { index, value ->
+                if (index > 0) Box(Modifier.size(1.5.dp, 28.dp).background(light.onSea.copy(alpha = 0.25f)))
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp).clickable(enabled = isReady, role = Role.Button) { onPick(value) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    val alpha = if (isReady || waitMillis == 0L) 1f else 0.6f
+                    Text(
+                        if (isLarge) "$value\nmin" else "$value min", color = light.onSea.copy(alpha = alpha), fontSize = 18.sp, lineHeight = 21.sp,
+                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2
+                    )
+                }
+            }
+        }
     }
 }
 

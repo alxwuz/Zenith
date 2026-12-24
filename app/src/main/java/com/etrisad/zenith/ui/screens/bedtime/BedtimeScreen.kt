@@ -58,6 +58,8 @@ import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.BedtimeViewModel
+import com.etrisad.zenith.ui.viewmodel.bedtimeMinutes
+import com.etrisad.zenith.ui.viewmodel.closesNowLine
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
 import com.etrisad.zenith.ui.viewmodel.HourlySortType
 import kotlinx.coroutines.delay
@@ -80,12 +82,13 @@ fun BedtimeScreen(
     val bedtimeContext = LocalContext.current
     val strings = LocalAppStrings.current
 
-    val bedtimeTargetMillis = remember(uiState.bedtimeDurationTotalMillis) { (uiState.bedtimeDurationTotalMillis * 0.1f).toLong() }
+    // The limit of the nights to come: a tenth of the night.
+    val bedtimeTargetMillis = bedtimeMinutes(preferences.bedtimeStartTime, preferences.bedtimeEndTime) * 6_000L
 
     // A change that makes Bedtime weaker, waiting for a yes.
     var weakerChange by remember { mutableStateOf<(() -> Unit)?>(null) }
     fun change(new: com.etrisad.zenith.data.preferences.UserPreferences, apply: () -> Unit) {
-        if (WeakerRules.weakensBedtime(preferences, new)) weakerChange = apply else apply()
+        if (preferences.bedtimeEnabled && WeakerRules.weakensBedtime(preferences, new)) weakerChange = apply else apply()
     }
     var showAppPicker by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
@@ -160,8 +163,17 @@ fun BedtimeScreen(
         }
 
         if (!preferences.bedtimeEnabled) {
+            item(key = "bedtime_off_times") {
+                TimeSelectionRow(
+                    startTime = preferences.bedtimeStartTime,
+                    endTime = preferences.bedtimeEndTime,
+                    onStartTimeClick = { showStartTimePicker = true },
+                    onEndTimeClick = { showEndTimePicker = true }
+                )
+            }
             item(key = "bedtime_turn_on") {
-                Column(Modifier.padding(top = 8.dp).fillMaxWidth().background(containerColor, RoundedCornerShape(24.dp)).padding(20.dp)) {
+                val shape = RoundedCornerShape(24.dp)
+                Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(shape).frostCard(shape).background(containerColor).padding(20.dp)) {
                     Text("Sleep without your phone", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
                     Text(
                         "At bedtime all apps close, except the ones you allow. You choose the times and the days.",
@@ -175,6 +187,10 @@ fun BedtimeScreen(
                         size = ZenithButtonSize.ExtraLarge,
                         fillMaxWidth = true
                     )
+                    val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
+                    closesNowLine(preferences, day, currentTime.hour * 60 + currentTime.minute)?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp))
+                    }
                 }
             }
         }
@@ -390,14 +406,15 @@ fun BedtimeScreen(
                         targetMillis = bedtimeTargetMillis,
                         focusType = FocusType.SHIELD,
                         formatDuration = { viewModel.formatDuration(it) },
-                        title = strings.t(StringKey.Bedtime.history),
+                        title = "${strings.t(StringKey.Bedtime.history)} (limit ${viewModel.formatDuration(bedtimeTargetMillis)})",
                         containerColor = containerColor,
                         shape = RoundedCornerShape(8.dp)
                     )
                 }
             }
 
-            item(key = "bedtime_efficiency_card") {
+            // A night without data gets no score.
+            if (uiState.hasNightData) item(key = "bedtime_efficiency_card") {
                 Column(modifier = Modifier.animateItem()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     val limitMillis = (uiState.bedtimeDurationTotalMillis * 0.1f).toLong()
@@ -408,6 +425,7 @@ fun BedtimeScreen(
                         percentage = uiState.bedtimeUsagePercentage,
                         totalUsage = viewModel.formatDuration(uiState.bedtimeUsageTotalMillis),
                         totalDuration = viewModel.formatDuration(uiState.bedtimeDurationTotalMillis),
+                        limit = viewModel.formatDuration(limitMillis),
                         usageLeft = viewModel.formatDuration(kotlin.math.abs(remainingMillis)),
                         isExceeded = isExceeded,
                         index = hourlyGroupTotal - 1,
@@ -419,7 +437,11 @@ fun BedtimeScreen(
             }
 
             item(key = "settings_header") {
-                PartTitle(strings.t(StringKey.Bedtime.settings), start = 16.dp)
+                val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                Box(Modifier.fillMaxWidth().clip(shape).frostCard(shape).background(containerColor)) {
+                    PartTitle(strings.t(StringKey.Bedtime.settings), start = 20.dp)
+                }
+                Spacer(modifier = Modifier.height(4.dp))
             }
 
             item(key = "allowed_apps_card") {
@@ -428,7 +450,7 @@ fun BedtimeScreen(
                         allowedCount = preferences.bedtimeWhitelistedPackages.size,
                         onClick = { showAppPicker = true },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                        shape = RoundedCornerShape(8.dp)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                 }
@@ -706,6 +728,7 @@ fun BedtimeEfficiencyCard(
     percentage: Float,
     totalUsage: String,
     totalDuration: String,
+    limit: String,
     usageLeft: String,
     isExceeded: Boolean,
     index: Int,
@@ -752,12 +775,15 @@ fun BedtimeEfficiencyCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    text = "${(percentage * 100).toInt()}%",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Black,
-                    color = statusColor
-                )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "${(percentage * 100).toInt()}%",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Black,
+                        color = statusColor
+                    )
+                    Text("of the night", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             
             Spacer(modifier = Modifier.height(20.dp))
@@ -797,57 +823,19 @@ fun BedtimeEfficiencyCard(
             
             Spacer(modifier = Modifier.height(12.dp))
             
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text(
-                            text = strings.t(StringKey.Bedtime.usage),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = totalUsage,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = strings.t(StringKey.Bedtime.totalPeriod),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = totalDuration,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = if (isExceeded) strings.t(StringKey.Bedtime.exceeded) else strings.t(StringKey.Bedtime.left),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = usageLeft,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = statusColor
-                    )
-                }
-            }
+            EfficiencyRow("Phone used", totalUsage)
+            EfficiencyRow(strings.t(StringKey.Bedtime.totalPeriod), totalDuration)
+            EfficiencyRow("Limit (a tenth of the night)", limit)
+            EfficiencyRow(strings.t(if (isExceeded) StringKey.Bedtime.exceeded else StringKey.Bedtime.left), usageLeft, statusColor)
         }
+    }
+}
+
+@Composable
+private fun EfficiencyRow(label: String, value: String, color: Color = MaterialTheme.colorScheme.onSurface) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = color)
     }
 }
 
@@ -1179,7 +1167,8 @@ fun TimePickerDialog(
     val parts = initialTime.split(":")
     val timeState = rememberTimePickerState(
         initialHour = parts.getOrNull(0)?.toIntOrNull() ?: 0,
-        initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0,
+        is24Hour = true // the pages and block screens write 22:00
     )
 
     AlertDialog(

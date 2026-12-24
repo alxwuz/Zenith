@@ -353,6 +353,7 @@ class HomeViewModel(
     suspend fun getPerAppWeekHistory(packageName: String, chunkOffset: Int): List<DailyUsage> = withContext(Dispatchers.IO) {
         val dateFormat = usageHistoryManager.getDateFormat()
         val dbgDays = ArrayList<String>(7)
+        val trackedSince = shieldRepository.getEarliestDataDate()
         val result = (6 downTo 0).map { k ->
             val daysAgo = chunkOffset * 7 + k
             val dStart = usageHistoryManager.getMidnight(daysAgo)
@@ -360,7 +361,7 @@ class HomeViewModel(
             val row = shieldRepository.getUsageByDateAndPackage(dStr, packageName)
             val total = row?.usageTimeMillis ?: 0L
             dbgDays.add(graphDay(dStr, total, if (row != null) total else null, null))
-            DailyUsage(dStart, total, row != null, false, false)
+            DailyUsage(dStart, total, row != null || (trackedSince != null && dStr >= trackedSince), false, false)
             
         }
         val filled = result.count { it.totalTime > 0 }
@@ -1272,7 +1273,8 @@ class HomeViewModel(
                         }; val peakH = hourlyU.indices.maxByOrNull { hourlyU[it] } ?: -1
                         val yesterdayStr = dateFormat.format(Date(usageHistoryManager.getMidnight(1)))
                         val yesterdayU = historyDB.find { it.date == yesterdayStr }?.usageTimeMillis ?: if (prefs.preferSystemUsageHistory) detailFallbackMap[yesterdayStr] ?: 0L else 0L
-                        val history = (0 until 21).map { i -> val dStart = usageHistoryManager.getMidnight(i); val dStr = dateFormat.format(Date(dStart)); val dbE = historyDB.find { it.date == dStr }; val dTotal = if (i == 0) todayU else dbE?.usageTimeMillis ?: if (prefs.preferSystemUsageHistory) detailFallbackMap[dStr] ?: 0L else 0L; DailyUsage(dStart, dTotal, dbE != null, detailFallbackMap[dStr] != null, i == 0) }
+                        val trackedSince = withContext(Dispatchers.IO) { shieldRepository.getEarliestDataDate() }
+                        val history = (0 until 21).map { i -> val dStart = usageHistoryManager.getMidnight(i); val dStr = dateFormat.format(Date(dStart)); val dbE = historyDB.find { it.date == dStr }; val dTotal = if (i == 0) todayU else dbE?.usageTimeMillis ?: if (prefs.preferSystemUsageHistory) detailFallbackMap[dStr] ?: 0L else 0L; DailyUsage(dStart, dTotal, dbE != null || (trackedSince != null && dStr >= trackedSince), detailFallbackMap[dStr] != null, i == 0) }
 
                         val detailDays = history.joinToString(" ") { day ->
                             val dayStr = dateFormat.format(Date(day.date))
@@ -1286,7 +1288,7 @@ class HomeViewModel(
                             type = shield?.type,
                             todayUsage = todayU,
                             yesterdayUsage = yesterdayU,
-                            averageUsage = if (history.any { it.totalTime > 0 }) history.filter { it.totalTime > 0 }.map { it.totalTime }.average().toLong() else 0L,
+                            averageUsage = if (history.any { it.hasData }) history.filter { it.hasData }.map { it.totalTime }.average().toLong() else 0L,
                             totalSessions = sessions.coerceAtLeast(if (todayU > 0) 1 else 0),
                             peakHour = peakH,
                             percentageChange = if (yesterdayU > 0) (todayU - yesterdayU).toFloat() / yesterdayU * 100 else if (todayU > 0) 100f else 0f,
@@ -1536,8 +1538,11 @@ class HomeViewModel(
                     DbLogBuffer.d("ZenithDB", "VISIBLE_WEEK_SKIP: offset=$chunkOffset reason=page_out_of_range pages=${pages.size}")
                     return@launch
                 }
-                val weekDays = pages[pageIndex]; val avg = if (weekDays.isNotEmpty()) weekDays.map { it.totalTime }.average().toLong() else 0L
+                val weekDays = pages[pageIndex]
                 val dateFormat = usageHistoryManager.getDateFormat(); val appUsageMap = mutableMapOf<String, Long>()
+                val trackedSince = withContext(Dispatchers.IO) { shieldRepository.getEarliestDataDate() }
+                val counted = weekDays.filter { it.totalTime > 0L || (trackedSince != null && dateFormat.format(Date(it.date)) >= trackedSince) }
+                val avg = if (counted.isNotEmpty()) counted.map { it.totalTime }.average().toLong() else 0L
                 val preferSystem = userPreferencesRepository.userPreferencesFlow.first().preferSystemUsageHistory
                 val todayStr = dateFormat.format(Date(usageHistoryManager.getMidnight(0)))
                 weekDays.forEach { day ->
@@ -1572,7 +1577,9 @@ class HomeViewModel(
                 val dateFormat = usageHistoryManager.getDateFormat()
                 val appUsageMap = mutableMapOf<String, Long>()
                 var total = 0L
+                var counted = 0
                 withContext(Dispatchers.IO) {
+                    val trackedSince = shieldRepository.getEarliestDataDate()
                     for (k in 6 downTo 0) {
                         val dStr = dateFormat.format(Date(usageHistoryManager.getMidnight(chunkOffset * 7 + k)))
                         val entities = shieldRepository.getDailyUsagesForDateSync(dStr)
@@ -1584,7 +1591,7 @@ class HomeViewModel(
                         }
                     }
                 }
-                val avg = total / 7
+                val avg = total / counted.coerceAtLeast(1)
                 val topApps = appUsageMap.entries.sortedByDescending { it.value }.take(3).map { (pkg, time) ->
                     AppUsageInfo(pkg, appDisplayName(pkg), time)
                 }

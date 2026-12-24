@@ -78,6 +78,8 @@ class BlockingRulesTest {
         state.isPomodoroActive = false
         state.isPomodoroRelaxedMode = false
         state.isPomodoroPaused = false
+        state.isPomodoroBreakActive = false
+        state.pomodoroRestUntil = 0L
         state.pomodoroAllowedPackages = emptySet()
         state.pomodoroBlockAllowedApps = true
         state.bedtimeWhitelistedPackages = emptySet()
@@ -163,6 +165,40 @@ class BlockingRulesTest {
         state.isPomodoroActive = true
         state.isPomodoroRelaxedMode = true
         assertFalse(blocked())
+    }
+
+    /** Apps stayed closed in the break between two focus times, although Zenith says "closed while you focus". */
+    @Test
+    fun theBreakBetweenTwoFocusTimesFreesApps() {
+        val now = 1_000_000L
+        val focus = 25
+        assertTrue(PomodoroRunner.isResting(now + 60_000L, now + 60_000L + focus * 60_000L, focus, now))
+        assertFalse("over", PomodoroRunner.isResting(now, now + focus * 60_000L, focus, now))
+        assertFalse("taken early", PomodoroRunner.isResting(now + 60_000L, now + 10 * 60_000L, focus, now))
+
+        state.isPomodoroActive = true
+        state.isPomodoroBreakActive = true
+        assertTrue("a break taken early only opens the allowed apps", blocked())
+        assertTrue(state.isClosedByPomodoro(pkg))
+        state.pomodoroAllowedPackages = setOf(pkg)
+        assertFalse(state.isClosedByPomodoro(pkg))
+        state.pomodoroAllowedPackages = emptySet()
+        state.pomodoroRestUntil = System.currentTimeMillis() + 60_000L
+        assertFalse(blocked())
+        assertFalse(state.isClosedByPomodoro(pkg))
+        state.pomodoroRestUntil = System.currentTimeMillis() - 1L
+        assertTrue("the break ends by itself", blocked())
+        state.pomodoroRestUntil = System.currentTimeMillis() + 60_000L
+        schedules(allDay(ScheduleMode.BLOCK, pkg))
+        assertTrue("the other rules still count", blocked())
+    }
+
+    @Test
+    fun theWindDownMessageSaysTheRealTime() {
+        val evening = UserPreferences(bedtimeStartTime = "14:30")
+        assertEquals("Bedtime is in 19 minutes. Get ready for bed.", BedtimeClock.windDownLine(evening, 14 * 60 + 11))
+        assertEquals("Bedtime is in 1 minute.", BedtimeClock.windDownLine(evening, 14 * 60 + 29))
+        assertEquals("Bedtime is in 30 minutes. Get ready for bed.", BedtimeClock.windDownLine(UserPreferences(bedtimeStartTime = "00:10"), 23 * 60 + 40))
     }
 
     @Test

@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.focus.limitStatus
@@ -117,8 +118,10 @@ internal fun NextRow(schedules: List<ScheduleEntity>, preferences: UserPreferenc
 @Composable
 internal fun LimitGauges(limits: List<ShieldEntity>, now: Long, onClick: (ShieldEntity) -> Unit) {
     val day = remember(now) { Calendar.getInstance().get(Calendar.DAY_OF_WEEK) }
+    // Wider with large letters, so a name is not broken or cut.
+    val cell = 88.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 8.dp, end = 8.dp, bottom = 16.dp)) {
-        limits.forEachIndexed { index, shield -> GaugeCell(shield, limitStatus(shield, now, day), 54.dp, 98.dp, index, Modifier.width(88.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { onClick(shield) }) }
+        limits.forEachIndexed { index, shield -> GaugeCell(shield, limitStatus(shield, now, day), 54.dp, 98.dp, index, Modifier.width(cell).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { onClick(shield) }) }
     }
 }
 
@@ -152,15 +155,20 @@ internal fun WeekBars(history: List<DailyUsage>, targetMillis: Long, onDay: (Lon
     val days = (6L downTo 0L).map { today.minusDays(it) }
     val most = maxOf(days.maxOf { byDay[it]?.totalTime ?: 0L }, targetMillis, 3_600_000L)
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    // Seven columns are narrow: the letters here grow a little, not all the way.
+    val scale = LocalDensity.current.fontScale
+    val cap = minOf(1f, 1.2f / scale)
+    val isLarge = scale > 1.25f
+    val label = if (isLarge) 28.dp else LABEL
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).height(178.dp).drawWithContent {
             drawContent()
             if (targetMillis <= 0L) return@drawWithContent
             // The bars stand between the time above them and the day below them.
-            val y = LABEL.toPx() + (size.height - 2 * LABEL.toPx()) * (1f - targetMillis.toFloat() / most)
+            val y = label.toPx() + (size.height - 2 * label.toPx()) * (1f - targetMillis.toFloat() / most)
             drawLine(colors.outline, Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx())))
         },
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (isLarge) 2.dp else 6.dp)
     ) {
         days.forEachIndexed { index, date ->
             val used = byDay[date]?.totalTime ?: 0L
@@ -171,8 +179,8 @@ internal fun WeekBars(history: List<DailyUsage>, targetMillis: Long, onDay: (Lon
                     .clearAndSetSemantics { contentDescription = "${date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)}, ${readableTime(used)}" },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(Modifier.height(LABEL), contentAlignment = Alignment.TopCenter) {
-                    if (used >= 60_000L) Text(shortTime(used), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false)
+                Box(Modifier.height(label), contentAlignment = Alignment.TopCenter) {
+                    if (used >= 60_000L) Text(shortTime(used), style = MaterialTheme.typography.labelSmall.let { it.copy(fontSize = it.fontSize * cap, letterSpacing = 0.sp) }, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false)
                 }
                 Canvas(Modifier.weight(1f).fillMaxWidth()) {
                     val height = (size.height * used / most * growth.value).coerceIn(3.dp.toPx(), size.height)
@@ -184,9 +192,9 @@ internal fun WeekBars(history: List<DailyUsage>, targetMillis: Long, onDay: (Lon
                         clipRect(bottom = size.height - height + over) { drawRoundRect(colors.error, Offset(0f, size.height - height), Size(size.width, height), round) }
                     }
                 }
-                Box(Modifier.height(LABEL), contentAlignment = Alignment.BottomCenter) {
+                Box(Modifier.height(label), contentAlignment = Alignment.BottomCenter) {
                     Text(
-                        date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale), style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false,
+                        date.dayOfWeek.getDisplayName(if (isLarge) TextStyle.NARROW else TextStyle.SHORT, locale), style = MaterialTheme.typography.labelMedium.let { it.copy(fontSize = it.fontSize * cap) }, maxLines = 1, softWrap = false,
                         fontWeight = if (date == today) FontWeight.Bold else FontWeight.Normal, color = if (date == today) colors.onSurface else colors.onSurfaceVariant
                     )
                 }

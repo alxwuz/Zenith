@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.components
 
+import com.etrisad.zenith.ui.viewmodel.dropEmptyWeeks
+import com.etrisad.zenith.ui.viewmodel.isHeavyUse
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -114,8 +116,11 @@ fun SnapshotSection(
     var olderExhausted by remember(loaderKey) { mutableStateOf(false) }
     var emptyStreak by remember(loaderKey) { mutableStateOf(0) }
 
-    val allStamps = remember(stamps, olderStampWeeks) { olderStampWeeks.flatten() + stamps }
-    val pages = remember(allStamps) { allStamps.chunked(7) }
+    // Weeks from before there was data are not shown.
+    val pages = remember(stamps, olderStampWeeks) {
+        dropEmptyWeeks(olderStampWeeks + stamps.chunked(7)) { it.packageName.isNotEmpty() || it.hasDatabaseRecord || it.hasSystemData }
+    }
+    val allStamps = remember(pages) { pages.flatten() }
     val pageCount = pages.size.coerceAtLeast(1)
     val pagerState = key(loaderKey) {
         rememberPagerState(pageCount = { pageCount }, initialPage = (pageCount - 1).coerceAtLeast(0))
@@ -218,17 +223,22 @@ fun SnapshotInsightCard(
             ?.value?.firstOrNull()
     }
 
+    // Half a minute of use is nothing to remark on.
+    val isHeavy = remember(pageData, dominantApp) {
+        isHeavyUse(pageData.filter { it.packageName == dominantApp?.packageName }.map { it.totalTimeVisible })
+    }
+
     val dominantType = remember(dominantApp) {
         dominantApp?.let { getAppType(it.packageName) }
     }
 
-    val (icon, message, accentColor) = when (dominantType) {
+    val (icon, message, accentColor) = when (if (isHeavy) dominantType else null) {
         FocusType.SHIELD -> Triple(
             ZenithIcons.Warning,
             "Usage of ${dominantApp?.appName} is very intense. It might be time to tighten the limits.",
             MaterialTheme.colorScheme.primary
         )
-        else -> if (dominantApp != null) {
+        else -> if (dominantApp != null && isHeavy) {
             Triple(
                 ZenithIcons.AutoAwesome,
                 "It looks like ${dominantApp.appName} is grabbing your attention. Let's try to limit it for better focus.",
@@ -299,7 +309,7 @@ fun SnapshotInsightCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            val showAddShield = onAddShield != null &&
+            val showAddShield = onAddShield != null && isHeavy &&
                 dominantApp != null
             AnimatedVisibility(visible = showAddShield) {
                 Row {

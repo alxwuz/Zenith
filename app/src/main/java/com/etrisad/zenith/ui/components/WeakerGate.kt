@@ -27,6 +27,9 @@ class WeakerGate(private val scope: CoroutineScope, private val isLocked: suspen
         }
     }
 
+    /** For what no wait makes right: [onRefused] says why. Without any rule it is just done. */
+    fun refuseOr(isWrong: Boolean, onRefused: () -> Unit, otherwise: () -> Unit) = if (isWrong && hasRules()) onRefused() else otherwise()
+
     /** After the wait. Lockdown may have begun in the meantime. */
     internal fun answer(isYes: Boolean) {
         val (_, apply) = asked ?: return

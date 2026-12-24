@@ -25,6 +25,13 @@ object WeakerRules {
     /** 0 means that emergency uses never come back. */
     fun weakensRecharge(oldMinutes: Int, newMinutes: Int): Boolean = newMinutes > 0 && (oldMinutes <= 0 || newMinutes < oldMinutes)
 
+    /** Moving the start of the day to just before now forgets most of today: every used-up limit would open again. All in minutes of the day. */
+    fun startsNewDay(oldStart: Int, newStart: Int, now: Int): Boolean {
+        val sinceOld = (now - oldStart + 1440) % 1440
+        val sinceNew = (now - newStart + 1440) % 1440
+        return sinceNew < sinceOld && (sinceOld - sinceNew) * 2 > sinceOld
+    }
+
     /** Private apps are never blocked; hidden ones skip the daily target. */
     fun weakensExclusions(old: UserPreferences, privateApps: Set<String>, hiddenApps: Set<String>): Boolean =
         !old.privatePackages.containsAll(privateApps) ||

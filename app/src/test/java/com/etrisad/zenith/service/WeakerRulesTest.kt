@@ -120,4 +120,15 @@ class WeakerRulesTest {
         assertFalse("only the target cares", WeakerRules.weakensExclusions(target.copy(blockAppsOnTargetReached = false), emptySet(), setOf("chat")))
         assertTrue(WeakerRules.weakensExclusions(UserPreferences(), setOf("chat"), emptySet()))
     }
+
+    /** With a new start of the day at noon, everything was free again at 14:00. */
+    @Test
+    fun movingTheDayDoesNotGiveANewOne() {
+        assertTrue(WeakerRules.startsNewDay(0, 12 * 60, 14 * 60))
+        assertTrue(WeakerRules.startsNewDay(4 * 60, 13 * 60, 14 * 60))
+        assertFalse("a few hours of the night", WeakerRules.startsNewDay(0, 4 * 60, 15 * 60))
+        assertFalse("back to midnight", WeakerRules.startsNewDay(4 * 60, 0, 15 * 60))
+        assertFalse("later today", WeakerRules.startsNewDay(0, 12 * 60, 10 * 60))
+        assertFalse(WeakerRules.startsNewDay(0, 0, 10 * 60))
+    }
 }

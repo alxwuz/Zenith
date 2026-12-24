@@ -112,6 +112,7 @@ class PomodoroViewModel(
                 SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
                 SharedMonitoringState.pomodoroSessionEndTimestamp = if (isActive) prefs.pomodoroSessionEndTimestamp else 0L
                 SharedMonitoringState.isPomodoroBreakActive = isBreak
+                SharedMonitoringState.pomodoroRestUntil = PomodoroRunner.restUntil(prefs.pomodoroBreakEndTimestamp, prefs.pomodoroSessionEndTimestamp, prefs.pomodoroSessionDurationMinutes, now)
                 SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
                 SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
                 if (!installedAppsLoaded) {
@@ -157,6 +158,7 @@ class PomodoroViewModel(
                 }
                 val newBlockingActive = isActive && !isPaused && !state.relaxedMode
                 val relaxedNow = isActive && state.relaxedMode
+                SharedMonitoringState.pomodoroRestUntil = PomodoroRunner.restUntil(state.breakEndTimestamp, state.sessionEndTimestamp, state.sessionDurationMinutes, now)
                 if (isActive != SharedMonitoringState.isPomodoroActive ||
                     newBlockingActive != SharedMonitoringState.isPomodoroBlockingActive ||
                     relaxedNow != SharedMonitoringState.isPomodoroRelaxedMode ||
@@ -295,11 +297,15 @@ class PomodoroViewModel(
             userPreferencesRepository.setPomodoroEnabled(true)
             userPreferencesRepository.setPomodoroSessionEndTimestamp(sessionEnd)
             userPreferencesRepository.setPomodoroBreakEndTimestamp(0L)
+            // A new Pomodoro may have its own early break.
+            userPreferencesRepository.setPomodoroNextBreakAllowedTimestamp(0L)
+            SharedMonitoringState.pomodoroNextBreakAllowedTimestamp = 0L
             SharedMonitoringState.isPomodoroActive = true
             SharedMonitoringState.isPomodoroBlockingActive = !prefs.pomodoroRelaxedMode
             SharedMonitoringState.isPomodoroRelaxedMode = prefs.pomodoroRelaxedMode
             SharedMonitoringState.pomodoroSessionEndTimestamp = sessionEnd
             SharedMonitoringState.isPomodoroBreakActive = false
+            SharedMonitoringState.pomodoroRestUntil = 0L
             SharedMonitoringState.isPomodoroPaused = false
             SharedMonitoringState.pomodoroPauseTimestamp = 0L
             SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages

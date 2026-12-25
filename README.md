@@ -90,7 +90,6 @@ Zenith has no analytics, advertising, crash-reporting, or telemetry SDKs. Your u
 - The app only uses the internet to check GitHub for updates and load the update notes.
 - If Android's own cloud backup is on, it can save your Zenith settings. Usage history and notification logs are never included.
 - Backup files you make contain your full usage history, so keep them private.
-- You can build a Store variant without the `INTERNET` permission. See [Full and Store](#full-and-store).
 
 ## Permissions
 
@@ -125,7 +124,7 @@ adb shell appops set com.etrisad.zenith SYSTEM_ALERT_WINDOW allow
 - `QUERY_ALL_PACKAGES`: show your list of apps.
 - `FOREGROUND_SERVICE`: keep tracking while you use other apps.
 - `RECEIVE_BOOT_COMPLETED`: start again after a restart.
-- `INTERNET`: check for updates. The Store variant does not have it.
+- `INTERNET`: check for updates.
 
 ## Build It Yourself
 
@@ -134,25 +133,14 @@ You need JDK 21, the Android SDK 36.1, and an Android Studio version that suppor
 ```
 git clone https://github.com/alxwuz/Zenith.git
 cd Zenith
-bash ./gradlew assembleFullDebug
+bash ./gradlew assembleDebug
 ```
 
-The APK is in `app/build/outputs/apk/full/debug/`. A real phone is best for testing the permissions.
+The APK is in `app/build/outputs/apk/debug/`. A real phone is best for testing the permissions.
 
-Run the unit tests with `bash ./gradlew testFullDebugUnitTest`.
+Run the unit tests with `bash ./gradlew testDebugUnitTest`.
 
-`assembleFullRelease` and `assembleStoreRelease` make release builds. They are not signed, so sign them before you install them.
-
-### Full and Store
-
-Both have the same app ID (`com.etrisad.zenith`) and the same blocking features.
-
-| | Full | Store |
-| --- | --- | --- |
-| Get it at | GitHub Releases | Build it yourself |
-| `INTERNET` permission | Yes | No |
-| Update check and update notes in the app | Yes | No |
-| Links to GitHub | Yes | Yes, they open in your browser |
+`assembleRelease` makes a release build. It is not signed, so sign it before you install it.
 
 ## Contributing
 

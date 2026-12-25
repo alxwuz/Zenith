@@ -16,7 +16,6 @@ data class CrashRecord(
     val timestamp: Long = System.currentTimeMillis(),
     val versionName: String = "",
     val versionCode: Int = 0,
-    val flavor: String = "",
     val threadName: String = "",
     val exceptionClass: String = "",
     val message: String = "",
@@ -29,7 +28,7 @@ data class CrashRecord(
         return buildString {
             appendLine("==== Zenith Crash Report ====")
             appendLine("Time    : ${sdf.format(Date(timestamp))}")
-            appendLine("Version : $versionName ($versionCode) [$flavor]")
+            appendLine("Version : $versionName ($versionCode)")
             appendLine("Device  : $device")
             appendLine("Thread  : $threadName")
             appendLine("Error   : $exceptionClass")
@@ -48,7 +47,6 @@ data class CrashRecord(
         put("timestamp", timestamp)
         put("versionName", versionName)
         put("versionCode", versionCode)
-        put("flavor", flavor)
         put("threadName", threadName)
         put("exceptionClass", exceptionClass)
         put("message", message)
@@ -62,7 +60,6 @@ data class CrashRecord(
             timestamp = json.optLong("timestamp"),
             versionName = json.optString("versionName"),
             versionCode = json.optInt("versionCode"),
-            flavor = json.optString("flavor"),
             threadName = json.optString("threadName"),
             exceptionClass = json.optString("exceptionClass"),
             message = json.optString("message"),
@@ -90,7 +87,6 @@ object CrashStore {
             val record = CrashRecord(
                 versionName = BuildConfig.VERSION_NAME,
                 versionCode = BuildConfig.VERSION_CODE,
-                flavor = BuildConfig.FLAVOR,
                 threadName = thread.name,
                 exceptionClass = throwable.javaClass.name,
                 message = throwable.message ?: "",

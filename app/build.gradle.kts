@@ -31,18 +31,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    flavorDimensions += "distribution"
-    productFlavors {
-        create("full") {
-            dimension = "distribution"
-            buildConfigField("Boolean", "SHOW_UPDATES", "true")
-        }
-        create("store") {
-            dimension = "distribution"
-            buildConfigField("Boolean", "SHOW_UPDATES", "false")
-        }
-    }
-
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -87,9 +75,8 @@ android {
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
-            val flavor = variant.flavorName ?: ""
             val versionName = android.defaultConfig.versionName
-            output.outputFileName.set("Zenith-${flavor}-${versionName}.apk")
+            output.outputFileName.set("Zenith-${versionName}.apk")
         }
     }
 }

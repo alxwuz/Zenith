@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.BlockingMode
@@ -75,7 +74,7 @@ fun SettingsScreen(
     )
 
     LaunchedEffect(Unit) {
-        if (BuildConfig.SHOW_UPDATES && preferences.checkUpdateOnStart) {
+        if (preferences.checkUpdateOnStart) {
             coroutineScope.launch {
                 when (val result = updateManager.checkForUpdates()) {
                     is GitHubUpdateManager.UpdateResult.NewUpdate -> {
@@ -88,7 +87,7 @@ fun SettingsScreen(
     }
 
     val onCheckForUpdate: () -> Unit = {
-        if (BuildConfig.SHOW_UPDATES && !checkingForUpdate) {
+        if (!checkingForUpdate) {
             coroutineScope.launch {
                 checkingForUpdate = true
                 when (val result = updateManager.checkForUpdates()) {
@@ -113,17 +112,15 @@ fun SettingsScreen(
     }
 
     val onViewChangelog: () -> Unit = {
-        if (BuildConfig.SHOW_UPDATES) {
-            coroutineScope.launch {
-                val releases = updateManager.fetchAllReleases()
-                if (!releases.isNullOrEmpty()) {
-                    allReleases = releases
-                    showChangelogSheet = true
-                } else if (releases != null) {
-                    Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.noUpdateNotes), Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.changelogFailed), Toast.LENGTH_SHORT).show()
-                }
+        coroutineScope.launch {
+            val releases = updateManager.fetchAllReleases()
+            if (!releases.isNullOrEmpty()) {
+                allReleases = releases
+                showChangelogSheet = true
+            } else if (releases != null) {
+                Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.noUpdateNotes), Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.changelogFailed), Toast.LENGTH_SHORT).show()
             }
         }
     }

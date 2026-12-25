@@ -47,7 +47,6 @@ class CrashStoreLogicTest {
             timestamp = 0L,
             versionName = "1.6.2",
             versionCode = 15,
-            flavor = "full",
             threadName = "main",
             exceptionClass = "java.lang.IllegalStateException",
             message = "boom",
@@ -58,7 +57,7 @@ class CrashStoreLogicTest {
 
         val text = record.toReportText()
 
-        assertTrue(text.contains("1.6.2 (15) [full]"))
+        assertTrue(text.contains("1.6.2 (15)"))
         assertTrue(text.contains("java.lang.IllegalStateException"))
         assertTrue(text.contains("boom"))
         assertTrue(text.contains("main"))

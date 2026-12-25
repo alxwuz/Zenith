@@ -133,7 +133,6 @@ object DiagnosticReportUtils {
             appendLine("  \"locale\": \"${esc(Locale.getDefault().toLanguageTag())}\",")
             appendLine("  \"appVersion\": \"${esc(BuildConfig.VERSION_NAME)}\",")
             appendLine("  \"versionCode\": ${BuildConfig.VERSION_CODE},")
-            appendLine("  \"showUpdates\": ${BuildConfig.SHOW_UPDATES},")
             appendLine("  \"packageName\": \"${esc(context.packageName)}\",")
             appendLine("  \"deviceManufacturer\": \"${esc(Build.MANUFACTURER ?: "unknown")}\",")
             appendLine("  \"deviceModel\": \"${esc(Build.MODEL ?: "unknown")}\",")

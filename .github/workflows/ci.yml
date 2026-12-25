@@ -17,10 +17,10 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
-        run: bash .github/gradle.sh testFullDebugUnitTest
+        run: bash .github/gradle.sh testDebugUnitTest
       # Releases ship minified (R8); build that variant here so shrinker breakage fails the PR, not the release.
       - name: Minified release build
-        run: bash .github/gradle.sh assembleFullRelease
+        run: bash .github/gradle.sh assembleRelease
 
   # Opens the app on an emulator, walks the main tabs and fails on a crash or raw translation keys.
   android:
@@ -40,7 +40,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # Before the emulator starts, so a slow or refused download can't break the test itself.
       - name: Build the app and its tests
-        run: bash .github/gradle.sh assembleFullDebug assembleFullDebugAndroidTest
+        run: bash .github/gradle.sh assembleDebug assembleDebugAndroidTest
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -48,7 +48,7 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            bash ./gradlew connectedFullDebugAndroidTest --no-configuration-cache || touch android-failed
+            bash ./gradlew connectedDebugAndroidTest --no-configuration-cache || touch android-failed
             mkdir -p app-screens
             adb pull /sdcard/zenith-screens/. app-screens/ || true
       - name: Upload screenshots and reports

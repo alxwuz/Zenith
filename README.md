@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <strong>Zenith</strong> is a smart digital wellbeing assistant for Android, built with <strong>Material Design 3 Expressive</strong>. It uses proactive interventions and real-time monitoring to help you break addictive scrolling habits through a fluid, motion-rich experience.
+  <strong>Zenith</strong> shows how much you use your phone and closes apps when their time is up. You set the limits. It is free, open source, and has no ads.
 </p>
 
 <p align="center">
@@ -48,72 +48,111 @@
 
 ## Key Features
 
+### Closing apps
+
 - **Limits**: A daily or weekly time for each app, how often it may be opened, and a few emergency uses.
-- **Bedtime Mode**: Automate your digital detox with customizable schedules, Wind Down notifications, and automatic Do Not Disturb.
-- **Focus Sessions / Smart Schedules**: Time-based app blocking with BLOCK and ALLOW modes, plus notification interception (BLOCK schedules).
-- **Pomodoro**: Focus/break cycles with presets, pause/resume, session history and stats.
-- **Lockdown**: Restrict adding/editing/deleting shields and schedules during set hours and days.
-- **Always-on screen**: Your day or your Pomodoro on a black screen while the phone is locked.
+- **Daily target**: One time for your whole phone. If you like, Zenith closes your apps when it is reached.
+- **Schedules**: Close the apps you pick at set hours and hold back their notifications, or allow only the apps you pick.
+- **Bedtime**: Closes apps at night, with a reminder 30 minutes before and automatic Do Not Disturb.
+- **Pomodoro**: Focus and break times with presets, pause, history and stats.
+- **Blocking Mode**: Zenith may close all apps except the ones you pick, or only the ones you pick.
 - **Media pause**: The app behind a block screen goes silent and pauses.
-- **Heatmap & History**: Long-term weekly/monthly/yearly summaries, per-app breakdown, week detail with delta, unlimited swipe-back history.
-- **Blocked Apps List**: Switch from "block everything but these" to "block only these".
-- **Widgets**: Total screen time, time left until your daily target, and phone-free time on your home screen.
+
+### Keeping your rules
+
+- **A short wait**: Before a rule gets weaker, you wait a moment. Making it stricter is always quick.
+- **Lockdown**: No changes to limits and schedules during the hours and days you set.
+- **Tamper Protection**: An extra Android step before Zenith can be uninstalled, with a PIN to turn it off.
+
+### Seeing your time
+
+- **Home**: A sun that sinks into the sea as you use your phone, and a bar for the time every app has left.
+- **Stats**: Days, weeks, months and years, a heatmap, and a page for each app and category.
 - **Weekly Insight**: A weekly notification that compares your focus trends.
-- **Backup & Restore**: Securely save your settings and schedules with automated periodic backups or manual exports.
-- **Its own look**: A sun that sinks into the sea as you use your phone, a bar for the time every app has left, frosted glass, light and dark, and your phone's own font.
+- **Widgets**: Total screen time, time left until your daily target, and phone-free time.
+- **Always-on screen**: Your day or your Pomodoro on a black screen while the phone is locked.
+- **Backup & Restore**: Save your settings and history by hand or automatically.
+
+## Install
+
+You need Android 11 or newer.
+
+1. Download `Zenith-<version>.apk` from [GitHub Releases](https://github.com/alxwuz/Zenith/releases/latest).
+2. Open it on your phone. Android may ask you to allow installs from your browser or file app.
+3. Open Zenith and grant the permissions it asks for.
+
+Zenith can check for new versions itself: **Settings > About > Check for Update**.
 
 ## Privacy
 
-Zenith has no analytics, advertising, crash-reporting, or telemetry SDKs. The Store variant has no `INTERNET` permission at all, so it cannot make network requests. The Full variant only uses the network for the optional GitHub update check and for opening links in your browser.
+Zenith has no analytics, advertising, crash-reporting, or telemetry SDKs. Your usage data stays on your phone.
 
-## Installation Guide
+- The app only uses the internet to check GitHub for updates and load the update notes.
+- If Android's own cloud backup is on, it can save your Zenith settings. Usage history and notification logs are never included.
+- Backup files you make contain your full usage history, so keep them private.
+- You can build a Store variant without the `INTERNET` permission. See [Full and Store](#full-and-store).
 
-1. Clone this repository.
-2. Open it in Android Studio Ladybug (2024.2.1) or a newer version.
-3. Ensure Android SDK 33+ is installed.
-4. Build and run on a physical device (recommended for proper permission handling).
-5. Pick a flavor: `fullRelease` (`Zenith-full-<version>.apk`) or `storeRelease` (`Zenith-store-<version>.apk`).
+## Permissions
 
-## Download Variants: Full vs Store
+### Needed
 
-Same app ID (`com.etrisad.zenith`), same features. Only distribution and update flow differ.
+| Permission | What it is for |
+| --- | --- |
+| **Usage Stats** (`PACKAGE_USAGE_STATS`) | See which app is open, and for how long. |
+| **System Overlay** (`SYSTEM_ALERT_WINDOW`) | Show the block screen over other apps. |
+| **Notifications** (`POST_NOTIFICATIONS`) | Tell you about your limits, Pomodoro and Bedtime. |
+
+Some Android Go phones have no setting for System Overlay. There you may need a computer with ADB:
+
+```
+adb shell appops set com.etrisad.zenith SYSTEM_ALERT_WINDOW allow
+```
+
+### Optional
+
+| Permission | What it is for |
+| --- | --- |
+| **Accessibility Service** | Notice an opened app at once, so the block screen comes faster. |
+| **Notification access** | Hold back notifications during a Pomodoro or a schedule. |
+| **Do Not Disturb** (`ACCESS_NOTIFICATION_POLICY`) | Let Bedtime silence your phone. |
+| **Battery Optimization** | Keep Android from stopping Zenith in the background. |
+| **Exact Alarms** (`SCHEDULE_EXACT_ALARM`) | Start a new day on the minute. |
+| **Full-screen notifications** (`USE_FULL_SCREEN_INTENT`) | Show the always-on screen while the phone is locked. |
+| **Device admin** | Only for Tamper Protection. |
+
+### Granted by Android on install
+
+- `QUERY_ALL_PACKAGES`: show your list of apps.
+- `FOREGROUND_SERVICE`: keep tracking while you use other apps.
+- `RECEIVE_BOOT_COMPLETED`: start again after a restart.
+- `INTERNET`: check for updates. The Store variant does not have it.
+
+## Build It Yourself
+
+You need JDK 21, the Android SDK 36.1, and an Android Studio version that supports Android Gradle Plugin 9.4.
+
+```
+git clone https://github.com/alxwuz/Zenith.git
+cd Zenith
+bash ./gradlew assembleFullDebug
+```
+
+The APK is in `app/build/outputs/apk/full/debug/`. A real phone is best for testing the permissions.
+
+Run the unit tests with `bash ./gradlew testFullDebugUnitTest`.
+
+`assembleFullRelease` and `assembleStoreRelease` make release builds. They are not signed, so sign them before you install them.
+
+### Full and Store
+
+Both have the same app ID (`com.etrisad.zenith`) and the same blocking features.
 
 | | Full | Store |
 | --- | --- | --- |
-| File | `Zenith-full-<version>.apk` | `Zenith-store-<version>.apk` |
 | Get it at | GitHub Releases | Build it yourself |
-| `INTERNET` permission | Yes (`app/src/main/AndroidManifest.xml`) | Removed (`app/src/store/AndroidManifest.xml` uses `tools:node="remove"`) |
-| `BuildConfig.SHOW_UPDATES` | `true` (`app/build.gradle.kts`) | `false` |
-| In-app update check (GitHub API via `GitHubUpdateManager`) | Yes: Settings > About > Check for Update, Check update on start, Update Notes, update banner/onboarding | No: all of those are hidden, update via the store instead |
-| External links (View Repository, GitHub profile) | Yes | Yes (opened via browser intent, no `INTERNET` needed) |
-
-In short: use Full if you download from GitHub and want self-update; use Store if you want a fully offline build.
-
-## Required Permissions
-
-To help you stay focused and break mindless habits, Zenith needs a few permissions.
-
-### Required
-Without these, Zenith won't be able to track your usage or help you stay mindful.
-
-1. **Usage Stats (`PACKAGE_USAGE_STATS`)**: This lets Zenith see how much time you spend in your apps so it can help you stick to your limits.
-2. **System Overlay (`SYSTEM_ALERT_WINDOW`)**: This allows Zenith to show a "Shield" over other apps when you've reached your limit or need a mindful pause.
-   - **Note for Android Go users**: Some Android Go devices do not allow granting this permission through settings. Grant it from Settings > Apps > Zenith > Display over other apps (`Settings.ACTION_MANAGE_OVERLAY_PERMISSION`).
-3. **App List (`QUERY_ALL_PACKAGES`)**: Zenith needs this to show you a list of your apps so you can choose which ones you want to track or block.
-4. **Notifications (`POST_NOTIFICATIONS`)**: Used to keep you updated on your focus progress throughout the day.
-5. **Do Not Disturb (`ACCESS_NOTIFICATION_POLICY`)**: This allows Bedtime Mode to automatically silence your phone so you can get a better night's sleep.
-6. **Foreground Service (`FOREGROUND_SERVICE`)**: Required for the AppUsageMonitorService that continuously tracks your app usage.
-7. **Boot Completed (`RECEIVE_BOOT_COMPLETED`)**: Restarts Zenith's monitoring services after your device reboots.
-
-### Optional
-These are optional, but they make Zenith much more reliable and powerful.
-
-8. **Accessibility Service (`BIND_ACCESSIBILITY_SERVICE`)**: An optional service that helps Zenith catch when you open a restricted app instantly, making your "Shields" feel much more responsive.
-9. **Notification Intercept (`BIND_NOTIFICATION_LISTENER_SERVICE`)**: This lets Zenith hide distracting notifications during your scheduled Focus sessions or Bedtime.
-10. **Battery Optimization**: This tells Android not to close Zenith in the background, ensuring your focus time is always tracked accurately.
-11. **Precise Timing (`SCHEDULE_EXACT_ALARM`)**: Makes sure your daily resets, bedtime schedules, and reminders happen exactly when they're supposed to.
-12. **Storage Access (`READ_EXTERNAL_STORAGE`)**: Only used if you want to use the Backup & Restore feature to save or load your settings.
-13. **Internet Access (`INTERNET`)**: Full variant only. Used to check for app updates via GitHub API and to let you visit our GitHub page from the settings. The Store variant (`Zenith-store-*.apk`) removes this permission and hides the in-app update UI — updates come from the store instead.
+| `INTERNET` permission | Yes | No |
+| Update check and update notes in the app | Yes | No |
+| Links to GitHub | Yes | Yes, they open in your browser |
 
 ## Contributing
 
@@ -127,9 +166,9 @@ Contributions of all kinds are welcome, whether you report bugs, suggest ideas, 
 ### Code Contributions
 
 1. Fork the repository and create a new branch from `master`.
-2. Keep changes focused and consistent with Zenith's Material Design 3 Expressive UI and existing code style.
+2. Keep changes focused and consistent with Zenith's look and existing code style.
 3. Put user-facing strings in `app/src/main/res/values/strings.xml`.
-4. Test your changes on a device/emulator and open a Pull Request.
+4. Run the unit tests, try your change on a phone or emulator, and open a Pull Request.
 
 ### Other Ways to Help
 
@@ -140,8 +179,8 @@ Contributions of all kinds are welcome, whether you report bugs, suggest ideas, 
 
 - **[Zenith by 1372Slash](https://github.com/1372Slash/Zenith)** - The original app this fork is built on.
 - **[Tomato](https://github.com/nsh07/Tomato)** - Interface and promotional material inspiration.
-- **[Curbox](https://github.com/curbox-app/curbox-android)** - Short-video detection scripts, accessibility-node counting, and website keyword matching adapted from Curbox. Credit to the Curbox contributors.
-- **[Mochy Music](https://github.com/realidkroo/Mochy-Music)** - Inspiration for the Recap feature, including several recap screens, animations, and the export method.
+- **[Curbox](https://github.com/curbox-app/curbox-android)** - Short-video detection, accessibility-node counting and website matching in earlier versions were adapted from Curbox. Credit to the Curbox contributors.
+- **[Mochy Music](https://github.com/realidkroo/Mochy-Music)** - Inspiration for the Recap feature in earlier versions.
 
 ## License
 

@@ -133,8 +133,8 @@ fun BlockReason.sharedWith(group: LimitGroup, minutesLeft: Int): BlockReason {
     return copy(title = "${readableMinutes(minutesLeft)} left today", timeLeft = left, bar = TimeBar(left, group.name, "${readableMinutes(group.minutes)} a day together"))
 }
 
-/** How long to wait before the minutes can be tapped: longer from the second opening in the running period on. More than 10 seconds felt too long. */
-fun openWaitMillis(opens: Int): Long = if (opens <= 0) 5_000L else 10_000L
+/** How long to wait before the minutes can be tapped. The same at every opening: a longer wait felt too long. */
+const val OPEN_WAIT_MILLIS = 5_000L
 
 fun bedtimeReason(startTime: String, endTime: String, minute: Int = minuteOfDay()) =
     BlockReason("Bedtime", "Opens again at ${clock(endTime)}", TideScene.ANCHORED, passed = passedPart(startTime, endTime, minute), bar = untilBar(startTime, endTime, minute))

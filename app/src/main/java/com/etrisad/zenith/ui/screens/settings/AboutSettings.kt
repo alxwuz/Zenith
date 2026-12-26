@@ -53,32 +53,34 @@ fun AboutSettings(
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        AboutActionCard(
-            title = if (isCheckingForUpdate) strings.t(com.etrisad.zenith.i18n.StringKey.About.checkingForUpdate)
-            else strings.t(com.etrisad.zenith.i18n.StringKey.About.checkForUpdate),
-            icon = ZenithIcons.Update,
-            shape = RoundedCornerShape(8.dp),
-            onClick = onCheckForUpdate
-        )
+        if (BuildConfig.SHOW_UPDATES) {
+            Spacer(modifier = Modifier.height(4.dp))
+            AboutActionCard(
+                title = if (isCheckingForUpdate) strings.t(com.etrisad.zenith.i18n.StringKey.About.checkingForUpdate)
+                else strings.t(com.etrisad.zenith.i18n.StringKey.About.checkForUpdate),
+                icon = ZenithIcons.Update,
+                shape = RoundedCornerShape(8.dp),
+                onClick = onCheckForUpdate
+            )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStart),
-            description = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStartDesc),
-            checked = checkUpdateOnStart,
-            onCheckedChange = onCheckUpdateOnStartChange,
-            icon = ZenithIcons.SystemUpdate,
-            shape = RoundedCornerShape(8.dp)
-        )
+            Spacer(modifier = Modifier.height(4.dp))
+            SettingsToggle(
+                title = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStart),
+                description = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStartDesc),
+                checked = checkUpdateOnStart,
+                onCheckedChange = onCheckUpdateOnStartChange,
+                icon = ZenithIcons.SystemUpdate,
+                shape = RoundedCornerShape(8.dp)
+            )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        AboutActionCard(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewChangelog),
-            icon = ZenithIcons.History,
-            shape = RoundedCornerShape(8.dp),
-            onClick = onViewChangelog
-        )
+            Spacer(modifier = Modifier.height(4.dp))
+            AboutActionCard(
+                title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewChangelog),
+                icon = ZenithIcons.History,
+                shape = RoundedCornerShape(8.dp),
+                onClick = onViewChangelog
+            )
+        }
 
         Spacer(modifier = Modifier.height(4.dp))
         DeveloperCard(

@@ -247,10 +247,10 @@ fun MainScreen(
             showUpdateSheet
         ) return@LaunchedEffect
         val onboardingDone = preferences.onboardingStatsCompleted &&
-            preferences.onboardingUpdateCompleted
+            (!com.etrisad.zenith.BuildConfig.SHOW_UPDATES || preferences.onboardingUpdateCompleted)
         if (!onboardingDone) return@LaunchedEffect
-        if (lastSeen >= currentVersionCode || lastSeen == 0) {
-            // Fresh install or downgrade: remember current version without network fetch.
+        if (lastSeen >= currentVersionCode || lastSeen == 0 || !com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
+            // Fresh install, downgrade, or offline store flavor: remember current version without network fetch.
             whatsNewChecked = true
             userPreferencesRepository.setLastSeenVersionCode(currentVersionCode)
             return@LaunchedEffect
@@ -264,7 +264,7 @@ fun MainScreen(
     }
 
     LaunchedEffect(preferences.checkUpdateOnStart) {
-        if (preferences.checkUpdateOnStart) {
+        if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES && preferences.checkUpdateOnStart) {
             val result = updateManager.checkForUpdates()
             if (result is GitHubUpdateManager.UpdateResult.NewUpdate) {
                 latestRelease = result.release
@@ -290,7 +290,7 @@ fun MainScreen(
                     showOnboardingStatsSheet = true
                 } else {
                     showOnboardingStatsSheet = false
-                    if (!latestPrefs.onboardingUpdateCompleted) {
+                    if (!latestPrefs.onboardingUpdateCompleted && com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
                         showOnboardingUpdateSheet = true
                     }
                 }
@@ -350,7 +350,7 @@ fun MainScreen(
             repository = userPreferencesRepository,
             onDismiss = {
                 showOnboardingStatsSheet = false
-                if (!preferences.onboardingUpdateCompleted) {
+                if (!preferences.onboardingUpdateCompleted && com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
                     showOnboardingUpdateSheet = true
                 }
             }

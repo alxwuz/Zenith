@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.etrisad.zenith.data.model.AppCategory
+import com.etrisad.zenith.data.model.LimitGroup
 import com.etrisad.zenith.admin.TamperPin
 import com.etrisad.zenith.crash.SafeMode
 import com.squareup.moshi.Moshi
@@ -155,6 +156,8 @@ class UserPreferencesRepository(private val context: Context) {
         val PRIVATE_PACKAGES = stringPreferencesKey("private_packages")
         val APP_CATEGORIES = stringPreferencesKey("app_categories")
         val CUSTOM_CATEGORIES = stringPreferencesKey("custom_categories")
+        val TARGET_SINCE = longPreferencesKey("screen_time_target_since")
+        val LIMIT_GROUPS = stringPreferencesKey("limit_groups")
         val DEFAULT_CATEGORY_OVERRIDES = stringPreferencesKey("default_category_overrides")
         val ACCESSIBILITY_LIMITED_MODE = booleanPreferencesKey("accessibility_limited_mode")
         val NOTIFICATION_INTERCEPTION_ENABLED = booleanPreferencesKey("notification_interception_enabled")
@@ -228,6 +231,8 @@ class UserPreferencesRepository(private val context: Context) {
             privatePackages = settings[PreferencesKeys.PRIVATE_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
             appCategories = parseAppCategories(settings[PreferencesKeys.APP_CATEGORIES]),
             customCategories = parseCustomCategories(settings[PreferencesKeys.CUSTOM_CATEGORIES]),
+            targetSince = settings[PreferencesKeys.TARGET_SINCE] ?: 0L,
+            limitGroups = LimitGroup.parse(settings[PreferencesKeys.LIMIT_GROUPS]),
             defaultCategoryOverrides = parseDefaultCategoryOverrides(settings[PreferencesKeys.DEFAULT_CATEGORY_OVERRIDES]),
             accessibilityLimitedMode = settings[PreferencesKeys.ACCESSIBILITY_LIMITED_MODE] ?: false,
             notificationInterceptionEnabled = settings[PreferencesKeys.NOTIFICATION_INTERCEPTION_ENABLED] ?: true,
@@ -363,8 +368,26 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setScreenTimeTarget(minutes: Int, blocks: Boolean? = null) {
         if (refusedByLockdown()) return
         context.dataStore.edit { preferences ->
+            // With more time than before, the days until now were never held against this target.
+            if (minutes > (preferences[PreferencesKeys.SCREEN_TIME_TARGET] ?: 0)) preferences[PreferencesKeys.TARGET_SINCE] = System.currentTimeMillis()
             preferences[PreferencesKeys.SCREEN_TIME_TARGET] = minutes
             if (blocks != null) preferences[PreferencesKeys.BLOCK_APPS_ON_TARGET_REACHED] = blocks
+        }
+    }
+
+    /** Adds the group, or changes the one with the same id. */
+    suspend fun saveLimitGroup(group: LimitGroup) {
+        if (refusedByLockdown()) return
+        context.dataStore.edit { preferences ->
+            val groups = LimitGroup.parse(preferences[PreferencesKeys.LIMIT_GROUPS])
+            preferences[PreferencesKeys.LIMIT_GROUPS] = LimitGroup.encode(if (groups.any { it.id == group.id }) groups.map { if (it.id == group.id) group else it } else groups + group)
+        }
+    }
+
+    suspend fun deleteLimitGroup(id: Long) {
+        if (refusedByLockdown()) return
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LIMIT_GROUPS] = LimitGroup.encode(LimitGroup.parse(preferences[PreferencesKeys.LIMIT_GROUPS]).filter { it.id != id })
         }
     }
 
@@ -750,6 +773,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setTamperLockToLockdown(enabled: Boolean) {
+        if (!enabled && refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.TAMPER_LOCK_TO_LOCKDOWN] = enabled }
     }
 
@@ -1000,6 +1024,10 @@ data class UserPreferences(
     val accessibilityDisabled: Boolean = false,
     val screenTimeTargetMinutes: Int = 0,
     val blockAppsOnTargetReached: Boolean = false,
+    /** When the daily target was set or got more time; 0 when that was before this was kept. */
+    val targetSince: Long = 0L,
+    /** Apps that share one time a day. */
+    val limitGroups: List<LimitGroup> = emptyList(),
     val emergencyRechargeDurationMinutes: Int = 60,
     val whitelistedPackages: Set<String> = emptySet(),
     val blacklistedPackages: Set<String> = emptySet(),

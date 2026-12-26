@@ -11,6 +11,8 @@ import com.etrisad.zenith.data.local.database.OverlayLogBuffer
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.model.LimitGroup
+import com.etrisad.zenith.data.model.tightestFor
 import com.etrisad.zenith.data.preferences.BlockListDefaults
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
@@ -37,6 +39,8 @@ class OverlayActionHandler(
     private val preferencesRepository: UserPreferencesRepository? = null,
     private val isInteractiveCheck: (() -> Boolean)? = null,
     private val onAlmostOver: (appName: String) -> Unit = {},
+    /** Today's time of every app. */
+    private val loadUsedToday: () -> Map<String, Long> = { emptyMap() },
 ) {
     private val allowedApps get() = shieldRepository.allowedApps
     private val blockListStates get() = shieldRepository.blockListStates
@@ -367,7 +371,10 @@ class OverlayActionHandler(
                 packageName = packageName,
                 appName = appName,
                 sessionUsed = sessionUsed,
-                minutesLeft = shield?.let { limitMinutesLeft(it, used) },
+                minutesLeft = listOfNotNull(
+                    shield?.let { limitMinutesLeft(it, used) },
+                    SharedMonitoringState.currentPreferences?.limitGroups.orEmpty().tightestFor(packageName, SharedMonitoringState.usedToday)?.minutesLeft(SharedMonitoringState.usedToday)
+                ).minOrNull(),
                 onAllowUse = { minutes ->
                     grantUse(packageName, minutes)
                     SharedMonitoringState.windDownUsedPackages[packageName] = true
@@ -531,7 +538,17 @@ class OverlayActionHandler(
         return closeByRules(packageName)
     }
 
-    /** The daily target, Bedtime, wind down and schedules. */
+    private val usedToday = FreshEnough(30_000L, scope) { SharedMonitoringState.usedToday = loadUsedToday() }
+
+    /** The shared limit of this app that has no time left. */
+    fun usedUpGroup(packageName: String): LimitGroup? {
+        val groups = SharedMonitoringState.currentPreferences?.limitGroups.orEmpty().filter { packageName in it.packages }
+        if (groups.isEmpty()) return null
+        usedToday.ensure(SharedMonitoringState.getStartOfDay().toString(), System.currentTimeMillis())
+        return groups.firstOrNull { it.isUsedUp(SharedMonitoringState.usedToday) }
+    }
+
+    /** The daily target, shared limits, Bedtime, wind down and schedules. */
     private fun closeByRules(packageName: String): Boolean {
         val prefs = SharedMonitoringState.currentPreferences ?: return false
 
@@ -557,6 +574,22 @@ class OverlayActionHandler(
                 showScheduleOverlay(packageName, dailyLimitSchedule, totalGlobalUsageToday)
                 return true
             }
+        }
+
+        usedUpGroup(packageName)?.let { group ->
+            val sharedLimit = ScheduleEntity(
+                id = com.etrisad.zenith.ui.components.overlay.groupScheduleId(group),
+                name = group.name,
+                packageNames = group.packages.toList(),
+                startTime = "00:00",
+                endTime = "23:59",
+                mode = ScheduleMode.BLOCK,
+                isActive = true,
+                emergencyUseCount = 0,
+                maxEmergencyUses = 0
+            )
+            showScheduleOverlay(packageName, sharedLimit, getTotalGlobalUsageToday())
+            return true
         }
 
         // Before the extra minutes: those end when the night starts.

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.data.preferences
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import com.etrisad.zenith.ZenithApplication
@@ -44,6 +45,32 @@ class LockdownRaceTest {
         noise.cancel()
         app.dataStore.edit { it.clear() }
         assertEquals(0, opened)
+    }
+
+    /** This switch keeps Tamper Protection on during Lockdown. It could be turned off right then. */
+    @Test
+    fun tamperProtectionStaysTiedToLockdown(): Unit = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<ZenithApplication>()
+        val settings = app.userPreferencesRepository
+        app.dataStore.edit { it.clear() }
+        settings.setLockdownStartTime("00:00")
+        settings.setLockdownEndTime("23:59")
+        // Read as an edit: a plain read can still give the old settings.
+        suspend fun saved(): Boolean? {
+            var value: Boolean? = null
+            app.dataStore.edit { value = it[booleanPreferencesKey("tamper_lock_to_lockdown")] }
+            return value
+        }
+        settings.setTamperLockToLockdown(true)
+        settings.setLockdownEnabled(true)
+        settings.setTamperLockToLockdown(false)
+        assertEquals(true, saved())
+
+        app.dataStore.edit { it.clear() }
+        settings.setTamperLockToLockdown(false)
+        assertEquals("outside Lockdown it works", false, saved())
+        app.dataStore.edit { it.clear() }
+        Unit
     }
 
     /** Making an app private deletes its limit. That went through although the settings said no. */

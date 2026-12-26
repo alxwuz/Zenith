@@ -70,4 +70,18 @@ class StatsRulesTest {
         assertEquals("the database is behind", listOf(60_000L, 180_000L), totals(listOf(yesterday, live.copy(totalTime = 90_000L))))
         assertEquals("another month", listOf(60_000L), totals(listOf(yesterday), listOf(9 * day)))
     }
+
+    @Test fun theQuietLineCountsBackFromYesterday() {
+        // The first is today, then yesterday and so on. In hours, the target is 3.
+        fun line(vararg hours: Int) = targetStreakLine(hours.mapIndexed { ago, used -> DailyUsage(date = 100L - ago, totalTime = used * hour, isLive = ago == 0) }, 3 * hour)
+        assertEquals("Target met 3 days in a row", line(1, 2, 3, 1, 4, 2))
+        assertEquals("one day is no row", null, line(1, 2, 5, 1))
+        assertEquals("today is over the target", null, line(4, 2, 2, 2))
+        assertEquals("a day without time was not measured", "Target met 2 days in a row", line(0, 2, 2, 0, 2))
+        assertEquals("Target met 20 or more days in a row", line(1, *IntArray(20) { 2 }))
+        assertEquals(null, targetStreakLine(emptyList(), 0L))
+        val day = 24 * hour
+        val month = (0L..20L).map { DailyUsage(date = 100 * day - it * day, totalTime = hour, isLive = it == 0L) }
+        assertEquals("days before the target was set don't count", "Target met 2 days in a row", targetStreakLine(month, 3 * hour, since = 98 * day + 5 * hour))
+    }
 }

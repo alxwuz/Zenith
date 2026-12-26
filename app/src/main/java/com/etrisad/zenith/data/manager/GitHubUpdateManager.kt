@@ -63,8 +63,12 @@ class GitHubUpdateManager(private val context: Context) {
         }
     }
 
+    private fun canUseNetwork(): Boolean {
+        return BuildConfig.SHOW_UPDATES && hasInternetPermission()
+    }
+
     suspend fun fetchLatestRelease(): GitHubRelease? {
-        if (!hasInternetPermission()) return null
+        if (!canUseNetwork()) return null
         return try {
             val response = service.getLatestRelease()
             if (response.isSuccessful) response.body()?.takeIf { it.isSinceRestart } else null
@@ -76,7 +80,7 @@ class GitHubUpdateManager(private val context: Context) {
     suspend fun fetchAllReleases(): List<GitHubRelease>? {
         val cacheFile = java.io.File(context.cacheDir, "changelog_cache.json")
 
-        if (hasInternetPermission()) {
+        if (canUseNetwork()) {
             try {
                 val response = service.getAllReleases()
                 if (response.isSuccessful) {
@@ -121,6 +125,7 @@ class GitHubUpdateManager(private val context: Context) {
     }
 
     suspend fun checkForUpdates(): UpdateResult {
+        if (!BuildConfig.SHOW_UPDATES) return UpdateResult.NoUpdate
         if (!hasInternetPermission()) return UpdateResult.Error("Internet permission not granted")
         return try {
             val response = service.getLatestRelease()

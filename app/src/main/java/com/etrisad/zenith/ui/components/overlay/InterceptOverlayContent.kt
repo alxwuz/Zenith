@@ -6,6 +6,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,7 @@ import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.service.BedtimeClock
 import com.etrisad.zenith.service.SharedMonitoringState
+import com.etrisad.zenith.data.model.tightestFor
 import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -82,23 +84,38 @@ fun InterceptOverlayContent(
         }
     }
     val usage = rememberLiveUsage(shield, totalUsageToday)
-    val reason = limitReason(
+    val ownReason = limitReason(
         shield, usage, now, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute,
         nightEnd = nightEnd(preferences, packageName)
     )
+    // Apps that share a time can have less left than this app alone. Then that is what counts and what the screen shows.
+    val ownMinutes = limitMinutesLeft(shield, usage)
+    val group = preferences?.limitGroups.orEmpty().tightestFor(packageName, SharedMonitoringState.usedToday)
+        ?.takeIf { ownMinutes == null || it.minutesLeft(SharedMonitoringState.usedToday) < ownMinutes }
+    val minutesLeft = group?.minutesLeft(SharedMonitoringState.usedToday) ?: ownMinutes
+    // The numbers can be older than the question: the shared time may run out while it stands here. Emergencies are for the app's own limit.
+    val isGroupUsedUp = group != null && minutesLeft == 0
+    val reason = when {
+        group != null && isGroupUsedUp -> usedUpTogether(group.name, group.minutes, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute, nightEnd(preferences, packageName))
+        group == null || minutesLeft == null || ownReason.isBlocked -> ownReason
+        else -> ownReason.sharedWith(group, minutesLeft)
+    }
     // Starts again when the time runs out while the question stands here.
     var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
     val loading = remember(reason.isBlocked) { Animatable(0f) }
+    val secondsToWait by remember(reason.isBlocked) { derivedStateOf { kotlin.math.ceil((1f - loading.value) * OPEN_WAIT_MILLIS / 1000f).toInt() } }
 
     BlockScreen(
         packageName, appName, reason, onCloseApp,
-        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else QUESTION_MS, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
+        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else OPEN_WAIT_MILLIS + QUESTION_MS, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
     ) { light ->
         if (reason.isBlocked) {
-            EmergencyMinutes(light, shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
+            EmergencyMinutes(light, if (isGroupUsedUp) 0 else shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
         } else {
-            val minutesLeft = limitMinutesLeft(shield, usage)
-            MinuteBar("Open it for", remember(minutesLeft) { minuteChoices(minutesLeft) }, light) { onAllowUse(it, false) }
+            MinuteBar(
+                if (secondsToWait > 0) "You can open it in $secondsToWait s" else "Open it for",
+                remember(minutesLeft) { minuteChoices(minutesLeft) }, light, OPEN_WAIT_MILLIS, loading
+            ) { onAllowUse(it, false) }
         }
     }
 }
@@ -116,7 +133,7 @@ fun ScheduleOverlayContent(
     var isInEmergency by remember { mutableStateOf(false) }
     val loading = remember { Animatable(0f) }
     val reason = scheduleReason(
-        schedule, preferences?.screenTimeTargetMinutes ?: 0, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute,
+        schedule, minutesADay(schedule, preferences), SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute,
         rememberTideMinute(), nightEnd = nightEnd(preferences, packageName)
     )
     BlockScreen(packageName, appName, reason, onCloseApp, closeProgress = rememberAutoClose(3000L, isPaused = isInEmergency, onCloseApp), loading = { loading.value }) { light ->

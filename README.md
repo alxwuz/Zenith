@@ -133,14 +133,14 @@ You need JDK 21, the Android SDK 36.1, and an Android Studio version that suppor
 ```
 git clone https://github.com/alxwuz/Zenith.git
 cd Zenith
-bash ./gradlew assembleDebug
+bash ./gradlew assembleFullDebug
 ```
 
-The APK is in `app/build/outputs/apk/debug/`. A real phone is best for testing the permissions.
+The APK is in `app/build/outputs/apk/full/debug/`. A real phone is best for testing the permissions.
 
-Run the unit tests with `bash ./gradlew testDebugUnitTest`.
+Run the unit tests with `bash ./gradlew testFullDebugUnitTest`.
 
-`assembleRelease` makes a release build. It is not signed, so sign it before you install it.
+`assembleFullRelease` makes a release build. It is not signed, so sign it before you install it.
 
 ## Contributing
 

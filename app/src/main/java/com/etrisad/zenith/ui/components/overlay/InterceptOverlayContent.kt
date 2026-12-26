@@ -92,8 +92,14 @@ fun InterceptOverlayContent(
     val ownMinutes = limitMinutesLeft(shield, usage)
     val group = preferences?.limitGroups.orEmpty().tightestFor(packageName, SharedMonitoringState.usedToday)
         ?.takeIf { ownMinutes == null || it.minutesLeft(SharedMonitoringState.usedToday) < ownMinutes }
-    val minutesLeft = group?.minutesLeft(SharedMonitoringState.usedToday)?.coerceAtLeast(1) ?: ownMinutes
-    val reason = if (group == null || minutesLeft == null || ownReason.isBlocked) ownReason else ownReason.sharedWith(group, minutesLeft)
+    val minutesLeft = group?.minutesLeft(SharedMonitoringState.usedToday) ?: ownMinutes
+    // The numbers can be older than the question: the shared time may run out while it stands here. Emergencies are for the app's own limit.
+    val isGroupUsedUp = group != null && minutesLeft == 0
+    val reason = when {
+        group != null && isGroupUsedUp -> usedUpTogether(group.name, group.minutes, SharedMonitoringState.cachedDayStartHour, SharedMonitoringState.cachedDayStartMinute, nightEnd(preferences, packageName))
+        group == null || minutesLeft == null || ownReason.isBlocked -> ownReason
+        else -> ownReason.sharedWith(group, minutesLeft)
+    }
     // Starts again when the time runs out while the question stands here.
     var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
     val loading = remember(reason.isBlocked) { Animatable(0f) }
@@ -106,7 +112,7 @@ fun InterceptOverlayContent(
         closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else wait + QUESTION_MS, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
     ) { light ->
         if (reason.isBlocked) {
-            EmergencyMinutes(light, shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
+            EmergencyMinutes(light, if (isGroupUsedUp) 0 else shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
         } else {
             MinuteBar(
                 if (secondsToWait > 0) "You can open it in $secondsToWait s" else "Open it for",

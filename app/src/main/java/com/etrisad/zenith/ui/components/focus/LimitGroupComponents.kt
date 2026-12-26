@@ -175,7 +175,7 @@ private fun AppsPicker(start: Set<String>, onDismiss: () -> Unit, onPicked: (Set
     var query by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf(start) }
     LaunchedEffect(Unit) {
-        installed = withContext(Dispatchers.IO) { InstalledAppsCache.getLaunchableApps(context).map { AppInfo(it.packageName, it.label) } }
+        installed = withContext(Dispatchers.IO) { InstalledAppsCache.getLaunchableApps(context).filter { it.packageName in start || !SharedMonitoringState.staysOpen(it.packageName) }.map { AppInfo(it.packageName, it.label) } }
     }
     MultiAppPickerBottomSheet(
         uiState = remember(installed, query, picked) { FocusUiState(installedApps = installed, searchQuery = query, selectedAppsForSchedule = picked) },

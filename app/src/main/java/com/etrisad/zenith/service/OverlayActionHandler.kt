@@ -12,6 +12,7 @@ import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.model.LimitGroup
+import com.etrisad.zenith.data.model.tightestFor
 import com.etrisad.zenith.data.preferences.BlockListDefaults
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.ShieldRepository
@@ -370,7 +371,10 @@ class OverlayActionHandler(
                 packageName = packageName,
                 appName = appName,
                 sessionUsed = sessionUsed,
-                minutesLeft = shield?.let { limitMinutesLeft(it, used) },
+                minutesLeft = listOfNotNull(
+                    shield?.let { limitMinutesLeft(it, used) },
+                    SharedMonitoringState.currentPreferences?.limitGroups.orEmpty().tightestFor(packageName, SharedMonitoringState.usedToday)?.minutesLeft(SharedMonitoringState.usedToday)
+                ).minOrNull(),
                 onAllowUse = { minutes ->
                     grantUse(packageName, minutes)
                     SharedMonitoringState.windDownUsedPackages[packageName] = true

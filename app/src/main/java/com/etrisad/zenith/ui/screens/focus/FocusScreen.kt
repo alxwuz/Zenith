@@ -341,7 +341,11 @@ fun FocusScreen(
                     editedGroup = null
                     val old = preferences?.limitGroups?.find { it.id == saved.id }
                     gate.change(old != null && WeakerRules.weakens(old, saved), "Make ${saved.name} weaker?") {
-                        scope.launch { app.userPreferencesRepository.saveLimitGroup(if (old == null) saved.copy(id = System.currentTimeMillis()) else saved) }
+                        scope.launch {
+                            app.userPreferencesRepository.saveLimitGroup(if (old == null) saved.copy(id = System.currentTimeMillis()) else saved)
+                            // It stops by itself while no rule needs it.
+                            com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(app, fromForeground = true)
+                        }
                     }
                 }
             )

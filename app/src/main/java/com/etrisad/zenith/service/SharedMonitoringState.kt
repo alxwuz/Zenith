@@ -165,6 +165,10 @@ object SharedMonitoringState {
     fun isClosedByPomodoro(packageName: String): Boolean =
         isPomodoroInCharge && (packageName !in pomodoroAllowedPackages || (pomodoroBlockAllowedApps && !isPomodoroBreakActive))
 
+    /** No limit ever closes it: it is private, a bank, or on the list of apps that stay open. */
+    fun staysOpen(packageName: String): Boolean =
+        isPrivatePackage(packageName) || isFinancialApp(packageName) || (blockingMode == BlockingMode.WHITELIST && packageName in whitelistedPackages)
+
     val isBlacklistMode: Boolean
         get() = blockingMode == BlockingMode.BLACKLIST
 

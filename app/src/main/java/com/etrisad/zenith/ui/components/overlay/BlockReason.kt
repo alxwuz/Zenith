@@ -103,10 +103,7 @@ fun scheduleReason(schedule: ScheduleEntity, targetMinutes: Int, dayStartHour: I
         "Done for today", "Apps open again at ${nightEnd?.let(::clock) ?: clock(dayStartHour, dayStartMinute)}", TideScene.SUNK,
         bar = TimeBar(0f, "0 min left", "${readableMinutes(targetMinutes)} a day"), alert = "Daily target reached"
     )
-    schedule.id <= GROUP_IDS -> BlockReason(
-        "Done for today", "${schedule.name} opens again at ${nightEnd?.let(::clock) ?: clock(dayStartHour, dayStartMinute)}", TideScene.SUNK,
-        bar = TimeBar(0f, "0 min left", "${readableMinutes(targetMinutes)} a day together"), alert = "Shared limit reached"
-    )
+    schedule.id <= GROUP_IDS -> usedUpTogether(schedule.name, targetMinutes, dayStartHour, dayStartMinute, nightEnd)
     schedule.mode == ScheduleMode.ALLOW -> BlockReason(schedule.name, "Only the apps you picked are open until ${clock(schedule.endTime)}", TideScene.SAILING, passed = passedPart(schedule.startTime, schedule.endTime, minute), bar = untilBar(schedule.startTime, schedule.endTime, minute))
     // Not "opens again": the app can have its own limit that is used up.
     else -> BlockReason(schedule.name, "Ends at ${clock(schedule.endTime)}", TideScene.SAILING, passed = passedPart(schedule.startTime, schedule.endTime, minute), bar = untilBar(schedule.startTime, schedule.endTime, minute))
@@ -123,6 +120,12 @@ fun groupScheduleId(group: LimitGroup): Long = GROUP_IDS - group.id
 /** The minutes a day that [schedule] stands for: those of its shared limit, or the daily target. */
 fun minutesADay(schedule: ScheduleEntity, preferences: UserPreferences?): Int =
     preferences?.limitGroups?.find { groupScheduleId(it) == schedule.id }?.minutes ?: preferences?.screenTimeTargetMinutes ?: 0
+
+/** No apps of this shared limit open any more today. */
+fun usedUpTogether(name: String, minutes: Int, dayStartHour: Int, dayStartMinute: Int, nightEnd: String?) = BlockReason(
+    "Done for today", "$name opens again at ${nightEnd?.let(::clock) ?: clock(dayStartHour, dayStartMinute)}", TideScene.SUNK,
+    bar = TimeBar(0f, "0 min left", "${readableMinutes(minutes)} a day together"), alert = "Shared limit reached"
+)
 
 /** The same question, but about the time that the apps of [group] have left together. */
 fun BlockReason.sharedWith(group: LimitGroup, minutesLeft: Int): BlockReason {

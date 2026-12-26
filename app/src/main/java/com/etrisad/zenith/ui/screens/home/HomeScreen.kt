@@ -153,7 +153,7 @@ fun HomeScreen(
             Spacer(Modifier.height(14.dp))
             Group(over = sky) {
                 PartTitle("Last 7 days", "Stats", start = 16.dp, onAction = onOpenStats)
-                remember(state.dailyUsageHistory, target) { targetStreakLine(state.dailyUsageHistory, target) }?.let {
+                remember(state.dailyUsageHistory, target, preferences.targetSince) { targetStreakLine(state.dailyUsageHistory, target, preferences.targetSince) }?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
                 }
                 WeekBars(state.dailyUsageHistory, target) { day ->

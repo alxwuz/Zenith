@@ -80,5 +80,8 @@ class StatsRulesTest {
         assertEquals("a day without time was not measured", "Target met 2 days in a row", line(0, 2, 2, 0, 2))
         assertEquals("Target met 20 or more days in a row", line(1, *IntArray(20) { 2 }))
         assertEquals(null, targetStreakLine(emptyList(), 0L))
+        val day = 24 * hour
+        val month = (0L..20L).map { DailyUsage(date = 100 * day - it * day, totalTime = hour, isLive = it == 0L) }
+        assertEquals("days before the target was set don't count", "Target met 2 days in a row", targetStreakLine(month, 3 * hour, since = 98 * day + 5 * hour))
     }
 }

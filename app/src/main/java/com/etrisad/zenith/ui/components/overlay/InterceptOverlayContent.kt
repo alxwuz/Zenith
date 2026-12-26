@@ -103,20 +103,18 @@ fun InterceptOverlayContent(
     // Starts again when the time runs out while the question stands here.
     var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
     val loading = remember(reason.isBlocked) { Animatable(0f) }
-    // Stays as it began, also when the period ends meanwhile.
-    val wait = remember(reason.isBlocked) { openWaitMillis(reason.opens?.first ?: 0) }
-    val secondsToWait by remember(reason.isBlocked) { derivedStateOf { kotlin.math.ceil((1f - loading.value) * wait / 1000f).toInt() } }
+    val secondsToWait by remember(reason.isBlocked) { derivedStateOf { kotlin.math.ceil((1f - loading.value) * OPEN_WAIT_MILLIS / 1000f).toInt() } }
 
     BlockScreen(
         packageName, appName, reason, onCloseApp,
-        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else wait + QUESTION_MS, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
+        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else OPEN_WAIT_MILLIS + QUESTION_MS, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
     ) { light ->
         if (reason.isBlocked) {
             EmergencyMinutes(light, if (isGroupUsedUp) 0 else shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
         } else {
             MinuteBar(
                 if (secondsToWait > 0) "You can open it in $secondsToWait s" else "Open it for",
-                remember(minutesLeft) { minuteChoices(minutesLeft) }, light, wait, loading
+                remember(minutesLeft) { minuteChoices(minutesLeft) }, light, OPEN_WAIT_MILLIS, loading
             ) { onAllowUse(it, false) }
         }
     }

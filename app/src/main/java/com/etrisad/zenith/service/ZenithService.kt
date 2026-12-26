@@ -183,6 +183,11 @@ class ZenithService : AccessibilityService() {
             preferencesRepository = preferencesRepository,
             isInteractiveCheck = { AppStateHolder.refreshInteractiveState(this) },
             onAlmostOver = { appName -> HeadsUp.show(this, appName) },
+            loadUsedToday = {
+                com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(
+                    usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute
+                ).appUsageMap
+            },
         )
 
         AppStateHolder.refreshInteractiveState(this)
@@ -635,8 +640,8 @@ class ZenithService : AccessibilityService() {
         val isAppPaused = shield != null && isPaused(shield)
         val allowedUntil = allowedApps[currentApp] ?: 0L
         val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive || (SharedMonitoringState.isWindDownActive && (SharedMonitoringState.currentPreferences?.bedtimeWindDownEnabled == true))
-        val isDailyTargetBlocking = SharedMonitoringState.currentPreferences?.let { it.blockAppsOnTargetReached && it.screenTimeTargetMinutes > 0 } == true
-        val shouldCheckAppSchedules = ((isBedtimeBlocking && currentApp !in SharedMonitoringState.bedtimeWhitelistedPackages) || SharedMonitoringState.isPomodoroActive || isDailyTargetBlocking || currentTime > allowedUntil)
+        val canCloseDuringMinutes = SharedMonitoringState.canCloseDuringMinutes(currentApp)
+        val shouldCheckAppSchedules = ((isBedtimeBlocking && currentApp !in SharedMonitoringState.bedtimeWhitelistedPackages) || SharedMonitoringState.isPomodoroActive || canCloseDuringMinutes || currentTime > allowedUntil)
 
         // Group/scheduled blocking always takes priority over individual app blocking
         if (!shouldCheckAppSchedules || isOverlayCheckInProgress) return
@@ -1009,6 +1014,7 @@ class ZenithService : AccessibilityService() {
         ) {
             return true
         }
+        if (overlayActionHandler.usedUpGroup(pkg) != null) return true
 
         if (now < allowedUntil) return false
 

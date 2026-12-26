@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import com.etrisad.zenith.ui.viewmodel.targetStreakLine
 import com.etrisad.zenith.ui.components.focus.TimeLeftBar
 import com.etrisad.zenith.service.WeakerRules
 import com.etrisad.zenith.ui.components.rememberWeakerGate
@@ -152,6 +153,9 @@ fun HomeScreen(
             Spacer(Modifier.height(14.dp))
             Group(over = sky) {
                 PartTitle("Last 7 days", "Stats", start = 16.dp, onAction = onOpenStats)
+                remember(state.dailyUsageHistory, target, preferences.targetSince) { targetStreakLine(state.dailyUsageHistory, target, preferences.targetSince) }?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
+                }
                 WeekBars(state.dailyUsageHistory, target) { day ->
                     viewModel.selectDate(day)
                     onOpenStats()

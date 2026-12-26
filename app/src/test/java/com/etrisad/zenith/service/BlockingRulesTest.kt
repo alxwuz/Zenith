@@ -1,5 +1,6 @@
 package com.etrisad.zenith.service
 
+import com.etrisad.zenith.data.model.LimitGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import androidx.room.Room
@@ -48,6 +49,7 @@ class BlockingRulesTest {
     private val rechecked = mutableListOf<String>()
     private val almostOver = mutableListOf<String>()
     private var usedToday = 0L
+    private var appTimes = emptyMap<String, Long>()
 
     private val overlays = InterceptOverlayManager(app, app.userPreferencesRepository)
     private val handler = OverlayActionHandler(
@@ -63,6 +65,7 @@ class BlockingRulesTest {
         getTotalUsageToday = { 0L },
         getTotalGlobalUsageToday = { usedToday },
         onAlmostOver = { almostOver += it },
+        loadUsedToday = { appTimes },
     )
 
     @Before
@@ -270,6 +273,75 @@ class BlockingRulesTest {
         assertTrue(blocked())
     }
 
+    private val social = LimitGroup(5L, "Social", setOf(pkg, "com.photos"), 60)
+    private fun shareTime(vararg minutes: Pair<String, Int>) {
+        appTimes = minutes.associate { (name, used) -> name to used * 60_000L }
+        state.currentPreferences = UserPreferences(limitGroups = listOf(social))
+        state.updateRestrictedPackages()
+    }
+
+    @Test
+    fun aSharedLimitClosesAllItsAppsTogether() {
+        shareTime(pkg to 20, "com.photos" to 40, "com.other" to 200)
+        assertTrue("20 and 40 minutes make the hour", blocked())
+        assertTrue(blocked("com.photos"))
+        assertFalse("not in the group", blocked("com.other"))
+    }
+
+    @Test
+    fun aSharedLimitWithTimeLeftClosesNothing() {
+        shareTime(pkg to 20, "com.photos" to 39)
+        assertFalse(blocked())
+        assertFalse(blocked("com.photos"))
+    }
+
+    /** Minutes that were picked on the question screen must not outlast the shared time. */
+    @Test
+    fun givenMinutesEndWithTheSharedLimit() {
+        shareTime("com.photos" to 60)
+        app.shieldRepository.allowedApps[pkg] = System.currentTimeMillis() + 10 * 60_000L
+        assertTrue(state.canCloseDuringMinutes(pkg))
+        assertFalse(state.canCloseDuringMinutes("com.other"))
+        assertTrue(blocked())
+    }
+
+    /** An app that came with the phone is only closed when a rule names it. A shared limit does. */
+    @Test
+    fun aSharedLimitNamesItsApps() {
+        shareTime(pkg to 1)
+        assertTrue(pkg in state.restrictedPackages)
+        state.blockingMode = BlockingMode.BLACKLIST
+        assertFalse("also in the mode with only picked apps", state.isBlockingExempt(pkg))
+    }
+
+    @Test
+    fun aSharedLimitIsSavedAndKeptByLockdown(): Unit = runBlocking {
+        val settings = app.userPreferencesRepository
+        // Read as an edit: a plain read can still give the old settings.
+        suspend fun saved(): List<LimitGroup> {
+            var groups = emptyList<LimitGroup>()
+            app.dataStore.edit { groups = LimitGroup.parse(it[androidx.datastore.preferences.core.stringPreferencesKey("limit_groups")]) }
+            return groups
+        }
+        val odd = social.copy(name = "Me|you; and, us")
+        settings.saveLimitGroup(odd)
+        assertEquals(listOf(odd), saved())
+        settings.setLockdownStartTime("00:00")
+        settings.setLockdownEndTime("23:59")
+        settings.setLockdownEnabled(true)
+        settings.saveLimitGroup(odd.copy(minutes = 600))
+        settings.deleteLimitGroup(odd.id)
+        assertEquals(listOf(odd), saved())
+        app.dataStore.edit { it.clear() }
+        settings.saveLimitGroup(odd)
+        settings.saveLimitGroup(odd.copy(minutes = 30))
+        assertEquals(listOf(odd.copy(minutes = 30)), saved())
+        settings.deleteLimitGroup(odd.id)
+        assertEquals(emptyList<LimitGroup>(), saved())
+        app.dataStore.edit { it.clear() }
+        Unit
+    }
+
     /** Strict Phone Lock covered the home screen too, and nobody could get out. A Pomodoro closes apps, never the phone. */
     @Test
     fun aPomodoroNeverLocksThePhone() {
@@ -440,6 +512,7 @@ class BlockingRulesTest {
         assertFalse(needed())
         assertTrue(needed(off.copy(blockingMode = BlockingMode.BLACKLIST, blacklistedPackages = setOf(pkg))))
         assertTrue(needed(off.copy(blockAppsOnTargetReached = true, screenTimeTargetMinutes = 60)))
+        assertTrue(needed(off.copy(limitGroups = listOf(social))))
         runBlocking { repository.insertSchedule(allDay(ScheduleMode.BLOCK, pkg)) }
         assertTrue(needed())
         runBlocking {

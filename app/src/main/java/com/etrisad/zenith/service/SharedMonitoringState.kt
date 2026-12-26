@@ -89,6 +89,8 @@ object SharedMonitoringState {
     val dailyUsageCache = ConcurrentHashMap<String, Long>()
     val lastKnownPackageUsage = ConcurrentHashMap<String, Long>()
     @Volatile var activeSchedules = listOf<ScheduleEntity>()
+    /** Today's time of every app, for the limits that apps share. */
+    @Volatile var usedToday = emptyMap<String, Long>()
     val performanceConfig: PerformanceConfig = PerformanceConfig()
 
     @Volatile var cachedDayStartHour = 0
@@ -163,8 +165,17 @@ object SharedMonitoringState {
     fun isClosedByPomodoro(packageName: String): Boolean =
         isPomodoroInCharge && (packageName !in pomodoroAllowedPackages || (pomodoroBlockAllowedApps && !isPomodoroBreakActive))
 
+    /** No limit ever closes it: it is private, a bank, or on the list of apps that stay open. */
+    fun staysOpen(packageName: String): Boolean =
+        isPrivatePackage(packageName) || isFinancialApp(packageName) || (blockingMode == BlockingMode.WHITELIST && packageName in whitelistedPackages)
+
     val isBlacklistMode: Boolean
         get() = blockingMode == BlockingMode.BLACKLIST
+
+    /** The daily target and a shared limit also close an app during minutes that were given for it. */
+    fun canCloseDuringMinutes(packageName: String): Boolean = currentPreferences?.let { preferences ->
+        (preferences.blockAppsOnTargetReached && preferences.screenTimeTargetMinutes > 0) || preferences.limitGroups.any { packageName in it.packages }
+    } == true
 
     fun isBlacklisted(packageName: String): Boolean = isBlacklistMode && packageName in blacklistedPackages
 
@@ -186,8 +197,9 @@ object SharedMonitoringState {
         val shieldPkgs = allShieldsCache.keys
         val schedulePkgs = activeSchedules.asSequence().filter { it.mode == ScheduleMode.BLOCK }
             .flatMap { it.packageNames }.toSet()
+        val groupPkgs = currentPreferences?.limitGroups.orEmpty().flatMap { it.packages }
         hasGlobalAllowSchedule = activeSchedules.any { it.mode == ScheduleMode.ALLOW }
-        targetedPackages = (shieldPkgs + schedulePkgs) - privatePackages
+        targetedPackages = (shieldPkgs + schedulePkgs + groupPkgs) - privatePackages
         restrictedPackages = (targetedPackages + BLOCKABLE_SYSTEM_APPS) - privatePackages
     }
 }

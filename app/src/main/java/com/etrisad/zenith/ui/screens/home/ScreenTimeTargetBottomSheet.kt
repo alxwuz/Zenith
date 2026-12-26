@@ -26,6 +26,7 @@ import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
+import com.etrisad.zenith.ui.components.focus.TimeFields
 import com.etrisad.zenith.ui.components.focus.hasLargeLetters
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
@@ -99,114 +100,7 @@ fun ScreenTimeTargetBottomSheet(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                        color = containerColor
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = strings.t(StringKey.Home.hours),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            BasicTextField(
-                                value = hourText,
-                                onValueChange = { newValue ->
-                                    if (newValue.all { it.isDigit() } && newValue.length <= 2 && (newValue.toIntOrNull() ?: 0) < 24) {
-                                        hourText = newValue
-                                    }
-                                },
-                                textStyle = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                ),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                        color = containerColor
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = strings.t(StringKey.Home.minutes),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            BasicTextField(
-                                value = minuteText,
-                                onValueChange = { newValue ->
-                                    if (newValue.all { it.isDigit() } && newValue.length <= 2) {
-                                        if (newValue.isEmpty() || (newValue.toIntOrNull() ?: 0) < 60) {
-                                            minuteText = newValue
-                                        }
-                                    }
-                                },
-                                textStyle = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                ),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                ZenithGroupedButton(size = ZenithButtonSize.Small) {
-                    val presets = listOf(120, 240, 360, 480)
-                    presets.forEachIndexed { index, preset ->
-                        val currentMinutes = (hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0)
-                        val isSelected = currentMinutes == preset
-                        val label = "${preset / 60}h"
-                        val pShape = when (index) {
-                            0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
-                            presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)
-                            else -> RoundedCornerShape(8.dp)
-                        }
-                        ZenithButtonWeighted(
-                            onClick = {
-                                hourText = (preset / 60).toString()
-                                minuteText = (preset % 60).toString()
-                            },
-                            text = label,
-                            type = if (isSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                            size = ZenithButtonSize.Small,
-                            selected = isSelected,
-                            shape = pShape,
-                            isFirst = index == 0,
-                            isLast = index == presets.lastIndex,
-                            contentScaleEnabled = false
-                        )
-                    }
-                }
+                TimeFields(hourText, minuteText, { hourText = it }, { minuteText = it }, presets = listOf(120, 240, 360, 480))
 
                 Spacer(modifier = Modifier.height(24.dp))
                 com.etrisad.zenith.ui.components.focus.PreferenceCategory(title = strings.t(StringKey.Home.settings))

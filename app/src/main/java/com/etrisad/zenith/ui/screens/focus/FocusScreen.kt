@@ -27,6 +27,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.etrisad.zenith.data.model.LimitGroup
+import com.etrisad.zenith.service.WeakerRules
+import androidx.compose.foundation.clickable
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.AppClickTarget
@@ -83,6 +87,11 @@ fun FocusScreen(
 
     var pendingDeleteShield by remember { mutableStateOf<ShieldEntity?>(null) }
     var pendingDeleteSchedule by remember { mutableStateOf<ScheduleEntity?>(null) }
+
+    var editedGroup by remember { mutableStateOf<LimitGroup?>(null) }
+    var pendingDeleteGroup by remember { mutableStateOf<LimitGroup?>(null) }
+    val scope = rememberCoroutineScope()
+    val gate = com.etrisad.zenith.ui.components.rememberWeakerGate()
 
     val fabProgress by animateFloatAsState(
         targetValue = if (isFabMenuExpanded) 1f else 0f,
@@ -144,7 +153,10 @@ fun FocusScreen(
                     viewModel.toggleScheduleSelection(id)
                 } else lockdownShakeTrigger++
             },
-            onToggleSchedule = onToggleScheduleSelection
+            onToggleSchedule = onToggleScheduleSelection,
+            groups = preferences?.limitGroups.orEmpty(),
+            onEditGroup = { if (!isInLockdown) editedGroup = it else lockdownShakeTrigger++ },
+            onDeleteGroup = { if (!isInLockdown) pendingDeleteGroup = it else lockdownShakeTrigger++ }
         )
 
         if (isInLockdown) {
@@ -243,6 +255,15 @@ fun FocusScreen(
                 ExpressiveFabMenuItem(
                     onClick = {
                         isFabMenuExpanded = false
+                        editedGroup = LimitGroup(0L, "", emptySet(), 60)
+                    },
+                    icon = { ZenithIcon(ZenithIcons.Layers, contentDescription = null) },
+                    text = { Text("Add shared limit") }
+                )
+
+                ExpressiveFabMenuItem(
+                    onClick = {
+                        isFabMenuExpanded = false
                         viewModel.openSchedulePicker()
                     },
                     icon = { ZenithIcon(ZenithIcons.Schedule, contentDescription = null) },
@@ -311,6 +332,40 @@ fun FocusScreen(
             )
         }
 
+        editedGroup?.takeIf { !isInLockdown }?.let { group ->
+            LimitGroupSheet(
+                group,
+                takenNames = preferences?.limitGroups.orEmpty().filter { it.id != group.id }.map { it.name },
+                onDismiss = { editedGroup = null },
+                onSave = { saved ->
+                    editedGroup = null
+                    val old = preferences?.limitGroups?.find { it.id == saved.id }
+                    gate.change(old != null && WeakerRules.weakens(old, saved), "Make ${saved.name} weaker?") {
+                        scope.launch {
+                            app.userPreferencesRepository.saveLimitGroup(if (old == null) saved.copy(id = System.currentTimeMillis()) else saved)
+                            // It stops by itself while no rule needs it.
+                            com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(app, fromForeground = true)
+                        }
+                    }
+                }
+            )
+        }
+
+        pendingDeleteGroup?.let { group ->
+            WaitSheet(
+                seconds = WaitSeconds.DELETE,
+                line = "Delete ${group.name}?",
+                keep = "Keep my shared limit",
+                anyway = "Delete anyway",
+                icon = ZenithIcons.Layers,
+                onDismiss = { pendingDeleteGroup = null },
+                onConfirm = {
+                    pendingDeleteGroup = null
+                    scope.launch { app.userPreferencesRepository.deleteLimitGroup(group.id) }
+                }
+            )
+        }
+
         uiState.weakerSchedule?.let { schedule ->
             WaitSheet(
                 seconds = WaitSeconds.PAUSE,
@@ -368,7 +423,10 @@ fun FocusScreenContent(
     onAppLongClick: (String) -> Unit,
     onScheduleLongClick: (Long) -> Unit,
     onToggleSchedule: (Long) -> Unit,
-    onDismissUninstalled: (String) -> Unit
+    onDismissUninstalled: (String) -> Unit,
+    groups: List<LimitGroup> = emptyList(),
+    onEditGroup: (LimitGroup) -> Unit = {},
+    onDeleteGroup: (LimitGroup) -> Unit = {}
 ) {
     // Also at every change: a pause of one hour that just began must not say 1 h 1 min.
     val now by produceState(System.currentTimeMillis(), uiState.activeShields) {
@@ -412,6 +470,20 @@ fun FocusScreenContent(
             uiState.activeShields.filter { it.packageName in uiState.uninstalledShields }.forEach { shield ->
                 UninstalledAppCard(shield.appName, { onDeleteShield(shield) }, { onDismissUninstalled(shield.packageName) }, Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
             }
+        }
+        Spacer(Modifier.height(16.dp))
+        Group {
+            PartTitle("Shared limits", start = 16.dp)
+            if (groups.isEmpty()) Hint("One time for several apps together, like all social apps.")
+            val usedToday = rememberUsedToday(groups)
+            groups.forEach { group ->
+                key(group.id) {
+                    SwipeableItemContainer(onEdit = { onEditGroup(group) }, onDelete = { onDeleteGroup(group) }, shape = RectangleShape, enabled = !selecting) {
+                        LimitGroupRow(group, usedToday, Modifier.clickable(enabled = !selecting, role = androidx.compose.ui.semantics.Role.Button) { onEditGroup(group) })
+                    }
+                }
+            }
+            if (groups.isNotEmpty()) Spacer(Modifier.height(10.dp))
         }
         Spacer(Modifier.height(16.dp))
         Group {

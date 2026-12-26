@@ -49,6 +49,8 @@
 ## Key Features
 
 - **Limits**: A daily or weekly time for each app, how often it may be opened, and a few emergency uses.
+- **Shared limits**: One time a day for several apps together, like all social apps.
+- **A pause before opening**: 5 seconds of waiting, and 10 when you open the app again soon after.
 - **Bedtime Mode**: Automate your digital detox with customizable schedules, Wind Down notifications, and automatic Do Not Disturb.
 - **Focus Sessions / Smart Schedules**: Time-based app blocking with BLOCK and ALLOW modes, plus notification interception (BLOCK schedules).
 - **Pomodoro**: Focus/break cycles with presets, pause/resume, session history and stats.

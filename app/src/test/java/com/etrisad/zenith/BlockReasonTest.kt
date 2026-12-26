@@ -15,6 +15,7 @@ import com.etrisad.zenith.ui.viewmodel.runningOutFirst
 import com.etrisad.zenith.ui.components.overlay.limitReason
 import com.etrisad.zenith.ui.components.overlay.limitMinutesLeft
 import com.etrisad.zenith.ui.components.overlay.minuteChoices
+import com.etrisad.zenith.ui.components.overlay.openWaitMillis
 import com.etrisad.zenith.ui.components.overlay.scheduleReason
 import com.etrisad.zenith.ui.screens.bedtime.BedtimeSkyState
 import com.etrisad.zenith.ui.screens.bedtime.bedtimeSky
@@ -167,5 +168,10 @@ class BlockReasonTest {
         assertNull(yesterdayNote(60 * minute, 0L))
         assertEquals("1 h 59 min", readableTime(119 * minute))
         assertEquals("1 min", readableTime(1L, roundUp = true))
+    }
+
+    @Test
+    fun theWaitGetsLongerOnce() {
+        assertEquals(listOf(5_000L, 10_000L, 10_000L, 10_000L), listOf(0, 1, 2, 60).map(::openWaitMillis))
     }
 }

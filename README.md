@@ -51,6 +51,8 @@
 ### Closing apps
 
 - **Limits**: A daily or weekly time for each app, how often it may be opened, and a few emergency uses.
+- **Shared limits**: One time a day for several apps together, like all social apps.
+- **A pause before opening**: 5 seconds of waiting before you can pick minutes.
 - **Daily target**: One time for your whole phone. If you like, Zenith closes your apps when it is reached.
 - **Schedules**: Close the apps you pick at set hours and hold back their notifications, or allow only the apps you pick.
 - **Bedtime**: Closes apps at night, with a reminder 30 minutes before and automatic Do Not Disturb.

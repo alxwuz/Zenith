@@ -750,6 +750,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setTamperLockToLockdown(enabled: Boolean) {
+        if (!enabled && refusedByLockdown()) return
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.TAMPER_LOCK_TO_LOCKDOWN] = enabled }
     }
 

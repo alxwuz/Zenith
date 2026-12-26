@@ -89,7 +89,7 @@
     <string name="i18n_features_triggers">Triggers</string>
     <string name="i18n_features_usage_tracking">Usage Tracking</string>
     <string name="i18n_features_weekly_insight">Weekly Insight</string>
-    <string name="i18n_features_weekly_insight_desc">Get a weekly breakdown comparing your focus trends across the week</string>
+    <string name="i18n_features_weekly_insight_desc">Your phone time last week, and if it was more or less than the week before</string>
     <string name="i18n_features_pomodoro">Pomodoro</string>
     <string name="i18n_features_pomodoro_desc">Lock down distractions and take short breaks</string>
     <string name="i18n_features_lockdown">Lockdown</string>

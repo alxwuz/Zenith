@@ -230,6 +230,7 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                         cancelUniqueWork("MonthlyRecapWorker")
                         cancelUniqueWork("AlarmWatchdogWorker")
                         cancelUniqueWork("StreakRefreshWorker")
+                        cancelUniqueWork("WeeklyInsightWorker") // Its day moved with every start of the app.
                     }
                     com.etrisad.zenith.service.UsageSyncWorker.enqueue(this@ZenithApplication)
 

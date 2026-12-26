@@ -171,7 +171,7 @@ class BlockReasonTest {
     }
 
     @Test
-    fun everyOpeningMakesTheWaitLonger() {
-        assertEquals(listOf(5_000L, 10_000L, 15_000L, 30_000L, 30_000L), listOf(0, 1, 2, 5, 60).map(::openWaitMillis))
+    fun theWaitGetsLongerOnce() {
+        assertEquals(listOf(5_000L, 10_000L, 10_000L, 10_000L), listOf(0, 1, 2, 60).map(::openWaitMillis))
     }
 }

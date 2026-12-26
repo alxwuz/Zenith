@@ -137,4 +137,12 @@ class WeakerRulesTest {
         assertFalse("later today", WeakerRules.startsNewDay(0, 12 * 60, 10 * 60))
         assertFalse(WeakerRules.startsNewDay(0, 0, 10 * 60))
     }
+
+    @Test
+    fun aSharedLimitGetsWeakerWithMoreTimeOrFewerApps() {
+        val old = com.etrisad.zenith.data.model.LimitGroup(1L, "Social", setOf("a", "b"), 60)
+        assertFalse(WeakerRules.weakens(old, old.copy(name = "Apps", minutes = 30, packages = setOf("a", "b", "c"))))
+        assertTrue(WeakerRules.weakens(old, old.copy(minutes = 61)))
+        assertTrue(WeakerRules.weakens(old, old.copy(packages = setOf("a", "c"))))
+    }
 }

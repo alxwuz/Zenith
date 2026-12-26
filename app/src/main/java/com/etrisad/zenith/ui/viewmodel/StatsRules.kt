@@ -55,3 +55,17 @@ internal fun withToday(history: List<DailyUsage>, live: DailyUsage?, period: Lis
     val (today, others) = history.partition { day(it.date) == day(live.date) }
     return others + (today.maxByOrNull { it.totalTime }?.takeIf { it.totalTime >= live.totalTime } ?: live.copy(hasDatabaseRecord = true))
 }
+
+/**
+ * "Target met 5 days in a row", counted back from yesterday, or null below two days. Today is not over, so it does not count yet;
+ * but once it is over the target, the row has ended. A day without any time was not measured and ends it too.
+ */
+internal fun targetStreakLine(history: List<DailyUsage>, targetMillis: Long): String? {
+    if (targetMillis <= 0) return null
+    val days = history.sortedByDescending { it.date }
+    if ((days.firstOrNull { it.isLive }?.totalTime ?: 0L) > targetMillis) return null
+    val past = days.filter { !it.isLive }
+    val met = past.takeWhile { it.totalTime in 1..targetMillis }.size
+    // Home only knows three weeks.
+    return if (met < 2) null else "Target met $met${if (met == past.size && met >= 20) " or more" else ""} days in a row"
+}

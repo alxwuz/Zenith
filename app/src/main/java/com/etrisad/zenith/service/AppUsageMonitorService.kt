@@ -377,6 +377,11 @@ class AppUsageMonitorService : Service() {
             preferencesRepository = preferencesRepository,
             isInteractiveCheck = { AppStateHolder.refreshInteractiveState(this) },
             onAlmostOver = { appName -> HeadsUp.show(this, appName) },
+            loadUsedToday = {
+                com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(
+                    usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute
+                ).appUsageMap
+            },
         )
 
         launchCollectors()
@@ -790,8 +795,8 @@ class AppUsageMonitorService : Service() {
 
         val allowedUntilVal = allowedApps[currentApp]
         val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive || (SharedMonitoringState.isWindDownActive && SharedMonitoringState.currentPreferences?.bedtimeWindDownEnabled == true)
-        val isDailyTargetBlocking = SharedMonitoringState.currentPreferences?.let { it.blockAppsOnTargetReached && it.screenTimeTargetMinutes > 0 } == true
-        val shouldCheckSchedules = (isBedtimeBlocking && currentApp !in SharedMonitoringState.bedtimeWhitelistedPackages) || SharedMonitoringState.isPomodoroActive || isDailyTargetBlocking || (allowedUntilVal == null || currentTime > allowedUntilVal)
+        val canCloseDuringMinutes = SharedMonitoringState.canCloseDuringMinutes(currentApp)
+        val shouldCheckSchedules = (isBedtimeBlocking && currentApp !in SharedMonitoringState.bedtimeWhitelistedPackages) || SharedMonitoringState.isPomodoroActive || canCloseDuringMinutes || (allowedUntilVal == null || currentTime > allowedUntilVal)
 
         if (shouldCheckSchedules && (!InterceptOverlayManager.isShowing || !InterceptOverlayManager.isScheduleOverlayShowing) && !ZenithService.isServiceRunning) {
             if (checkSchedules(currentApp)) {
@@ -1494,6 +1499,7 @@ class AppUsageMonitorService : Service() {
         ) {
             return true
         }
+        if (overlayActionHandler.usedUpGroup(pkg) != null) return true
 
         if (now < allowedUntil) return false
 

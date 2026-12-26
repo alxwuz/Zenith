@@ -4,6 +4,7 @@ import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
+import com.etrisad.zenith.data.model.LimitGroup
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.UserPreferences
 
@@ -28,6 +29,8 @@ object WeakerRules {
     fun weakensTarget(old: UserPreferences, minutes: Int, blocks: Boolean): Boolean =
         old.blockAppsOnTargetReached && old.screenTimeTargetMinutes > 0 && (!blocks || minutes <= 0 || minutes > old.screenTimeTargetMinutes)
 
+    fun weakens(old: LimitGroup, new: LimitGroup): Boolean = new.minutes > old.minutes || !new.packages.containsAll(old.packages)
+
     /** 0 means that emergency uses never come back. */
     fun weakensRecharge(oldMinutes: Int, newMinutes: Int): Boolean = newMinutes > 0 && (oldMinutes <= 0 || newMinutes < oldMinutes)
 
@@ -46,7 +49,7 @@ object WeakerRules {
     /** True when anything can close an app. Null means: not known yet. */
     fun exist(preferences: UserPreferences?, shields: List<ShieldEntity>?, schedules: List<ScheduleEntity>?): Boolean =
         preferences == null || shields == null || schedules == null || shields.isNotEmpty() || schedules.isNotEmpty() ||
-            preferences.bedtimeEnabled || preferences.pomodoroEnabled ||
+            preferences.bedtimeEnabled || preferences.pomodoroEnabled || preferences.limitGroups.isNotEmpty() ||
             (preferences.blockAppsOnTargetReached && preferences.screenTimeTargetMinutes > 0) ||
             (preferences.blockingMode == BlockingMode.BLACKLIST && preferences.blacklistedPackages.isNotEmpty())
 

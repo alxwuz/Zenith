@@ -20,7 +20,7 @@ Android app that blocks apps and tracks screen time (Kotlin, Compose).
 - For design work, looking good matters more than the smallest change. Look at screenshots before you finish.
 
 ## Subagents
-- Use subagents regularly, without asking first. Use Sonnet 5.6 (`model: "sonnet"`) with medium effort.
+- Use subagents regularly, without asking first. Use Sonnet 5.6 (`model: "sonnet"`) with high effort (`effort: "high"`).
 - Good jobs for them: searching, reviewing changes, checking for leftovers, research, and parts that don't depend on each other. Run them at the same time.
 - Two agents never edit the same files. Check what they report before using it.
 - After a blocking change, let one review it for ways an app stays open or a block screen shows at the wrong time.

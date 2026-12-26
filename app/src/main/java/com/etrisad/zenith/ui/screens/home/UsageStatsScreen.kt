@@ -2094,7 +2094,7 @@ fun UsagePatternItem(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Total $totalSessions ${if (totalSessions == 1) "unlock" else "unlocks"}",
+                    text = "Total $totalSessions ${if (totalSessions == 1) "session" else "sessions"}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

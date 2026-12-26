@@ -76,7 +76,7 @@ object BaseStrings {
         StringKey.Features.triggers to "Triggers",
         StringKey.Features.usageTracking to "Usage Tracking",
         StringKey.Features.weeklyInsight to "Weekly Insight",
-        StringKey.Features.weeklyInsightDesc to "Get a weekly breakdown comparing your focus trends across the week",
+        StringKey.Features.weeklyInsightDesc to "Your phone time last week, and if it was more or less than the week before",
         StringKey.Features.pomodoro to "Pomodoro",
         StringKey.Features.pomodoroDesc to "Lock down distractions and take short breaks",
         StringKey.Features.lockdown to "Lockdown",

@@ -103,8 +103,8 @@ fun InterceptOverlayContent(
     var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
     val loading = remember(reason.isBlocked) { Animatable(0f) }
     val choices = remember(minutesLeft) { minuteChoices(minutesLeft) }
-    // Also in its breaks: 20 minutes would run on into the next focus.
-    val isShort = remember { SharedMonitoringState.isPomodoroInCharge }
+    // In a Pomodoro, also in its breaks, and before bedtime. Read again every second: either can start while the question stands here.
+    val isShort = now > 0L && (SharedMonitoringState.isPomodoroInCharge || (SharedMonitoringState.isWindDownActive && preferences?.bedtimeWindDownEnabled == true))
     val others = remember(minutesLeft, isShort) { if (isShort) emptyList() else otherMinutes(minutesLeft) }
     var isPicking by remember(reason.isBlocked) { mutableStateOf(false) }
     var picked by remember { mutableIntStateOf(10) }
@@ -114,7 +114,7 @@ fun InterceptOverlayContent(
 
     BlockScreen(
         packageName, appName, reason, onCloseApp,
-        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else OPEN_WAIT_MILLIS + QUESTION_MS, isPaused = isInEmergency || isPicking, onCloseApp), loading = { loading.value }
+        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else OPEN_WAIT_MILLIS + QUESTION_MS, isPaused = isInEmergency || (isPicking && others.isNotEmpty()), onCloseApp), loading = { loading.value }
     ) { light ->
         if (reason.isBlocked) {
             EmergencyMinutes(light, if (isGroupUsedUp) 0 else shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }

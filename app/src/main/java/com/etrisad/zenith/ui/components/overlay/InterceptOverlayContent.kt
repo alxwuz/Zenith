@@ -60,7 +60,7 @@ private fun nightEnd(preferences: UserPreferences?, packageName: String): String
 private fun EmergencyMinutes(light: TideLight, count: Int, loading: Animatable<Float, AnimationVector1D>, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
     when {
         count <= 0 -> Unit
-        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, loading, onPick)
+        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, loading, onPick = onPick)
         else -> QuietButton("Emergency, $count left", light, onOpen)
     }
 }

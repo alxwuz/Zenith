@@ -7,7 +7,7 @@ import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.model.LimitGroup
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.focus.Pace
-import com.etrisad.zenith.ui.components.focus.weekPace
+import com.etrisad.zenith.ui.components.focus.limitPace
 import com.etrisad.zenith.util.readableMinutes
 import com.etrisad.zenith.util.readableTime
 
@@ -18,7 +18,7 @@ internal fun passedPart(start: String, end: String, minute: Int): Float {
     return if (length == 0) (minute - minutes(start) + 1440) % 1440 / 1440f else ((minute - minutes(start) + 1440) % 1440 / length.toFloat()).coerceIn(0f, 1f)
 }
 
-/** The bar below the title. [left] is the part that is left, 0 to 1; the words stand under its two ends. [pace] is only for a weekly limit. */
+/** The bar below the title. [left] is the part that is left, 0 to 1; the words stand under its two ends. [pace] is only for the limit of one app. */
 data class TimeBar(val left: Float, val start: String, val end: String, val pace: Pace? = null)
 
 /** What a block screen says and shows. [timeLeft] is how high its sun stands, [opens] how often the app was opened of how many times. */
@@ -88,7 +88,7 @@ fun limitReason(
     val left = limit - usageMillis
     return BlockReason("${readableTime(left, roundUp = true)} left ${if (weekly) "this week" else "today"}", question, TideScene.OPEN, left.toFloat() / limit, opens,
         // What is left is rounded up, so what is used is the rest of it.
-        bar = TimeBar(left.toFloat() / limit, "${readableTime(limit - (left + 59_999L) / 60_000L * 60_000L)} used", perPeriod(shield), weekPace(shield, usageMillis, now, dayStartHour, dayStartMinute)))
+        bar = TimeBar(left.toFloat() / limit, "${readableTime(limit - (left + 59_999L) / 60_000L * 60_000L)} used", perPeriod(shield), limitPace(shield, usageMillis, now, dayStartHour, dayStartMinute)))
 }
 
 /** How long it still goes on, of the whole time from [start] to [end]. */

@@ -50,7 +50,7 @@
 
 ### Closing apps
 
-- **Limits**: A daily or weekly time for each app, how often it may be opened, and a few emergency uses. Your pace shows where you should be by now, and learns from when you usually use your phone.
+- **Limits**: A daily or weekly time for each app, how often it may be opened, and a few emergency uses. Your pace shows where you should be by now, and moves faster at the times you usually use the app more.
 - **Shared limits**: One time a day for several apps together, like all social apps.
 - **A pause before opening**: 2, 5 and 15 minutes load one at a time, within 5 seconds.
 - **Daily target**: One time for your whole phone. If you like, Zenith closes your apps when it is reached.

@@ -97,7 +97,7 @@ fun limitStatus(shield: ShieldEntity, now: Long, dayOfWeek: Int): LimitStatus {
     if (dayOfWeek !in shield.activeDays) return LimitStatus("Off", "not today", used, isQuiet = true)
     val weekly = shield.limitPeriod == LimitPeriod.WEEKLY
     if (limit > 0 && left <= 0L) return LimitStatus("Limit reached", if (weekly) "this week" else "today", 1f, isReached = true)
-    val pace = weekPace(shield, limit - left, now)
+    val pace = limitPace(shield, limit - left, now)
     val uses = effectivePeriodUses(shield.currentPeriodUses, shield.lastPeriodResetTimestamp, shield.refreshPeriodMinutes, now)
     if (shield.maxUsesPerPeriod in 1..uses) {
         val wait = shield.lastPeriodResetTimestamp + shield.refreshPeriodMinutes * 60_000L - now
@@ -134,7 +134,7 @@ fun TimeLeftBar(left: Float, modifier: Modifier = Modifier, height: Dp = 10.dp, 
     }
 }
 
-/** How far a weekly limit is from where it should be. */
+/** How far a limit is from where it should be. */
 @Composable
 fun PaceLine(pace: Pace, modifier: Modifier = Modifier) = Text(
     pace.line, modifier, style = MaterialTheme.typography.bodySmall, fontWeight = if (pace.isOver) FontWeight.Bold else null,

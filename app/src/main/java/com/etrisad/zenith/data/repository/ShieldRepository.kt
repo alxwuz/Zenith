@@ -154,13 +154,12 @@ class ShieldRepository(
 
     @Volatile private var rhythmDay: String? = null
 
-    /** Learns when the phone is usually used from the last whole days, once a day. */
+    /** Learns when the phone and its apps are usually used from the last whole days, once a day. */
     suspend fun refreshRhythm() {
         val today = com.etrisad.zenith.util.DateTimeUtils.runningDay()
         if (rhythmDay == today.toString()) return
         val dates = (1..com.etrisad.zenith.ui.components.focus.UsageRhythm.DAYS).map { today.minusDays(it).toString() }
-        val totals = hourlyUsageDao.getHourlyUsageForDatesSync(dates).filter { it.packageName == "TOTAL" }
-        com.etrisad.zenith.ui.components.focus.UsageRhythm.current = com.etrisad.zenith.ui.components.focus.UsageRhythm.learn(totals)
+        com.etrisad.zenith.ui.components.focus.UsageRhythm.learnAll(hourlyUsageDao.getHourlyUsageForDatesSync(dates))
         rhythmDay = today.toString()
     }
 

@@ -6,17 +6,14 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ColorFilter
 import android.content.res.Configuration
 import android.os.SystemClock
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +59,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -83,16 +84,11 @@ import com.etrisad.zenith.ui.components.AppIcon
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
 
-/** Emergency minutes load too, so they are never a reflex. */
-const val EMERGENCY_WAIT_MILLIS = 5000L
-
-/** A tap that was meant for the app must not land on the minutes that just came up. */
-private const val SETTLE_MILLIS = 500L
-
 /** Runs from 0 to 1 in real time. A normal animation is skipped when the phone's animations are off, and the wait with it. */
 internal suspend fun Animatable<Float, AnimationVector1D>.fillIn(millis: Long) {
     if (millis <= 0L) return Unit.also { snapTo(1f) }
-    val start = SystemClock.elapsedRealtime()
+    // Goes on where it was: turning the phone must not start it again.
+    val start = SystemClock.elapsedRealtime() - (value * millis).toLong()
     while (value < 1f) {
         snapTo(((SystemClock.elapsedRealtime() - start).toFloat() / millis).coerceIn(0f, 1f))
         delay(16)
@@ -325,42 +321,44 @@ fun TideNote(text: String, light: TideLight) {
 }
 
 /**
- * Minutes to open the app for, all in one bar of glass. With [waitMillis] it fills up first and can be tapped once it is full.
- * With [steps] the choices load one after the other instead, and each can be tapped as soon as the bar has filled its part.
- * [steps] is how many there were at the start: when time runs out meanwhile there can be fewer, and what has loaded stays loaded.
+ * Minutes to open the app for, the same at every way to open one. The buttons fill one after the other, and each can be tapped once it is full.
+ * [ready] is how far all of them are together. [steps] is how many there were at the start: when time runs out meanwhile there can be fewer,
+ * and what has loaded stays loaded.
  */
 @Composable
-fun MinuteBar(label: String, minutes: List<Int>, light: TideLight, waitMillis: Long = 0L, ready: Animatable<Float, AnimationVector1D> = remember { Animatable(0f) }, steps: Int = 0, onPick: (Int) -> Unit) {
-    LaunchedEffect(waitMillis) { ready.fillIn(waitMillis.coerceAtLeast(SETTLE_MILLIS)) }
-    // How much of the bar is filled, 0 to 1.
-    val filled = { if (steps > 0) (ready.value * steps / minutes.size).coerceAtMost(1f) else ready.value }
-    val loaded by remember(ready, steps, minutes) { derivedStateOf { if (ready.value >= 1f) minutes.size else if (steps > 0) (ready.value * steps).toInt() else 0 } }
-    // Nothing jumps: the filled part fades away once all are there, and a choice lights up softly.
-    val fill by animateFloatAsState(if (loaded < minutes.size) 1f else 0f, tween(250), label = "fill")
-    val isLarge = LocalConfiguration.current.fontScale > 1.25f
-    Column(Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.9f, stiffness = 500f)).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, Modifier.padding(bottom = 8.dp), color = light.onSea, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        val shape = if (isLarge) RoundedCornerShape(28.dp) else CircleShape
-        Row(
-            Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 60.dp).clip(shape).background(light.glass)
-                .drawBehind { if (waitMillis > 0L) drawRect(light.onSea.copy(alpha = 0.14f * fill), size = Size(size.width * filled(), size.height)) }
-                .border(1.dp, light.onSea.copy(alpha = 0.22f), shape),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+fun MinuteButtons(label: String, minutes: List<Int>, light: TideLight, ready: Animatable<Float, AnimationVector1D>, steps: Int, onPick: (Int) -> Unit) {
+    LaunchedEffect(ready) { ready.fillIn(OPEN_WAIT_MILLIS) }
+    val loaded by remember(ready, steps, minutes) { derivedStateOf { if (ready.value >= 1f) minutes.size else (ready.value * steps).toInt() } }
+    Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, Modifier.padding(bottom = 8.dp), color = light.onSea, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             minutes.forEachIndexed { index, value ->
-                val isReady = index < loaded
-                if (index > 0) Box(Modifier.size(1.5.dp, 28.dp).background(light.onSea.copy(alpha = 0.25f)))
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp).clickable(enabled = isReady, role = Role.Button) { onPick(value) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    val alpha by animateFloatAsState(if (isReady || waitMillis == 0L) 1f else 0.6f, tween(250), label = "ready")
-                    Text(
-                        if (isLarge) "$value\nmin" else "$value min", color = light.onSea.copy(alpha = alpha), fontSize = 18.sp, lineHeight = 21.sp,
-                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2
-                    )
-                }
+                MinuteButton(value, index < loaded, { (ready.value * steps - index).coerceIn(0f, 1f) }, light, Modifier.weight(1f).fillMaxHeight()) { onPick(value) }
             }
+        }
+    }
+}
+
+@Composable
+private fun MinuteButton(minutes: Int, isReady: Boolean, filled: () -> Float, light: TideLight, modifier: Modifier, onClick: () -> Unit) {
+    val lit by animateFloatAsState(if (isReady) 1f else 0f, tween(200), label = "lit")
+    val screen = LocalConfiguration.current
+    val isTight = screen.fontScale > 1.25f || screen.screenHeightDp < 600
+    val number = if (isTight) 24.sp else 32.sp
+    Box(
+        modifier.heightIn(min = if (isTight) 60.dp else 76.dp).clip(RoundedCornerShape(24.dp))
+            .drawBehind {
+                drawRect(lerp(light.waiting, light.ready, lit))
+                if (lit < 1f) drawRect(light.filling.copy(alpha = light.filling.alpha * (1f - lit)), size = Size(size.width * filled(), size.height))
+            }
+            .clickable(enabled = isReady, role = Role.Button, onClick = onClick)
+            .padding(vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(Modifier.clearAndSetSemantics { text = AnnotatedString("$minutes min") }, horizontalAlignment = Alignment.CenterHorizontally) {
+            val ink = lerp(light.onSea.copy(alpha = 0.62f), light.onReady, lit)
+            Text("$minutes", color = ink, fontSize = number, lineHeight = number * 1.1f, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("min", color = ink, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }

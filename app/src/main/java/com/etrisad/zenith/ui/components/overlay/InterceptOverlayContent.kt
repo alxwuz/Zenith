@@ -55,12 +55,12 @@ private fun nightEnd(preferences: UserPreferences?, packageName: String): String
     )
 }
 
-/** The rare way out: a quiet line that turns into minutes, and those need a moment. */
+/** The rare way out: a quiet line that turns into minutes, and those need a moment, so they are never a reflex. */
 @Composable
 private fun EmergencyMinutes(light: TideLight, count: Int, loading: Animatable<Float, AnimationVector1D>, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
     when {
         count <= 0 -> Unit
-        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, loading, EMERGENCY_MINUTES.size, onPick)
+        isOpen -> MinuteButtons("Emergency: open it for", EMERGENCY_MINUTES, light, loading, EMERGENCY_MINUTES.size, onPick)
         else -> QuietButton("Emergency, $count left", light, onOpen)
     }
 }
@@ -115,9 +115,9 @@ fun InterceptOverlayContent(
         if (reason.isBlocked) {
             EmergencyMinutes(light, if (isGroupUsedUp) 0 else shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
         } else {
-            MinuteBar(
+            MinuteButtons(
                 if (secondsToWait > 0) "You can open it in $secondsToWait s" else "Open it for",
-                choices, light, OPEN_WAIT_MILLIS, loading, steps
+                choices, light, loading, steps
             ) { onAllowUse(it, false) }
         }
     }
@@ -162,6 +162,10 @@ fun WindDownOverlayContent(
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit
 ) {
+    val choices = minuteChoices(minutesLeft, WIND_DOWN_MINUTES)
+    val steps = remember { choices.size }
+    // Kept here, so it goes on when the phone is turned.
+    val minutesLoading = remember { Animatable(0f) }
     var waitSeconds by remember { mutableLongStateOf(if (sessionUsed) 0L else WIND_DOWN_WAIT_SECONDS) }
     val loading = remember { Animatable(0f) }
     LaunchedEffect(Unit) { if (!sessionUsed) loading.fillIn(WIND_DOWN_WAIT_SECONDS * 1000) }
@@ -178,10 +182,7 @@ fun WindDownOverlayContent(
         when {
             sessionUsed -> Unit
             waitSeconds > 0 -> TideNote("You can open it in $waitSeconds s", light)
-            else -> {
-                val choices = minuteChoices(minutesLeft, WIND_DOWN_MINUTES)
-                MinuteBar("Open it for", choices, light, OPEN_WAIT_MILLIS, steps = remember { choices.size }, onPick = onAllowUse)
-            }
+            else -> MinuteButtons("Open it for", choices, light, minutesLoading, steps, onAllowUse)
         }
     }
 }

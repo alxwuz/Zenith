@@ -88,6 +88,14 @@ data class TideLight(
 
     /** See-through, so the bar takes the colour of the water. */
     val glass: Color get() = glass(near)
+    /** The minutes to choose from: empty while they wait, brighter as they fill, brightest when they can be tapped. */
+    val waiting: Color get() = if (onSea == INK) Color.White.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.07f)
+    val ready: Color = if (onSea == INK) Color.White.copy(alpha = 0.86f) else (44 downTo 10).map { Color(0xFFA9C4D9).copy(alpha = it / 100f) }.let { tones ->
+        // The brightest one that is easy to read: at dawn the water itself is already lighter.
+        tones.firstOrNull { tone -> tone.compositeOver(near).let { contrast(readable(listOf(it)), it) } >= 4.6f } ?: tones.last()
+    }
+    val filling: Color get() = if (onSea == INK) Color.White.copy(alpha = 0.58f) else ready.copy(alpha = ready.alpha * 0.55f)
+    val onReady: Color = readable(listOf(ready.compositeOver(near)))
     val hull: Color get() = if (isMoon) Color(0xFFA9C4D9) else Color(0xFF2E4A62)
     val stripe: Color get() = if (isMoon) Color(0xFF23384A) else Color.White
     /** Only for a limit that is reached. */

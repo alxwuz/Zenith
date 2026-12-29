@@ -12,6 +12,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -82,7 +83,7 @@ import com.etrisad.zenith.ui.components.AppIcon
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
 
-/** Emergency minutes come after one short wait, so they are never a reflex. */
+/** Emergency minutes load too, so they are never a reflex. */
 const val EMERGENCY_WAIT_MILLIS = 5000L
 
 /** A tap that was meant for the app must not land on the minutes that just came up. */
@@ -334,13 +335,15 @@ fun MinuteBar(label: String, minutes: List<Int>, light: TideLight, waitMillis: L
     // How much of the bar is filled, 0 to 1.
     val filled = { if (steps > 0) (ready.value * steps / minutes.size).coerceAtMost(1f) else ready.value }
     val loaded by remember(ready, steps, minutes) { derivedStateOf { if (ready.value >= 1f) minutes.size else if (steps > 0) (ready.value * steps).toInt() else 0 } }
+    // Nothing jumps: the filled part fades away once all are there, and a choice lights up softly.
+    val fill by animateFloatAsState(if (loaded < minutes.size) 1f else 0f, tween(250), label = "fill")
     val isLarge = LocalConfiguration.current.fontScale > 1.25f
     Column(Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.9f, stiffness = 500f)).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, Modifier.padding(bottom = 8.dp), color = light.onSea, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         val shape = if (isLarge) RoundedCornerShape(28.dp) else CircleShape
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 60.dp).clip(shape).background(light.glass)
-                .drawBehind { if (waitMillis > 0L && filled() < 1f) drawRect(light.onSea.copy(alpha = 0.14f), size = Size(size.width * filled(), size.height)) }
+                .drawBehind { if (waitMillis > 0L) drawRect(light.onSea.copy(alpha = 0.14f * fill), size = Size(size.width * filled(), size.height)) }
                 .border(1.dp, light.onSea.copy(alpha = 0.22f), shape),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -351,7 +354,7 @@ fun MinuteBar(label: String, minutes: List<Int>, light: TideLight, waitMillis: L
                     Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp).clickable(enabled = isReady, role = Role.Button) { onPick(value) },
                     contentAlignment = Alignment.Center
                 ) {
-                    val alpha = if (isReady || waitMillis == 0L) 1f else 0.6f
+                    val alpha by animateFloatAsState(if (isReady || waitMillis == 0L) 1f else 0.6f, tween(250), label = "ready")
                     Text(
                         if (isLarge) "$value\nmin" else "$value min", color = light.onSea.copy(alpha = alpha), fontSize = 18.sp, lineHeight = 21.sp,
                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2

@@ -60,7 +60,7 @@ private fun nightEnd(preferences: UserPreferences?, packageName: String): String
 private fun EmergencyMinutes(light: TideLight, count: Int, loading: Animatable<Float, AnimationVector1D>, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
     when {
         count <= 0 -> Unit
-        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, loading, onPick = onPick)
+        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, loading, EMERGENCY_MINUTES.size, onPick)
         else -> QuietButton("Emergency, $count left", light, onOpen)
     }
 }
@@ -173,12 +173,15 @@ fun WindDownOverlayContent(
     }
     BlockScreen(
         packageName, appName, windDownReason(userPreferences.bedtimeStartTime, sessionUsed), onCloseApp,
-        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else QUESTION_MS, isPaused = waitSeconds > 0, onCloseApp), loading = { loading.value }
+        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else OPEN_WAIT_MILLIS + QUESTION_MS, isPaused = waitSeconds > 0, onCloseApp), loading = { loading.value }
     ) { light ->
         when {
             sessionUsed -> Unit
             waitSeconds > 0 -> TideNote("You can open it in $waitSeconds s", light)
-            else -> MinuteBar("Open it for", minuteChoices(minutesLeft, WIND_DOWN_MINUTES), light, onPick = onAllowUse)
+            else -> {
+                val choices = minuteChoices(minutesLeft, WIND_DOWN_MINUTES)
+                MinuteBar("Open it for", choices, light, OPEN_WAIT_MILLIS, steps = remember { choices.size }, onPick = onAllowUse)
+            }
         }
     }
 }

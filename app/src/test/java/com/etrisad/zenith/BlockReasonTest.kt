@@ -18,6 +18,7 @@ import com.etrisad.zenith.ui.viewmodel.runningOutFirst
 import com.etrisad.zenith.ui.components.overlay.limitReason
 import com.etrisad.zenith.ui.components.overlay.limitMinutesLeft
 import com.etrisad.zenith.ui.components.overlay.minuteChoices
+import com.etrisad.zenith.ui.components.overlay.otherMinutes
 import com.etrisad.zenith.ui.components.overlay.scheduleReason
 import com.etrisad.zenith.ui.screens.bedtime.BedtimeSkyState
 import com.etrisad.zenith.ui.screens.bedtime.bedtimeSky
@@ -95,13 +96,18 @@ class BlockReasonTest {
 
     @Test
     fun theChoicesNeverGiveMoreThanIsLeft() {
-        assertEquals(listOf(2, 5, 15), minuteChoices(null))
-        assertEquals(listOf(2, 5, 15), minuteChoices(45))
-        assertEquals(listOf(2, 5, 6), minuteChoices(6))
+        assertEquals(listOf(2, 5), minuteChoices(null))
+        assertEquals(listOf(2, 5), minuteChoices(45))
+        assertEquals(listOf(2, 5), minuteChoices(5))
         assertEquals(listOf(1), minuteChoices(0))
         assertEquals("3 min left offers 3", 3, limitMinutesLeft(limit.copy(timeLimitMinutes = 3), 15_000L))
-        assertEquals(listOf(2, 3), minuteChoices(3, listOf(2, 5, 10)))
-        assertEquals(listOf(2, 5, 10), minuteChoices(null, listOf(2, 5, 10)))
+        assertEquals(listOf(2, 3), minuteChoices(3))
+        val all = (1..10) + listOf(12, 15, 20)
+        assertEquals(all, otherMinutes(null))
+        assertEquals("20 at most", all, otherMinutes(300))
+        assertEquals((1..10) + listOf(12, 13), otherMinutes(13))
+        assertEquals((1..6).toList(), otherMinutes(6))
+        assertEquals(emptyList<Int>(), otherMinutes(5))
     }
 
     @Test

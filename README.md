@@ -52,7 +52,7 @@
 
 - **Limits**: A daily or weekly time for each app, how often it may be opened, and a few emergency uses. Your pace shows where you should be by now, and learns from when you usually use your phone.
 - **Shared limits**: One time a day for several apps together, like all social apps.
-- **A pause before opening**: 5 seconds of waiting before you can pick 2 minutes. 5 and 15 minutes load after that, one at a time.
+- **A pause before opening**: 2, 5 and 15 minutes load one at a time, within 5 seconds.
 - **Daily target**: One time for your whole phone. If you like, Zenith closes your apps when it is reached.
 - **Schedules**: Close the apps you pick at set hours and hold back their notifications, or allow only the apps you pick.
 - **Bedtime**: Closes apps at night, with a reminder 30 minutes before and automatic Do Not Disturb.

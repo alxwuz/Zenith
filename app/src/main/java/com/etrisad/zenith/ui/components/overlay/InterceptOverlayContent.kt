@@ -106,19 +106,18 @@ fun InterceptOverlayContent(
     val choices = remember(minutesLeft) { minuteChoices(minutesLeft) }
     // How many load, one after the other. It stays the same when time runs out meanwhile, or the wait would start again.
     val steps = remember(reason.isBlocked) { choices.size }
-    val loadMillis = steps * OPEN_WAIT_MILLIS
-    val secondsToWait by remember(reason.isBlocked) { derivedStateOf { kotlin.math.ceil((OPEN_WAIT_MILLIS - loading.value * loadMillis) / 1000f).toInt() } }
+    val secondsToWait by remember(reason.isBlocked) { derivedStateOf { kotlin.math.ceil((1f / steps - loading.value) * OPEN_WAIT_MILLIS / 1000f).toInt() } }
 
     BlockScreen(
         packageName, appName, reason, onCloseApp,
-        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else loadMillis + QUESTION_MS, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
+        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else OPEN_WAIT_MILLIS + QUESTION_MS, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
     ) { light ->
         if (reason.isBlocked) {
             EmergencyMinutes(light, if (isGroupUsedUp) 0 else shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
         } else {
             MinuteBar(
                 if (secondsToWait > 0) "You can open it in $secondsToWait s" else "Open it for",
-                choices, light, loadMillis, loading, steps
+                choices, light, OPEN_WAIT_MILLIS, loading, steps
             ) { onAllowUse(it, false) }
         }
     }

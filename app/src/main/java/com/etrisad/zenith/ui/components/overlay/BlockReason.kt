@@ -135,7 +135,7 @@ fun BlockReason.sharedWith(group: LimitGroup, minutesLeft: Int): BlockReason {
     return copy(title = "${readableMinutes(minutesLeft)} left today", timeLeft = left, bar = TimeBar(left, group.name, "${readableMinutes(group.minutes)} a day together"))
 }
 
-/** How long each choice of minutes loads, one after the other: the shortest is there after this, longer ones cost more patience. */
+/** How long all choices of minutes load together. They come one after the other, the longest at the end. The same at every opening: a longer wait felt too long. */
 const val OPEN_WAIT_MILLIS = 5_000L
 
 fun bedtimeReason(startTime: String, endTime: String, minute: Int = minuteOfDay()) =

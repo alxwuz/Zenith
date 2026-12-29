@@ -197,7 +197,7 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         }
         applicationScope.launch(Dispatchers.IO) {
             try {
-                shieldRepository
+                shieldRepository.refreshRhythm()
             } catch (_: Exception) {
             }
         }

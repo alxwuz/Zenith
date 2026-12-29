@@ -6,7 +6,7 @@ import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.model.LimitGroup
 import com.etrisad.zenith.data.preferences.UserPreferences
-import com.etrisad.zenith.ui.components.focus.WeekPace
+import com.etrisad.zenith.ui.components.focus.Pace
 import com.etrisad.zenith.ui.components.focus.weekPace
 import com.etrisad.zenith.util.readableMinutes
 import com.etrisad.zenith.util.readableTime
@@ -19,7 +19,7 @@ internal fun passedPart(start: String, end: String, minute: Int): Float {
 }
 
 /** The bar below the title. [left] is the part that is left, 0 to 1; the words stand under its two ends. [pace] is only for a weekly limit. */
-data class TimeBar(val left: Float, val start: String, val end: String, val pace: WeekPace? = null)
+data class TimeBar(val left: Float, val start: String, val end: String, val pace: Pace? = null)
 
 /** What a block screen says and shows. [timeLeft] is how high its sun stands, [opens] how often the app was opened of how many times. */
 data class BlockReason(

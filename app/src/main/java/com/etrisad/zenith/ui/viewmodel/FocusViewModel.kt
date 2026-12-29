@@ -171,6 +171,13 @@ class FocusViewModel(
                     delay(60_000L)
                     continue
                 }
+                try {
+                    withContext(Dispatchers.IO) { shieldRepository.refreshRhythm() }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // The pace keeps the rhythm it has.
+                }
                 updateShieldedLists(allShields)
                 delay(120000)
             }

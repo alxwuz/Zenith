@@ -152,6 +152,18 @@ class ShieldRepository(
         return hourlyUsageDao.getHourlyUsageForDatesSync(dates)
     }
 
+    @Volatile private var rhythmDay: String? = null
+
+    /** Learns when the phone is usually used from the last whole days, once a day. */
+    suspend fun refreshRhythm() {
+        val today = com.etrisad.zenith.util.DateTimeUtils.runningDay()
+        if (rhythmDay == today.toString()) return
+        val dates = (1..com.etrisad.zenith.ui.components.focus.UsageRhythm.DAYS).map { today.minusDays(it).toString() }
+        val totals = hourlyUsageDao.getHourlyUsageForDatesSync(dates).filter { it.packageName == "TOTAL" }
+        com.etrisad.zenith.ui.components.focus.UsageRhythm.current = com.etrisad.zenith.ui.components.focus.UsageRhythm.learn(totals)
+        rhythmDay = today.toString()
+    }
+
     suspend fun getDailyUsagesForDateSync(date: String): List<DailyUsageEntity> {
         return dailyUsageDao.getUsagesForDate(date)
     }

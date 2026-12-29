@@ -443,13 +443,14 @@ fun FocusScreenContent(
             .padding(top = innerPadding.calculateTopPadding() + PAGE_TOP, bottom = innerPadding.calculateBottomPadding() + 190.dp)
     ) {
         val byTime = uiState.shieldSortType == ShieldSortType.REMAINING_TIME
+        val day = remember(now) { java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) }
         com.etrisad.zenith.ui.screens.home.CannotBlockCard(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
+        com.etrisad.zenith.ui.components.focus.PaceCard(uiState.activeShields, now, day, Modifier.padding(bottom = 16.dp))
         Group {
             PartTitle("Time left", if (uiState.activeShields.size < 2) null else if (byTime) "Least first" else "A to Z", start = 16.dp) {
                 onShieldSortTypeChange(if (byTime) ShieldSortType.ALPHABETICAL else ShieldSortType.REMAINING_TIME)
             }
             if (uiState.activeShields.isEmpty()) Hint("Give an app a daily limit. Tap Add to pick one.")
-            val day = remember(now) { java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) }
             Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp)) {
                 uiState.activeShields.forEach { shield ->
                     key(shield.packageName) {

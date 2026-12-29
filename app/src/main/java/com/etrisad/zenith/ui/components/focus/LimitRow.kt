@@ -62,7 +62,7 @@ import com.etrisad.zenith.util.readableTime
 import java.util.Calendar
 
 /** What a limit shows: a big value, a small note, and how much is used (0 to 1). */
-data class LimitStatus(val value: String, val note: String, val used: Float, val isReached: Boolean = false, val isQuiet: Boolean = false, val pace: WeekPace? = null)
+data class LimitStatus(val value: String, val note: String, val used: Float, val isReached: Boolean = false, val isQuiet: Boolean = false, val pace: Pace? = null)
 
 /** The saved rest is as old as the last look at the app. [used] counts for this limit: today, or the whole week. */
 fun ShieldEntity.withUsed(used: Long): ShieldEntity = copy(remainingTimeMillis = (timeLimitMinutes * 60_000L - used).coerceAtLeast(0L))
@@ -136,7 +136,7 @@ fun TimeLeftBar(left: Float, modifier: Modifier = Modifier, height: Dp = 10.dp, 
 
 /** How far a weekly limit is from where it should be. */
 @Composable
-fun PaceLine(pace: WeekPace, modifier: Modifier = Modifier) = Text(
+fun PaceLine(pace: Pace, modifier: Modifier = Modifier) = Text(
     pace.line, modifier, style = MaterialTheme.typography.bodySmall, fontWeight = if (pace.isOver) FontWeight.Bold else null,
     color = if (pace.isOver) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
 )

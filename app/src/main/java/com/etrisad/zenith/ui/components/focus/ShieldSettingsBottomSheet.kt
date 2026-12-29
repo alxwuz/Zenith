@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.components.focus
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.etrisad.zenith.data.local.entity.DEFAULT_OPEN_MINUTES
+import com.etrisad.zenith.data.local.entity.MAX_OPEN_MINUTES
 import com.etrisad.zenith.ui.components.sheetCard
 import com.etrisad.zenith.ui.components.ModalBottomSheet
 import androidx.compose.animation.AnimatedVisibility
@@ -54,7 +58,7 @@ fun ShieldSettingsBottomSheet(
     usageToday: Long,
     existingShield: ShieldEntity?,
     onDismiss: () -> Unit,
-    onSave: (limit: Int, emergency: Int, opens: Int, refresh: Int, period: LimitPeriod, days: Set<Int>) -> Unit
+    onSave: (limit: Int, emergency: Int, opens: Int, refresh: Int, period: LimitPeriod, days: Set<Int>, openMinutes: Set<Int>) -> Unit
 ) {
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
@@ -77,6 +81,7 @@ fun ShieldSettingsBottomSheet(
     var refreshPeriodMinutes by remember { mutableIntStateOf(existingShield?.refreshPeriodMinutes ?: 60) }
     var selectedPeriod by remember { mutableStateOf(existingShield?.limitPeriod ?: LimitPeriod.DAILY) }
     var activeDays by remember { mutableStateOf(existingShield?.activeDays ?: setOf(1, 2, 3, 4, 5, 6, 7)) }
+    var times by remember { mutableStateOf((existingShield?.openMinutes ?: DEFAULT_OPEN_MINUTES).sorted().map(Int::toString)) }
 
     val used = rememberUsedOfLimit(existingShield, usageToday)
     val isPreventEdit = remember(existingShield, used) {
@@ -113,7 +118,7 @@ fun ShieldSettingsBottomSheet(
             onConfirm = {
                 onSave(
                     (hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0), maxEmergencyUses.toIntOrNull() ?: 3,
-                    maxUses.toIntOrNull() ?: 5, refreshPeriodMinutes, selectedPeriod, activeDays
+                    maxUses.toIntOrNull() ?: 5, refreshPeriodMinutes, selectedPeriod, activeDays, openMinutes(times) ?: DEFAULT_OPEN_MINUTES
                 )
             }
         )
@@ -436,6 +441,45 @@ fun ShieldSettingsBottomSheet(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ZenithIcon(ZenithIcons.HourglassEmpty, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(26.dp))
+                            Spacer(Modifier.width(16.dp))
+                            Column {
+                                Text("Open it for", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "The 3 times you can pick, up to $MAX_OPEN_MINUTES min each",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            times.forEachIndexed { index, time ->
+                                Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
+                                    BasicTextField(
+                                        value = time,
+                                        onValueChange = { typed -> times = times.mapIndexed { i, old -> if (i == index) typedCount(old, typed, MAX_OPEN_MINUTES) else old } },
+                                        textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Time ${index + 1} in minutes" },
+                                        decorationBox = { field ->
+                                            Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                                field()
+                                                Text("min", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                CardGroup(shape = middleShape, containerColor = containerColor) {
                     val label: @Composable (Modifier) -> Unit = { labelModifier ->
                         Row(labelModifier, verticalAlignment = Alignment.CenterVertically) {
                             Box(modifier = Modifier.size(26.dp), contentAlignment = Alignment.Center) {
@@ -559,15 +603,16 @@ fun ShieldSettingsBottomSheet(
 
             val currentLimit = (hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0)
             val currentMaxUses = maxUses.toIntOrNull() ?: 5
+            val currentTimes = openMinutes(times)
             val currentMaxEmergency = maxEmergencyUses.toIntOrNull() ?: 3
 
             val isWeaker = existingShield != null && WeakerRules.weakens(
-                existingShield, currentLimit, currentMaxUses, currentMaxEmergency, refreshPeriodMinutes, selectedPeriod, activeDays
+                existingShield, currentLimit, currentMaxUses, currentMaxEmergency, refreshPeriodMinutes, selectedPeriod, activeDays, currentTimes ?: existingShield.openMinutes
             )
             val isChanged = existingShield == null || currentLimit != existingShield.timeLimitMinutes || currentMaxUses != existingShield.maxUsesPerPeriod ||
                 currentMaxEmergency != existingShield.maxEmergencyUses || refreshPeriodMinutes != existingShield.refreshPeriodMinutes ||
-                selectedPeriod != existingShield.limitPeriod || activeDays != existingShield.activeDays
-            val problem = limitProblem(currentLimit, currentMaxUses, existingShield?.timeLimitMinutes, existingShield?.maxUsesPerPeriod, isChanged, selectedPeriod == LimitPeriod.DAILY)
+                selectedPeriod != existingShield.limitPeriod || activeDays != existingShield.activeDays || currentTimes != existingShield.openMinutes
+            val problem = if (currentTimes == null) "Set 3 different times to open it" else limitProblem(currentLimit, currentMaxUses, existingShield?.timeLimitMinutes, existingShield?.maxUsesPerPeriod, isChanged, selectedPeriod == LimitPeriod.DAILY)
             // The card above the button already says why a weaker change is refused.
             val canSave = problem == null && !(isPreventEdit && isWeaker)
             Column(
@@ -637,7 +682,7 @@ fun ShieldSettingsBottomSheet(
                         scope.launch {
                             sheetState.hide()
                             if (isWeaker) isWaiting = true
-                            else onSave(currentLimit, currentMaxEmergency, currentMaxUses, refreshPeriodMinutes, selectedPeriod, activeDays)
+                            else onSave(currentLimit, currentMaxEmergency, currentMaxUses, refreshPeriodMinutes, selectedPeriod, activeDays, currentTimes ?: DEFAULT_OPEN_MINUTES)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),

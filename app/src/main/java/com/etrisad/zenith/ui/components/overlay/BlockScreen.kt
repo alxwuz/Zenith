@@ -58,8 +58,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -325,93 +323,44 @@ fun TideNote(text: String, light: TideLight) {
 /**
  * Minutes to open the app for, the same at every way to open one. The buttons fill one after the other, and each can be tapped once it is full.
  * [ready] is how far all of them are together. [steps] is how many there were at the start: when time runs out meanwhile there can be fewer,
- * and what has loaded stays loaded. With [onOther] there is one more button, for any time up to [most].
+ * and what has loaded stays loaded.
  */
 @Composable
-fun MinuteButtons(
-    label: String, minutes: List<Int>, light: TideLight, ready: Animatable<Float, AnimationVector1D>, steps: Int,
-    most: Int = 0, onOther: (() -> Unit)? = null, onPick: (Int) -> Unit
-) {
+fun MinuteButtons(label: String, minutes: List<Int>, light: TideLight, ready: Animatable<Float, AnimationVector1D>, steps: Int, onPick: (Int) -> Unit) {
     LaunchedEffect(ready) { ready.fillIn(OPEN_WAIT_MILLIS) }
-    val count = minutes.size + if (onOther != null) 1 else 0
-    val loaded by remember(ready, steps, count) { derivedStateOf { if (ready.value >= 1f) count else (ready.value * steps).toInt() } }
-    TileRow(label, light) {
-        minutes.forEachIndexed { index, value ->
-            Tile("$value", "min", "$value min", index < loaded, light, Modifier.weight(1f).fillMaxHeight(), { (ready.value * steps - index).coerceIn(0f, 1f) }) { onPick(value) }
-        }
-        if (onOther != null) {
-            val index = minutes.size
-            Tile("Other", "up to $most", "Other, up to $most min", index < loaded, light, Modifier.weight(1f).fillMaxHeight(), { (ready.value * steps - index).coerceIn(0f, 1f) }, isWord = true, onClick = onOther)
-        }
-    }
-}
-
-/** Any time out of [times], with less and more beside it. */
-@Composable
-fun MinutePicker(times: List<Int>, value: Int, light: TideLight, onChange: (Int) -> Unit, onPick: (Int) -> Unit) {
-    // The time that is left can shrink meanwhile.
-    val now = times.lastOrNull { it <= value } ?: times.first()
-    val index = times.indexOf(now)
-    TileRow("Tap the time to open it", light) {
-        StepTile(isMore = false, isEnabled = index > 0, light, Modifier.weight(1f).fillMaxHeight()) { onChange(times[index - 1]) }
-        Tile("$now", "min", "Open it for $now min", true, light, Modifier.weight(1.4f).fillMaxHeight(), { 1f }) { onPick(now) }
-        StepTile(isMore = true, isEnabled = index < times.lastIndex, light, Modifier.weight(1f).fillMaxHeight()) { onChange(times[index + 1]) }
-    }
-}
-
-@Composable
-private fun TileRow(label: String, light: TideLight, tiles: @Composable RowScope.() -> Unit) {
+    val loaded by remember(ready, steps, minutes) { derivedStateOf { if (ready.value >= 1f) minutes.size else (ready.value * steps).toInt() } }
     Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, Modifier.padding(bottom = 8.dp), color = light.onSea, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp), content = tiles)
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            minutes.forEachIndexed { index, value ->
+                MinuteButton(value, index < loaded, { (ready.value * steps - index).coerceIn(0f, 1f) }, light, Modifier.weight(1f).fillMaxHeight()) { onPick(value) }
+            }
+        }
     }
 }
 
 @Composable
-private fun isTight() = LocalConfiguration.current.run { fontScale > 1.25f || screenHeightDp < 600 }
-
-@Composable
-private fun tileHeight() = if (isTight()) 60.dp else 76.dp
-
-private val TileShape = RoundedCornerShape(24.dp)
-
-@Composable
-private fun Tile(big: String, small: String, spoken: String, isReady: Boolean, light: TideLight, modifier: Modifier, filled: () -> Float, isWord: Boolean = false, onClick: () -> Unit) {
+private fun MinuteButton(minutes: Int, isReady: Boolean, filled: () -> Float, light: TideLight, modifier: Modifier, onClick: () -> Unit) {
     val lit by animateFloatAsState(if (isReady) 1f else 0f, tween(200), label = "lit")
-    val size = if (isTight()) (if (isWord) 16.sp else 24.sp) else if (isWord) 22.sp else 32.sp
+    val screen = LocalConfiguration.current
+    val isTight = screen.fontScale > 1.25f || screen.screenHeightDp < 600
+    val number = if (isTight) 24.sp else 32.sp
     Box(
-        modifier.heightIn(min = tileHeight()).clip(TileShape)
+        modifier.heightIn(min = if (isTight) 60.dp else 76.dp).clip(RoundedCornerShape(24.dp))
             .drawBehind {
                 drawRect(lerp(light.waiting, light.ready, lit))
-                if (lit < 1f) drawRect(light.filling.copy(alpha = light.filling.alpha * (1f - lit)), size = Size(this.size.width * filled(), this.size.height))
+                if (lit < 1f) drawRect(light.filling.copy(alpha = light.filling.alpha * (1f - lit)), size = Size(size.width * filled(), size.height))
             }
             .clickable(enabled = isReady, role = Role.Button, onClick = onClick)
             .padding(vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
-        Column(Modifier.clearAndSetSemantics { text = AnnotatedString(spoken) }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.clearAndSetSemantics { text = AnnotatedString("$minutes min") }, horizontalAlignment = Alignment.CenterHorizontally) {
             val ink = lerp(light.onSea.copy(alpha = 0.62f), light.onReady, lit)
-            // A word is as high as a number, so the lines below stand level.
-            Text(big, color = ink, fontSize = size, lineHeight = (if (isTight()) 24.sp else 32.sp) * 1.1f, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-            Text(small, color = ink, fontSize = if (isWord && isTight()) 12.sp else 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            Text("$minutes", color = ink, fontSize = number, lineHeight = number * 1.1f, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("min", color = ink, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
-}
-
-@Composable
-private fun StepTile(isMore: Boolean, isEnabled: Boolean, light: TideLight, modifier: Modifier, onClick: () -> Unit) {
-    val ink = light.onSea.copy(alpha = if (isEnabled) 1f else 0.3f)
-    Box(
-        modifier.heightIn(min = tileHeight()).clip(TileShape).background(light.waiting)
-            .clickable(enabled = isEnabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = if (isMore) "More time" else "Less time" }
-            .drawBehind {
-                val arm = 9.dp.toPx()
-                val stroke = 3.dp.toPx()
-                drawLine(ink, center.copy(x = center.x - arm), center.copy(x = center.x + arm), stroke, StrokeCap.Round)
-                if (isMore) drawLine(ink, center.copy(y = center.y - arm), center.copy(y = center.y + arm), stroke, StrokeCap.Round)
-            }
-    )
 }
 
 /** Closes the app by itself after a moment. Returns how full the close button is. Stands still while [isPaused]. */

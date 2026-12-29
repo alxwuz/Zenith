@@ -317,7 +317,7 @@ fun FocusScreen(
                 usageToday = uiState.selectedAppUsageToday,
                 existingShield = existingShield,
                 onDismiss = { viewModel.closeSettingsSheet() },
-                onSave = { limit, emergency, maxUses, refresh, period, days ->
+                onSave = { limit, emergency, maxUses, refresh, period, days, times ->
                     viewModel.saveFocus(
                         packageName = appInfo.packageName,
                         appName = appInfo.appName,
@@ -326,7 +326,8 @@ fun FocusScreen(
                         maxUsesPerPeriod = maxUses,
                         refreshPeriodMinutes = refresh,
                         limitPeriod = period,
-                        activeDays = days
+                        activeDays = days,
+                        openMinutes = times
                     )
                 }
             )

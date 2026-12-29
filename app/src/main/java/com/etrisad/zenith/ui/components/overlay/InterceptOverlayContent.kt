@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -102,28 +101,24 @@ fun InterceptOverlayContent(
     // Starts again when the time runs out while the question stands here.
     var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
     val loading = remember(reason.isBlocked) { Animatable(0f) }
-    val choices = remember(minutesLeft) { minuteChoices(minutesLeft) }
     // In a Pomodoro, also in its breaks, and before bedtime. Read again every second: either can start while the question stands here.
     val isShort = now > 0L && (SharedMonitoringState.isPomodoroInCharge || (SharedMonitoringState.isWindDownActive && preferences?.bedtimeWindDownEnabled == true))
-    val others = remember(minutesLeft, isShort) { if (isShort) emptyList() else otherMinutes(minutesLeft) }
-    var isPicking by remember(reason.isBlocked) { mutableStateOf(false) }
-    var picked by remember { mutableIntStateOf(10) }
+    // The times that were set with the limit.
+    val choices = remember(minutesLeft, isShort, shield.openMinutes) { minuteChoices(minutesLeft, openTimes(shield.openMinutes, isShort)) }
     // How many load, one after the other. It stays the same when time runs out meanwhile, or the wait would start again.
-    val steps = remember(reason.isBlocked) { choices.size + if (others.isEmpty()) 0 else 1 }
+    val steps = remember(reason.isBlocked) { choices.size }
     val secondsToWait by remember(reason.isBlocked) { derivedStateOf { kotlin.math.ceil((1f / steps - loading.value) * OPEN_WAIT_MILLIS / 1000f).toInt() } }
 
     BlockScreen(
         packageName, appName, reason, onCloseApp,
-        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else OPEN_WAIT_MILLIS + QUESTION_MS, isPaused = isInEmergency || (isPicking && others.isNotEmpty()), onCloseApp), loading = { loading.value }
+        closeProgress = rememberAutoClose(if (reason.isBlocked) 3000L else OPEN_WAIT_MILLIS + QUESTION_MS, isPaused = isInEmergency, onCloseApp), loading = { loading.value }
     ) { light ->
         if (reason.isBlocked) {
             EmergencyMinutes(light, if (isGroupUsedUp) 0 else shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
-        } else if (isPicking && others.isNotEmpty()) {
-            MinutePicker(others, picked, light, { picked = it }) { onAllowUse(it, false) }
         } else {
             MinuteButtons(
                 if (secondsToWait > 0) "You can open it in $secondsToWait s" else "Open it for",
-                choices, light, loading, steps, others.lastOrNull() ?: 0, if (others.isEmpty()) null else ({ isPicking = true })
+                choices, light, loading, steps
             ) { onAllowUse(it, false) }
         }
     }

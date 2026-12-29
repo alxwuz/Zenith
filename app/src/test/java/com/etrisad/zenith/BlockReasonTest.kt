@@ -18,7 +18,7 @@ import com.etrisad.zenith.ui.viewmodel.runningOutFirst
 import com.etrisad.zenith.ui.components.overlay.limitReason
 import com.etrisad.zenith.ui.components.overlay.limitMinutesLeft
 import com.etrisad.zenith.ui.components.overlay.minuteChoices
-import com.etrisad.zenith.ui.components.overlay.otherMinutes
+import com.etrisad.zenith.ui.components.overlay.openTimes
 import com.etrisad.zenith.ui.components.overlay.scheduleReason
 import com.etrisad.zenith.ui.screens.bedtime.BedtimeSkyState
 import com.etrisad.zenith.ui.screens.bedtime.bedtimeSky
@@ -102,12 +102,28 @@ class BlockReasonTest {
         assertEquals(listOf(1), minuteChoices(0))
         assertEquals("3 min left offers 3", 3, limitMinutesLeft(limit.copy(timeLimitMinutes = 3), 15_000L))
         assertEquals(listOf(2, 3), minuteChoices(3))
-        val all = (1..10) + listOf(12, 15, 20)
-        assertEquals(all, otherMinutes(null))
-        assertEquals("20 at most", all, otherMinutes(300))
-        assertEquals((1..10) + listOf(12, 13), otherMinutes(13))
-        assertEquals((1..6).toList(), otherMinutes(6))
-        assertEquals(emptyList<Int>(), otherMinutes(5))
+        val own = listOf(3, 10, 20)
+        assertEquals(own, minuteChoices(null, own))
+        assertEquals(own, minuteChoices(45, own))
+        assertEquals(listOf(3, 10, 12), minuteChoices(12, own))
+        assertEquals(listOf(2), minuteChoices(2, own))
+    }
+
+    @Test
+    fun theShortTimesAreNeverLongerThanTheOwnOnes() {
+        assertEquals(listOf(2, 5), openTimes(setOf(3, 10, 20), isShort = true))
+        assertEquals(listOf(2), openTimes(setOf(1, 2, 3), isShort = true))
+        assertEquals(listOf(3, 10, 20), openTimes(setOf(10, 3, 20), isShort = false))
+    }
+
+    @Test
+    fun aLimitHasThreeDifferentTimes() {
+        fun times(vararg typed: String) = com.etrisad.zenith.ui.components.focus.openMinutes(typed.toList())
+        assertEquals(listOf(3, 10, 20), times("10", "3", "20")?.toList())
+        assertEquals("one twice", null, times("5", "5", "10"))
+        assertEquals("one missing", null, times("2", "", "10"))
+        assertEquals(null, times("0", "5", "10"))
+        assertEquals("too long", null, times("2", "5", "21"))
     }
 
     @Test

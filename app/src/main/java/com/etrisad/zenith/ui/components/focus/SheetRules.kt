@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.components.focus
 
+import com.etrisad.zenith.data.local.entity.MAX_OPEN_MINUTES
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,10 @@ fun limitProblem(minutes: Int, opens: Int, oldMinutes: Int?, oldOpens: Int?, isC
     opens <= 0 && oldOpens != 0 -> "At least 1 opening"
     else -> null
 }
+
+/** Three times to choose from, as typed. Null while one is missing or twice there. */
+fun openMinutes(typed: List<String>): Set<Int>? =
+    typed.mapNotNull { it.toIntOrNull()?.takeIf { minutes -> minutes in 1..MAX_OPEN_MINUTES } }.sorted().toSet().takeIf { it.size == typed.size }
 
 /** A schedule that ends the minute it starts would never run. */
 fun sameTimes(startHour: Int, startMinute: Int, endHour: Int, endMinute: Int) = startHour == endHour && startMinute == endMinute

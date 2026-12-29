@@ -82,6 +82,9 @@ class WeakerRulesTest {
         val weekly = limit.copy(limitPeriod = LimitPeriod.WEEKLY, timeLimitMinutes = 70)
         fun daily(minutes: Int) = WeakerRules.weakens(weekly, minutes, 5, 3, 60, LimitPeriod.DAILY, limit.activeDays)
         assertTrue("a used-up week would open again every day", daily(10))
+        fun times(vararg minutes: Int) = WeakerRules.weakens(limit, 30, 5, 3, 60, LimitPeriod.DAILY, limit.activeDays, minutes.toSet())
+        assertTrue("longer opens", times(2, 5, 20))
+        assertFalse(times(3, 10, 15))
         assertTrue("today taken out", weaker(minutes = 5, days = setOf(1, 2, 4)))
     }
 

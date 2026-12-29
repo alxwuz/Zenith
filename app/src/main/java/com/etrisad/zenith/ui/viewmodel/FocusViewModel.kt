@@ -488,7 +488,8 @@ class FocusViewModel(
         maxUsesPerPeriod: Int = 5,
         refreshPeriodMinutes: Int = 60,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
-        activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
+        activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
+        openMinutes: Set<Int> = com.etrisad.zenith.data.local.entity.DEFAULT_OPEN_MINUTES
     ) {
         viewModelScope.launch {
             try {
@@ -515,7 +516,8 @@ class FocusViewModel(
                     isPaused = existing?.isPaused ?: false,
                     pauseEndTimestamp = existing?.pauseEndTimestamp ?: 0L,
                     timeAdded = existing?.timeAdded?.takeIf { it > 0L } ?: System.currentTimeMillis(),
-                    activeDays = activeDays
+                    activeDays = activeDays,
+                    openMinutes = openMinutes
                 )
                 shieldRepository.insertShield(shield)
                 DbLogBuffer.d("ZenithShield", "SAVE_DONE: pkg=$packageName - insertShield called, cache will update via Flow")

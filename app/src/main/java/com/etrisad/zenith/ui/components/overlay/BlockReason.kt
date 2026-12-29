@@ -156,17 +156,12 @@ fun effectivePeriodUses(uses: Int, periodStart: Long, periodMinutes: Int, now: L
 fun limitMinutesLeft(shield: ShieldEntity, usageMillis: Long): Int? =
     if (shield.timeLimitMinutes <= 0) null else ((shield.timeLimitMinutes * 60_000L - usageMillis + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
 
-/** The longest time to open an app for at once. One visit is mostly 3 to 7 minutes, so this is plenty for a video. */
-const val MAX_OPEN_MINUTES = 20
-
-/** The ways out that should stay short: an emergency, an early break and the last minutes before bedtime. The question starts with these too. */
+/** The ways out that should stay short: an emergency, a Pomodoro and the last minutes before bedtime. */
 val SHORT_MINUTES = listOf(2, 5)
 
-/** The times under "Other": every minute up to 10, then bigger steps. Never more than what is left. Empty when the short ones say it all. */
-fun otherMinutes(minutesLeft: Int?): List<Int> {
-    val most = (minutesLeft ?: MAX_OPEN_MINUTES).coerceAtMost(MAX_OPEN_MINUTES)
-    return if (most <= SHORT_MINUTES.last()) emptyList() else ((1..10) + listOf(12, 15, MAX_OPEN_MINUTES)).filter { it < most } + most
-}
+/** The times of a limit, or the short ones. Those are never longer than what was set. */
+fun openTimes(own: Set<Int>, isShort: Boolean): List<Int> =
+    if (isShort) SHORT_MINUTES.filter { it <= own.max() }.ifEmpty { listOf(own.max()) } else own.sorted()
 
 /** The choices that fit in the time that is left. */
 fun minuteChoices(minutesLeft: Int?, all: List<Int> = SHORT_MINUTES): List<Int> {

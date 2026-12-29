@@ -20,7 +20,8 @@ class ShieldOperationsManager(
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         scope: CoroutineScope,
         onComplete: () -> Unit,
-        activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
+        activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
+        openMinutes: Set<Int> = com.etrisad.zenith.data.local.entity.DEFAULT_OPEN_MINUTES
     ) {
         scope.launch {
             try {
@@ -35,14 +36,16 @@ class ShieldOperationsManager(
                     remainingTimeMillis = newRemainingMillis, emergencyUseCount = emergencyUsesAfterSave(existing, maxEmergencyUses), maxEmergencyUses = maxEmergencyUses,
                     maxUsesPerPeriod = maxUsesPerPeriod,
                     refreshPeriodMinutes = refreshPeriodMinutes,
-                    activeDays = activeDays
+                    activeDays = activeDays,
+                    openMinutes = openMinutes
                 ) ?: ShieldEntity(
                     packageName = packageName, appName = appName,
                     timeLimitMinutes = timeLimitMinutes, limitPeriod = limitPeriod,
                     remainingTimeMillis = newRemainingMillis, emergencyUseCount = emergencyUsesAfterSave(existing, maxEmergencyUses), maxEmergencyUses = maxEmergencyUses,
                     maxUsesPerPeriod = maxUsesPerPeriod,
                     refreshPeriodMinutes = refreshPeriodMinutes,
-                    activeDays = activeDays
+                    activeDays = activeDays,
+                    openMinutes = openMinutes
                 )
                 shieldRepository.insertShield(shield)
                 DbLogBuffer.d("ZenithShield", "OPS_SAVE_DONE: pkg=$packageName - insertShield called, cache will update via Flow")

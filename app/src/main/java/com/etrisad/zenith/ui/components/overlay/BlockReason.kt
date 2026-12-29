@@ -156,8 +156,15 @@ fun effectivePeriodUses(uses: Int, periodStart: Long, periodMinutes: Int, now: L
 fun limitMinutesLeft(shield: ShieldEntity, usageMillis: Long): Int? =
     if (shield.timeLimitMinutes <= 0) null else ((shield.timeLimitMinutes * 60_000L - usageMillis + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
 
-/** Up to three choices that fit in the time that is left. */
-fun minuteChoices(minutesLeft: Int?, all: List<Int> = listOf(2, 5, 15)): List<Int> {
+/** The ways out that should stay short: an emergency, a Pomodoro and the last minutes before bedtime. */
+val SHORT_MINUTES = listOf(2, 5)
+
+/** The times of a limit, or the short ones. Those are never longer than what was set. */
+fun openTimes(own: Set<Int>, isShort: Boolean): List<Int> =
+    if (isShort) SHORT_MINUTES.filter { it <= own.max() }.ifEmpty { listOf(own.max()) } else own.sorted()
+
+/** The choices that fit in the time that is left. */
+fun minuteChoices(minutesLeft: Int?, all: List<Int> = SHORT_MINUTES): List<Int> {
     if (minutesLeft == null) return all
     val left = minutesLeft.coerceAtLeast(1)
     return (all.filter { it < left } + left.coerceAtMost(all.last())).distinct()

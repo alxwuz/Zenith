@@ -1484,13 +1484,14 @@ class HomeViewModel(
     fun saveFocus(
         packageName: String, appName: String, timeLimitMinutes: Int, maxEmergencyUses: Int, maxUsesPerPeriod: Int, refreshPeriodMinutes: Int,
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
-        activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
+        activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
+        openMinutes: Set<Int> = com.etrisad.zenith.data.local.entity.DEFAULT_OPEN_MINUTES
     ) {
         viewModelScope.launch {
             if (userPreferencesRepository.refusedByLockdown()) return@launch closeSettingsSheet()
             shieldOperationsManager.saveFocus(
                 packageName, appName, timeLimitMinutes, maxEmergencyUses, maxUsesPerPeriod, refreshPeriodMinutes,
-                limitPeriod, viewModelScope, ::closeSettingsSheet, activeDays = activeDays
+                limitPeriod, viewModelScope, ::closeSettingsSheet, activeDays = activeDays, openMinutes = openMinutes
             )
         }
     }

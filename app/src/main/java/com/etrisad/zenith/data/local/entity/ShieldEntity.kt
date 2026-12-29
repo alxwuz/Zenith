@@ -75,8 +75,16 @@ data class ShieldEntity(
     @androidx.room.ColumnInfo(defaultValue = "1,2,3,4,5,6,7")
     val activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
     @androidx.room.ColumnInfo(defaultValue = "1")
-    val isGoalOverlayEnabled: Boolean = true
+    val isGoalOverlayEnabled: Boolean = true,
+    /** The times to choose from before the app opens, in minutes. */
+    @androidx.room.ColumnInfo(defaultValue = "2,5,15")
+    val openMinutes: Set<Int> = DEFAULT_OPEN_MINUTES
 )
+
+val DEFAULT_OPEN_MINUTES = setOf(2, 5, 15)
+
+/** The longest time to open an app for at once. One visit is mostly 3 to 7 minutes, so this is plenty for a video. */
+const val MAX_OPEN_MINUTES = 20
 
 /** Emergency uses left after saving: a new limit starts full, and changing the maximum adds or removes the difference. */
 fun emergencyUsesAfterSave(existing: ShieldEntity?, newMaximum: Int): Int =

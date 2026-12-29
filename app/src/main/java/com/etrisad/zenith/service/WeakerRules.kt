@@ -10,13 +10,15 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 
 /** Tells whether a change makes a rule weaker. Only then the app asks to wait; making a rule stricter is always quick. */
 object WeakerRules {
-    fun weakens(old: ShieldEntity, minutes: Int, opens: Int, emergencies: Int, refreshMinutes: Int, period: LimitPeriod, days: Set<Int>): Boolean =
+    fun weakens(old: ShieldEntity, minutes: Int, opens: Int, emergencies: Int, refreshMinutes: Int, period: LimitPeriod, days: Set<Int>, openMinutes: Set<Int> = old.openMinutes): Boolean =
         // No minutes at all means that only the opens count.
         (old.timeLimitMinutes > 0 && (minutes <= 0 || minutes > mostMinutes(old, period))) ||
             opens > old.maxUsesPerPeriod ||
             emergencies > old.maxEmergencyUses ||
             refreshMinutes < old.refreshPeriodMinutes ||
-            !days.containsAll(old.activeDays)
+            !days.containsAll(old.activeDays) ||
+            // The same number of opens, but longer ones.
+            openMinutes.max() > old.openMinutes.max()
 
     /**
      * The most minutes that are not weaker than [old]. A week may have what one day had. The other way round nothing is safe:

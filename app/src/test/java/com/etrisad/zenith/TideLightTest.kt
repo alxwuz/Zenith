@@ -23,6 +23,7 @@ class TideLightTest {
             listOfNotNull(
                 check("sky top", light.onSky, light.top), check("sky", light.onSky, light.middle), check("sea", light.onSea, light.near),
                 check("glass", light.onSea, light.glass.compositeOver(light.near)), check("button text", light.onButton, light.button),
+                check("ready minutes", light.onReady, light.ready.compositeOver(light.near)), check("used up, ready minutes", sober.onReady, sober.ready.compositeOver(sober.near)),
                 check("button", light.button, light.near, 3f),
                 // The first words stand where the water is still half as light as at the horizon.
                 check("shallow", light.onSea, lerp(light.far, light.near, 0.5f)),

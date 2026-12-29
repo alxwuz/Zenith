@@ -26,8 +26,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private val EMERGENCY_MINUTES = listOf(2, 5, 10)
-
 /** The time an app was used, read again every half minute while its block screen is open. */
 @Composable
 private fun rememberLiveUsage(shield: ShieldEntity, start: Long): Long {
@@ -55,12 +53,12 @@ private fun nightEnd(preferences: UserPreferences?, packageName: String): String
     )
 }
 
-/** The rare way out: a quiet line that turns into minutes, and those need a moment. */
+/** The rare way out: a quiet line that turns into minutes, and those need a moment, so they are never a reflex. */
 @Composable
 private fun EmergencyMinutes(light: TideLight, count: Int, loading: Animatable<Float, AnimationVector1D>, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
     when {
         count <= 0 -> Unit
-        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, loading, onPick = onPick)
+        isOpen -> MinuteButtons("Emergency: open it for", SHORT_MINUTES, light, loading, SHORT_MINUTES.size, onPick = onPick)
         else -> QuietButton("Emergency, $count left", light, onOpen)
     }
 }
@@ -103,7 +101,10 @@ fun InterceptOverlayContent(
     // Starts again when the time runs out while the question stands here.
     var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
     val loading = remember(reason.isBlocked) { Animatable(0f) }
-    val choices = remember(minutesLeft) { minuteChoices(minutesLeft) }
+    // In a Pomodoro, also in its breaks, and before bedtime. Read again every second: either can start while the question stands here.
+    val isShort = now > 0L && (SharedMonitoringState.isPomodoroInCharge || (SharedMonitoringState.isWindDownActive && preferences?.bedtimeWindDownEnabled == true))
+    // The times that were set with the limit.
+    val choices = remember(minutesLeft, isShort, shield.openMinutes) { minuteChoices(minutesLeft, openTimes(shield.openMinutes, isShort)) }
     // How many load, one after the other. It stays the same when time runs out meanwhile, or the wait would start again.
     val steps = remember(reason.isBlocked) { choices.size }
     val secondsToWait by remember(reason.isBlocked) { derivedStateOf { kotlin.math.ceil((1f / steps - loading.value) * OPEN_WAIT_MILLIS / 1000f).toInt() } }
@@ -115,9 +116,9 @@ fun InterceptOverlayContent(
         if (reason.isBlocked) {
             EmergencyMinutes(light, if (isGroupUsedUp) 0 else shield.emergencyUseCount, loading, isInEmergency, { isInEmergency = true }) { onAllowUse(it, true) }
         } else {
-            MinuteBar(
+            MinuteButtons(
                 if (secondsToWait > 0) "You can open it in $secondsToWait s" else "Open it for",
-                choices, light, OPEN_WAIT_MILLIS, loading, steps
+                choices, light, loading, steps
             ) { onAllowUse(it, false) }
         }
     }
@@ -162,6 +163,10 @@ fun WindDownOverlayContent(
     onAllowUse: (Int) -> Unit,
     onCloseApp: () -> Unit
 ) {
+    val choices = minuteChoices(minutesLeft)
+    val steps = remember { choices.size }
+    // Kept here, so it goes on when the phone is turned.
+    val minutesLoading = remember { Animatable(0f) }
     var waitSeconds by remember { mutableLongStateOf(if (sessionUsed) 0L else WIND_DOWN_WAIT_SECONDS) }
     val loading = remember { Animatable(0f) }
     LaunchedEffect(Unit) { if (!sessionUsed) loading.fillIn(WIND_DOWN_WAIT_SECONDS * 1000) }
@@ -173,18 +178,17 @@ fun WindDownOverlayContent(
     }
     BlockScreen(
         packageName, appName, windDownReason(userPreferences.bedtimeStartTime, sessionUsed), onCloseApp,
-        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else QUESTION_MS, isPaused = waitSeconds > 0, onCloseApp), loading = { loading.value }
+        closeProgress = rememberAutoClose(if (sessionUsed) 3000L else OPEN_WAIT_MILLIS + QUESTION_MS, isPaused = waitSeconds > 0, onCloseApp), loading = { loading.value }
     ) { light ->
         when {
             sessionUsed -> Unit
             waitSeconds > 0 -> TideNote("You can open it in $waitSeconds s", light)
-            else -> MinuteBar("Open it for", minuteChoices(minutesLeft, WIND_DOWN_MINUTES), light, onPick = onAllowUse)
+            else -> MinuteButtons("Open it for", choices, light, minutesLoading, steps, onPick = onAllowUse)
         }
     }
 }
 
 private const val WIND_DOWN_WAIT_SECONDS = 30L
-private val WIND_DOWN_MINUTES = listOf(2, 5, 10)
 
 /** Time to choose before "Close" starts to fill. A screen that only says no needs less. */
 private const val QUESTION_MS = 15_000L

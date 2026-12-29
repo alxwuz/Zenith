@@ -45,6 +45,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
@@ -269,7 +270,7 @@ private fun Title(text: String, ink: Color, size: TextUnit) = Text(
 /** How much is left, as a bar with its numbers. */
 @Composable
 private fun TimeLeft(bar: TimeBar, ink: Color, modifier: Modifier, isTight: Boolean = false) = Column(modifier.widthIn(max = 420.dp).semantics(mergeDescendants = true) {}) {
-    TimeLeftBar(bar.left, height = 14.dp, color = ink, track = ink.copy(alpha = 0.18f))
+    TimeLeftBar(bar.left, height = 14.dp, color = ink, track = ink.copy(alpha = 0.18f), mark = bar.pace?.left, markColor = ink)
     // On a small screen with large letters these two stay on one line, or they would cover the app.
     val size = 15.sp / if (isTight) LocalConfiguration.current.fontScale.coerceAtLeast(1f) else 1f
     val lines = if (isTight) 1 else 2
@@ -277,6 +278,8 @@ private fun TimeLeft(bar: TimeBar, ink: Color, modifier: Modifier, isTight: Bool
         Text(bar.start, Modifier.weight(1f), color = ink, fontSize = size, lineHeight = size * 1.27f, maxLines = lines, fontWeight = FontWeight.Medium)
         if (bar.end.isNotEmpty()) Text(bar.end, color = ink, fontSize = size, lineHeight = size * 1.27f, maxLines = lines, fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
     }
+    // On a small screen the mark on the bar is enough.
+    if (bar.pace != null && !isTight) Text(bar.pace.line, Modifier.fillMaxWidth().padding(top = 2.dp), color = ink, fontSize = size, lineHeight = size * 1.27f, fontWeight = FontWeight.Bold)
 }
 
 /** Whose turn it is and when it opens again. */
@@ -320,22 +323,29 @@ fun TideNote(text: String, light: TideLight) {
     Text(text, Modifier.padding(bottom = 18.dp), color = light.onSea, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
 }
 
-/** Minutes to open the app for, all in one bar of glass. With [waitMillis] it fills up first and can be tapped once it is full. */
+/**
+ * Minutes to open the app for, all in one bar of glass. With [waitMillis] it fills up first and can be tapped once it is full.
+ * With [steps] the choices load one after the other instead, and each can be tapped as soon as the bar has filled its part.
+ * [steps] is how many there were at the start: when time runs out meanwhile there can be fewer, and what has loaded stays loaded.
+ */
 @Composable
-fun MinuteBar(label: String, minutes: List<Int>, light: TideLight, waitMillis: Long = 0L, ready: Animatable<Float, AnimationVector1D> = remember { Animatable(0f) }, onPick: (Int) -> Unit) {
+fun MinuteBar(label: String, minutes: List<Int>, light: TideLight, waitMillis: Long = 0L, ready: Animatable<Float, AnimationVector1D> = remember { Animatable(0f) }, steps: Int = 0, onPick: (Int) -> Unit) {
     LaunchedEffect(waitMillis) { ready.fillIn(waitMillis.coerceAtLeast(SETTLE_MILLIS)) }
-    val isReady = ready.value >= 1f
+    // How much of the bar is filled, 0 to 1.
+    val filled = { if (steps > 0) (ready.value * steps / minutes.size).coerceAtMost(1f) else ready.value }
+    val loaded by remember(ready, steps, minutes) { derivedStateOf { if (ready.value >= 1f) minutes.size else if (steps > 0) (ready.value * steps).toInt() else 0 } }
     val isLarge = LocalConfiguration.current.fontScale > 1.25f
     Column(Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.9f, stiffness = 500f)).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, Modifier.padding(bottom = 8.dp), color = light.onSea, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         val shape = if (isLarge) RoundedCornerShape(28.dp) else CircleShape
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 60.dp).clip(shape).background(light.glass)
-                .drawBehind { if (waitMillis > 0L && ready.value < 1f) drawRect(light.onSea.copy(alpha = 0.14f), size = Size(size.width * ready.value, size.height)) }
+                .drawBehind { if (waitMillis > 0L && filled() < 1f) drawRect(light.onSea.copy(alpha = 0.14f), size = Size(size.width * filled(), size.height)) }
                 .border(1.dp, light.onSea.copy(alpha = 0.22f), shape),
             verticalAlignment = Alignment.CenterVertically
         ) {
             minutes.forEachIndexed { index, value ->
+                val isReady = index < loaded
                 if (index > 0) Box(Modifier.size(1.5.dp, 28.dp).background(light.onSea.copy(alpha = 0.25f)))
                 Box(
                     Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp).clickable(enabled = isReady, role = Role.Button) { onPick(value) },

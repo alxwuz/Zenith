@@ -151,7 +151,7 @@ class InterceptOverlayManager(
             setViewTreeSavedStateRegistryOwner(lOwner)
             
             setContent {
-                val userPrefs by sharedPrefs.collectAsState(initial = null)
+                val userPrefs by sharedPrefs.collectAsState()
                 val darkTheme = when (userPrefs?.themeConfig) {
                     com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
                     com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true

@@ -10,6 +10,9 @@ import com.etrisad.zenith.ui.components.focus.limitStatus
 import com.etrisad.zenith.ui.components.focus.scheduleStatus
 import com.etrisad.zenith.ui.components.focus.spoken
 import com.etrisad.zenith.ui.components.focus.usesLeftLine
+import com.etrisad.zenith.ui.components.focus.UsageRhythm
+import com.etrisad.zenith.ui.components.focus.totalPace
+import com.etrisad.zenith.ui.components.focus.limitPace
 import com.etrisad.zenith.ui.components.focus.withUsed
 import com.etrisad.zenith.ui.viewmodel.runningOutFirst
 import com.etrisad.zenith.ui.components.overlay.limitReason
@@ -66,7 +69,7 @@ class BlockReasonTest {
 
     @Test
     fun theBarEmptiesAndItsNumbersAddUp() {
-        assertEquals(TimeBar(0.5f, "15 min used", "30 min a day"), limitReason(limit, 15 * minute, now).bar)
+        assertEquals(TimeBar(0.5f, "15 min used", "30 min a day"), limitReason(limit, 15 * minute, now).bar?.copy(pace = null))
         // 14 min and 20 s: "16 min left" above it, so 14 used.
         val odd = limitReason(limit, 14 * minute + 20_000L, now)
         assertEquals("16 min left today", odd.title)
@@ -108,8 +111,8 @@ class BlockReasonTest {
         assertEquals("Limit reached", status(limit.copy(remainingTimeMillis = 0L)).value)
         assertEquals("Paused", status(limit.copy(isPaused = true)).value)
         assertEquals("Off", status(limit.copy(activeDays = setOf(3))).value)
-        assertEquals("Break for 12 min", limitStatus(limit.copy(currentPeriodUses = 5, remainingTimeMillis = 20 * minute), now, 2).spoken())
-        assertEquals("24 min left of 30 min", status(limit.copy(remainingTimeMillis = 24 * minute)).spoken())
+        assertEquals("Break for 12 min", limitStatus(limit.copy(currentPeriodUses = 5, remainingTimeMillis = 20 * minute), now, 2).copy(pace = null).spoken())
+        assertEquals("24 min left of 30 min", status(limit.copy(remainingTimeMillis = 24 * minute)).copy(pace = null).spoken())
         assertEquals("3 of 5 opens left, 1 emergency", usesLeftLine(limit.copy(emergencyUseCount = 1), now))
         assertEquals("Break", limitStatus(limit.copy(currentPeriodUses = 5, remainingTimeMillis = 20 * minute), now, 2).value)
     }
@@ -128,6 +131,75 @@ class BlockReasonTest {
         assertEquals("Limit reached", limitStatus(stale.withUsed(31 * minute), now, 2).value)
         val weekly = limit.copy(limitPeriod = LimitPeriod.WEEKLY, remainingTimeMillis = 5 * minute)
         assertEquals("18 min", limitStatus(weekly.withUsed(12 * minute), now, 2).value)
+    }
+
+    @Test
+    fun aWeeklyLimitSaysWhereItShouldBe() {
+        val weekly = limit.copy(timeLimitMinutes = 420, limitPeriod = LimitPeriod.WEEKLY, currentPeriodUses = 0)
+        fun at(day: Int, hour: Int) = java.time.LocalDate.of(2026, 6, day).atTime(hour, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        fun pace(used: Int, now: Long, dayStart: Int = 0) = limitPace(weekly, used * minute, now, dayStart, 0, UsageRhythm.EVEN)
+        // 1 June 2026 is a Monday. 7 h a week is 1 h a day.
+        val thursday = at(4, 0)
+        assertEquals("40 min over pace", pace(220, thursday)?.line)
+        assertEquals("1 h under pace", pace(120, thursday)?.line)
+        assertEquals("On pace", pace(183, thursday)?.line)
+        assertEquals(4 / 7f, pace(0, thursday)!!.left, 0.001f)
+        assertEquals("a new week starts empty", 1f, pace(0, at(8, 0))!!.left, 0.001f)
+        assertEquals("before the day starts it is still Sunday", 0f, pace(0, at(8, 3), dayStart = 4)!!.left, 0.001f)
+        assertNull("used up", pace(420, thursday))
+        assertEquals("3 h 20 min left of 7 h a week, 40 min over pace", limitStatus(weekly.withUsed(220 * minute), thursday, 5).spoken())
+        assertEquals("40 min over pace", limitReason(weekly, 220 * minute, thursday).bar?.pace?.line)
+    }
+
+    @Test
+    fun thePaceOfAllLimitsTogether() {
+        val noon = java.time.LocalDate.of(2026, 6, 4).atTime(15, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        fun daily(used: Int, minutes: Int = 60) = limit.copy(timeLimitMinutes = minutes, currentPeriodUses = 0).withUsed(used * minute)
+        fun total(vararg shields: ShieldEntity, period: LimitPeriod = LimitPeriod.DAILY) = totalPace(shields.toList(), period, noon, 5, 0, 0) { UsageRhythm.EVEN }
+        // 15:00 is the middle of 7:00 to 23:00: half of the time should be used.
+        assertEquals("30 min over pace", total(daily(60), daily(30))?.pace?.line)
+        assertEquals(90 * minute, total(daily(60), daily(30))?.used)
+        assertEquals("30 min under pace", total(daily(0), daily(30))?.pace?.line)
+        assertEquals("a paused limit doesn't count", 30 * minute, total(daily(30), daily(60).copy(isPaused = true))?.used)
+        assertNull("only daily ones", total(daily(30), period = LimitPeriod.WEEKLY))
+        assertEquals("3.5 of 7 days", "On pace", total(daily(210, 420).copy(limitPeriod = LimitPeriod.WEEKLY), period = LimitPeriod.WEEKLY)?.pace?.line)
+    }
+
+    @Test
+    fun thePaceLearnsFromUsualHoursAndDays() {
+        // Three weeks: always in the evening from 20:00 to 21:00, and twice as long on Saturday and Sunday.
+        val monday = java.time.LocalDate.of(2026, 5, 11)
+        fun use(days: Int) = (0L until days).map { day ->
+            com.etrisad.zenith.data.local.entity.HourlyUsageEntity(date = monday.plusDays(day).toString(), hour = 20, packageName = "TOTAL", usageTimeMillis = (if (day % 7 >= 5) 60 else 30) * minute)
+        }
+        fun learn(days: Int) = use(days).let { rows -> UsageRhythm.learn(rows, rows.map { it.date }.toSet(), UsageRhythm.EVEN) }
+        val evening = learn(21)
+        assertEquals(1.0, evening.hours.sum(), 0.0001)
+        assertEquals(1.0, evening.days.sum(), 0.0001)
+        assertTrue("little before the evening", evening.dayPassed(19 * 60, 0) < 0.2)
+        assertTrue("much after it", evening.dayPassed(21 * 60, 0) > 0.95)
+        assertTrue("the weekend gets more", evening.days[5] > evening.days[0] * 1.3)
+        assertEquals("a day that starts at 4:00 ends at 4:00", 1.0, evening.dayPassed(3 * 60 + 59, 4 * 60), 0.001)
+        assertEquals(0.0, evening.dayPassed(4 * 60, 4 * 60), 0.001)
+        assertTrue("one day says little", learn(1).dayPassed(19 * 60, 0) > 0.5)
+        assertEquals("nothing to learn from", UsageRhythm.EVEN, UsageRhythm.learn(emptyList(), emptySet(), UsageRhythm.EVEN))
+    }
+
+    /** The pace of a daily limit runs in the hours the app is usually used, and every app has its own. */
+    @Test
+    fun aDailyPaceIsFastWhenTheAppIsUsedMuch() {
+        val monday = java.time.LocalDate.of(2026, 5, 11)
+        fun use(app: String, hour: Int) = (0L until 21).map { com.etrisad.zenith.data.local.entity.HourlyUsageEntity(date = monday.plusDays(it).toString(), hour = hour, packageName = app, usageTimeMillis = 30 * minute) }
+        try {
+            UsageRhythm.learnAll(use("com.chat", 20) + use("com.news", 8) + use(UsageRhythm.WHOLE_PHONE, 20) + use(UsageRhythm.WHOLE_PHONE, 8))
+            fun left(app: String, hour: Int) = limitPace(limit.copy(packageName = app), 0L, java.time.LocalDate.of(2026, 6, 4).atTime(hour, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), 0, 0)!!.left
+            assertTrue("Chat waits for the evening", left("com.chat", 20) > 0.8f)
+            assertTrue("and then goes fast", left("com.chat", 20) - left("com.chat", 21) > 0.8f)
+            assertTrue("News is for the morning", left("com.news", 9) < 0.2f)
+            assertEquals("a new app goes like the phone", 0.5f, left("com.new", 14), 0.1f)
+        } finally {
+            UsageRhythm.learnAll(emptyList())
+        }
     }
 
     @Test

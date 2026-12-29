@@ -52,6 +52,7 @@ import com.etrisad.zenith.ui.components.pageGround
 import com.etrisad.zenith.util.readableTime
 import com.etrisad.zenith.ui.components.focus.limitStatus
 import com.etrisad.zenith.ui.components.focus.rememberUsedOfLimit
+import com.etrisad.zenith.ui.components.focus.PaceLine
 import com.etrisad.zenith.ui.components.focus.TimeLeftBar
 import com.etrisad.zenith.ui.components.focus.usesLeftLine
 import com.etrisad.zenith.ui.components.focus.withUsed
@@ -1131,7 +1132,8 @@ private fun LimitPart(shield: ShieldEntity?, now: Long, onAdd: () -> Unit) {
             Text(status.note, color = colors.onSurfaceVariant)
         }
         Spacer(Modifier.height(12.dp))
-        TimeLeftBar(1f - status.used, color = tone)
+        TimeLeftBar(1f - status.used, color = tone, mark = status.pace?.left)
+        status.pace?.let { PaceLine(it, Modifier.padding(top = 10.dp)) }
         // Used up, the opens that are left are no use.
         if (!status.isQuiet && status.used < 1f) Text(usesLeftLine(shield, now), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
     }

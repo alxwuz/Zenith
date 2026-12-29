@@ -60,7 +60,7 @@ private fun nightEnd(preferences: UserPreferences?, packageName: String): String
 private fun EmergencyMinutes(light: TideLight, count: Int, loading: Animatable<Float, AnimationVector1D>, isOpen: Boolean, onOpen: () -> Unit, onPick: (Int) -> Unit) {
     when {
         count <= 0 -> Unit
-        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, loading, onPick)
+        isOpen -> MinuteBar("Emergency: open it for", EMERGENCY_MINUTES, light, EMERGENCY_WAIT_MILLIS, loading, onPick = onPick)
         else -> QuietButton("Emergency, $count left", light, onOpen)
     }
 }
@@ -103,7 +103,10 @@ fun InterceptOverlayContent(
     // Starts again when the time runs out while the question stands here.
     var isInEmergency by remember(reason.isBlocked) { mutableStateOf(false) }
     val loading = remember(reason.isBlocked) { Animatable(0f) }
-    val secondsToWait by remember(reason.isBlocked) { derivedStateOf { kotlin.math.ceil((1f - loading.value) * OPEN_WAIT_MILLIS / 1000f).toInt() } }
+    val choices = remember(minutesLeft) { minuteChoices(minutesLeft) }
+    // How many load, one after the other. It stays the same when time runs out meanwhile, or the wait would start again.
+    val steps = remember(reason.isBlocked) { choices.size }
+    val secondsToWait by remember(reason.isBlocked) { derivedStateOf { kotlin.math.ceil((1f / steps - loading.value) * OPEN_WAIT_MILLIS / 1000f).toInt() } }
 
     BlockScreen(
         packageName, appName, reason, onCloseApp,
@@ -114,7 +117,7 @@ fun InterceptOverlayContent(
         } else {
             MinuteBar(
                 if (secondsToWait > 0) "You can open it in $secondsToWait s" else "Open it for",
-                remember(minutesLeft) { minuteChoices(minutesLeft) }, light, OPEN_WAIT_MILLIS, loading
+                choices, light, OPEN_WAIT_MILLIS, loading, steps
             ) { onAllowUse(it, false) }
         }
     }

@@ -10,6 +10,7 @@ import com.etrisad.zenith.ui.components.focus.limitStatus
 import com.etrisad.zenith.ui.components.focus.scheduleStatus
 import com.etrisad.zenith.ui.components.focus.spoken
 import com.etrisad.zenith.ui.components.focus.usesLeftLine
+import com.etrisad.zenith.ui.components.focus.weekPace
 import com.etrisad.zenith.ui.components.focus.withUsed
 import com.etrisad.zenith.ui.viewmodel.runningOutFirst
 import com.etrisad.zenith.ui.components.overlay.limitReason
@@ -128,6 +129,25 @@ class BlockReasonTest {
         assertEquals("Limit reached", limitStatus(stale.withUsed(31 * minute), now, 2).value)
         val weekly = limit.copy(limitPeriod = LimitPeriod.WEEKLY, remainingTimeMillis = 5 * minute)
         assertEquals("18 min", limitStatus(weekly.withUsed(12 * minute), now, 2).value)
+    }
+
+    @Test
+    fun aWeeklyLimitSaysWhereItShouldBe() {
+        val weekly = limit.copy(timeLimitMinutes = 420, limitPeriod = LimitPeriod.WEEKLY, currentPeriodUses = 0)
+        fun at(day: Int, hour: Int) = java.time.LocalDate.of(2026, 6, day).atTime(hour, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        fun pace(used: Int, now: Long, dayStart: Int = 0) = weekPace(weekly, used * minute, now, dayStart, 0)
+        // 1 June 2026 is a Monday. 7 h a week is 1 h a day.
+        val thursday = at(4, 0)
+        assertEquals("40 min over pace", pace(220, thursday)?.line)
+        assertEquals("1 h under pace", pace(120, thursday)?.line)
+        assertEquals("On pace", pace(183, thursday)?.line)
+        assertEquals(4 / 7f, pace(0, thursday)!!.left, 0.001f)
+        assertEquals("a new week starts empty", 1f, pace(0, at(8, 0))!!.left, 0.001f)
+        assertEquals("before the day starts it is still Sunday", 1 / 168f, pace(0, at(8, 3), dayStart = 4)!!.left, 0.001f)
+        assertNull("used up", pace(420, thursday))
+        assertNull("a day has no pace", weekPace(limit, 10 * minute, thursday, 0, 0))
+        assertEquals("3 h 20 min left of 7 h a week, 40 min over pace", limitStatus(weekly.withUsed(220 * minute), thursday, 5).spoken())
+        assertEquals("40 min over pace", limitReason(weekly, 220 * minute, thursday).bar?.pace?.line)
     }
 
     @Test

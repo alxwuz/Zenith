@@ -37,6 +37,7 @@ object FeatureInfoRegistry {
         "Focus",
         "Limits give an app a time per day. Schedules close apps at fixed hours.",
         "The bar is the time that is left. Tap an app to change its limit.",
+        "The line on a weekly bar is where you should be by now.",
         "Long-press to pick several."
     )
 

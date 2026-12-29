@@ -6,6 +6,8 @@ import com.etrisad.zenith.data.local.entity.ScheduleMode
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.model.LimitGroup
 import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.ui.components.focus.WeekPace
+import com.etrisad.zenith.ui.components.focus.weekPace
 import com.etrisad.zenith.util.readableMinutes
 import com.etrisad.zenith.util.readableTime
 
@@ -16,8 +18,8 @@ internal fun passedPart(start: String, end: String, minute: Int): Float {
     return if (length == 0) (minute - minutes(start) + 1440) % 1440 / 1440f else ((minute - minutes(start) + 1440) % 1440 / length.toFloat()).coerceIn(0f, 1f)
 }
 
-/** The bar below the title. [left] is the part that is left, 0 to 1; the words stand under its two ends. */
-data class TimeBar(val left: Float, val start: String, val end: String)
+/** The bar below the title. [left] is the part that is left, 0 to 1; the words stand under its two ends. [pace] is only for a weekly limit. */
+data class TimeBar(val left: Float, val start: String, val end: String, val pace: WeekPace? = null)
 
 /** What a block screen says and shows. [timeLeft] is how high its sun stands, [opens] how often the app was opened of how many times. */
 data class BlockReason(
@@ -86,7 +88,7 @@ fun limitReason(
     val left = limit - usageMillis
     return BlockReason("${readableTime(left, roundUp = true)} left ${if (weekly) "this week" else "today"}", question, TideScene.OPEN, left.toFloat() / limit, opens,
         // What is left is rounded up, so what is used is the rest of it.
-        bar = TimeBar(left.toFloat() / limit, "${readableTime(limit - (left + 59_999L) / 60_000L * 60_000L)} used", perPeriod(shield)))
+        bar = TimeBar(left.toFloat() / limit, "${readableTime(limit - (left + 59_999L) / 60_000L * 60_000L)} used", perPeriod(shield), weekPace(shield, usageMillis, now, dayStartHour, dayStartMinute)))
 }
 
 /** How long it still goes on, of the whole time from [start] to [end]. */
@@ -133,7 +135,7 @@ fun BlockReason.sharedWith(group: LimitGroup, minutesLeft: Int): BlockReason {
     return copy(title = "${readableMinutes(minutesLeft)} left today", timeLeft = left, bar = TimeBar(left, group.name, "${readableMinutes(group.minutes)} a day together"))
 }
 
-/** How long to wait before the minutes can be tapped. The same at every opening: a longer wait felt too long. */
+/** How long each choice of minutes loads, one after the other: the shortest is there after this, longer ones cost more patience. */
 const val OPEN_WAIT_MILLIS = 5_000L
 
 fun bedtimeReason(startTime: String, endTime: String, minute: Int = minuteOfDay()) =

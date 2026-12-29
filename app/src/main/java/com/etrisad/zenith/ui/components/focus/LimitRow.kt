@@ -38,7 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
@@ -59,13 +62,13 @@ import com.etrisad.zenith.util.readableTime
 import java.util.Calendar
 
 /** What a limit shows: a big value, a small note, and how much is used (0 to 1). */
-data class LimitStatus(val value: String, val note: String, val used: Float, val isReached: Boolean = false, val isQuiet: Boolean = false)
+data class LimitStatus(val value: String, val note: String, val used: Float, val isReached: Boolean = false, val isQuiet: Boolean = false, val pace: WeekPace? = null)
 
 /** The saved rest is as old as the last look at the app. [used] counts for this limit: today, or the whole week. */
 fun ShieldEntity.withUsed(used: Long): ShieldEntity = copy(remainingTimeMillis = (timeLimitMinutes * 60_000L - used).coerceAtLeast(0L))
 
 /** "Break for 52 min", but "24 min left of 30 min". */
-fun LimitStatus.spoken(): String = value + (if (value.first().isDigit() && !note.endsWith("left")) " left" else "") + " " + note
+fun LimitStatus.spoken(): String = value + (if (value.first().isDigit() && !note.endsWith("left")) " left" else "") + " " + note + (pace?.let { ", ${it.line}" } ?: "")
 
 /** How often the app may still be opened, and how many emergencies are left. */
 fun usesLeftLine(shield: ShieldEntity, now: Long): String {
@@ -94,31 +97,49 @@ fun limitStatus(shield: ShieldEntity, now: Long, dayOfWeek: Int): LimitStatus {
     if (dayOfWeek !in shield.activeDays) return LimitStatus("Off", "not today", used, isQuiet = true)
     val weekly = shield.limitPeriod == LimitPeriod.WEEKLY
     if (limit > 0 && left <= 0L) return LimitStatus("Limit reached", if (weekly) "this week" else "today", 1f, isReached = true)
+    val pace = weekPace(shield, limit - left, now)
     val uses = effectivePeriodUses(shield.currentPeriodUses, shield.lastPeriodResetTimestamp, shield.refreshPeriodMinutes, now)
     if (shield.maxUsesPerPeriod in 1..uses) {
         val wait = shield.lastPeriodResetTimestamp + shield.refreshPeriodMinutes * 60_000L - now
-        return LimitStatus("Break", "for ${readableTime(wait.coerceAtLeast(0L), roundUp = true)}", if (limit > 0) used else 1f)
+        return LimitStatus("Break", "for ${readableTime(wait.coerceAtLeast(0L), roundUp = true)}", if (limit > 0) used else 1f, pace = pace)
     }
     if (limit <= 0) return LimitStatus("${shield.maxUsesPerPeriod - uses}", "of ${shield.maxUsesPerPeriod} ${if (shield.maxUsesPerPeriod == 1) "open" else "opens"} left", uses.toFloat() / shield.maxUsesPerPeriod.coerceAtLeast(1))
     return LimitStatus(
-        readableTime(left, roundUp = true), "of ${readableMinutes(shield.timeLimitMinutes)}${if (weekly) " a week" else ""}", used
+        readableTime(left, roundUp = true), "of ${readableMinutes(shield.timeLimitMinutes)}${if (weekly) " a week" else ""}", used, pace = pace
     )
 }
 
-/** Time left as a bar that empties. The same everywhere: full is all of it, empty is nothing left. */
+/** Time left as a bar that empties. The same everywhere: full is all of it, empty is nothing left. At [mark] it should be by now. */
 @Composable
-fun TimeLeftBar(left: Float, modifier: Modifier = Modifier, height: Dp = 10.dp, color: Color = MaterialTheme.colorScheme.primary, track: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f)) {
+fun TimeLeftBar(left: Float, modifier: Modifier = Modifier, height: Dp = 10.dp, color: Color = MaterialTheme.colorScheme.primary, track: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f), mark: Float? = null, markColor: Color = MaterialTheme.colorScheme.onSurface) {
     val still = LocalReduceMotion.current
     val shown = remember { Animatable(if (still) left else 0f) }
     LaunchedEffect(left) { if (still) shown.snapTo(left) else shown.animateTo(left, spring(dampingRatio = 0.9f, stiffness = 120f)) }
     Canvas(modifier.fillMaxWidth().height(height)) {
         val round = CornerRadius(size.height / 2)
-        drawRoundRect(track, cornerRadius = round)
         val width = size.width * shown.value.coerceIn(0f, 1f)
-        // Never thinner than it is high: even a last minute is a clear dot.
-        if (left > 0f) drawRoundRect(color, size = Size(width.coerceAtLeast(minOf(size.height, size.width)), size.height), cornerRadius = round)
+        fun DrawScope.bar() {
+            drawRoundRect(track, cornerRadius = round)
+            // Never thinner than it is high: even a last minute is a clear dot.
+            if (left > 0f) drawRoundRect(color, size = Size(width.coerceAtLeast(minOf(size.height, size.width)), size.height), cornerRadius = round)
+        }
+        if (mark == null) return@Canvas bar()
+        // Higher than the bar and with a gap around it, so it shows on the full and on the empty part.
+        val line = 3.dp.toPx()
+        val gap = 2.dp.toPx()
+        val over = 3.dp.toPx()
+        val x = (size.width * mark).coerceIn(line / 2, size.width - line / 2)
+        clipRect(x - line / 2 - gap, 0f, x + line / 2 + gap, size.height, ClipOp.Difference) { bar() }
+        drawRoundRect(markColor, Offset(x - line / 2, -over), Size(line, size.height + over * 2), CornerRadius(line / 2))
     }
 }
+
+/** How far a weekly limit is from where it should be. */
+@Composable
+fun PaceLine(pace: WeekPace, modifier: Modifier = Modifier) = Text(
+    pace.line, modifier, style = MaterialTheme.typography.bodySmall, fontWeight = if (pace.isOver) FontWeight.Bold else null,
+    color = if (pace.isOver) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+)
 
 /** An app with a limit: its icon, its name, and how much time is left, in words and as a bar. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -137,13 +158,14 @@ fun LimitRow(shield: ShieldEntity, status: LimitStatus, modifier: Modifier = Mod
                 Text(
                     buildAnnotatedString {
                         withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = if (status.isReached) colors.error else colors.onSurface)) { append(status.value) }
-                        if (!status.isReached) append(status.spoken().removePrefix(status.value)) else if (status.note != "today") append(" ${status.note}")
+                        if (!status.isReached) append(status.copy(pace = null).spoken().removePrefix(status.value)) else if (status.note != "today") append(" ${status.note}")
                     },
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant
                 )
             }
             Spacer(Modifier.height(6.dp))
-            TimeLeftBar(1f - status.used, color = if (status.isQuiet) colors.outline.copy(alpha = 0.5f) else colors.primary)
+            TimeLeftBar(1f - status.used, color = if (status.isQuiet) colors.outline.copy(alpha = 0.5f) else colors.primary, mark = status.pace?.left)
+            status.pace?.let { PaceLine(it, Modifier.padding(top = 7.dp)) }
         }
     }
 }
